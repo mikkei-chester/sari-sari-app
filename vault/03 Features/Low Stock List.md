@@ -1,5 +1,5 @@
 ---
-status: todo
+status: done
 version: v1
 ---
 # Low Stock List
@@ -11,5 +11,5 @@ Shows only products at or below their low-stock level — basically a shopping l
 - `products` where `stock <= low_stock_level`
 
 ## Done when
-- [ ] List shows correct items
-- [ ] Updates right after a sale
+- [x] List shows correct items
+- [x] Updates right after a sale

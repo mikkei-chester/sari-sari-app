@@ -82,24 +82,34 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   }
 }
 
+// Turn one SQLite row into an app Product.
+function rowToProduct(row: ProductRow): Product {
+  return {
+    id: row.id,
+    name: row.name,
+    price: row.price,
+    stock: row.stock,
+    lowStockLevel: row.low_stock_level,
+  };
+}
+
 // Read every product, sorted A to Z by name.
 export async function getAllProducts(db: SQLiteDatabase): Promise<Product[]> {
   const rows = await db.getAllAsync<ProductRow>(
     "SELECT id, name, price, stock, low_stock_level FROM products ORDER BY name"
   );
+  return rows.map(rowToProduct);
+}
 
-  // Turn each SQLite row into an app Product.
-  const products = rows.map((row) => {
-    return {
-      id: row.id,
-      name: row.name,
-      price: row.price,
-      stock: row.stock,
-      lowStockLevel: row.low_stock_level,
-    };
-  });
-
-  return products;
+// Only products at or below their low-stock level, emptiest first.
+// This is the shopping list for the next supplier trip.
+export async function getLowStockProducts(db: SQLiteDatabase): Promise<Product[]> {
+  const rows = await db.getAllAsync<ProductRow>(
+    `SELECT id, name, price, stock, low_stock_level FROM products
+     WHERE stock <= low_stock_level
+     ORDER BY stock, name`
+  );
+  return rows.map(rowToProduct);
 }
 
 // A product that isn't saved yet has no id (SQLite picks the id).

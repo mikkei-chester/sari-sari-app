@@ -22,7 +22,7 @@ Goal: by day 7, a real (ugly is fine) app that tracks stock and keeps data after
 	- [x] Connect expo-sqlite, read products from the database
 	- [x] Sell / restock saved in SQLite (`sales`, `restocks` rows)
 	- [x] [[Add Product]] screen (`src/app/add.tsx`)
-	- [ ] [[Low Stock List]] screen
+	- [x] [[Low Stock List]] screen
 	- [ ] Edit / delete a product
 
 All commands: [[Commands]]

@@ -88,14 +88,29 @@ export default function Index() {
     }
   }
 
+  // How many products are running low, for the button label.
+  // .filter keeps only the items where the check is true.
+  const lowStockProducts = products.filter((product) => {
+    return product.stock <= product.lowStockLevel;
+  });
+  const lowStockCount = lowStockProducts.length;
+
   return (
     <View style={styles.screen}>
       <Text style={styles.title}>Sari-Sari Inventory 🏪</Text>
 
       {/* router.push opens another screen on top. "/add" = src/app/add.tsx */}
-      <Pressable style={styles.addButton} onPress={() => router.push("/add")}>
-        <Text style={styles.buttonText}>+ Add Product</Text>
-      </Pressable>
+      <View style={styles.topButtons}>
+        <Pressable style={styles.addButton} onPress={() => router.push("/add")}>
+          <Text style={styles.buttonText}>+ Add Product</Text>
+        </Pressable>
+        <Pressable
+          style={styles.lowStockButton}
+          onPress={() => router.push("/low-stock")}
+        >
+          <Text style={styles.buttonText}>Low Stock ({lowStockCount})</Text>
+        </Pressable>
+      </View>
 
       <FlatList
         data={products}
@@ -173,12 +188,24 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     marginBottom: 12,
   },
+  topButtons: {
+    flexDirection: "row",
+    marginBottom: 8,
+  },
   addButton: {
+    flex: 1, // share the row equally with the Low Stock button
     paddingVertical: 12,
     borderRadius: 8,
     backgroundColor: "#2e7d32", // green
     alignItems: "center",
-    marginBottom: 8,
+    marginRight: 8,
+  },
+  lowStockButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: "#d32f2f", // red
+    alignItems: "center",
   },
   item: {
     paddingVertical: 12,
