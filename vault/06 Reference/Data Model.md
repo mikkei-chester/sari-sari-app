@@ -11,7 +11,8 @@ CREATE TABLE products (
   stock INTEGER NOT NULL DEFAULT 0,
   low_stock_level INTEGER NOT NULL DEFAULT 5,
   barcode TEXT,                 -- v3
-  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  archived INTEGER NOT NULL DEFAULT 0  -- 1 = removed, see [[Archive products instead of deleting]]
 );
 
 CREATE TABLE sales (

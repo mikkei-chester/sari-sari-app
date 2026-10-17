@@ -1,9 +1,9 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { getProductById, Product } from "@/db";
+import { archiveProduct, getProductById, Product } from "@/db";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -33,6 +33,29 @@ export default function ProductDetailScreen() {
       loadProduct();
     }, [id])
   );
+
+  // Ask first, because a wrong tap here would hide a product.
+  // Alert.alert can take a list of buttons. Each button can have an
+  // onPress function that runs when it's tapped.
+  function confirmRemove() {
+    Alert.alert(
+      "Remove product?",
+      "It disappears from the lists. Its past sales are kept.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Remove", style: "destructive", onPress: handleRemove },
+      ]
+    );
+  }
+
+  async function handleRemove() {
+    try {
+      await archiveProduct(db, id);
+      router.back(); // back to the list, which reloads without this product
+    } catch (error) {
+      Alert.alert("Couldn't remove", String(error));
+    }
+  }
 
   // Still loading: show nothing yet
   if (!loaded) {
@@ -73,6 +96,10 @@ export default function ProductDetailScreen() {
       >
         <Text style={styles.editButtonText}>Edit</Text>
       </Pressable>
+
+      <Pressable style={styles.removeButton} onPress={confirmRemove}>
+        <Text style={styles.editButtonText}>Remove</Text>
+      </Pressable>
     </View>
   );
 }
@@ -106,6 +133,13 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 8,
     backgroundColor: "#1565c0", // blue
+    alignItems: "center",
+  },
+  removeButton: {
+    marginTop: 12,
+    paddingVertical: 14,
+    borderRadius: 8,
+    backgroundColor: "#d32f2f", // red
     alignItems: "center",
   },
   editButtonText: {

@@ -44,7 +44,8 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       stock INTEGER NOT NULL DEFAULT 0,
       low_stock_level INTEGER NOT NULL DEFAULT 5,
       barcode TEXT,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      archived INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS sales (
@@ -62,6 +63,17 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       restocked_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
+
+  // Migration: phones that made the products table before 2026-10-18 don't have
+  // the `archived` column yet (CREATE TABLE IF NOT EXISTS doesn't change old tables).
+  // PRAGMA table_info lists the table's columns. If `archived` is missing, add it.
+  const columns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(products)");
+  const hasArchived = columns.some((column) => column.name === "archived");
+  if (!hasArchived) {
+    await db.execAsync(
+      "ALTER TABLE products ADD COLUMN archived INTEGER NOT NULL DEFAULT 0"
+    );
+  }
 
   // Count the products. If there are none yet, add the fake ones.
   const result = await db.getFirstAsync<{ count: number }>(
@@ -93,10 +105,11 @@ function rowToProduct(row: ProductRow): Product {
   };
 }
 
-// Read every product, sorted A to Z by name.
+// Read every product that isn't archived, sorted A to Z by name.
+// (archived: 0 = in use, 1 = removed. SQLite has no true/false, so we use 0 and 1.)
 export async function getAllProducts(db: SQLiteDatabase): Promise<Product[]> {
   const rows = await db.getAllAsync<ProductRow>(
-    "SELECT id, name, price, stock, low_stock_level FROM products ORDER BY name"
+    "SELECT id, name, price, stock, low_stock_level FROM products WHERE archived = 0 ORDER BY name"
   );
   return rows.map(rowToProduct);
 }
@@ -119,7 +132,7 @@ export async function getProductById(db: SQLiteDatabase, id: number): Promise<Pr
 export async function getLowStockProducts(db: SQLiteDatabase): Promise<Product[]> {
   const rows = await db.getAllAsync<ProductRow>(
     `SELECT id, name, price, stock, low_stock_level FROM products
-     WHERE stock <= low_stock_level
+     WHERE stock <= low_stock_level AND archived = 0
      ORDER BY stock, name`
   );
   return rows.map(rowToProduct);
@@ -153,6 +166,12 @@ export async function updateProduct(db: SQLiteDatabase, id: number, product: New
     product.lowStockLevel,
     id
   );
+}
+
+// "Remove" a product: hide it from every list, but keep the row so its
+// old sales and restocks still point at a real product (see vault decision).
+export async function archiveProduct(db: SQLiteDatabase, id: number) {
+  await db.runAsync("UPDATE products SET archived = 1 WHERE id = ?", id);
 }
 
 // Sell one piece: lower the stock by 1 and record the sale.

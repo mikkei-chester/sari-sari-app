@@ -10,21 +10,21 @@ last_commit: (see git log)
 
 ## Where we are
 v1 is almost done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
-Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has an Edit button (shared form). Next: **remove**, then sell more than 1, undo.
+Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Next: **bring back removed products**, then sell more than 1, undo.
 
 ## Code map (what exists right now)
 | File | What's in it |
 |---|---|
-| `src/db.ts` | All SQL. Types `Product`, `NewProduct`. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `sellOne` (transaction: stock −1 + `sales` row), `restock` (transaction: stock + qty + `restocks` row). Helper `rowToProduct` (snake_case → camelCase) |
+| `src/db.ts` | All SQL. Types `Product`, `NewProduct`. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `archiveProduct`, `sellOne` (transaction: stock −1 + `sales` row), `restock` (transaction: stock + qty + `restocks` row). Helper `rowToProduct` (snake_case → camelCase). `setUpDatabase` also runs migrations (adds `archived` if missing). List queries use `WHERE archived = 0` |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here |
 | `src/app/add.tsx` | `/add` uses ProductForm → `addProduct`, then `router.back()` |
 | `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `updateProduct`, then back |
 | `src/app/low-stock.tsx` | `/low-stock` read-only list of low items, emptiest first |
-| `src/app/product/[id].tsx` | `/product/3` detail screen (read-only): name in header, price, stock, alert level. Opened by tapping a row's name. Edit button → `/edit/[id]` |
+| `src/app/product/[id].tsx` | `/product/3` detail screen (read-only): name in header, price, stock, alert level. Opened by tapping a row's name. Edit button → `/edit/[id]`. Remove button → confirm → `archiveProduct` |
 
-**Tables created on the phone:** `products`, `sales`, `restocks` (same as [[Data Model]] v1).
+**Tables created on the phone:** `products` (+ `archived` column), `sales`, `restocks` (see [[Data Model]] v1).
 Not created yet: the v2 utang tables.
 
 ## Patterns we follow (keep new code the same)
@@ -40,6 +40,7 @@ Not created yet: the v2 utang tables.
 - Timestamps are saved in **UTC** (`CURRENT_TIMESTAMP`). Use `datetime(col, 'localtime')` for daily totals.
 - `npx tsc --noEmit` shows errors in the leftover `example/` folder. Ignore them (git ignores the folder too). Filter with `| grep -v "^example/"`.
 - No linter set up. Don't run `npx expo lint` (it installs ESLint by itself).
+- **Changing a table that already exists on the phone:** add a migration in `setUpDatabase` (check `PRAGMA table_info`, then `ALTER TABLE`). Then do a full reload (shake → Reload)
 - Stop the Expo server before installing libraries (Windows file locks → `EPERM`).
 - "Can't connect to Expo CLI" showed up a few times on 2026-10-18 and went away. No bug note yet. Make one if it comes back.
 
@@ -53,7 +54,8 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] Low Stock screen + count on the list → [[Low Stock List]]
 - [x] **Product detail screen** `src/app/product/[id].tsx`: tap a row → shows the product. New concept: route params (`useLocalSearchParams`)
 - [x] **Edit a product** on that screen (name, price, low-stock level). Reuse the Add form checks → [[Add Product]] last box
-- [ ] ▶ **Remove a product.** Decide first: real `DELETE` would leave `sales` rows pointing at nothing. Option: an `archived` column that hides it. Write a note in `02 Decisions/`
+- [x] **Remove a product** = archive (`archived` column, [[Archive products instead of deleting]]). Remove button + confirm on the detail screen
+- [ ] ▶ **Removed products screen**: list archived products, bring one back
 - [ ] **Sell more than 1** (quantity picker on the detail screen) → [[Sell and Restock]] UI
 - [ ] **Undo last sale** (wrong tap at the counter happens a lot)
 - [ ] Search bar on the list (nice to have) → [[Product List]]
