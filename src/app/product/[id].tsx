@@ -3,7 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { archiveProduct, getProductById, Product } from "@/db";
+import { archiveProduct, getProductById, Product, sell } from "@/db";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -17,6 +17,8 @@ export default function ProductDetailScreen() {
   // `Product | null`: null while loading, or if the product doesn't exist
   const [product, setProduct] = useState<Product | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // How many to sell with the big Sell button
+  const [quantity, setQuantity] = useState(1);
 
   async function loadProduct() {
     try {
@@ -33,6 +35,33 @@ export default function ProductDetailScreen() {
       loadProduct();
     }, [id])
   );
+
+  // – and + buttons. Never below 1.
+  function decreaseQuantity() {
+    if (quantity > 1) {
+      setQuantity(quantity - 1);
+    }
+  }
+
+  // Never more than what's in stock
+  function increaseQuantity() {
+    if (product !== null && quantity < product.stock) {
+      setQuantity(quantity + 1);
+    }
+  }
+
+  async function handleSell() {
+    if (product === null) {
+      return;
+    }
+    try {
+      await sell(db, product, quantity);
+      setQuantity(1); // ready for the next customer
+      await loadProduct(); // show the new stock
+    } catch (error) {
+      Alert.alert("Couldn't sell", String(error));
+    }
+  }
 
   // Ask first, because a wrong tap here would hide a product.
   // Alert.alert can take a list of buttons. Each button can have an
@@ -71,6 +100,8 @@ export default function ProductDetailScreen() {
   }
 
   const isLow = product.stock <= product.lowStockLevel;
+  const isSoldOut = product.stock === 0;
+  const total = product.price * quantity;
 
   return (
     <View style={styles.screen}>
@@ -87,6 +118,27 @@ export default function ProductDetailScreen() {
 
       <Text style={styles.label}>Low-stock alert at</Text>
       <Text style={styles.value}>{product.lowStockLevel}</Text>
+
+      {/* Quantity picker: –  3  + */}
+      <View style={styles.quantityRow}>
+        <Pressable style={styles.quantityButton} onPress={decreaseQuantity}>
+          <Text style={styles.quantityButtonText}>–</Text>
+        </Pressable>
+        <Text style={styles.quantity}>{quantity}</Text>
+        <Pressable style={styles.quantityButton} onPress={increaseQuantity}>
+          <Text style={styles.quantityButtonText}>+</Text>
+        </Pressable>
+      </View>
+
+      <Pressable
+        style={isSoldOut ? styles.sellButtonDisabled : styles.sellButton}
+        disabled={isSoldOut}
+        onPress={handleSell}
+      >
+        <Text style={styles.editButtonText}>
+          {isSoldOut ? "Out of stock" : `Sell ${quantity} · ₱${total.toFixed(2)}`}
+        </Text>
+      </Pressable>
 
       <Pressable
         style={styles.editButton}
@@ -127,6 +179,44 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: "bold",
     color: "#d32f2f", // red
+  },
+  quantityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 32,
+  },
+  quantityButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28, // half the width = a circle
+    backgroundColor: "#eee",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quantityButtonText: {
+    fontSize: 28,
+    fontWeight: "bold",
+  },
+  quantity: {
+    fontSize: 32,
+    fontWeight: "bold",
+    minWidth: 80,
+    textAlign: "center",
+  },
+  sellButton: {
+    marginTop: 16,
+    paddingVertical: 16,
+    borderRadius: 8,
+    backgroundColor: "#2e7d32", // green
+    alignItems: "center",
+  },
+  sellButtonDisabled: {
+    marginTop: 16,
+    paddingVertical: 16,
+    borderRadius: 8,
+    backgroundColor: "#aaa", // grey
+    alignItems: "center",
   },
   editButton: {
     marginTop: 32,

@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 
-import { getAllProducts, Product, restock, sellOne } from "@/db";
+import { getAllProducts, Product, restock, sell } from "@/db";
 
 export default function Index() {
   // The database opened by SQLiteProvider in _layout.tsx
@@ -47,7 +47,7 @@ export default function Index() {
 
   async function handleSell(product: Product) {
     try {
-      await sellOne(db, product); // save to the database first...
+      await sell(db, product, 1); // save to the database first...
       await loadProducts(); // ...then refresh the screen from it
     } catch (error) {
       Alert.alert("Couldn't sell", String(error));

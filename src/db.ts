@@ -157,7 +157,7 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
 }
 
 // Change a product's name, price and low-stock level.
-// Stock is left alone on purpose: it only changes through sellOne and restock.
+// Stock is left alone on purpose: it only changes through sell and restock.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
   await db.runAsync(
     "UPDATE products SET name = ?, price = ?, low_stock_level = ? WHERE id = ?",
@@ -187,18 +187,20 @@ export async function unarchiveProduct(db: SQLiteDatabase, id: number) {
   await db.runAsync("UPDATE products SET archived = 0 WHERE id = ?", id);
 }
 
-// Sell one piece: lower the stock by 1 and record the sale.
+// Sell some pieces: lower the stock and record the sale.
 // withTransactionAsync means "all or nothing": if the second step fails,
 // the first one is undone too, so stock and sales never disagree.
-export async function sellOne(db: SQLiteDatabase, product: Product) {
+export async function sell(db: SQLiteDatabase, product: Product, quantity: number) {
   await db.withTransactionAsync(async () => {
-    // `AND stock > 0` makes sure the stock can never go below 0
+    // `AND stock >= ?` makes sure the stock can never go below 0
     const result = await db.runAsync(
-      "UPDATE products SET stock = stock - 1 WHERE id = ? AND stock > 0",
-      product.id
+      "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?",
+      quantity,
+      product.id,
+      quantity
     );
 
-    // result.changes = how many rows were updated. 0 means it was already sold out.
+    // result.changes = how many rows were updated. 0 means not enough stock.
     if (result.changes === 0) {
       return;
     }
@@ -207,7 +209,7 @@ export async function sellOne(db: SQLiteDatabase, product: Product) {
     await db.runAsync(
       "INSERT INTO sales (product_id, quantity, price_each) VALUES (?, ?, ?)",
       product.id,
-      1,
+      quantity,
       product.price
     );
   });
