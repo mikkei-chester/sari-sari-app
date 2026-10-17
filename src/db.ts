@@ -174,6 +174,19 @@ export async function archiveProduct(db: SQLiteDatabase, id: number) {
   await db.runAsync("UPDATE products SET archived = 1 WHERE id = ?", id);
 }
 
+// Removed (archived) products, A to Z.
+export async function getArchivedProducts(db: SQLiteDatabase): Promise<Product[]> {
+  const rows = await db.getAllAsync<ProductRow>(
+    "SELECT id, name, price, stock, low_stock_level FROM products WHERE archived = 1 ORDER BY name"
+  );
+  return rows.map(rowToProduct);
+}
+
+// Bring a removed product back into the lists.
+export async function unarchiveProduct(db: SQLiteDatabase, id: number) {
+  await db.runAsync("UPDATE products SET archived = 0 WHERE id = ?", id);
+}
+
 // Sell one piece: lower the stock by 1 and record the sale.
 // withTransactionAsync means "all or nothing": if the second step fails,
 // the first one is undone too, so stock and sales never disagree.

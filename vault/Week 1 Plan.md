@@ -23,7 +23,7 @@ Goal: by day 7, a real (ugly is fine) app that tracks stock and keeps data after
 	- [x] Sell / restock saved in SQLite (`sales`, `restocks` rows)
 	- [x] [[Add Product]] screen (`src/app/add.tsx`)
 	- [x] [[Low Stock List]] screen
-	- [ ] Edit / delete a product
+	- [x] Edit / delete a product
 
 Next steps after week 1: [[Roadmap]]
 

@@ -115,6 +115,12 @@ export default function Index() {
       <FlatList
         data={products}
         keyExtractor={(item) => item.id.toString()}
+        // Shown once, after the last row
+        ListFooterComponent={
+          <Pressable style={styles.footerLink} onPress={() => router.push("/removed")}>
+            <Text style={styles.footerLinkText}>Removed products</Text>
+          </Pressable>
+        }
         renderItem={({ item }) => {
           // true when this product is running out
           const isLow = item.stock <= item.lowStockLevel;
@@ -198,6 +204,14 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: "bold",
     marginBottom: 12,
+  },
+  footerLink: {
+    paddingVertical: 20,
+    alignItems: "center",
+  },
+  footerLinkText: {
+    color: "#777",
+    textDecorationLine: "underline",
   },
   topButtons: {
     flexDirection: "row",
