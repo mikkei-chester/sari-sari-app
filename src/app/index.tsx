@@ -1,4 +1,5 @@
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 // A "type" describes the shape of an object.
 // Every product must have these five fields, with these kinds of values.
@@ -13,7 +14,7 @@ type Product = {
 
 // Fake products for now. Later these will come from SQLite.
 // `Product[]` means "an array of Product objects".
-const products: Product[] = [
+const startingProducts: Product[] = [
   { id: 1, name: "Lucky Me Pancit Canton", price: 16, stock: 24, lowStockLevel: 6 },
   { id: 2, name: "Coke Mismo", price: 20, stock: 3, lowStockLevel: 6 },
   { id: 3, name: "Bear Brand Sachet", price: 12, stock: 40, lowStockLevel: 10 },
@@ -23,6 +24,22 @@ const products: Product[] = [
 ];
 
 export default function Index() {
+  // React remembers `products` between renders.
+  // Calling setProducts(...) replaces it and re-draws the screen.
+  const [products, setProducts] = useState<Product[]>(startingProducts);
+
+  function sellOne(id: number) {
+    // Build a NEW array: the sold product gets a copy with stock - 1,
+    // every other product stays the same.
+    const updated = products.map((product) => {
+      if (product.id === id && product.stock > 0) {
+        return { ...product, stock: product.stock - 1 };
+      }
+      return product;
+    });
+    setProducts(updated);
+  }
+
   return (
     <View style={styles.screen}>
       <Text style={styles.title}>Sari-Sari Inventory 🏪</Text>
@@ -33,6 +50,7 @@ export default function Index() {
         renderItem={({ item }) => {
           // true when this product is running out
           const isLow = item.stock <= item.lowStockLevel;
+          const isSoldOut = item.stock === 0;
 
           return (
             <View style={styles.row}>
@@ -43,6 +61,15 @@ export default function Index() {
                   {item.stock} left
                 </Text>
               </View>
+              <Pressable
+                style={isSoldOut ? styles.sellButtonDisabled : styles.sellButton}
+                disabled={isSoldOut}
+                onPress={() => sellOne(item.id)}
+              >
+                <Text style={styles.sellButtonText}>
+                  {isSoldOut ? "Out" : "Sell 1"}
+                </Text>
+              </Pressable>
             </View>
           );
         }}
@@ -87,6 +114,24 @@ const styles = StyleSheet.create({
   lowStock: {
     fontSize: 14,
     color: "#d32f2f", // red
+    fontWeight: "bold",
+  },
+  sellButton: {
+    marginLeft: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#2e7d32", // green
+  },
+  sellButtonDisabled: {
+    marginLeft: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#aaa", // grey
+  },
+  sellButtonText: {
+    color: "#fff",
     fontWeight: "bold",
   },
 });

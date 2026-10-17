@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: v1
 ---
 # Sell and Restock
@@ -20,6 +20,6 @@ This is the main thing the app does all day. It has to be fast — one tap per s
 - `sales` (new row per sale), `restocks` (new row per delivery)
 
 ## Done when
-- [ ] Sell lowers stock in state
-- [ ] Can't sell below 0
+- [x] Sell lowers stock in state
+- [x] Can't sell below 0
 - [ ] Sale and restock saved in SQLite with date/time

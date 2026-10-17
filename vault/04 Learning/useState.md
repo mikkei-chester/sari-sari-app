@@ -16,7 +16,7 @@ const [stock, setStock] = useState(10);
 ```
 
 ## Where I used it in the app
-- [[Sell and Restock]] (before SQLite)
+- [[Sell and Restock]] (before SQLite): `products` list + Sell 1 in `src/app/index.tsx`
 
 ## Gotchas
 - Never change state directly (`stock = 5` does nothing). Always use the setter.
