@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: v1
 ---
 # Product List
@@ -20,5 +20,5 @@ Quick look at what's in stock without checking the shelves.
 
 ## Done when
 - [x] Shows hardcoded fake products
-- [ ] Shows products from SQLite
+- [x] Shows products from SQLite
 - [x] Low stock items look different (red number)

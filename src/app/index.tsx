@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useSQLiteContext } from "expo-sqlite";
+import { useEffect, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -9,32 +10,32 @@ import {
   View,
 } from "react-native";
 
-// A "type" describes the shape of an object.
-// Every product must have these five fields, with these kinds of values.
-// It matches the `products` table in vault/06 Reference/Data Model.md.
-type Product = {
-  id: number;
-  name: string;
-  price: number; // selling price in pesos
-  stock: number;
-  lowStockLevel: number; // warn when stock is at or below this
-};
-
-// Fake products for now. Later these will come from SQLite.
-// `Product[]` means "an array of Product objects".
-const startingProducts: Product[] = [
-  { id: 1, name: "Lucky Me Pancit Canton", price: 16, stock: 24, lowStockLevel: 6 },
-  { id: 2, name: "Coke Mismo", price: 20, stock: 3, lowStockLevel: 6 },
-  { id: 3, name: "Bear Brand Sachet", price: 12, stock: 40, lowStockLevel: 10 },
-  { id: 4, name: "Skyflakes", price: 9, stock: 15, lowStockLevel: 5 },
-  { id: 5, name: "Egg", price: 9, stock: 2, lowStockLevel: 6 },
-  { id: 6, name: "Kopiko Brown Coffee", price: 8, stock: 30, lowStockLevel: 10 },
-];
+import { getAllProducts, Product } from "@/db";
 
 export default function Index() {
+  // The database opened by SQLiteProvider in _layout.tsx
+  const db = useSQLiteContext();
+
   // React remembers `products` between renders.
   // Calling setProducts(...) replaces it and re-draws the screen.
-  const [products, setProducts] = useState<Product[]>(startingProducts);
+  // It starts empty, then gets filled from the database.
+  const [products, setProducts] = useState<Product[]>([]);
+
+  // useEffect runs AFTER the screen first appears.
+  // The [db] at the end means: run again only if `db` changes (it won't).
+  useEffect(() => {
+    // useEffect can't be async itself, so we make an async function inside it
+    async function loadProducts() {
+      try {
+        const loaded = await getAllProducts(db);
+        setProducts(loaded);
+      } catch (error) {
+        console.log("Couldn't load products:", error);
+      }
+    }
+
+    loadProducts();
+  }, [db]);
 
   function sellOne(id: number) {
     // Build a NEW array: the sold product gets a copy with stock - 1,

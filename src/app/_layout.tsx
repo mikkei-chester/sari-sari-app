@@ -1,5 +1,14 @@
 import { Stack } from "expo-router";
+import { SQLiteProvider } from "expo-sqlite";
+
+import { setUpDatabase } from "@/db";
 
 export default function RootLayout() {
-  return <Stack />;
+  // SQLiteProvider opens the database file once, runs setUpDatabase,
+  // and then lets every screen inside it use the database.
+  return (
+    <SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>
+      <Stack />
+    </SQLiteProvider>
+  );
 }

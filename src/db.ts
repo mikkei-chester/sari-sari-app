@@ -1,0 +1,103 @@
+// Everything that talks to the SQLite database lives in this file.
+// Screens call these functions instead of writing SQL themselves.
+import { SQLiteDatabase } from "expo-sqlite";
+
+// The shape of a product inside the app.
+// `export` lets other files import it.
+export type Product = {
+  id: number;
+  name: string;
+  price: number; // selling price in pesos
+  stock: number;
+  lowStockLevel: number; // warn when stock is at or below this
+};
+
+// The shape of a row coming out of SQLite.
+// SQL columns use snake_case (low_stock_level), the app uses camelCase (lowStockLevel).
+type ProductRow = {
+  id: number;
+  name: string;
+  price: number;
+  stock: number;
+  low_stock_level: number;
+};
+
+// Put into the database only the very first time, so the list isn't empty.
+const fakeProducts = [
+  { name: "Lucky Me Pancit Canton", price: 16, stock: 24, lowStockLevel: 6 },
+  { name: "Coke Mismo", price: 20, stock: 3, lowStockLevel: 6 },
+  { name: "Bear Brand Sachet", price: 12, stock: 40, lowStockLevel: 10 },
+  { name: "Skyflakes", price: 9, stock: 15, lowStockLevel: 5 },
+  { name: "Egg", price: 9, stock: 2, lowStockLevel: 6 },
+  { name: "Kopiko Brown Coffee", price: 8, stock: 30, lowStockLevel: 10 },
+];
+
+// Runs once when the app starts (see src/app/_layout.tsx).
+// Tables come from vault/06 Reference/Data Model.md.
+export async function setUpDatabase(db: SQLiteDatabase) {
+  // IF NOT EXISTS: only create the table the first time.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS products (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      price REAL NOT NULL,
+      stock INTEGER NOT NULL DEFAULT 0,
+      low_stock_level INTEGER NOT NULL DEFAULT 5,
+      barcode TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS sales (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      quantity INTEGER NOT NULL,
+      price_each REAL NOT NULL,
+      sold_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS restocks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      quantity INTEGER NOT NULL,
+      restocked_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
+  // Count the products. If there are none yet, add the fake ones.
+  const result = await db.getFirstAsync<{ count: number }>(
+    "SELECT COUNT(*) AS count FROM products"
+  );
+
+  if (result === null || result.count === 0) {
+    for (const product of fakeProducts) {
+      // The ? marks are filled in with the values after the SQL, in order.
+      await db.runAsync(
+        "INSERT INTO products (name, price, stock, low_stock_level) VALUES (?, ?, ?, ?)",
+        product.name,
+        product.price,
+        product.stock,
+        product.lowStockLevel
+      );
+    }
+  }
+}
+
+// Read every product, sorted A to Z by name.
+export async function getAllProducts(db: SQLiteDatabase): Promise<Product[]> {
+  const rows = await db.getAllAsync<ProductRow>(
+    "SELECT id, name, price, stock, low_stock_level FROM products ORDER BY name"
+  );
+
+  // Turn each SQLite row into an app Product.
+  const products = rows.map((row) => {
+    return {
+      id: row.id,
+      name: row.name,
+      price: row.price,
+      stock: row.stock,
+      lowStockLevel: row.low_stock_level,
+    };
+  });
+
+  return products;
+}

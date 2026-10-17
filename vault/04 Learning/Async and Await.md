@@ -19,8 +19,9 @@ async function loadProducts(db) {
 }
 ```
 
-## Where I'll use it
-- Every SQLite read/write (Days 6–7 of [[Week 1 Plan]])
+## Where I used it
+- `src/db.ts`: every SQLite read/write
+- `src/app/index.tsx`: `loadProducts` inside [[useEffect]]
 
 ## Gotchas
 - `await` only works inside an `async` function.
