@@ -1,5 +1,6 @@
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -33,12 +34,16 @@ export default function Index() {
     }
   }
 
-  // useEffect runs AFTER the screen first appears.
-  // The empty [] at the end means: only once.
-  // (useEffect can't be async itself, so it calls our async function.)
-  useEffect(() => {
-    loadProducts();
-  }, []);
+  // useFocusEffect is like useEffect, but it runs EVERY time this screen
+  // comes into view: when the app opens, and when you come back from
+  // the Add Product screen. That way new products show up right away.
+  // Expo Router wants the function wrapped in useCallback, which makes
+  // React keep the same function instead of making a new one each render.
+  useFocusEffect(
+    useCallback(() => {
+      loadProducts();
+    }, [])
+  );
 
   async function handleSell(product: Product) {
     try {
@@ -86,6 +91,11 @@ export default function Index() {
   return (
     <View style={styles.screen}>
       <Text style={styles.title}>Sari-Sari Inventory 🏪</Text>
+
+      {/* router.push opens another screen on top. "/add" = src/app/add.tsx */}
+      <Pressable style={styles.addButton} onPress={() => router.push("/add")}>
+        <Text style={styles.buttonText}>+ Add Product</Text>
+      </Pressable>
 
       <FlatList
         data={products}
@@ -162,6 +172,13 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: "bold",
     marginBottom: 12,
+  },
+  addButton: {
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: "#2e7d32", // green
+    alignItems: "center",
+    marginBottom: 8,
   },
   item: {
     paddingVertical: 12,

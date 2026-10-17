@@ -102,6 +102,24 @@ export async function getAllProducts(db: SQLiteDatabase): Promise<Product[]> {
   return products;
 }
 
+// A product that isn't saved yet has no id (SQLite picks the id).
+export type NewProduct = {
+  name: string;
+  price: number;
+  stock: number;
+  lowStockLevel: number;
+};
+
+export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
+  await db.runAsync(
+    "INSERT INTO products (name, price, stock, low_stock_level) VALUES (?, ?, ?, ?)",
+    product.name,
+    product.price,
+    product.stock,
+    product.lowStockLevel
+  );
+}
+
 // Sell one piece: lower the stock by 1 and record the sale.
 // withTransactionAsync means "all or nothing": if the second step fails,
 // the first one is undone too, so stock and sales never disagree.
