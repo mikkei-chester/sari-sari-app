@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+
+# Obsidian per-device state
+vault/.obsidian/workspace*.json
+vault/.obsidian/cache
+vault/.trash/
+# Graphify output (rebuilt from code)
+graphify-out/

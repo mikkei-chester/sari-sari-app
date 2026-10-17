@@ -1,0 +1,59 @@
+# Data Model (draft)
+
+Starting point — change it as the app teaches you what you need. Record big changes in `02 Decisions/`.
+
+## v1
+```sql
+CREATE TABLE products (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  price REAL NOT NULL,          -- selling price in pesos
+  stock INTEGER NOT NULL DEFAULT 0,
+  low_stock_level INTEGER NOT NULL DEFAULT 5,
+  barcode TEXT,                 -- v3
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE sales (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  quantity INTEGER NOT NULL,
+  price_each REAL NOT NULL,     -- price at the time of sale
+  sold_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE restocks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  quantity INTEGER NOT NULL,
+  restocked_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+## v2 — utang
+```sql
+CREATE TABLE customers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  note TEXT
+);
+
+CREATE TABLE utang_entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  description TEXT,
+  amount REAL NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE utang_payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  amount REAL NOT NULL,
+  paid_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+```
+Total owed = sum of `utang_entries.amount` − sum of `utang_payments.amount` for that customer.
+
+## Why `price_each` in sales?
+Prices change. Saving the price at the time of sale keeps old sales totals correct.
