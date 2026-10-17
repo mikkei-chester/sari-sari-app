@@ -18,7 +18,7 @@ Goal: by day 7, a real (ugly is fine) app that tracks stock and keeps data after
 	- [x] Red stock number when low ([[Product List]])
 	- [x] Sell 1 button, can't go below 0
 	- [x] Restock button with a typed quantity
-- [ ] **Days 6–7 — Save to SQLite + more screens**: refresh [[Async and Await]]
+- [x] **Days 6–7 — Save to SQLite + more screens**: refresh [[Async and Await]]
 	- [x] Connect expo-sqlite, read products from the database
 	- [x] Sell / restock saved in SQLite (`sales`, `restocks` rows)
 	- [x] [[Add Product]] screen (`src/app/add.tsx`)
