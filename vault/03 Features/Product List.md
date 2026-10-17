@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: v1
 ---
 # Product List
@@ -19,6 +19,6 @@ Quick look at what's in stock without checking the shelves.
 - Table: `products` (see [[Data Model]])
 
 ## Done when
-- [ ] Shows hardcoded fake products
+- [x] Shows hardcoded fake products
 - [ ] Shows products from SQLite
 - [ ] Low stock items look different (red number)

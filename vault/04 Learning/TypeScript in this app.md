@@ -29,6 +29,9 @@ const [products, setProducts] = useState<Product[]>([]);
 ```
 Without `<Product[]>`, TS thinks an empty array can only ever be empty.
 
+## Where I used it in the app
+- `src/app/index.tsx`: `Product` type and `Product[]` array for the [[Product List]]
+
 ## Gotchas
 - `.tsx` files are for screens/components (they have JSX); `.ts` for plain logic like database code.
 - A red squiggle is a warning, not a crash — read the message, it usually names the exact field.

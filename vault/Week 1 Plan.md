@@ -13,7 +13,7 @@ Goal: by day 7, a real (ugly is fine) app that tracks stock and keeps data after
 	- [x] Change the text in `src/app/index.tsx`, see it update on the phone
 	- [x] Make a private GitHub repo, first commit + push
 	- [x] Write the dev log
-- [ ] **Days 2–3 — [[Product List]]**: define a `Product` type, show hardcoded fake products with `FlatList` in `src/app/index.tsx`
+- [x] **Days 2–3 — [[Product List]]**: define a `Product` type, show hardcoded fake products with `FlatList` in `src/app/index.tsx`
 - [ ] **Days 4–5 — [[Add Product]] + [[Sell and Restock]]**: buttons that change stock with `useState` (in memory only). Add a second screen file in `src/app/`.
 - [ ] **Days 6–7 — Save to SQLite**: refresh [[Async and Await]], connect expo-sqlite, add the [[Low Stock List]]
 
