@@ -21,4 +21,4 @@ Quick look at what's in stock without checking the shelves.
 ## Done when
 - [x] Shows hardcoded fake products
 - [ ] Shows products from SQLite
-- [ ] Low stock items look different (red number)
+- [x] Low stock items look different (red number)

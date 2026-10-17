@@ -30,15 +30,22 @@ export default function Index() {
       <FlatList
         data={products}
         keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <Text style={styles.name}>{item.name}</Text>
-            <View style={styles.right}>
-              <Text style={styles.price}>₱{item.price.toFixed(2)}</Text>
-              <Text style={styles.stock}>{item.stock} left</Text>
+        renderItem={({ item }) => {
+          // true when this product is running out
+          const isLow = item.stock <= item.lowStockLevel;
+
+          return (
+            <View style={styles.row}>
+              <Text style={styles.name}>{item.name}</Text>
+              <View style={styles.right}>
+                <Text style={styles.price}>₱{item.price.toFixed(2)}</Text>
+                <Text style={isLow ? styles.lowStock : styles.stock}>
+                  {item.stock} left
+                </Text>
+              </View>
             </View>
-          </View>
-        )}
+          );
+        }}
       />
     </View>
   );
@@ -76,5 +83,10 @@ const styles = StyleSheet.create({
   stock: {
     fontSize: 14,
     color: "#555",
+  },
+  lowStock: {
+    fontSize: 14,
+    color: "#d32f2f", // red
+    fontWeight: "bold",
   },
 });
