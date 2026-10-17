@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-18
-last_commit: 5360b7b low stock list screen
+last_commit: (see git log)
 ---
 # Roadmap & Checkpoint
 
@@ -10,17 +10,19 @@ last_commit: 5360b7b low stock list screen
 
 ## Where we are
 v1 is almost done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
-Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. Next: **edit**, then remove, sell more than 1, undo.
+Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has an Edit button (shared form). Next: **remove**, then sell more than 1, undo.
 
 ## Code map (what exists right now)
 | File | What's in it |
 |---|---|
-| `src/db.ts` | All SQL. Types `Product`, `NewProduct`. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getLowStockProducts`, `addProduct`, `sellOne` (transaction: stock −1 + `sales` row), `restock` (transaction: stock + qty + `restocks` row). Helper `rowToProduct` (snake_case → camelCase) |
+| `src/db.ts` | All SQL. Types `Product`, `NewProduct`. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `sellOne` (transaction: stock −1 + `sales` row), `restock` (transaction: stock + qty + `restocks` row). Helper `rowToProduct` (snake_case → camelCase) |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box |
-| `src/app/add.tsx` | `/add` Add Product form with checks, then `router.back()` |
+| `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here |
+| `src/app/add.tsx` | `/add` uses ProductForm → `addProduct`, then `router.back()` |
+| `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `updateProduct`, then back |
 | `src/app/low-stock.tsx` | `/low-stock` read-only list of low items, emptiest first |
-| `src/app/product/[id].tsx` | `/product/3` detail screen (read-only): name in header, price, stock, alert level. Opened by tapping a row's name |
+| `src/app/product/[id].tsx` | `/product/3` detail screen (read-only): name in header, price, stock, alert level. Opened by tapping a row's name. Edit button → `/edit/[id]` |
 
 **Tables created on the phone:** `products`, `sales`, `restocks` (same as [[Data Model]] v1).
 Not created yet: the v2 utang tables.
@@ -50,8 +52,8 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] Add Product screen with checks → [[Add Product]]
 - [x] Low Stock screen + count on the list → [[Low Stock List]]
 - [x] **Product detail screen** `src/app/product/[id].tsx`: tap a row → shows the product. New concept: route params (`useLocalSearchParams`)
-- [ ] ▶ **Edit a product** on that screen (name, price, low-stock level). Reuse the Add form checks → [[Add Product]] last box
-- [ ] **Remove a product.** Decide first: real `DELETE` would leave `sales` rows pointing at nothing. Option: an `archived` column that hides it. Write a note in `02 Decisions/`
+- [x] **Edit a product** on that screen (name, price, low-stock level). Reuse the Add form checks → [[Add Product]] last box
+- [ ] ▶ **Remove a product.** Decide first: real `DELETE` would leave `sales` rows pointing at nothing. Option: an `archived` column that hides it. Write a note in `02 Decisions/`
 - [ ] **Sell more than 1** (quantity picker on the detail screen) → [[Sell and Restock]] UI
 - [ ] **Undo last sale** (wrong tap at the counter happens a lot)
 - [ ] Search bar on the list (nice to have) → [[Product List]]

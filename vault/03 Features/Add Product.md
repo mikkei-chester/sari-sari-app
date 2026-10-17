@@ -21,4 +21,4 @@ New items arrive from the supplier all the time.
 - [x] ~~Form saves to state~~ (skipped on purpose, see [[SQLite before second screen]])
 - [x] Form saves to SQLite
 - [x] Can't save with an empty name or negative price
-- [ ] Edit / delete an existing product
+- [ ] Edit / delete an existing product (edit done 2026-10-18, delete next)

@@ -1,7 +1,7 @@
-import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getProductById, Product } from "@/db";
 
@@ -64,6 +64,15 @@ export default function ProductDetailScreen() {
 
       <Text style={styles.label}>Low-stock alert at</Text>
       <Text style={styles.value}>{product.lowStockLevel}</Text>
+
+      <Pressable
+        style={styles.editButton}
+        onPress={() =>
+          router.push({ pathname: "/edit/[id]", params: { id: product.id } })
+        }
+      >
+        <Text style={styles.editButtonText}>Edit</Text>
+      </Pressable>
     </View>
   );
 }
@@ -91,5 +100,17 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: "bold",
     color: "#d32f2f", // red
+  },
+  editButton: {
+    marginTop: 32,
+    paddingVertical: 14,
+    borderRadius: 8,
+    backgroundColor: "#1565c0", // blue
+    alignItems: "center",
+  },
+  editButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 16,
   },
 });

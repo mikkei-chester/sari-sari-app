@@ -1,0 +1,69 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useEffect, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+
+import ProductForm from "@/components/ProductForm";
+import { getProductById, NewProduct, Product, updateProduct } from "@/db";
+
+// This file is the route "/edit/[id]", e.g. "/edit/3" edits product 3.
+export default function EditProductScreen() {
+  const db = useSQLiteContext();
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = parseInt(params.id, 10);
+
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  // Load once. (useEffect, not useFocusEffect: nothing else changes the
+  // product while this form is open.)
+  useEffect(() => {
+    async function loadProduct() {
+      try {
+        const found = await getProductById(db, id);
+        setProduct(found);
+      } catch (error) {
+        console.log("Couldn't load product:", error);
+      }
+      setLoaded(true);
+    }
+
+    loadProduct();
+  }, [id]);
+
+  async function handleSave(changes: NewProduct) {
+    await updateProduct(db, id, changes);
+    // Back to the detail screen, which reloads itself
+    router.back();
+  }
+
+  if (!loaded) {
+    return null;
+  }
+
+  if (product === null) {
+    return (
+      <View style={styles.screen}>
+        <Text>Product not found.</Text>
+      </View>
+    );
+  }
+
+  // The form only shows its boxes after the product has loaded,
+  // so `initial` already has the real values when the form starts.
+  return (
+    <ProductForm
+      initial={product}
+      showStock={false}
+      saveLabel="Save Changes"
+      onSave={handleSave}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    padding: 16,
+  },
+});

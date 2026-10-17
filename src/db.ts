@@ -143,6 +143,18 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
   );
 }
 
+// Change a product's name, price and low-stock level.
+// Stock is left alone on purpose: it only changes through sellOne and restock.
+export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
+  await db.runAsync(
+    "UPDATE products SET name = ?, price = ?, low_stock_level = ? WHERE id = ?",
+    product.name,
+    product.price,
+    product.lowStockLevel,
+    id
+  );
+}
+
 // Sell one piece: lower the stock by 1 and record the sale.
 // withTransactionAsync means "all or nothing": if the second step fails,
 // the first one is undone too, so stock and sales never disagree.
