@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 // A "type" describes the shape of an object.
 // Every product must have these five fields, with these kinds of values.
@@ -40,6 +48,41 @@ export default function Index() {
     setProducts(updated);
   }
 
+  // Which product's restock box is open. `null` means none is open.
+  // `number | null` means "either a number or null".
+  const [restockingId, setRestockingId] = useState<number | null>(null);
+  // What's typed in the restock box. A TextInput always gives back text.
+  const [restockText, setRestockText] = useState("");
+
+  function openRestock(id: number) {
+    setRestockingId(id);
+    setRestockText("");
+  }
+
+  function closeRestock() {
+    setRestockingId(null);
+    setRestockText("");
+  }
+
+  function addStock(id: number) {
+    // Turn the typed text into a whole number. "12" -> 12, "abc" -> NaN
+    const quantity = parseInt(restockText, 10);
+
+    if (isNaN(quantity) || quantity <= 0) {
+      Alert.alert("Invalid quantity", "Type a number bigger than 0.");
+      return;
+    }
+
+    const updated = products.map((product) => {
+      if (product.id === id) {
+        return { ...product, stock: product.stock + quantity };
+      }
+      return product;
+    });
+    setProducts(updated);
+    closeRestock();
+  }
+
   return (
     <View style={styles.screen}>
       <Text style={styles.title}>Sari-Sari Inventory 🏪</Text>
@@ -51,25 +94,57 @@ export default function Index() {
           // true when this product is running out
           const isLow = item.stock <= item.lowStockLevel;
           const isSoldOut = item.stock === 0;
+          const isRestocking = item.id === restockingId;
 
           return (
-            <View style={styles.row}>
-              <Text style={styles.name}>{item.name}</Text>
-              <View style={styles.right}>
-                <Text style={styles.price}>₱{item.price.toFixed(2)}</Text>
-                <Text style={isLow ? styles.lowStock : styles.stock}>
-                  {item.stock} left
-                </Text>
+            <View style={styles.item}>
+              <View style={styles.row}>
+                <Text style={styles.name}>{item.name}</Text>
+                <View style={styles.right}>
+                  <Text style={styles.price}>₱{item.price.toFixed(2)}</Text>
+                  <Text style={isLow ? styles.lowStock : styles.stock}>
+                    {item.stock} left
+                  </Text>
+                </View>
+                <Pressable
+                  style={isSoldOut ? styles.sellButtonDisabled : styles.sellButton}
+                  disabled={isSoldOut}
+                  onPress={() => sellOne(item.id)}
+                >
+                  <Text style={styles.buttonText}>
+                    {isSoldOut ? "Out" : "Sell 1"}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={styles.restockButton}
+                  onPress={() => openRestock(item.id)}
+                >
+                  <Text style={styles.buttonText}>+</Text>
+                </Pressable>
               </View>
-              <Pressable
-                style={isSoldOut ? styles.sellButtonDisabled : styles.sellButton}
-                disabled={isSoldOut}
-                onPress={() => sellOne(item.id)}
-              >
-                <Text style={styles.sellButtonText}>
-                  {isSoldOut ? "Out" : "Sell 1"}
-                </Text>
-              </Pressable>
+
+              {/* Only the product being restocked shows this box */}
+              {isRestocking ? (
+                <View style={styles.restockBox}>
+                  <TextInput
+                    style={styles.restockInput}
+                    placeholder="How many arrived?"
+                    keyboardType="number-pad"
+                    autoFocus
+                    value={restockText}
+                    onChangeText={setRestockText}
+                  />
+                  <Pressable
+                    style={styles.restockButton}
+                    onPress={() => addStock(item.id)}
+                  >
+                    <Text style={styles.buttonText}>Add</Text>
+                  </Pressable>
+                  <Pressable style={styles.cancelButton} onPress={closeRestock}>
+                    <Text style={styles.buttonText}>Cancel</Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
           );
         }}
@@ -88,13 +163,15 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     marginBottom: 12,
   },
+  item: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#ddd",
+  },
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#ddd",
   },
   name: {
     fontSize: 16,
@@ -130,8 +207,36 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: "#aaa", // grey
   },
-  sellButtonText: {
+  restockButton: {
+    marginLeft: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#1565c0", // blue
+  },
+  cancelButton: {
+    marginLeft: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#777", // dark grey
+  },
+  buttonText: {
     color: "#fff",
     fontWeight: "bold",
+  },
+  restockBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 10,
+  },
+  restockInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#999",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 16,
   },
 });
