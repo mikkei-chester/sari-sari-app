@@ -10,16 +10,17 @@ last_commit: 5360b7b low stock list screen
 
 ## Where we are
 v1 is almost done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
-Low Stock screen, and all of it is saved on the phone. The only v1 step left is **edit / delete a product**.
+Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. Next: **edit**, then remove, sell more than 1, undo.
 
 ## Code map (what exists right now)
 | File | What's in it |
 |---|---|
-| `src/db.ts` | All SQL. Types `Product`, `NewProduct`. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getLowStockProducts`, `addProduct`, `sellOne` (transaction: stock −1 + `sales` row), `restock` (transaction: stock + qty + `restocks` row). Helper `rowToProduct` (snake_case → camelCase) |
+| `src/db.ts` | All SQL. Types `Product`, `NewProduct`. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getLowStockProducts`, `addProduct`, `sellOne` (transaction: stock −1 + `sales` row), `restock` (transaction: stock + qty + `restocks` row). Helper `rowToProduct` (snake_case → camelCase) |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box |
 | `src/app/add.tsx` | `/add` Add Product form with checks, then `router.back()` |
 | `src/app/low-stock.tsx` | `/low-stock` read-only list of low items, emptiest first |
+| `src/app/product/[id].tsx` | `/product/3` detail screen (read-only): name in header, price, stock, alert level. Opened by tapping a row's name |
 
 **Tables created on the phone:** `products`, `sales`, `restocks` (same as [[Data Model]] v1).
 Not created yet: the v2 utang tables.
@@ -48,8 +49,8 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] Sell 1 and Restock, saved with `sales` / `restocks` rows → [[Sell and Restock]]
 - [x] Add Product screen with checks → [[Add Product]]
 - [x] Low Stock screen + count on the list → [[Low Stock List]]
-- [ ] ▶ **Product detail screen** `src/app/product/[id].tsx`: tap a row → shows the product. New concept: route params (`useLocalSearchParams`)
-- [ ] **Edit a product** on that screen (name, price, low-stock level). Reuse the Add form checks → [[Add Product]] last box
+- [x] **Product detail screen** `src/app/product/[id].tsx`: tap a row → shows the product. New concept: route params (`useLocalSearchParams`)
+- [ ] ▶ **Edit a product** on that screen (name, price, low-stock level). Reuse the Add form checks → [[Add Product]] last box
 - [ ] **Remove a product.** Decide first: real `DELETE` would leave `sales` rows pointing at nothing. Option: an `archived` column that hides it. Write a note in `02 Decisions/`
 - [ ] **Sell more than 1** (quantity picker on the detail screen) → [[Sell and Restock]] UI
 - [ ] **Undo last sale** (wrong tap at the counter happens a lot)

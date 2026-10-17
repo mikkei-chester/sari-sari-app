@@ -1,0 +1,95 @@
+import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+
+import { getProductById, Product } from "@/db";
+
+// This file is the route "/product/[id]".
+// The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
+export default function ProductDetailScreen() {
+  const db = useSQLiteContext();
+
+  // Read the [id] part of the address. It always comes as text.
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = parseInt(params.id, 10);
+
+  // `Product | null`: null while loading, or if the product doesn't exist
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  async function loadProduct() {
+    try {
+      const found = await getProductById(db, id);
+      setProduct(found);
+    } catch (error) {
+      console.log("Couldn't load product:", error);
+    }
+    setLoaded(true);
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      loadProduct();
+    }, [id])
+  );
+
+  // Still loading: show nothing yet
+  if (!loaded) {
+    return null;
+  }
+
+  if (product === null) {
+    return (
+      <View style={styles.screen}>
+        <Text style={styles.label}>Product not found.</Text>
+      </View>
+    );
+  }
+
+  const isLow = product.stock <= product.lowStockLevel;
+
+  return (
+    <View style={styles.screen}>
+      {/* Puts the product's name in the header at the top */}
+      <Stack.Screen options={{ title: product.name }} />
+
+      <Text style={styles.name}>{product.name}</Text>
+
+      <Text style={styles.label}>Price</Text>
+      <Text style={styles.value}>₱{product.price.toFixed(2)}</Text>
+
+      <Text style={styles.label}>In stock</Text>
+      <Text style={isLow ? styles.lowValue : styles.value}>{product.stock}</Text>
+
+      <Text style={styles.label}>Low-stock alert at</Text>
+      <Text style={styles.value}>{product.lowStockLevel}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    padding: 16,
+  },
+  name: {
+    fontSize: 24,
+    fontWeight: "bold",
+    marginBottom: 8,
+  },
+  label: {
+    fontSize: 14,
+    color: "#777",
+    marginTop: 16,
+  },
+  value: {
+    fontSize: 22,
+    fontWeight: "bold",
+  },
+  lowValue: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#d32f2f", // red
+  },
+});

@@ -124,13 +124,24 @@ export default function Index() {
           return (
             <View style={styles.item}>
               <View style={styles.row}>
-                <Text style={styles.name}>{item.name}</Text>
-                <View style={styles.right}>
-                  <Text style={styles.price}>₱{item.price.toFixed(2)}</Text>
-                  <Text style={isLow ? styles.lowStock : styles.stock}>
-                    {item.stock} left
-                  </Text>
-                </View>
+                {/* Tap the name/price area to open the product's own screen */}
+                <Pressable
+                  style={styles.details}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/product/[id]",
+                      params: { id: item.id },
+                    })
+                  }
+                >
+                  <Text style={styles.name}>{item.name}</Text>
+                  <View style={styles.right}>
+                    <Text style={styles.price}>₱{item.price.toFixed(2)}</Text>
+                    <Text style={isLow ? styles.lowStock : styles.stock}>
+                      {item.stock} left
+                    </Text>
+                  </View>
+                </Pressable>
                 <Pressable
                   style={isSoldOut ? styles.sellButtonDisabled : styles.sellButton}
                   disabled={isSoldOut}
@@ -215,6 +226,11 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
+  },
+  details: {
+    flex: 1, // take all the space the buttons don't use
+    flexDirection: "row",
     alignItems: "center",
   },
   name: {

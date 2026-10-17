@@ -101,6 +101,19 @@ export async function getAllProducts(db: SQLiteDatabase): Promise<Product[]> {
   return rows.map(rowToProduct);
 }
 
+// Read one product by its id. Gives back null if there's no product with that id.
+export async function getProductById(db: SQLiteDatabase, id: number): Promise<Product | null> {
+  const row = await db.getFirstAsync<ProductRow>(
+    "SELECT id, name, price, stock, low_stock_level FROM products WHERE id = ?",
+    id
+  );
+
+  if (row === null) {
+    return null;
+  }
+  return rowToProduct(row);
+}
+
 // Only products at or below their low-stock level, emptiest first.
 // This is the shopping list for the next supplier trip.
 export async function getLowStockProducts(db: SQLiteDatabase): Promise<Product[]> {
