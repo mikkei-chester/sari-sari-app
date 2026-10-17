@@ -121,7 +121,19 @@ export default function Index() {
     }
   }
 
+  // What's typed in the search box
+  const [search, setSearch] = useState("");
+
+  // Only the products whose name contains the search text.
+  // toLowerCase on both sides so "coke" finds "Coke Mismo".
+  // An empty search keeps everything ("anything".includes("") is true).
+  const searchText = search.trim().toLowerCase();
+  const shownProducts = products.filter((product) => {
+    return product.name.toLowerCase().includes(searchText);
+  });
+
   // How many products are running low, for the button label.
+  // (Counts ALL products, not just the ones the search shows.)
   // .filter keeps only the items where the check is true.
   const lowStockProducts = products.filter((product) => {
     return product.stock <= product.lowStockLevel;
@@ -157,9 +169,32 @@ export default function Index() {
         </View>
       ) : null}
 
+      <View style={styles.searchRow}>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search products…"
+          value={search}
+          onChangeText={setSearch}
+          autoCorrect={false}
+        />
+        {/* The ✕ only shows when there's something to clear */}
+        {search !== "" ? (
+          <Pressable style={styles.clearButton} onPress={() => setSearch("")}>
+            <Text style={styles.clearButtonText}>✕</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
       <FlatList
-        data={products}
+        data={shownProducts}
         keyExtractor={(item) => item.id.toString()}
+        // Lets you tap Sell / + while the keyboard is open
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {search === "" ? "No products yet." : `No product matches "${search}".`}
+          </Text>
+        }
         // Shown once, after the last row
         ListFooterComponent={
           <Pressable style={styles.footerLink} onPress={() => router.push("/removed")}>
@@ -249,6 +284,35 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: "bold",
     marginBottom: 12,
+  },
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  searchInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#999",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 16,
+  },
+  clearButton: {
+    marginLeft: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  clearButtonText: {
+    fontSize: 18,
+    color: "#777",
+  },
+  empty: {
+    fontSize: 16,
+    textAlign: "center",
+    marginTop: 40,
+    color: "#555",
   },
   undoBar: {
     flexDirection: "row",
