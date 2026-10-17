@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: v1
 ---
 # Sell and Restock
@@ -22,4 +22,4 @@ This is the main thing the app does all day. It has to be fast — one tap per s
 ## Done when
 - [x] Sell lowers stock in state
 - [x] Can't sell below 0
-- [ ] Sale and restock saved in SQLite with date/time
+- [x] Sale and restock saved in SQLite with date/time

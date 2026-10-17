@@ -101,3 +101,46 @@ export async function getAllProducts(db: SQLiteDatabase): Promise<Product[]> {
 
   return products;
 }
+
+// Sell one piece: lower the stock by 1 and record the sale.
+// withTransactionAsync means "all or nothing": if the second step fails,
+// the first one is undone too, so stock and sales never disagree.
+export async function sellOne(db: SQLiteDatabase, product: Product) {
+  await db.withTransactionAsync(async () => {
+    // `AND stock > 0` makes sure the stock can never go below 0
+    const result = await db.runAsync(
+      "UPDATE products SET stock = stock - 1 WHERE id = ? AND stock > 0",
+      product.id
+    );
+
+    // result.changes = how many rows were updated. 0 means it was already sold out.
+    if (result.changes === 0) {
+      return;
+    }
+
+    // Save the price at the time of the sale (prices can change later)
+    await db.runAsync(
+      "INSERT INTO sales (product_id, quantity, price_each) VALUES (?, ?, ?)",
+      product.id,
+      1,
+      product.price
+    );
+  });
+}
+
+// Add stock when a delivery arrives, and record the restock.
+export async function restock(db: SQLiteDatabase, productId: number, quantity: number) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      "UPDATE products SET stock = stock + ? WHERE id = ?",
+      quantity,
+      productId
+    );
+
+    await db.runAsync(
+      "INSERT INTO restocks (product_id, quantity) VALUES (?, ?)",
+      productId,
+      quantity
+    );
+  });
+}

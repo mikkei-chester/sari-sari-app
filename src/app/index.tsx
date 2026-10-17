@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 
-import { getAllProducts, Product } from "@/db";
+import { getAllProducts, Product, restock, sellOne } from "@/db";
 
 export default function Index() {
   // The database opened by SQLiteProvider in _layout.tsx
@@ -21,32 +21,32 @@ export default function Index() {
   // It starts empty, then gets filled from the database.
   const [products, setProducts] = useState<Product[]>([]);
 
-  // useEffect runs AFTER the screen first appears.
-  // The [db] at the end means: run again only if `db` changes (it won't).
-  useEffect(() => {
-    // useEffect can't be async itself, so we make an async function inside it
-    async function loadProducts() {
-      try {
-        const loaded = await getAllProducts(db);
-        setProducts(loaded);
-      } catch (error) {
-        console.log("Couldn't load products:", error);
-      }
+  // Read all products from the database and show them.
+  // Called when the screen opens, and again after every sell or restock,
+  // so the screen always matches what's saved.
+  async function loadProducts() {
+    try {
+      const loaded = await getAllProducts(db);
+      setProducts(loaded);
+    } catch (error) {
+      console.log("Couldn't load products:", error);
     }
+  }
 
+  // useEffect runs AFTER the screen first appears.
+  // The empty [] at the end means: only once.
+  // (useEffect can't be async itself, so it calls our async function.)
+  useEffect(() => {
     loadProducts();
-  }, [db]);
+  }, []);
 
-  function sellOne(id: number) {
-    // Build a NEW array: the sold product gets a copy with stock - 1,
-    // every other product stays the same.
-    const updated = products.map((product) => {
-      if (product.id === id && product.stock > 0) {
-        return { ...product, stock: product.stock - 1 };
-      }
-      return product;
-    });
-    setProducts(updated);
+  async function handleSell(product: Product) {
+    try {
+      await sellOne(db, product); // save to the database first...
+      await loadProducts(); // ...then refresh the screen from it
+    } catch (error) {
+      Alert.alert("Couldn't sell", String(error));
+    }
   }
 
   // Which product's restock box is open. `null` means none is open.
@@ -65,7 +65,7 @@ export default function Index() {
     setRestockText("");
   }
 
-  function addStock(id: number) {
+  async function handleAddStock(id: number) {
     // Turn the typed text into a whole number. "12" -> 12, "abc" -> NaN
     const quantity = parseInt(restockText, 10);
 
@@ -74,14 +74,13 @@ export default function Index() {
       return;
     }
 
-    const updated = products.map((product) => {
-      if (product.id === id) {
-        return { ...product, stock: product.stock + quantity };
-      }
-      return product;
-    });
-    setProducts(updated);
-    closeRestock();
+    try {
+      await restock(db, id, quantity);
+      await loadProducts();
+      closeRestock();
+    } catch (error) {
+      Alert.alert("Couldn't restock", String(error));
+    }
   }
 
   return (
@@ -110,7 +109,7 @@ export default function Index() {
                 <Pressable
                   style={isSoldOut ? styles.sellButtonDisabled : styles.sellButton}
                   disabled={isSoldOut}
-                  onPress={() => sellOne(item.id)}
+                  onPress={() => handleSell(item)}
                 >
                   <Text style={styles.buttonText}>
                     {isSoldOut ? "Out" : "Sell 1"}
@@ -137,7 +136,7 @@ export default function Index() {
                   />
                   <Pressable
                     style={styles.restockButton}
-                    onPress={() => addStock(item.id)}
+                    onPress={() => handleAddStock(item.id)}
                   >
                     <Text style={styles.buttonText}>Add</Text>
                   </Pressable>
