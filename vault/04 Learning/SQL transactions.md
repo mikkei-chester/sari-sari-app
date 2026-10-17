@@ -16,7 +16,7 @@ await db.withTransactionAsync(async () => {
 ```
 
 ## Where I used it in the app
-- `src/db.ts`: `sellOne` and `restock` ([[Sell and Restock]])
+- `src/db.ts`: `sell`, `restock` and `undoSale` ([[Sell and Restock]])
 
 ## Gotchas
 - `runAsync` returns `changes` = how many rows changed. `0` means the `WHERE` matched nothing (e.g. already sold out).

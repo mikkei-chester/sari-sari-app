@@ -11,7 +11,15 @@ import {
   View,
 } from "react-native";
 
-import { getAllProducts, Product, restock, sell } from "@/db";
+import {
+  getAllProducts,
+  getRecentSale,
+  Product,
+  RecentSale,
+  restock,
+  sell,
+  undoSale,
+} from "@/db";
 
 export default function Index() {
   // The database opened by SQLiteProvider in _layout.tsx
@@ -21,16 +29,41 @@ export default function Index() {
   // Calling setProducts(...) replaces it and re-draws the screen.
   // It starts empty, then gets filled from the database.
   const [products, setProducts] = useState<Product[]>([]);
+  // The newest sale from the last 5 minutes, for the Undo bar. null = no bar.
+  const [recentSale, setRecentSale] = useState<RecentSale | null>(null);
 
-  // Read all products from the database and show them.
+  // Read all products (and the recent sale) from the database and show them.
   // Called when the screen opens, and again after every sell or restock,
   // so the screen always matches what's saved.
   async function loadProducts() {
     try {
       const loaded = await getAllProducts(db);
       setProducts(loaded);
+      const sale = await getRecentSale(db);
+      setRecentSale(sale);
     } catch (error) {
       console.log("Couldn't load products:", error);
+    }
+  }
+
+  // Ask first, so the Undo button itself can't be a wrong tap
+  function confirmUndo(sale: RecentSale) {
+    Alert.alert(
+      "Undo sale?",
+      `${sale.quantity} × ${sale.productName} goes back into stock.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Undo", style: "destructive", onPress: () => handleUndo(sale) },
+      ]
+    );
+  }
+
+  async function handleUndo(sale: RecentSale) {
+    try {
+      await undoSale(db, sale);
+      await loadProducts(); // the bar now shows the sale before it, or disappears
+    } catch (error) {
+      Alert.alert("Couldn't undo", String(error));
     }
   }
 
@@ -111,6 +144,18 @@ export default function Index() {
           <Text style={styles.buttonText}>Low Stock ({lowStockCount})</Text>
         </Pressable>
       </View>
+
+      {/* Only shown when there's a sale from the last 5 minutes */}
+      {recentSale !== null ? (
+        <View style={styles.undoBar}>
+          <Text style={styles.undoText}>
+            Last sale: {recentSale.quantity} × {recentSale.productName}
+          </Text>
+          <Pressable style={styles.undoButton} onPress={() => confirmUndo(recentSale)}>
+            <Text style={styles.buttonText}>Undo</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <FlatList
         data={products}
@@ -204,6 +249,24 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: "bold",
     marginBottom: 12,
+  },
+  undoBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: "#fff3cd", // light yellow
+    marginBottom: 8,
+  },
+  undoText: {
+    flex: 1,
+    fontSize: 14,
+  },
+  undoButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#777", // dark grey
   },
   footerLink: {
     paddingVertical: 20,

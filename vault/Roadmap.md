@@ -10,14 +10,14 @@ last_commit: (see git log)
 
 ## Where we are
 v1 is almost done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
-Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). Next: **undo last sale**, then search.
+Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. Next: **search**, then use it in the store.
 
 ## Code map (what exists right now)
 | File | What's in it |
 |---|---|
-| `src/db.ts` | All SQL. Types `Product`, `NewProduct`. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `archiveProduct`, `getArchivedProducts`, `unarchiveProduct`, `sell(db, product, quantity)` (transaction: stock − qty, refuses if not enough, + `sales` row), `restock` (transaction: stock + qty + `restocks` row). Helper `rowToProduct` (snake_case → camelCase). `setUpDatabase` also runs migrations (adds `archived` if missing). List queries use `WHERE archived = 0` |
+| `src/db.ts` | All SQL. Types `Product`, `NewProduct`. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `archiveProduct`, `getArchivedProducts`, `unarchiveProduct`, `sell(db, product, quantity)` (transaction: stock − qty, refuses if not enough, + `sales` row), `restock` (transaction: stock + qty + `restocks` row), `getRecentSale` (newest sale in the last 5 min, JOIN for the name; type `RecentSale`), `undoSale` (transaction: stock back + DELETE the sale). Helper `rowToProduct` (snake_case → camelCase). `setUpDatabase` also runs migrations (adds `archived` if missing). List queries use `WHERE archived = 0` |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
-| `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box. Tap name → `/product/[id]`. Footer link → `/removed` |
+| `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box. Tap name → `/product/[id]`. Footer link → `/removed`. Yellow Undo bar for the last sale |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here |
 | `src/app/add.tsx` | `/add` uses ProductForm → `addProduct`, then `router.back()` |
 | `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `updateProduct`, then back |
@@ -58,8 +58,8 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] **Remove a product** = archive (`archived` column, [[Archive products instead of deleting]]). Remove button + confirm on the detail screen
 - [x] **Removed products screen** `/removed` (link at the bottom of the list): bring a product back
 - [x] **Sell more than 1** (quantity picker on the detail screen) → [[Sell and Restock]] UI
-- [ ] ▶ **Undo last sale** (wrong tap at the counter happens a lot)
-- [ ] Search bar on the list (nice to have) → [[Product List]]
+- [x] **Undo last sale** (wrong tap at the counter happens a lot)
+- [ ] ▶ Search bar on the list (nice to have) → [[Product List]]
 - [ ] Use the app in the store for a few days, write down what's annoying, fix the top 2
 
 ### v2 — utang tracker · see [[Utang Tracker]]

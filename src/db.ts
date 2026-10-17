@@ -215,6 +215,56 @@ export async function sell(db: SQLiteDatabase, product: Product, quantity: numbe
   });
 }
 
+// The newest sale, with the product's name, for the Undo bar.
+export type RecentSale = {
+  id: number;
+  productId: number;
+  productName: string;
+  quantity: number;
+};
+
+// Only sales from the last 5 minutes count, so Undo is for fixing a wrong tap,
+// not for changing old history. Gives back null if there's no recent sale.
+export async function getRecentSale(db: SQLiteDatabase): Promise<RecentSale | null> {
+  // JOIN connects each sale to its product, so we can get the product's name too
+  const row = await db.getFirstAsync<{
+    id: number;
+    product_id: number;
+    name: string;
+    quantity: number;
+  }>(
+    `SELECT sales.id, sales.product_id, products.name, sales.quantity
+     FROM sales
+     JOIN products ON products.id = sales.product_id
+     WHERE sales.sold_at >= datetime('now', '-5 minutes')
+     ORDER BY sales.id DESC
+     LIMIT 1`
+  );
+
+  if (row === null) {
+    return null;
+  }
+  return {
+    id: row.id,
+    productId: row.product_id,
+    productName: row.name,
+    quantity: row.quantity,
+  };
+}
+
+// Undo a sale: put the pieces back in stock and delete the sale row.
+// In a transaction so stock and sales stay in agreement.
+export async function undoSale(db: SQLiteDatabase, sale: RecentSale) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      "UPDATE products SET stock = stock + ? WHERE id = ?",
+      sale.quantity,
+      sale.productId
+    );
+    await db.runAsync("DELETE FROM sales WHERE id = ?", sale.id);
+  });
+}
+
 // Add stock when a delivery arrives, and record the restock.
 export async function restock(db: SQLiteDatabase, productId: number, quantity: number) {
   await db.withTransactionAsync(async () => {
