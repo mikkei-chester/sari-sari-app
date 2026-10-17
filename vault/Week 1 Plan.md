@@ -25,6 +25,8 @@ Goal: by day 7, a real (ugly is fine) app that tracks stock and keeps data after
 	- [x] [[Low Stock List]] screen
 	- [ ] Edit / delete a product
 
+Next steps after week 1: [[Roadmap]]
+
 All commands: [[Commands]]
 
 ## Rules of thumb

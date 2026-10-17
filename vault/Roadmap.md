@@ -1,0 +1,72 @@
+---
+updated: 2026-10-18
+last_commit: 5360b7b low stock list screen
+---
+# Roadmap & Checkpoint
+
+> **Read this first every session.** It says where the project is, what the code looks like, and
+> what's next. Only open other notes when the current step needs them.
+> **Update it after every finished step** (tick the box, move the ▶ marker, fix the code map).
+
+## Where we are
+v1 is almost done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
+Low Stock screen, and all of it is saved on the phone. The only v1 step left is **edit / delete a product**.
+
+## Code map (what exists right now)
+| File | What's in it |
+|---|---|
+| `src/db.ts` | All SQL. Types `Product`, `NewProduct`. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getLowStockProducts`, `addProduct`, `sellOne` (transaction: stock −1 + `sales` row), `restock` (transaction: stock + qty + `restocks` row). Helper `rowToProduct` (snake_case → camelCase) |
+| `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
+| `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box |
+| `src/app/add.tsx` | `/add` Add Product form with checks, then `router.back()` |
+| `src/app/low-stock.tsx` | `/low-stock` read-only list of low items, emptiest first |
+
+**Tables created on the phone:** `products`, `sales`, `restocks` (same as [[Data Model]] v1).
+Not created yet: the v2 utang tables.
+
+## Patterns we follow (keep new code the same)
+- **SQL only in `src/db.ts`.** Screens call its functions. Get the database with `useSQLiteContext()`.
+- **Save, then reload:** write to the database, then call `loadProducts()`. The database is the source of truth; screens don't edit state arrays by hand.
+- **Reload with `useFocusEffect(useCallback(...))`** so a screen is fresh when you come back to it.
+- **Two or more changes that belong together** → `db.withTransactionAsync`.
+- **Form checks:** `trim()` text, `parseInt`/`parseFloat` + `isNaN`, `Alert.alert` and `return` on the first problem.
+- **Errors:** `try/catch` around every database call; `Alert` on button actions, `console.log` on loads.
+- New screen = new file in `src/app/` + a `<Stack.Screen name=... options={{ title }} />` in `_layout.tsx`.
+
+## Things to remember
+- Timestamps are saved in **UTC** (`CURRENT_TIMESTAMP`). Use `datetime(col, 'localtime')` for daily totals.
+- `npx tsc --noEmit` shows errors in the leftover `example/` folder. Ignore them (git ignores the folder too). Filter with `| grep -v "^example/"`.
+- No linter set up. Don't run `npx expo lint` (it installs ESLint by itself).
+- Stop the Expo server before installing libraries (Windows file locks → `EPERM`).
+- "Can't connect to Expo CLI" showed up a few times on 2026-10-18 and went away. No bug note yet. Make one if it comes back.
+
+## Steps
+Each step: small, testable on the phone, then commit. ▶ = next up.
+
+### v1 — core (week 1) · see [[Week 1 Plan]]
+- [x] Product list from SQLite, red low stock → [[Product List]]
+- [x] Sell 1 and Restock, saved with `sales` / `restocks` rows → [[Sell and Restock]]
+- [x] Add Product screen with checks → [[Add Product]]
+- [x] Low Stock screen + count on the list → [[Low Stock List]]
+- [ ] ▶ **Product detail screen** `src/app/product/[id].tsx`: tap a row → shows the product. New concept: route params (`useLocalSearchParams`)
+- [ ] **Edit a product** on that screen (name, price, low-stock level). Reuse the Add form checks → [[Add Product]] last box
+- [ ] **Remove a product.** Decide first: real `DELETE` would leave `sales` rows pointing at nothing. Option: an `archived` column that hides it. Write a note in `02 Decisions/`
+- [ ] **Sell more than 1** (quantity picker on the detail screen) → [[Sell and Restock]] UI
+- [ ] **Undo last sale** (wrong tap at the counter happens a lot)
+- [ ] Search bar on the list (nice to have) → [[Product List]]
+- [ ] Use the app in the store for a few days, write down what's annoying, fix the top 2
+
+### v2 — utang tracker · see [[Utang Tracker]]
+- [ ] Create `customers`, `utang_entries`, `utang_payments` tables in `setUpDatabase` ([[Data Model]] v2)
+- [ ] Customers screen: list + add a customer
+- [ ] Customer detail: add utang entry (description + amount)
+- [ ] Record a payment (partial or full)
+- [ ] Total owed per customer on the list (entries − payments)
+- [ ] Optional: "Sell on utang" from the product detail screen
+- [ ] Add Graphify once the code is bigger (see CLAUDE.md)
+
+### v3 — reports and extras
+- [ ] Today's sales total (pesos + items), using local time
+- [ ] Best-sellers this week
+- [ ] Barcode scanning (check first that the camera library works in Expo Go SDK 57)
+- [ ] Backup / export the database (share the file or a CSV)

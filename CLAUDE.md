@@ -82,7 +82,9 @@ Feature specs: `vault/03 Features/`. Draft schema: `vault/06 Reference/Data Mode
 The vault is the project's memory. Before work, read what's relevant; after work, update it.
 
 **Before starting a task**
-1. Read `vault/Week 1 Plan.md` (or the newest week plan) and the feature note for the task.
+1. Read `vault/Roadmap.md` first: it is the checkpoint (where we are, code map, patterns, next step).
+   Then read only the feature note for the task. Don't re-read source files the code map already
+   describes unless the task changes them.
 2. Check `vault/02 Decisions/` before suggesting a different library or approach.
 3. Check `vault/05 Bugs/` before debugging — it may already be solved.
 4. If `graphify-out/GRAPH_REPORT.md` exists, read it before searching source files.
@@ -98,7 +100,8 @@ The vault is the project's memory. Before work, read what's relevant; after work
    (Question, Options, Decision, Why).
 5. **Learning:** a React/TS concept used for the first time gets a note in `vault/04 Learning/`
    (In my own words, Smallest example, Where I used it, Gotchas; frontmatter `confidence: 1`).
-6. **Plan:** tick finished items in the week plan.
+6. **Plan:** tick the step in `vault/Roadmap.md`, move the ▶ marker to the next step, and update its
+   "Where we are", code map and `last_commit` if they changed. (Also tick the week plan if the step is in it.)
 Use Obsidian `[[wikilinks]]` between notes. Keep notes short and in plain language.
 Never invent notes about work that wasn't done.
 

@@ -10,7 +10,8 @@ Wrap up this session.
 2. Update the vault exactly as the "After finishing a task" section of `CLAUDE.md` says: today's dev
    log (fill `summary` in the frontmatter with one line, and the "What I did", "What broke",
    "What I learned" and "Next session" sections), feature checkboxes and status, bug notes,
-   decision notes, learning notes, and the week plan checkboxes.
+   decision notes, learning notes, and the week plan checkboxes. Make sure `vault/Roadmap.md` is
+   current: ticks, ▶ marker, "Where we are", code map, `updated` and `last_commit`.
 3. If `graphify-out/` exists, update the graph for the code only: run `/graphify ./src --update`.
 4. Commit everything (code and vault) with a clear message, then `git push`.
 5. Give me a 3-line summary: what got done, what's next, anything I should test on my phone.

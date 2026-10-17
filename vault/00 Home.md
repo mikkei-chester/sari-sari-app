@@ -3,7 +3,8 @@
 > Mobile inventory app for the store. Expo + React Native + SQLite.
 > Start here every session.
 
-## This week
+## Where we are
+→ [[Roadmap]] (checkpoint + next steps)
 → [[Week 1 Plan]]
 
 ## Features

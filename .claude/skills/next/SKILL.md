@@ -5,8 +5,10 @@ description: Start a work session on the sari-sari app - read the vault, report 
 
 Start a work session.
 
-1. Read `CLAUDE.md`, the newest week plan in `vault/`, the newest note in `vault/01 Dev Log/`,
-   and any `vault/05 Bugs/` notes with `status: open`.
+1. Read `CLAUDE.md` and `vault/Roadmap.md` (the checkpoint: status, code map, patterns, ▶ next step).
+   Then read only: the newest note in `vault/01 Dev Log/` ("Next session" part), any `vault/05 Bugs/`
+   notes with `status: open`, and the feature note for the ▶ step. Skip source files the code map
+   already describes until the task needs them.
 2. If `graphify-out/GRAPH_REPORT.md` exists, read it.
 3. Run `git status` and `git log --oneline -5` to see what actually changed.
 4. Tell me in a few lines:
