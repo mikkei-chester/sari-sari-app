@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
@@ -11,8 +12,10 @@ import {
   View,
 } from "react-native";
 
+import Button from "@/components/Button";
+import Card from "@/components/Card";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
-import { colors, formatPeso } from "@/theme";
+import { cardShadow, colors, formatPeso, radius } from "@/theme";
 
 // This file is the route "/customers": the people who can take utang.
 export default function CustomersScreen() {
@@ -67,49 +70,65 @@ export default function CustomersScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.totalBox}>
-        <Text style={styles.totalLabel}>
-          Utang outside: {peopleOwing} {peopleOwing === 1 ? "person" : "people"}
-        </Text>
-        <Text style={styles.total}>{formatPeso(totalOutside)}</Text>
-      </View>
-
-      <View style={styles.addRow}>
-        <TextInput
-          style={styles.input}
-          placeholder="New customer name"
-          value={newName}
-          onChangeText={setNewName}
-          // The keyboard's Enter/Done key also adds
-          onSubmitEditing={handleAdd}
-          returnKeyType="done"
-        />
-        <Pressable style={styles.addButton} onPress={handleAdd}>
-          <Text style={styles.buttonText}>Add</Text>
-        </Pressable>
-      </View>
-
       <FlatList
         data={customers}
         keyExtractor={(item) => item.id.toString()}
         keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+        // Everything above the list scrolls with it
+        ListHeaderComponent={
+          <View>
+            {/* Purple summary card, like the green Today card */}
+            <View style={styles.totalCard}>
+              <Text style={styles.totalLabel}>Utang outside</Text>
+              <Text style={styles.total}>{formatPeso(totalOutside)}</Text>
+              <Text style={styles.totalSub}>
+                {peopleOwing} {peopleOwing === 1 ? "person owes" : "people owe"} the store
+              </Text>
+            </View>
+
+            <Card>
+              <Text style={styles.cardTitle}>New customer</Text>
+              <View style={styles.addRow}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Name (e.g. Aling Nena)"
+                  placeholderTextColor={colors.textMuted}
+                  value={newName}
+                  onChangeText={setNewName}
+                  // The keyboard's Enter/Done key also adds
+                  onSubmitEditing={handleAdd}
+                  returnKeyType="done"
+                />
+                <Button title="Add" icon="person-add-outline" color="purple" style={styles.gapLeft} onPress={handleAdd} />
+              </View>
+            </Card>
+
+            <Text style={styles.sectionTitle}>Customers</Text>
+          </View>
+        }
         ListEmptyComponent={
           <Text style={styles.empty}>No customers yet. Add the first one above.</Text>
         }
         renderItem={({ item }) => (
           // Tapping a customer opens their utang screen
           <Pressable
-            style={styles.row}
-            onPress={() =>
-              router.push({ pathname: "/customer/[id]", params: { id: item.id } })
-            }
+            style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+            onPress={() => router.push({ pathname: "/customer/[id]", params: { id: item.id } })}
           >
-            <Text style={styles.name}>{item.name}</Text>
+            {/* A round "avatar" with the first letter of the name */}
+            <View style={styles.avatar}>
+              <Text style={styles.avatarLetter}>{item.name.charAt(0).toUpperCase()}</Text>
+            </View>
+            <Text style={styles.name} numberOfLines={1}>
+              {item.name}
+            </Text>
             {item.balance > 0 ? (
-              <Text style={styles.owes}>{formatPeso(item.balance)}</Text>
+              <Text style={[styles.pill, styles.pillOwes]}>owes {formatPeso(item.balance)}</Text>
             ) : (
-              <Text style={styles.paid}>paid</Text>
+              <Text style={[styles.pill, styles.pillPaid]}>paid</Text>
             )}
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </Pressable>
         )}
       />
@@ -120,75 +139,115 @@ export default function CustomersScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  content: {
     padding: 16,
+    paddingBottom: 40,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  totalCard: {
+    padding: 16,
+    borderRadius: radius.large,
+    backgroundColor: colors.purple,
+    marginBottom: 12,
+  },
+  totalLabel: {
+    fontSize: 14,
+    color: colors.white,
+    opacity: 0.9,
+  },
+  total: {
+    fontSize: 32,
+    fontWeight: "bold",
+    color: colors.white,
+    marginTop: 2,
+  },
+  totalSub: {
+    fontSize: 13,
+    color: colors.white,
+    opacity: 0.85,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: colors.text,
+    marginBottom: 8,
   },
   addRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 8,
   },
   input: {
     flex: 1,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    borderRadius: radius.medium,
+    paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.white,
   },
-  addButton: {
+  gapLeft: {
     marginLeft: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 8,
-    backgroundColor: colors.green,
   },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
-  },
-  totalBox: {
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: colors.purpleBg,
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  totalLabel: {
-    fontSize: 14,
-    color: colors.textSoft,
-  },
-  total: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: colors.purple,
-  },
-  owes: {
+  sectionTitle: {
     fontSize: 18,
     fontWeight: "bold",
-    color: colors.purple,
-  },
-  paid: {
-    fontSize: 14,
-    color: colors.green,
+    color: colors.text,
+    marginBottom: 8,
   },
   row: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+    gap: 10,
+    padding: 12,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 8,
+    ...cardShadow,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.purpleBg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarLetter: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: colors.purple,
   },
   name: {
     flex: 1,
-    fontSize: 18,
+    fontSize: 17,
+    fontWeight: "bold",
+    color: colors.text,
+  },
+  pill: {
+    fontSize: 13,
+    fontWeight: "bold",
+    paddingVertical: 3,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    overflow: "hidden",
+  },
+  pillOwes: {
+    color: colors.purple,
+    backgroundColor: colors.purpleBg,
+  },
+  pillPaid: {
+    color: colors.green,
+    backgroundColor: colors.greenBg,
   },
   empty: {
     fontSize: 16,
     textAlign: "center",
-    marginTop: 40,
+    marginTop: 30,
     color: colors.textSoft,
   },
 });
