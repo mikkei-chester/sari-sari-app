@@ -1,10 +1,17 @@
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
-import { getActiveProductByBarcode, sell, undoSale } from "@/db";
+import {
+  addUtangEntry,
+  CustomerWithBalance,
+  getActiveProductByBarcode,
+  getCustomersWithBalance,
+  sell,
+  undoSale,
+} from "@/db";
 
 // One line on the "This customer" list
 type SoldItem = {
@@ -31,20 +38,23 @@ export default function SellScreen() {
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   // Everything sold to the current customer
   const [items, setItems] = useState<SoldItem[]>([]);
+  // The "Put on utang" customer list: open or not, and who's on it
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
 
   // After a pause, turn the camera back on.
   // setTimeout(fn, ms) asks JavaScript to run fn later. The app keeps running
   // meanwhile (the event loop runs it when the time is up).
   // The `return` function runs if the screen closes first, so the timer is cancelled.
   useEffect(() => {
-    if (scanning || unknownCode !== null) {
+    if (scanning || unknownCode !== null || pickerOpen) {
       return; // camera already on, or waiting for the user to decide
     }
     const timer = setTimeout(() => {
       setScanning(true);
     }, PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [scanning, unknownCode]);
+  }, [scanning, unknownCode, pickerOpen]);
 
   async function handleScanned(code: string) {
     setScanning(false); // rest the camera (the effect above turns it back on)
@@ -111,6 +121,56 @@ export default function SellScreen() {
     setItems([]);
     setMessage("Scan an item to sell it.");
     setMessageIsError(false);
+  }
+
+  // Open the customer list (camera pauses while it's open)
+  async function openPicker() {
+    try {
+      const loaded = await getCustomersWithBalance(db);
+      setCustomers(loaded);
+      setScanning(false);
+      setPickerOpen(true);
+    } catch (error) {
+      Alert.alert("Couldn't load customers", String(error));
+    }
+  }
+
+  // Turn this customer's items into one line, e.g. "Coke Mismo ×2, Skyflakes"
+  function describeItems(): string {
+    // Count how many of each name. `counts` is a normal local array
+    // (not state), so changing it here is fine.
+    const counts: { name: string; count: number }[] = [];
+    for (const item of items) {
+      // .find gives the first match, or undefined if there is none
+      const existing = counts.find((c) => c.name === item.name);
+      if (existing !== undefined) {
+        existing.count = existing.count + 1;
+      } else {
+        counts.push({ name: item.name, count: 1 });
+      }
+    }
+
+    const parts = counts.map((c) => {
+      return c.count > 1 ? `${c.name} ×${c.count}` : c.name;
+    });
+    // .join(", ") glues the parts with a comma between them
+    return parts.join(", ");
+  }
+
+  async function putOnUtang(customer: CustomerWithBalance) {
+    try {
+      // The items are already sold (stock down, sales saved).
+      // This only writes down who still has to pay for them.
+      await addUtangEntry(db, customer.id, describeItems(), total);
+      setPickerOpen(false);
+      Alert.alert(
+        "Put on utang",
+        `₱${total.toFixed(2)} added to ${customer.name}'s utang.`
+      );
+      newCustomer();
+    } catch (error) {
+      Alert.alert("Couldn't save the utang", String(error));
+    }
   }
 
   function skipUnknown() {
@@ -186,10 +246,50 @@ export default function SellScreen() {
         >
           <Text style={styles.buttonText}>Undo last</Text>
         </Pressable>
+        <Pressable
+          style={items.length === 0 ? styles.disabledButton : styles.utangButton}
+          disabled={items.length === 0}
+          onPress={openPicker}
+        >
+          <Text style={styles.buttonText}>Put on utang</Text>
+        </Pressable>
         <Pressable style={styles.blueButton} onPress={newCustomer}>
           <Text style={styles.buttonText}>New customer</Text>
         </Pressable>
       </View>
+
+      {/* Pick who takes these items on utang */}
+      <Modal
+        visible={pickerOpen}
+        animationType="slide"
+        onRequestClose={() => setPickerOpen(false)}
+      >
+        <View style={styles.picker}>
+          <Text style={styles.pickerTitle}>
+            Put ₱{total.toFixed(2)} on whose utang?
+          </Text>
+          <FlatList
+            data={customers}
+            keyExtractor={(customer) => customer.id.toString()}
+            ListEmptyComponent={
+              <Text style={styles.pickerEmpty}>
+                No customers yet. Add them on the Utang screen first.
+              </Text>
+            }
+            renderItem={({ item }) => (
+              <Pressable style={styles.pickerRow} onPress={() => putOnUtang(item)}>
+                <Text style={styles.pickerName}>{item.name}</Text>
+                {item.balance > 0 ? (
+                  <Text style={styles.pickerOwes}>owes ₱{item.balance.toFixed(2)}</Text>
+                ) : null}
+              </Pressable>
+            )}
+          />
+          <Pressable style={styles.greyButton} onPress={() => setPickerOpen(false)}>
+            <Text style={styles.buttonText}>Cancel</Text>
+          </Pressable>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -294,6 +394,46 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: "#bbb",
     alignItems: "center",
+  },
+  utangButton: {
+    flex: 1,
+    marginHorizontal: 4,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: "#6a1b9a", // purple
+    alignItems: "center",
+  },
+  picker: {
+    flex: 1,
+    padding: 16,
+    paddingTop: 48,
+    paddingBottom: 32,
+  },
+  pickerTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    marginBottom: 12,
+  },
+  pickerEmpty: {
+    fontSize: 16,
+    color: "#555",
+    textAlign: "center",
+    marginTop: 40,
+  },
+  pickerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#ddd",
+  },
+  pickerName: {
+    fontSize: 18,
+  },
+  pickerOwes: {
+    fontSize: 14,
+    color: "#6a1b9a", // purple
   },
   buttonText: {
     color: "#fff",

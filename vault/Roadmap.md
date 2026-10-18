@@ -10,7 +10,7 @@ last_commit: cb1d923 loose items: track stock switch, ice sells without stock
 
 ## Where we are
 v1 is done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
-Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** After using it in the store we made v1.5 (backup, barcode, stock count, loose items). Backup works (`src/backup.ts`). Products can have a barcode (scan it in Add/Edit; one barcode = one product). The Scan screen finds the product (or offers to add it with the code filled in). Scan to sell works: each scan sells 1, "This customer" list with total, Undo last. Count shelf on the detail screen saves expected vs counted in `stock_counts`. Loose items (ice) can turn off Track stock. **v1.5 is done.** **v2 (utang) started:** Utang button → Customers → a customer's screen to add utang. Payments work (balance = utang − payments, green at ₱0). The Customers list shows each balance and the total utang outside. Next: **sell on utang from Scan to sell**.
+Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** After using it in the store we made v1.5 (backup, barcode, stock count, loose items). Backup works (`src/backup.ts`). Products can have a barcode (scan it in Add/Edit; one barcode = one product). The Scan screen finds the product (or offers to add it with the code filled in). Scan to sell works: each scan sells 1, "This customer" list with total, Undo last. Count shelf on the detail screen saves expected vs counted in `stock_counts`. Loose items (ice) can turn off Track stock. **v1.5 is done.** **v2 (utang) started:** Utang button → Customers → a customer's screen to add utang. Payments work (balance = utang − payments, green at ₱0). The Customers list shows each balance and the total utang outside. Scan to sell can put a customer's items on someone's utang. **v2 is done.** Next: choose v3 reports, Graphify, or the optional extras.
 
 ## Code map (what exists right now)
 | File | What's in it |
@@ -24,7 +24,7 @@ Low Stock screen, and all of it is saved on the phone. Tapping a product opens i
 | `src/app/add.tsx` | `/add` (optional `?barcode=` param → ProductForm `startBarcode`) uses ProductForm → `checkBarcodeIsFree` → `addProduct`, then `router.back()` |
 | `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `checkBarcodeIsFree` → `updateProduct`, then back |
 | `src/app/scan.tsx` | `/scan` find by barcode: known → name/price/stock + Open; unknown → "Add as new product" (`/add?barcode=...`); removed → message. Lookup runs in `useFocusEffect([scannedCode])` so it's fresh after adding. Blue Scan button on the list |
-| `src/app/sell.tsx` | `/sell` scan to sell: each scan sells 1, camera rests 2 s (`setTimeout` in `useEffect`), "This customer" list + total, Undo last (by sale id), New customer, unknown code → Add product / Skip. Big green "Scan to sell" button on the list |
+| `src/app/sell.tsx` | `/sell` scan to sell: each scan sells 1, camera rests 2 s (`setTimeout` in `useEffect`), "This customer" list + total, Undo last (by sale id), Put on utang (Modal customer picker → `addUtangEntry` with `describeItems()` text + total), New customer, unknown code → Add product / Skip. Big green "Scan to sell" button on the list |
 | `src/app/customers.tsx` | `/customers` "Utang outside" total box, add a customer (name box, Done key adds), A–Z list with ₱ owed or "paid" → tap opens `/customer/[id]`. Purple Utang button on the list |
 | `src/app/customer/[id].tsx` | `/customer/3` name in header, "Still owes" box (utang − payments, rounded to centavos, green at 0), New utang (description + ₱ amount), Payment (Full / Paid, can't overpay), History (payments green) |
 | `src/app/removed.tsx` | `/removed` archived products with a Bring back button |
@@ -89,8 +89,10 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] Customer screen `/customer/[id]`: add utang entry (description + amount), history, total
 - [x] Record a payment (partial or full, "Full" button, can't overpay). History mixes utang + payments (`UNION ALL`)
 - [x] Total owed per customer on the Customers list + "Utang outside" total (SQL subqueries)
-- [ ] ▶ "Sell on utang" from Scan to sell: put this customer's items on someone's utang
+- [x] "Sell on utang" from Scan to sell: Put on utang → pick customer → one entry ("Coke Mismo ×2, Skyflakes")
 - [ ] Add Graphify once the code is bigger (see CLAUDE.md)
+
+▶ **Next: choose** — v3 reports below (today's sales total first), Graphify, or the v1.5 optional extras
 
 ### v3 — reports and extras
 - [ ] Today's sales total (pesos + items), using local time
