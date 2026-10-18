@@ -9,8 +9,9 @@ last_commit: 2201f08 delete unused photo files; skip Graphify for now
 > **Update it after every finished step** (tick the box, move the ▶ marker, fix the code map).
 
 ## Where we are
-**v1, v1.5, v2 (utang) and v3 (reports, backup/restore with photos, CSV export, product photos) are done** and tested on the phone.
-v4 so far: share shopping list, cost/profit, sell by amount (all tested). Close the day works. **v4 done.** v5 built and tested. Name **Sarry**, package **com.mikkei.sarry**. v6 UI polish done (⚠ needs a test on the phone). Then: the APK. Graphify skipped ([[Skip Graphify for now]]).
+**v1–v5 are done and tested.** v6 (look and feel) and v7 (categories, favorites, insights) are **built but NOT tested on the phone** (⚠ items).
+App: **Sarry** (`com.mikkei.sarry`), price-tag logo, bottom tab bar with a round Scan button, Home like GCash.
+Next: ▶ **Mikkei tests everything ⚠** (checklist in the 2026-10-18 dev log) → fix → then the **real Android app** (needs an Expo account) → selling extras (change calculator, bundle prices, sell-by-amount in Quick sell).
 Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the background; dev-only).
 
 ## Code map (what exists right now)
@@ -149,7 +150,10 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **From the GCash / reference-7 / reference-8 pictures:** Home Today card like GCash's balance card (👁 hides the money, remembered in `settings` as `hide_money`; white "Report" pill), the 4 actions as an icon grid in one card; **7-day bar chart** on the report (`BarChart` component, plain Views; `getSalesPerDay`); **receipt after Scan to sell** ("Done" → ✓ card with items, total, time, Ref. S-000123, Share). ⚠ **NOT TESTED yet**
 - [x] **GCash-style bottom tab bar** ([[Bottom tab bar with a Scan button like GCash]]): Home · Utang · ⬤ Scan · Report · More. Home grid now: Add, Low, Find (scan lookup), Expenses. ⚠ **NOT TESTED yet**
 - [x] **Logo "Sarry" (choice B):** the S is a green price tag (diamond point, punched hole, yellow string) + "arry". `src/components/Logo.tsx`, made of Views; shown in the Home header. ⚠ **NOT TESTED yet**. App icon PNG comes with the APK build
-- [ ] ▶ **Mikkei tests everything ⚠**, then picks the next v7 features
+- [ ] ▶ **Mikkei tests everything ⚠** (checklist in the dev log), then fixes
+- [ ] **Real Android app "Sarry"** (Mikkei creates an Expo account; Claude makes icon from the logo, splash, `eas.json`) → [[Build the Android app]]
+- [ ] **Selling extras:** change calculator, bundle prices (3 for ₱25), sell-by-amount from Quick sell
+- [ ] Still open from v7: utang limit + overdue + reminder, monthly report, price history, profit per product, suppliers / purchase orders, expiry dates, daily goal, backup reminder, Tagalog option, dark mode
 - [ ] Later: dark mode
 - [x] **Tidy main screen:** Today card, big Scan to sell + Utang, small + Add / Low (N) / Scan / More, rows with photo or first letter, price on the right. New `/more` screen (Sales report, Expenses, Closing history, Removed, Back up, Restore (PIN), Export, Owner PIN)
   ⚠ Button + main screen + More: **NOT TESTED yet**
