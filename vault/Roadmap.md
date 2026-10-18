@@ -10,7 +10,7 @@ last_commit: 2201f08 delete unused photo files; skip Graphify for now
 
 ## Where we are
 **v1, v1.5, v2 (utang) and v3 (reports, backup/restore with photos, CSV export, product photos) are done** and tested on the phone.
-⚠ **Not tested yet:** CSV improvements, share shopping list, cost/profit. Also sell by amount. **Next: TEST all ⚠ items**, then ▶ Close the day. Graphify skipped ([[Skip Graphify for now]]).
+v4 so far: share shopping list, cost/profit, sell by amount (all tested). Next: ▶ **Close the day**. Graphify skipped ([[Skip Graphify for now]]).
 Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the background; dev-only).
 
 ## Code map (what exists right now)
@@ -107,11 +107,11 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] ~~Barcode scanning~~ → moved to v1.5 (done)
 - [x] ~~Backup~~ → moved to v1.5 (done)
 - [x] CSV export for spreadsheets (products, sales). Tested 2026-10-18
-- [ ] ⚠ **CSV export improvements**: BOM for ñ/Chinese, Date + Time columns, products stock value + Status + TOTAL row, new Daily summary export. Built 2026-10-18, **NOT TESTED on the phone yet**
+- [x] **CSV export improvements**: BOM for ñ/Chinese, Date + Time columns, products stock value + Status + TOTAL row, new Daily summary export. Tested 2026-10-18
 
 ### v4 — store money and daily routine (planned 2026-10-18)
-- [ ] ⚠ **Share the shopping list:** Low Stock screen → "Share list" (RN `Share`, text). Built, **NOT TESTED yet**
-- [ ] ⚠ **Cost price and profit (tubo):** `products.cost`, `sales.cost_each` (migration 5, NULL = not entered), Cost box in the form, profit on the report (`CASE WHEN`), cost/profit each on the product screen. Built, **NOT TESTED yet**
-- [ ] ⚠ **Sell by amount for loose items:** "Sell by amount" box on a loose item's screen → `sell(db, product, 1, amount)` (optional `amount?`; price = amount, cost = null). Built, **NOT TESTED yet**
+- [x] **Share the shopping list:** Low Stock screen → "Share list" (RN `Share`, text). Tested 2026-10-18
+- [x] **Cost price and profit (tubo):** `products.cost`, `sales.cost_each` (migration 5, NULL = not entered), Cost box in the form, profit on the report (`CASE WHEN`), cost/profit each on the product screen. Tested 2026-10-18
+- [x] **Sell by amount for loose items:** "Sell by amount" box on a loose item's screen → `sell(db, product, 1, amount)` (optional `amount?`; price = amount, cost = null). Tested 2026-10-18
 - [ ] ▶ **Close the day:** count the drawer at closing; the app saves counted vs. Cash expected (like Count shelf, but for money)
 
