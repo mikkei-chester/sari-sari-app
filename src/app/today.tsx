@@ -24,6 +24,28 @@ import {
 } from "@/db";
 import { colors, formatPeso } from "@/theme";
 
+// One line of a receipt-style list: label on the left, amount on the right.
+// A small component used only on this screen.
+type LineProps = {
+  label: string;
+  amount: number;
+  sign?: "+" | "−"; // optional: show + or − in front of the amount
+  total?: boolean; // optional: the bold "=" line at the bottom
+};
+
+function Line(props: LineProps) {
+  const sign = props.sign !== undefined ? props.sign + " " : "";
+  return (
+    <View style={props.total ? styles.totalLine : styles.line}>
+      <Text style={props.total ? styles.lineLabelTotal : styles.lineLabel}>{props.label}</Text>
+      <Text style={props.total ? styles.lineAmountTotal : styles.lineAmount}>
+        {sign}
+        {formatPeso(props.amount)}
+      </Text>
+    </View>
+  );
+}
+
 // This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
   const db = useSQLiteContext();
@@ -69,6 +91,7 @@ export default function TodayScreen() {
     day: "numeric",
   });
   const isToday = days === 1;
+  const period = isToday ? "today" : "in the last 7 days";
 
   async function openClose() {
     // Fill the starting change in with last time's (usually the same every day)
@@ -98,9 +121,15 @@ export default function TodayScreen() {
       setCloseOpen(false);
       await loadReport();
       if (difference < 0) {
-        Alert.alert("Day closed", `${formatPeso((-difference))} SHORT. Check for unrecorded sales or utang.`);
+        Alert.alert(
+          "Day closed",
+          `${formatPeso(-difference)} SHORT. Check for sales or utang that weren't recorded.`
+        );
       } else if (difference > 0) {
-        Alert.alert("Day closed", `${formatPeso(difference)} over. Maybe a sale or payment wasn't recorded.`);
+        Alert.alert(
+          "Day closed",
+          `${formatPeso(difference)} over. Maybe a sale or payment wasn't recorded.`
+        );
       } else {
         Alert.alert("Day closed", "The drawer matches exactly. 👍");
       }
@@ -114,7 +143,7 @@ export default function TodayScreen() {
   if (closing !== null) {
     let result = "matches";
     if (closing.difference < 0) {
-      result = `${formatPeso((-closing.difference))} short`;
+      result = `${formatPeso(-closing.difference)} short`;
     } else if (closing.difference > 0) {
       result = `${formatPeso(closing.difference)} over`;
     }
@@ -122,8 +151,15 @@ export default function TodayScreen() {
     closingText = `Closed ${closing.countedAt.slice(11, 16)} · ${result}`;
   }
 
-  return (
-    <View style={styles.screen}>
+  // In the close form: what the whole drawer should have = starting change + cash expected
+  const startingChangeTyped = parseFloat(startText);
+  const drawerShouldHave =
+    (isNaN(startingChangeTyped) ? 0 : startingChangeTyped) + totals.cashExpected;
+
+  // Everything above the best-sellers list. It goes in the FlatList's
+  // ListHeaderComponent, so the WHOLE screen scrolls together.
+  const header = (
+    <View>
       {/* Two buttons that work like a switch: the chosen one is filled in */}
       <View style={styles.switchRow}>
         <Pressable
@@ -144,77 +180,89 @@ export default function TodayScreen() {
         {isToday ? todayText : `Last 7 days, up to ${todayText}`}
       </Text>
 
-      <View style={styles.totalBox}>
-        <Text style={styles.totalLabel}>{isToday ? "Sales today" : "Sales, last 7 days"}</Text>
-        <Text style={styles.total}>{formatPeso(totals.pesos)}</Text>
-        <Text style={styles.totalDetail}>
+      {/* ── 1. SALES ── */}
+      <View style={[styles.section, styles.salesSection]}>
+        <Text style={styles.sectionTitle}>1 · SALES</Text>
+        <Text style={styles.explain}>Everything customers bought {period}, cash or utang.</Text>
+        <Text style={[styles.big, { color: colors.green }]}>{formatPeso(totals.pesos)}</Text>
+        <Text style={styles.small}>
           {totals.items} items · {totals.sales} sales
         </Text>
       </View>
 
-      {/* Profit (tubo) = (price − cost) × quantity, only where the cost is known */}
-      <View style={styles.profitBox}>
-        <Text style={styles.profitLabel}>Profit (tubo)</Text>
-        <Text style={styles.profit}>{formatPeso(totals.profit)}</Text>
+      {/* ── 2. CASH ── */}
+      <View style={[styles.section, styles.cashSection]}>
+        <Text style={styles.sectionTitle}>2 · CASH {isToday ? "IN THE DRAWER" : "TAKEN IN"}</Text>
+        <Text style={styles.explain}>
+          {isToday
+            ? "How much of today's money should be in the drawer now."
+            : "How much cash came in during these 7 days."}
+        </Text>
+        <Line label="Sales" amount={totals.pesos} />
+        <Line label="Put on utang (not paid yet)" amount={totals.putOnUtang} sign="−" />
+        <Line label="Utang paid back" amount={totals.paymentsReceived} sign="+" />
+        <Line label="Expenses paid from the drawer" amount={totals.expensesFromDrawer} sign="−" />
+        <Line label={isToday ? "Should be in the drawer" : "Cash in"} amount={totals.cashExpected} total />
+        {isToday ? (
+          <Text style={styles.small}>+ the starting change you put in this morning.</Text>
+        ) : null}
+
+        {/* Close the day: only on the Today view */}
+        {isToday ? (
+          <View style={styles.closeRow}>
+            {closing !== null ? (
+              <Text style={closing.difference < 0 ? styles.closeShort : styles.closeOk}>
+                {closingText}
+              </Text>
+            ) : (
+              <Text style={styles.closeHint}>Not closed yet today</Text>
+            )}
+            <Pressable style={styles.closeButton} onPress={openClose}>
+              <Text style={styles.buttonText}>
+                {closing !== null ? "Close again" : "Close the day"}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {isToday ? (
+          <Pressable onPress={() => router.push("/closings")}>
+            <Text style={[styles.link, { color: colors.orange }]}>Closing history ›</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {/* ── 3. PROFIT ── */}
+      <View style={[styles.section, styles.profitSection]}>
+        <Text style={styles.sectionTitle}>3 · TUBO (PROFIT)</Text>
+        <Text style={styles.explain}>
+          What the store really earned {period}: selling price minus puhunan, minus expenses.
+        </Text>
+        <Line label="Profit on sales (price − puhunan)" amount={totals.profit} />
+        <Line label="Expenses (all)" amount={totals.expenses} sign="−" />
+        <Line label="Net profit" amount={totals.netProfit} total />
         {totals.pesosWithoutCost > 0 ? (
-          <Text style={styles.profitHint}>
-            {formatPeso(totals.pesosWithoutCost)} of sales have no cost entered, so they're
-            not in this profit. Add costs in Edit product.
+          <Text style={styles.warning}>
+            ⚠ {formatPeso(totals.pesosWithoutCost)} of sales have no puhunan entered, so they
+            aren't in the profit. Add the cost in Edit product.
           </Text>
         ) : null}
-        {/* Net profit = profit − expenses (rent-like costs of running the store) */}
-        <Text style={styles.netProfit}>
-          − expenses {formatPeso(totals.expenses)} = net {formatPeso(totals.netProfit)}
-        </Text>
         <Pressable onPress={() => router.push("/expenses")}>
-          <Text style={styles.expensesLink}>Expenses ›</Text>
+          <Text style={[styles.link, { color: colors.darkRed }]}>Expenses ›</Text>
         </Pressable>
       </View>
 
-      {/* Cash expected = what should be in the drawer from today's business */}
-      <View style={styles.cashBox}>
-        <Text style={styles.cashLabel}>
-          {isToday ? "Cash expected in the drawer" : "Cash taken in, last 7 days"}
-        </Text>
-        <Text style={styles.cash}>{formatPeso(totals.cashExpected)}</Text>
-        <Text style={styles.cashDetail}>
-          sales {formatPeso(totals.pesos)} − on utang {formatPeso(totals.putOnUtang)} + utang
-          paid {formatPeso(totals.paymentsReceived)} − expenses from drawer ₱
-          {totals.expensesFromDrawer.toFixed(2)}
-        </Text>
-        {isToday ? (
-          <Text style={styles.cashHint}>Not counting the drawer's starting change.</Text>
-        ) : null}
-      </View>
+      <Text style={styles.listTitle}>Best-sellers {period}</Text>
+    </View>
+  );
 
-      {/* Close the day: only on the Today view */}
-      {isToday ? (
-        <View style={styles.closeRow}>
-          {closing !== null ? (
-            <Text style={closing.difference < 0 ? styles.closeShort : styles.closeOk}>
-              {closingText}
-            </Text>
-          ) : (
-            <Text style={styles.closeHint}>Not closed yet today</Text>
-          )}
-          <Pressable style={styles.closeButton} onPress={openClose}>
-            <Text style={styles.closeButtonText}>
-              {closing !== null ? "Close again" : "Close the day"}
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
-      {isToday ? (
-        <Pressable onPress={() => router.push("/closings")}>
-          <Text style={styles.historyLink}>Closing history ›</Text>
-        </Pressable>
-      ) : null}
-
-      <Text style={styles.label}>Best-sellers {isToday ? "today" : "in the last 7 days"}</Text>
+  return (
+    <View style={styles.screen}>
       <FlatList
         data={byProduct}
         keyExtractor={(item) => item.productId.toString()}
+        ListHeaderComponent={header}
         ListEmptyComponent={<Text style={styles.empty}>Nothing sold yet.</Text>}
+        contentContainerStyle={styles.content}
         renderItem={({ item, index }) => (
           <View style={styles.row}>
             {/* index = the row's position (0, 1, 2...), so +1 gives the rank */}
@@ -234,8 +282,8 @@ export default function TodayScreen() {
       >
         <View style={styles.modal}>
           <Text style={styles.modalTitle}>Close the day</Text>
-          <Text style={styles.modalText}>
-            Cash expected from today: {formatPeso(totals.cashExpected)}
+          <Text style={styles.explain}>
+            Count ALL the cash in the drawer. The app compares it with what should be there.
           </Text>
 
           <Text style={styles.label}>Starting change (put in this morning)</Text>
@@ -246,6 +294,12 @@ export default function TodayScreen() {
             value={startText}
             onChangeText={setStartText}
           />
+
+          <View style={styles.expectBox}>
+            <Line label="Starting change" amount={isNaN(startingChangeTyped) ? 0 : startingChangeTyped} />
+            <Line label="Cash from today" amount={totals.cashExpected} sign="+" />
+            <Line label="The drawer should have" amount={drawerShouldHave} total />
+          </View>
 
           <Text style={styles.label}>Cash in the drawer now (count it all)</Text>
           <TextInput
@@ -258,10 +312,10 @@ export default function TodayScreen() {
           />
 
           <Pressable style={styles.saveButton} onPress={handleSaveClose}>
-            <Text style={styles.closeButtonText}>Save</Text>
+            <Text style={styles.buttonText}>Save</Text>
           </Pressable>
           <Pressable style={styles.cancelButton} onPress={() => setCloseOpen(false)}>
-            <Text style={styles.closeButtonText}>Cancel</Text>
+            <Text style={styles.buttonText}>Cancel</Text>
           </Pressable>
         </View>
       </Modal>
@@ -272,11 +326,14 @@ export default function TodayScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  content: {
     padding: 16,
+    paddingBottom: 40,
   },
   switchRow: {
     flexDirection: "row",
-    marginBottom: 10,
+    marginBottom: 8,
   },
   switchOn: {
     flex: 1,
@@ -302,96 +359,90 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   date: {
-    fontSize: 16,
+    fontSize: 15,
     color: colors.textSoft,
     marginBottom: 8,
   },
-  totalBox: {
-    padding: 16,
-    borderRadius: 8,
+  section: {
+    padding: 14,
+    borderRadius: 10,
+    marginBottom: 10,
+  },
+  salesSection: {
     backgroundColor: colors.greenBg,
-    alignItems: "center",
   },
-  totalLabel: {
-    fontSize: 14,
-    color: colors.textSoft,
+  cashSection: {
+    backgroundColor: colors.yellowBg,
   },
-  total: {
-    fontSize: 36,
-    fontWeight: "bold",
-    color: colors.green,
-  },
-  totalDetail: {
-    fontSize: 14,
-    color: colors.textSoft,
-  },
-  profitBox: {
-    padding: 12,
-    marginTop: 8,
-    borderRadius: 8,
+  profitSection: {
     backgroundColor: colors.blueBg,
-    alignItems: "center",
   },
-  profitLabel: {
-    fontSize: 14,
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.textSoft,
+    letterSpacing: 1,
+  },
+  explain: {
+    fontSize: 13,
+    color: colors.textMuted,
+    marginBottom: 8,
+  },
+  big: {
+    fontSize: 34,
+    fontWeight: "bold",
+  },
+  small: {
+    fontSize: 13,
     color: colors.textSoft,
   },
-  profit: {
-    fontSize: 26,
-    fontWeight: "bold",
-    color: colors.blue,
+  line: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 3,
   },
-  netProfit: {
-    fontSize: 14,
+  totalLine: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingTop: 6,
+    marginTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  lineLabel: {
+    flex: 1,
+    fontSize: 15,
+    color: colors.text,
+  },
+  lineAmount: {
+    fontSize: 15,
+    color: colors.text,
+  },
+  lineLabelTotal: {
+    flex: 1,
+    fontSize: 16,
     fontWeight: "bold",
     color: colors.text,
-    marginTop: 4,
   },
-  expensesLink: {
-    fontSize: 14,
-    color: colors.darkRed,
-    marginTop: 4,
-  },
-  profitHint: {
-    fontSize: 11,
-    color: colors.textMuted,
-    textAlign: "center",
-  },
-  cashBox: {
-    padding: 12,
-    marginTop: 8,
-    borderRadius: 8,
-    backgroundColor: colors.yellowBg,
-    alignItems: "center",
-  },
-  cashLabel: {
-    fontSize: 14,
-    color: colors.textSoft,
-  },
-  cash: {
-    fontSize: 26,
+  lineAmountTotal: {
+    fontSize: 18,
     fontWeight: "bold",
-    color: colors.orange,
+    color: colors.text,
   },
-  cashDetail: {
+  warning: {
     fontSize: 12,
     color: colors.textSoft,
-    textAlign: "center",
+    marginTop: 6,
   },
-  cashHint: {
-    fontSize: 11,
-    color: colors.border,
-    marginTop: 2,
-  },
-  historyLink: {
+  link: {
     fontSize: 14,
-    color: colors.orange,
-    marginTop: 4,
+    fontWeight: "bold",
+    marginTop: 8,
   },
   closeRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 10,
   },
   closeHint: {
     flex: 1,
@@ -416,52 +467,18 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: colors.orange,
   },
-  closeButtonText: {
+  buttonText: {
     color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },
-  modal: {
-    flex: 1,
-    padding: 16,
-    paddingTop: 48,
-  },
-  modalTitle: {
-    fontSize: 22,
+  listTitle: {
+    fontSize: 13,
     fontWeight: "bold",
-  },
-  modalText: {
-    fontSize: 16,
     color: colors.textSoft,
-    marginTop: 4,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    fontSize: 16,
-  },
-  saveButton: {
-    marginTop: 24,
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.orange,
-    alignItems: "center",
-  },
-  cancelButton: {
-    marginTop: 8,
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.textMuted,
-    alignItems: "center",
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textMuted,
-    marginTop: 16,
-    marginBottom: 6,
+    letterSpacing: 1,
+    marginTop: 6,
+    marginBottom: 4,
   },
   row: {
     flexDirection: "row",
@@ -484,7 +501,7 @@ const styles = StyleSheet.create({
     color: colors.textSoft,
   },
   pesos: {
-    width: 90,
+    width: 100,
     textAlign: "right",
     fontWeight: "bold",
   },
@@ -493,5 +510,48 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 20,
     color: colors.textSoft,
+  },
+  modal: {
+    flex: 1,
+    padding: 16,
+    paddingTop: 48,
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: "bold",
+  },
+  label: {
+    fontSize: 14,
+    color: colors.textMuted,
+    marginTop: 12,
+    marginBottom: 6,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    fontSize: 16,
+  },
+  expectBox: {
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: colors.yellowBg,
+  },
+  saveButton: {
+    marginTop: 24,
+    paddingVertical: 14,
+    borderRadius: 8,
+    backgroundColor: colors.orange,
+    alignItems: "center",
+  },
+  cancelButton: {
+    marginTop: 8,
+    paddingVertical: 14,
+    borderRadius: 8,
+    backgroundColor: colors.textMuted,
+    alignItems: "center",
   },
 });

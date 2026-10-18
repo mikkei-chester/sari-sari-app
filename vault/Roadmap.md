@@ -20,6 +20,7 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/backup.ts` | `backUpDatabase(db)`: `serializeAsync` → file in `Paths.cache` → `Sharing.shareAsync`. Backup adds a `backup_photos (name, data BLOB)` table to a temporary copy. `pickBackupFile()` (expo-document-picker), `restoreDatabase(db, uri)`: bytes → `deserializeDatabaseAsync` → check `products` table → write `backup_photos` back to the photo folder → `backupDatabaseAsync` over the app db → `DROP TABLE backup_photos` → `setUpDatabase` (migrations). Footer links: Back up data, Restore backup (warning with Cancel / Back up first / Replace), Export to spreadsheet |
 | `src/photos.ts` | `takeProductPhoto()` (expo-image-picker camera, square, quality 0.5 → copy into `Paths.document/product-photos/<Date.now()>.jpg`, returns the file name), `photoUri(fileName)` for `<Image>`, `readPhotoBytes`, `savePhotoBytes` (for backups), `deletePhotoFile` (ProductForm drops unsaved retakes; edit screen deletes the replaced saved photo after Save) |
 | `src/export.ts` | `exportProductsCsv` (incl. removed, stock value, TOTAL row), `exportSalesCsv` (Date + Time columns), `exportDailySummaryCsv` (one row per day + cash expected): rows → `toCsv` (`csvCell` quotes commas/quotes) → `"﻿"` BOM + text → file in `Paths.cache` → share as `text/csv`. Export popup: 3 buttons, `cancelable: true` (Android max 3 buttons) |
+| `src/theme.ts` | `colors` (every color in the app, by job: green = selling, purple = utang, ...), `formatPeso(n)` → "₱1,234.50" |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box. Tap name → `/product/[id]`. Footer links → `/removed`, Back up data. Yellow Undo bar for the last sale. Search box filters in JS (`shownProducts`). Green "Today: ₱… · … items ›" line under the title → `/today` |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
@@ -31,7 +32,7 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/app/sell.tsx` | `/sell` scan to sell: each scan sells 1, camera rests 2 s (`setTimeout` in `useEffect`), "This customer" list + total, Undo last (by sale id), Put on utang (Modal customer picker → `addUtangEntry` with `describeItems()` text + total), New customer, unknown code → Add product / Skip. Big green "Scan to sell" button on the list |
 | `src/app/customers.tsx` | `/customers` "Utang outside" total box, add a customer (name box, Done key adds), A–Z list with ₱ owed or "paid" → tap opens `/customer/[id]`. Purple Utang button on the list |
 | `src/app/customer/[id].tsx` | `/customer/3` name in header, "Still owes" box (utang − payments, rounded to centavos, green at 0), New utang (description + ₱ amount), Payment (Full / Paid, can't overpay), History (payments green; tap a row → delete a mistake). Share statement button |
-| `src/app/today.tsx` | `/today` "Sales Report": Today / 7 days switch (`days` state), date, Sales ₱ (items, sales), Profit (tubo) box, Close the day row + Modal (Today only), Cash expected in the drawer (with formula), ranked products sold today |
+| `src/app/today.tsx` | `/today` "Sales Report": Today / 7 days switch, 3 sections (Sales; Cash in the drawer with receipt `Line`s + Close the day; Tubo with net profit), best-sellers; Close the day Modal shows what the drawer should have, Cash expected in the drawer (with formula), ranked products sold today |
 | `src/app/expenses.tsx` | `/expenses` add expense (description, ₱, Paid from the drawer `Switch`), newest 100, tap → delete. "Expenses ›" link in the report's profit box |
 | `src/app/pin.tsx` | `/pin` set / change (needs current) / remove the owner PIN (4+ digits, typed twice) |
 | `src/app/closings.tsx` | `/closings` closed days newest first, short/over each + totals |
@@ -129,10 +130,11 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 
 ### v6 — look and feel (planned 2026-10-18)
 Mikkei: "tighten up the UI, more usable and pleasing". And the money report is confusing (sales vs profit vs cash expected).
-- [ ] ▶ **Theme:** `src/theme.ts` (all colors in one place), lock to light mode, app name "Sarry" + package `com.mikkei.sarry`, white screens
-- [ ] **Peso format:** `₱1,234.50` everywhere (`formatPeso`)
-- [ ] **Clear money report:** sections with plain words, cash expected shown step by step like a receipt
-- [ ] **Shared Button component** (same size/look everywhere, big touch targets)
+- [x] **Theme:** `src/theme.ts` (all colors in one place), lock to light mode, app name "Sarry" + package `com.mikkei.sarry`, white screens
+- [x] **Peso format:** `₱1,234.50` everywhere (`formatPeso` in `src/theme.ts`)
+- [x] **Clear money report:** 3 sections (1 Sales, 2 Cash in the drawer, 3 Tubo) each with one plain sentence, receipt-style lines (`Line` component), whole screen scrolls (`ListHeaderComponent`), close form shows what the drawer should have. Explained in [[Money words in the app]]
+  ⚠ Theme, peso format and report: **NOT TESTED yet**
+- [ ] ▶ **Shared Button component** (same size/look everywhere, big touch targets)
 - [ ] **Tidy main screen:** counter actions big; backup/restore/export/PIN/removed/expenses/closings move to a "More" screen
 - [ ] **Icons** on buttons (`@expo/vector-icons`, needs a server stop)
 
