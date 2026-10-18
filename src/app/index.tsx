@@ -164,6 +164,9 @@ export default function Index() {
         >
           <Text style={styles.buttonText}>Low Stock ({lowStockCount})</Text>
         </Pressable>
+        <Pressable style={styles.scanButton} onPress={() => router.push("/scan")}>
+          <Text style={styles.buttonText}>Scan</Text>
+        </Pressable>
       </View>
 
       {/* Only shown when there's a sale from the last 5 minutes */}
@@ -376,6 +379,14 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
     backgroundColor: "#d32f2f", // red
+    alignItems: "center",
+  },
+  scanButton: {
+    marginLeft: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: "#1565c0", // blue
     alignItems: "center",
   },
   item: {
