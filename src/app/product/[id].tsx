@@ -37,6 +37,8 @@ export default function ProductDetailScreen() {
   const [loaded, setLoaded] = useState(false);
   // How many to sell with the big Sell button
   const [quantity, setQuantity] = useState(1);
+  // Loose items: the peso amount typed in "Sell by amount"
+  const [amountText, setAmountText] = useState("");
   // The newest shelf count (null = never counted)
   const [lastCount, setLastCount] = useState<LastCount | null>(null);
   // Is the "count the shelf" box open, and what's typed in it
@@ -75,6 +77,28 @@ export default function ProductDetailScreen() {
     }
     if (!product.trackStock || quantity < product.stock) {
       setQuantity(quantity + 1);
+    }
+  }
+
+  // Loose items only: sell for a typed peso amount (e.g. ice ₱10)
+  async function handleSellAmount() {
+    if (product === null) {
+      return;
+    }
+    const amount = parseFloat(amountText);
+    if (isNaN(amount) || amount <= 0) {
+      Alert.alert("Invalid amount", "Type how much the customer pays, bigger than 0.");
+      return;
+    }
+
+    try {
+      // quantity 1, price = the typed amount (see `amount?` in db.ts sell)
+      await sell(db, product, 1, amount);
+      setAmountText("");
+      Alert.alert("Sold", `${product.name} for ₱${amount.toFixed(2)}`);
+      await loadProduct();
+    } catch (error) {
+      Alert.alert("Couldn't sell", String(error));
     }
   }
 
@@ -238,6 +262,26 @@ export default function ProductDetailScreen() {
 
       <Text style={styles.label}>Barcode</Text>
       <Text style={styles.barcode}>{product.barcode !== null ? product.barcode : "none"}</Text>
+
+      {/* Loose items can also be sold by peso amount */}
+      {!product.trackStock ? (
+        <>
+          <Text style={styles.label}>Sell by amount</Text>
+          <View style={styles.countBox}>
+            <TextInput
+              style={styles.countInput}
+              placeholder="₱ the customer pays (e.g. 10)"
+              keyboardType="decimal-pad"
+              value={amountText}
+              onChangeText={setAmountText}
+            />
+            <Pressable style={styles.smallBlueButton} onPress={handleSellAmount}>
+              <Text style={styles.editButtonText}>Sell</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.small}>Or sell at the normal price below.</Text>
+        </>
+      ) : null}
 
       {/* Quantity picker: –  3  + */}
       <View style={styles.quantityRow}>

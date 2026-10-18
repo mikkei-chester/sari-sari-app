@@ -349,12 +349,19 @@ export async function unarchiveProduct(db: SQLiteDatabase, id: number) {
 // withTransactionAsync means "all or nothing": if the second step fails,
 // the first one is undone too, so stock and sales never disagree.
 // Gives back the new sale's id, or null if there wasn't enough stock (nothing sold).
+// `amount?` is OPTIONAL (the ? means it can be left out): for loose items sold
+// by peso amount (ice ₱10). Then that amount is the price, and the cost is
+// unknown (null), because the product's cost is per piece, not per peso.
 export async function sell(
   db: SQLiteDatabase,
   product: Product,
-  quantity: number
+  quantity: number,
+  amount?: number
 ): Promise<number | null> {
   let saleId: number | null = null;
+  // Left out → undefined → the normal price and cost
+  const priceEach = amount !== undefined ? amount : product.price;
+  const costEach = amount !== undefined ? null : product.cost;
 
   await db.withTransactionAsync(async () => {
     // Loose items (trackStock false) skip this: no stock to lower
@@ -378,8 +385,8 @@ export async function sell(
       "INSERT INTO sales (product_id, quantity, price_each, cost_each) VALUES (?, ?, ?, ?)",
       product.id,
       quantity,
-      product.price,
-      product.cost // the cost at the time of the sale (null = unknown)
+      priceEach,
+      costEach // the cost at the time of the sale (null = unknown)
     );
     // lastInsertRowId = the id SQLite gave the new row
     saleId = insert.lastInsertRowId;
