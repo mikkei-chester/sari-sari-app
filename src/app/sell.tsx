@@ -1,9 +1,11 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
+import Button from "@/components/Button";
 import {
   addUtangEntry,
   CustomerWithBalance,
@@ -12,7 +14,7 @@ import {
   sell,
   undoSale,
 } from "@/db";
-import { colors, formatPeso } from "@/theme";
+import { cardShadow, colors, formatPeso, radius } from "@/theme";
 
 // One line on the "This customer" list
 type SoldItem = {
@@ -188,75 +190,103 @@ export default function SellScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* Camera in a rounded frame. While it rests: a ✓ (sold) or ✕ (problem) */}
       <View style={styles.cameraArea}>
         {scanning ? (
           <BarcodeScanner onScanned={handleScanned} />
         ) : (
           <View style={styles.pausedBox}>
-            <Text style={styles.paused}>…</Text>
+            <Ionicons
+              name={messageIsError ? "close-circle" : "checkmark-circle"}
+              size={64}
+              color={messageIsError ? colors.red : colors.green}
+            />
           </View>
         )}
       </View>
 
-      <Text style={messageIsError ? styles.errorMessage : styles.message}>{message}</Text>
+      {/* What happened with the last scan, as a colored pill */}
+      <View style={[styles.messagePill, messageIsError ? styles.messageError : styles.messageOk]}>
+        <Text style={[styles.messageText, { color: messageIsError ? colors.red : colors.green }]}>
+          {message}
+        </Text>
+      </View>
 
       {/* Unknown code: offer to add it (selling stops until a choice is made) */}
       {unknownCode !== null ? (
         <View style={styles.buttons}>
-          <Pressable
-            style={styles.addButton}
+          <Button
+            title="Add product"
+            icon="add-circle-outline"
+            color="green"
+            style={styles.flex1}
             onPress={() => {
               const code = unknownCode;
               skipUnknown();
               router.push({ pathname: "/add", params: { barcode: code } });
             }}
-          >
-            <Text style={styles.buttonText}>Add product</Text>
-          </Pressable>
-          <Pressable style={styles.greyButton} onPress={skipUnknown}>
-            <Text style={styles.buttonText}>Skip</Text>
-          </Pressable>
+          />
+          <Button title="Skip" color="grey" outline style={styles.flex1} onPress={skipUnknown} />
         </View>
       ) : null}
 
-      <View style={styles.customer}>
-        <Text style={styles.customerTitle}>
-          This customer: {items.length} item{items.length === 1 ? "" : "s"}
-        </Text>
-        <Text style={styles.total}>{formatPeso(total)}</Text>
-      </View>
-
-      <FlatList
-        style={styles.list}
-        // Newest on top: a reversed COPY (.reverse() alone would change `items`)
-        data={[...items].reverse()}
-        keyExtractor={(item) => item.saleId.toString()}
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <Text style={styles.itemName}>{item.name}</Text>
-            <Text>{formatPeso(item.price)}</Text>
+      {/* "This customer": like a bottom sheet with the total and the items */}
+      <View style={styles.sheet}>
+        <View style={styles.sheetTop}>
+          <View>
+            <Text style={styles.sheetLabel}>This customer</Text>
+            <Text style={styles.sheetCount}>
+              {items.length} item{items.length === 1 ? "" : "s"}
+            </Text>
           </View>
-        )}
-      />
+          <Text style={styles.total}>{formatPeso(total)}</Text>
+        </View>
 
-      <View style={styles.buttons}>
-        <Pressable
-          style={items.length === 0 ? styles.disabledButton : styles.greyButton}
-          disabled={items.length === 0}
-          onPress={handleUndo}
-        >
-          <Text style={styles.buttonText}>Undo last</Text>
-        </Pressable>
-        <Pressable
-          style={items.length === 0 ? styles.disabledButton : styles.utangButton}
-          disabled={items.length === 0}
-          onPress={openPicker}
-        >
-          <Text style={styles.buttonText}>Put on utang</Text>
-        </Pressable>
-        <Pressable style={styles.blueButton} onPress={newCustomer}>
-          <Text style={styles.buttonText}>New customer</Text>
-        </Pressable>
+        <FlatList
+          style={styles.list}
+          // Newest on top: a reversed COPY (.reverse() alone would change `items`)
+          data={[...items].reverse()}
+          keyExtractor={(item) => item.saleId.toString()}
+          ListEmptyComponent={<Text style={styles.empty}>Scan the first item.</Text>}
+          renderItem={({ item }) => (
+            <View style={styles.row}>
+              <Text style={styles.itemName} numberOfLines={1}>
+                {item.name}
+              </Text>
+              <Text style={styles.itemPrice}>{formatPeso(item.price)}</Text>
+            </View>
+          )}
+        />
+
+        <View style={styles.buttons}>
+          <Button
+            title="Undo"
+            icon="arrow-undo-outline"
+            color="grey"
+            outline
+            size="small"
+            disabled={items.length === 0}
+            style={styles.flex1}
+            onPress={handleUndo}
+          />
+          <Button
+            title="Utang"
+            icon="people-outline"
+            color="purple"
+            size="small"
+            disabled={items.length === 0}
+            style={styles.flex1}
+            onPress={openPicker}
+          />
+          <Button
+            title="Next"
+            icon="refresh-outline"
+            color="blue"
+            size="small"
+            style={styles.flex1}
+            onPress={newCustomer}
+          />
+        </View>
       </View>
 
       {/* Pick who takes these items on utang */}
@@ -266,19 +296,21 @@ export default function SellScreen() {
         onRequestClose={() => setPickerOpen(false)}
       >
         <View style={styles.picker}>
-          <Text style={styles.pickerTitle}>
-            Put {formatPeso(total)} on whose utang?
-          </Text>
+          <Text style={styles.pickerTitle}>Put {formatPeso(total)} on whose utang?</Text>
           <FlatList
             data={customers}
             keyExtractor={(customer) => customer.id.toString()}
             ListEmptyComponent={
-              <Text style={styles.pickerEmpty}>
-                No customers yet. Add them on the Utang screen first.
-              </Text>
+              <Text style={styles.empty}>No customers yet. Add them on the Utang screen first.</Text>
             }
             renderItem={({ item }) => (
-              <Pressable style={styles.pickerRow} onPress={() => putOnUtang(item)}>
+              <Pressable
+                style={({ pressed }) => [styles.pickerRow, pressed ? styles.pressed : null]}
+                onPress={() => putOnUtang(item)}
+              >
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarLetter}>{item.name.charAt(0).toUpperCase()}</Text>
+                </View>
                 <Text style={styles.pickerName}>{item.name}</Text>
                 {item.balance > 0 ? (
                   <Text style={styles.pickerOwes}>owes {formatPeso(item.balance)}</Text>
@@ -286,9 +318,7 @@ export default function SellScreen() {
               </Pressable>
             )}
           />
-          <Pressable style={styles.greyButton} onPress={() => setPickerOpen(false)}>
-            <Text style={styles.buttonText}>Cancel</Text>
-          </Pressable>
+          <Button title="Cancel" color="grey" size="big" onPress={() => setPickerOpen(false)} />
         </View>
       </Modal>
     </View>
@@ -298,10 +328,16 @@ export default function SellScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    padding: 16,
     paddingBottom: 24,
   },
+  pressed: {
+    opacity: 0.7,
+  },
   cameraArea: {
-    height: 320,
+    height: 280,
+    borderRadius: radius.large,
+    overflow: "hidden", // keeps the camera inside the round corners
     backgroundColor: colors.black,
     // No alignItems here! "center" stops the camera from stretching,
     // so it ended up 0 pixels wide (black box). See vault bug note.
@@ -310,43 +346,66 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: colors.card,
   },
-  paused: {
-    color: colors.white,
-    fontSize: 32,
+  messagePill: {
+    alignSelf: "center",
+    marginTop: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 999,
   },
-  message: {
-    fontSize: 16,
-    textAlign: "center",
-    padding: 12,
-    color: colors.green,
+  messageOk: {
+    backgroundColor: colors.greenBg,
+  },
+  messageError: {
+    backgroundColor: colors.redBg,
+  },
+  messageText: {
+    fontSize: 15,
     fontWeight: "bold",
-  },
-  errorMessage: {
-    fontSize: 16,
     textAlign: "center",
-    padding: 12,
-    color: colors.red,
-    fontWeight: "bold",
   },
-  customer: {
+  buttons: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 10,
+  },
+  flex1: {
+    flex: 1,
+  },
+  sheet: {
+    flex: 1,
+    marginTop: 12,
+    padding: 14,
+    borderRadius: radius.large,
+    backgroundColor: colors.card,
+    ...cardShadow,
+  },
+  sheetTop: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: colors.greyBg,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.dividerLight,
   },
-  customerTitle: {
+  sheetLabel: {
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  sheetCount: {
     fontSize: 16,
+    fontWeight: "bold",
+    color: colors.text,
   },
   total: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: "bold",
+    color: colors.green,
   },
   list: {
     flex: 1,
-    paddingHorizontal: 16,
   },
   row: {
     flexDirection: "row",
@@ -357,88 +416,63 @@ const styles = StyleSheet.create({
   },
   itemName: {
     flex: 1,
+    fontSize: 15,
+    color: colors.text,
   },
-  buttons: {
-    flexDirection: "row",
-    justifyContent: "center",
-    paddingHorizontal: 12,
-    paddingTop: 8,
+  itemPrice: {
+    fontSize: 15,
+    fontWeight: "bold",
+    color: colors.text,
   },
-  addButton: {
-    flex: 1,
-    marginHorizontal: 4,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.green,
-    alignItems: "center",
-  },
-  blueButton: {
-    flex: 1,
-    marginHorizontal: 4,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-    alignItems: "center",
-  },
-  greyButton: {
-    flex: 1,
-    marginHorizontal: 4,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.textMuted,
-    alignItems: "center",
-  },
-  disabledButton: {
-    flex: 1,
-    marginHorizontal: 4,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.disabled,
-    alignItems: "center",
-  },
-  utangButton: {
-    flex: 1,
-    marginHorizontal: 4,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.purple,
-    alignItems: "center",
+  empty: {
+    fontSize: 15,
+    color: colors.textMuted,
+    textAlign: "center",
+    marginTop: 16,
   },
   picker: {
     flex: 1,
     padding: 16,
     paddingTop: 48,
     paddingBottom: 32,
+    backgroundColor: colors.background,
   },
   pickerTitle: {
     fontSize: 20,
     fontWeight: "bold",
+    color: colors.text,
     marginBottom: 12,
-  },
-  pickerEmpty: {
-    fontSize: 16,
-    color: colors.textSoft,
-    textAlign: "center",
-    marginTop: 40,
   },
   pickerRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+    gap: 10,
+    padding: 12,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 8,
+    ...cardShadow,
   },
-  pickerName: {
-    fontSize: 18,
+  avatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.purpleBg,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  pickerOwes: {
-    fontSize: 14,
+  avatarLetter: {
+    fontSize: 17,
+    fontWeight: "bold",
     color: colors.purple,
   },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
+  pickerName: {
+    flex: 1,
+    fontSize: 17,
+    color: colors.text,
+  },
+  pickerOwes: {
+    fontSize: 13,
+    color: colors.purple,
   },
 });
