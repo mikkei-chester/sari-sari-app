@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
@@ -21,8 +22,10 @@ import {
   getUtangHistory,
   HistoryItem,
 } from "@/db";
+import Button from "@/components/Button";
+import Card from "@/components/Card";
 import { usePinGate } from "@/components/PinGate";
-import { colors, formatPeso } from "@/theme";
+import { cardShadow, colors, formatPeso, radius } from "@/theme";
 
 // This file is the route "/customer/[id]": one customer's utang.
 export default function CustomerScreen() {
@@ -194,69 +197,75 @@ export default function CustomerScreen() {
     <View style={styles.screen}>
       <Stack.Screen options={{ title: customer.name }} />
 
-      <View style={styles.totalBox}>
-        <Text style={styles.totalLabel}>Still owes</Text>
-        <Text style={balance > 0 ? styles.total : styles.totalZero}>
-          {formatPeso(balance)}
-        </Text>
-        <Text style={styles.totalDetail}>
-          took {formatPeso(totalTaken)} · paid {formatPeso(totalPaid)}
-        </Text>
-        {history.length > 0 ? (
-          <Pressable style={styles.shareButton} onPress={handleShareStatement}>
-            <Text style={styles.shareButtonText}>Share statement</Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      <Text style={styles.label}>New utang</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="What did they take? (e.g. 2 eggs, 1 Coke)"
-        value={description}
-        onChangeText={setDescription}
-      />
-      <View style={styles.inputRow}>
-        <TextInput
-          style={[styles.input, styles.flexInput]}
-          placeholder="₱ amount"
-          keyboardType="decimal-pad"
-          value={amountText}
-          onChangeText={setAmountText}
-        />
-        <Pressable style={styles.utangButton} onPress={handleAddUtang}>
-          <Text style={styles.buttonText}>Add utang</Text>
-        </Pressable>
-      </View>
-
-      {/* Only show the payment part when they owe something */}
-      {balance > 0 ? (
-        <>
-          <Text style={styles.label}>Payment</Text>
-          <View style={styles.inputRow}>
-            <TextInput
-              style={[styles.input, styles.flexInput]}
-              placeholder="₱ paid"
-              keyboardType="decimal-pad"
-              value={paymentText}
-              onChangeText={setPaymentText}
-            />
-            <Pressable style={styles.fullButton} onPress={fillFullPayment}>
-              <Text style={styles.fullButtonText}>Full</Text>
-            </Pressable>
-            <Pressable style={styles.payButton} onPress={handlePayment}>
-              <Text style={styles.buttonText}>Paid</Text>
-            </Pressable>
-          </View>
-        </>
-      ) : null}
-
-      <Text style={styles.label}>History (tap a row to delete a mistake)</Text>
       <FlatList
         data={history}
         // Utang 3 and payment 3 are different rows, so the key needs the kind too
         keyExtractor={(item) => `${item.kind}-${item.id}`}
         keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+        // Everything above the history scrolls with it
+        ListHeaderComponent={
+          <View>
+            {/* Balance card: purple while they owe, green when all paid */}
+            <View style={[styles.balanceCard, balance > 0 ? null : styles.balanceCardPaid]}>
+              <Text style={styles.balanceLabel}>{balance > 0 ? "Still owes" : "All paid"}</Text>
+              <Text style={styles.balance}>{formatPeso(balance)}</Text>
+              <Text style={styles.balanceSub}>
+                took {formatPeso(totalTaken)} · paid {formatPeso(totalPaid)}
+              </Text>
+              {history.length > 0 ? (
+                <Pressable style={styles.shareButton} onPress={handleShareStatement}>
+                  <Ionicons name="share-social-outline" size={16} color={colors.white} />
+                  <Text style={styles.shareButtonText}>Share statement</Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            <Card>
+              <Text style={styles.cardTitle}>New utang</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="What did they take? (e.g. 2 eggs, 1 Coke)"
+                placeholderTextColor={colors.textMuted}
+                value={description}
+                onChangeText={setDescription}
+              />
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={[styles.input, styles.flex1]}
+                  placeholder="₱ amount"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="decimal-pad"
+                  value={amountText}
+                  onChangeText={setAmountText}
+                />
+                <Button title="Add utang" icon="add" color="purple" style={styles.gapLeft} onPress={handleAddUtang} />
+              </View>
+            </Card>
+
+            {/* Only show the payment part when they owe something */}
+            {balance > 0 ? (
+              <Card>
+                <Text style={styles.cardTitle}>Payment</Text>
+                <View style={styles.paymentRow}>
+                  <TextInput
+                    style={[styles.input, styles.flex1]}
+                    placeholder="₱ paid"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="decimal-pad"
+                    value={paymentText}
+                    onChangeText={setPaymentText}
+                  />
+                  <Button title="Full" color="green" outline style={styles.gapLeft} onPress={fillFullPayment} />
+                  <Button title="Paid" icon="cash-outline" color="green" style={styles.gapLeft} onPress={handlePayment} />
+                </View>
+              </Card>
+            ) : null}
+
+            <Text style={styles.sectionTitle}>History</Text>
+            <Text style={styles.hint}>Tap a row to delete a mistake.</Text>
+          </View>
+        }
         ListEmptyComponent={<Text style={styles.empty}>No utang yet.</Text>}
         renderItem={({ item }) => {
           const isPayment = item.kind === "payment";
@@ -266,17 +275,29 @@ export default function CustomerScreen() {
           }
 
           return (
-            // Tap a row to delete it (asks first)
-            <Pressable style={styles.row} onPress={() => askPin(() => confirmDelete(item))}>
-              <View style={styles.rowText}>
-                <Text style={isPayment ? styles.paymentText : styles.description}>
+            // Tap a row to delete it (asks first, and the PIN if one is set)
+            <Pressable
+              style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+              onPress={() => askPin(() => confirmDelete(item))}
+            >
+              {/* Purple arrow up = they took something; green arrow down = they paid */}
+              <View style={[styles.rowIcon, { backgroundColor: isPayment ? colors.greenBg : colors.purpleBg }]}>
+                <Ionicons
+                  name={isPayment ? "arrow-down" : "arrow-up"}
+                  size={18}
+                  color={isPayment ? colors.green : colors.purple}
+                />
+              </View>
+              <View style={styles.flex1}>
+                <Text style={[styles.description, isPayment ? { color: colors.green } : null]} numberOfLines={2}>
                   {text}
                 </Text>
                 {/* .slice(0, 16) = "2026-10-18 14:05" (no seconds) */}
                 <Text style={styles.date}>{item.at.slice(0, 16)}</Text>
               </View>
-              <Text style={isPayment ? styles.paymentAmount : styles.amount}>
-                {isPayment ? "−" : ""}{formatPeso(item.amount)}
+              <Text style={[styles.amount, { color: isPayment ? colors.green : colors.text }]}>
+                {isPayment ? "−" : ""}
+                {formatPeso(item.amount)}
               </Text>
             </Pressable>
           );
@@ -290,115 +311,115 @@ export default function CustomerScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  content: {
     padding: 16,
+    paddingBottom: 40,
   },
-  totalBox: {
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: colors.purpleBg,
-    alignItems: "center",
+  pressed: {
+    opacity: 0.7,
   },
-  totalLabel: {
+  balanceCard: {
+    padding: 16,
+    borderRadius: radius.large,
+    backgroundColor: colors.purple,
+    marginBottom: 12,
+  },
+  balanceCardPaid: {
+    backgroundColor: colors.green,
+  },
+  balanceLabel: {
     fontSize: 14,
-    color: colors.textSoft,
+    color: colors.white,
+    opacity: 0.9,
   },
-  total: {
-    fontSize: 32,
+  balance: {
+    fontSize: 34,
     fontWeight: "bold",
-    color: colors.purple,
+    color: colors.white,
+    marginTop: 2,
   },
-  totalZero: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: colors.green,
+  balanceSub: {
+    fontSize: 13,
+    color: colors.white,
+    opacity: 0.85,
   },
   shareButton: {
-    marginTop: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.purple,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start", // only as wide as its content
+    marginTop: 12,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: "rgba(255, 255, 255, 0.2)", // white, mostly see-through
   },
   shareButtonText: {
-    color: colors.purple,
+    color: colors.white,
     fontWeight: "bold",
   },
-  totalDetail: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textMuted,
-    marginTop: 12,
-    marginBottom: 6,
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: colors.text,
+    marginBottom: 8,
   },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    borderRadius: radius.medium,
+    paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.white,
   },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
     marginTop: 8,
   },
-  flexInput: {
+  paymentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  flex1: {
     flex: 1,
   },
-  utangButton: {
+  gapLeft: {
     marginLeft: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    backgroundColor: colors.purple,
   },
-  fullButton: {
-    marginLeft: 8,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.green,
-  },
-  fullButtonText: {
-    color: colors.green,
+  sectionTitle: {
+    fontSize: 18,
     fontWeight: "bold",
-    fontSize: 16,
+    color: colors.text,
   },
-  payButton: {
-    marginLeft: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    backgroundColor: colors.green,
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
+  hint: {
+    fontSize: 13,
+    color: colors.textMuted,
+    marginBottom: 8,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.dividerLight,
+    gap: 10,
+    padding: 12,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 8,
+    ...cardShadow,
   },
-  rowText: {
-    flex: 1,
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
   },
   description: {
     fontSize: 16,
-  },
-  paymentText: {
-    fontSize: 16,
-    color: colors.green,
-    fontWeight: "bold",
+    color: colors.text,
   },
   date: {
     fontSize: 12,
@@ -407,11 +428,6 @@ const styles = StyleSheet.create({
   amount: {
     fontSize: 16,
     fontWeight: "bold",
-  },
-  paymentAmount: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.green,
   },
   empty: {
     fontSize: 16,
