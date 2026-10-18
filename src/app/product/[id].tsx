@@ -1,16 +1,8 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import {
-  Alert,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import {
   archiveProduct,
@@ -21,9 +13,11 @@ import {
   Product,
   sell,
 } from "@/db";
+import Button from "@/components/Button";
+import Card from "@/components/Card";
 import { usePinGate } from "@/components/PinGate";
 import { photoUri } from "@/photos";
-import { colors, formatPeso } from "@/theme";
+import { colors, formatPeso, radius } from "@/theme";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -179,7 +173,7 @@ export default function ProductDetailScreen() {
   if (product === null) {
     return (
       <View style={styles.screen}>
-        <Text style={styles.label}>Product not found.</Text>
+        <Text style={styles.small}>Product not found.</Text>
       </View>
     );
   }
@@ -204,122 +198,177 @@ export default function ProductDetailScreen() {
   }
 
   return (
-    // ScrollView: the screen is long, and the count box needs room for the keyboard
+    // ScrollView: the screen is long, and the boxes need room for the keyboard
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       {/* Puts the product's name in the header at the top */}
       <Stack.Screen options={{ title: product.name }} />
 
-      {product.photo !== null ? (
-        <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} />
-      ) : null}
-
-      <Text style={styles.name}>{product.name}</Text>
-
-      <Text style={styles.label}>Price</Text>
-      <Text style={styles.value}>{formatPeso(product.price)}</Text>
-      {/* Cost and profit per piece, only when a cost was entered */}
-      {product.cost !== null ? (
-        <Text style={styles.small}>
-          cost {formatPeso(product.cost)} · profit {formatPeso((product.price - product.cost))} each
-        </Text>
-      ) : (
-        <Text style={styles.small}>no cost entered (Edit to add puhunan)</Text>
-      )}
-
-      {/* Stock, shelf count and low-stock alert only matter when we track stock */}
-      {product.trackStock ? (
-        <>
-          <Text style={styles.label}>In stock</Text>
-          <Text style={isLow ? styles.lowValue : styles.value}>{product.stock}</Text>
-          <Text style={styles.small}>Last shelf count: {lastCountText}</Text>
-
-          {/* Count the shelf: open box → type the real number → Save */}
-          {counting ? (
-            <View style={styles.countBox}>
-              <TextInput
-                style={styles.countInput}
-                placeholder="How many on the shelf?"
-                keyboardType="number-pad"
-                autoFocus
-                value={countText}
-                onChangeText={setCountText}
-              />
-              <Pressable style={styles.smallBlueButton} onPress={handleSaveCount}>
-                <Text style={styles.editButtonText}>Save</Text>
-              </Pressable>
-              <Pressable style={styles.smallGreyButton} onPress={() => setCounting(false)}>
-                <Text style={styles.editButtonText}>Cancel</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Pressable style={styles.countButton} onPress={() => setCounting(true)}>
-              <Text style={styles.countButtonText}>Count shelf</Text>
-            </Pressable>
-          )}
-
-          <Text style={styles.label}>Low-stock alert at</Text>
-          <Text style={styles.value}>{product.lowStockLevel}</Text>
-        </>
-      ) : (
-        <Text style={styles.small}>Loose item: sales are saved, stock isn't counted.</Text>
-      )}
-
-      <Text style={styles.label}>Barcode</Text>
-      <Text style={styles.barcode}>{product.barcode !== null ? product.barcode : "none"}</Text>
-
-      {/* Loose items can also be sold by peso amount */}
-      {!product.trackStock ? (
-        <>
-          <Text style={styles.label}>Sell by amount</Text>
-          <View style={styles.countBox}>
-            <TextInput
-              style={styles.countInput}
-              placeholder="₱ the customer pays (e.g. 10)"
-              keyboardType="decimal-pad"
-              value={amountText}
-              onChangeText={setAmountText}
-            />
-            <Pressable style={styles.smallBlueButton} onPress={handleSellAmount}>
-              <Text style={styles.editButtonText}>Sell</Text>
-            </Pressable>
+      {/* ── Top card: photo, name, price, pills ── */}
+      <Card style={styles.topCard}>
+        {product.photo !== null ? (
+          <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} />
+        ) : (
+          <View style={styles.photoEmpty}>
+            <Text style={styles.photoLetter}>{product.name.charAt(0).toUpperCase()}</Text>
           </View>
-          <Text style={styles.small}>Or sell at the normal price below.</Text>
-        </>
-      ) : null}
+        )}
+        <Text style={styles.name}>{product.name}</Text>
+        <Text style={styles.price}>{formatPeso(product.price)}</Text>
+        <View style={styles.pillRow}>
+          {!product.trackStock ? (
+            <Text style={[styles.pill, styles.pillGrey]}>loose item</Text>
+          ) : isSoldOut ? (
+            <Text style={[styles.pill, styles.pillRed]}>out of stock</Text>
+          ) : isLow ? (
+            <Text style={[styles.pill, styles.pillRed]}>{product.stock} left · low</Text>
+          ) : (
+            <Text style={[styles.pill, styles.pillGreen]}>{product.stock} in stock</Text>
+          )}
+          {product.barcode !== null ? (
+            <View style={styles.barcodePill}>
+              <Ionicons name="barcode-outline" size={14} color={colors.textSoft} />
+              <Text style={styles.barcodeText}>{product.barcode}</Text>
+            </View>
+          ) : null}
+        </View>
+      </Card>
 
-      {/* Quantity picker: –  3  + */}
-      <View style={styles.quantityRow}>
-        <Pressable style={styles.quantityButton} onPress={decreaseQuantity}>
-          <Text style={styles.quantityButtonText}>–</Text>
-        </Pressable>
-        <Text style={styles.quantity}>{quantity}</Text>
-        <Pressable style={styles.quantityButton} onPress={increaseQuantity}>
-          <Text style={styles.quantityButtonText}>+</Text>
-        </Pressable>
-      </View>
+      {/* ── Sell card ── */}
+      <Card>
+        <Text style={styles.cardTitle}>Sell</Text>
 
-      <Pressable
-        style={isSoldOut ? styles.sellButtonDisabled : styles.sellButton}
-        disabled={isSoldOut}
-        onPress={handleSell}
-      >
-        <Text style={styles.editButtonText}>
-          {isSoldOut ? "Out of stock" : `Sell ${quantity} · ${formatPeso(total)}`}
+        {/* Quantity picker: –  3  + */}
+        <View style={styles.quantityRow}>
+          <Pressable style={styles.quantityButton} onPress={decreaseQuantity}>
+            <Ionicons name="remove" size={28} color={colors.text} />
+          </Pressable>
+          <Text style={styles.quantity}>{quantity}</Text>
+          <Pressable style={styles.quantityButton} onPress={increaseQuantity}>
+            <Ionicons name="add" size={28} color={colors.text} />
+          </Pressable>
+        </View>
+
+        <Button
+          title={isSoldOut ? "Out of stock" : `Sell ${quantity} · ${formatPeso(total)}`}
+          icon="cart-outline"
+          color="green"
+          size="big"
+          disabled={isSoldOut}
+          onPress={handleSell}
+        />
+
+        {/* Loose items can also be sold by peso amount */}
+        {!product.trackStock ? (
+          <>
+            <Text style={styles.label}>Or sell by amount (e.g. ice ₱10)</Text>
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.input}
+                placeholder="₱ the customer pays"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="decimal-pad"
+                value={amountText}
+                onChangeText={setAmountText}
+              />
+              <Button title="Sell" color="green" style={styles.gapLeft} onPress={handleSellAmount} />
+            </View>
+          </>
+        ) : null}
+      </Card>
+
+      {/* ── Stock and money card: number tiles ── */}
+      <Card>
+        <Text style={styles.cardTitle}>{product.trackStock ? "Stock and money" : "Money"}</Text>
+        <View style={styles.statRow}>
+          {product.trackStock ? (
+            <View style={styles.stat}>
+              <Text style={styles.statLabel}>In stock</Text>
+              <Text style={[styles.statValue, isLow ? { color: colors.red } : null]}>
+                {product.stock}
+              </Text>
+            </View>
+          ) : null}
+          {product.trackStock ? (
+            <View style={styles.stat}>
+              <Text style={styles.statLabel}>Alert at</Text>
+              <Text style={styles.statValue}>{product.lowStockLevel}</Text>
+            </View>
+          ) : null}
+          <View style={styles.stat}>
+            <Text style={styles.statLabel}>Tubo each</Text>
+            <Text style={[styles.statValue, { color: colors.blue }]}>
+              {product.cost !== null ? formatPeso(product.price - product.cost) : "—"}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.small}>
+          {product.cost !== null
+            ? `Puhunan ${formatPeso(product.cost)} each.`
+            : "No puhunan entered yet (Edit to add it)."}
+          {product.trackStock ? "" : " Loose item: sales are saved, stock is not counted."}
         </Text>
-      </Pressable>
 
-      <Pressable
-        style={styles.editButton}
-        onPress={() =>
-          askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))
-        }
-      >
-        <Text style={styles.editButtonText}>Edit</Text>
-      </Pressable>
+        {/* Count the shelf: open box → type the real number → Save */}
+        {product.trackStock ? (
+          <>
+            <Text style={styles.small}>Last shelf count: {lastCountText}</Text>
+            {counting ? (
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="How many on the shelf?"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="number-pad"
+                  autoFocus
+                  value={countText}
+                  onChangeText={setCountText}
+                />
+                <Button title="Save" color="blue" style={styles.gapLeft} onPress={handleSaveCount} />
+                <Button
+                  title=""
+                  icon="close"
+                  color="grey"
+                  outline
+                  style={styles.gapLeft}
+                  onPress={() => setCounting(false)}
+                />
+              </View>
+            ) : (
+              <Button
+                title="Count shelf"
+                icon="clipboard-outline"
+                color="blue"
+                outline
+                size="small"
+                style={styles.countButton}
+                onPress={() => setCounting(true)}
+              />
+            )}
+          </>
+        ) : null}
+      </Card>
 
-      <Pressable style={styles.removeButton} onPress={() => askPin(confirmRemove)}>
-        <Text style={styles.editButtonText}>Remove</Text>
-      </Pressable>
+      {/* ── Edit / Remove (need the owner PIN if one is set) ── */}
+      <View style={styles.actionRow}>
+        <Button
+          title="Edit"
+          icon="create-outline"
+          color="blue"
+          outline
+          style={styles.flex1}
+          onPress={() =>
+            askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))
+          }
+        />
+        <Button
+          title="Remove"
+          icon="trash-outline"
+          color="red"
+          outline
+          style={styles.flex1}
+          onPress={() => askPin(confirmRemove)}
+        />
+      </View>
       {pinModal}
     </ScrollView>
   );
@@ -330,6 +379,154 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
+  topCard: {
+    alignItems: "center",
+  },
+  photo: {
+    width: 150,
+    height: 150,
+    borderRadius: radius.large,
+    marginBottom: 12,
+  },
+  photoEmpty: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: colors.greenBg,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  photoLetter: {
+    fontSize: 40,
+    fontWeight: "bold",
+    color: colors.green,
+  },
+  name: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: colors.text,
+    textAlign: "center",
+  },
+  price: {
+    fontSize: 30,
+    fontWeight: "bold",
+    color: colors.green,
+    marginTop: 2,
+  },
+  pillRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 8,
+  },
+  pill: {
+    fontSize: 13,
+    fontWeight: "bold",
+    paddingVertical: 3,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    overflow: "hidden", // keeps the round corners on Text
+  },
+  pillGreen: {
+    color: colors.green,
+    backgroundColor: colors.greenBg,
+  },
+  pillRed: {
+    color: colors.red,
+    backgroundColor: colors.redBg,
+  },
+  pillGrey: {
+    color: colors.textSoft,
+    backgroundColor: colors.greyBg,
+  },
+  barcodePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 3,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: colors.greyBg,
+  },
+  barcodeText: {
+    fontSize: 13,
+    color: colors.textSoft,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: colors.text,
+    marginBottom: 8,
+  },
+  quantityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  quantityButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28, // half the width = a circle
+    backgroundColor: colors.greyBg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quantity: {
+    fontSize: 32,
+    fontWeight: "bold",
+    color: colors.text,
+    minWidth: 80,
+    textAlign: "center",
+  },
+  label: {
+    fontSize: 14,
+    color: colors.textMuted,
+    marginTop: 14,
+    marginBottom: 6,
+  },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 8,
+  },
+  input: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.medium,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.white,
+  },
+  gapLeft: {
+    marginLeft: 8,
+  },
+  statRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 8,
+  },
+  stat: {
+    flex: 1,
+    padding: 10,
+    borderRadius: radius.medium,
+    backgroundColor: colors.background,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  statValue: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: colors.text,
+    marginTop: 2,
+  },
   small: {
     fontSize: 13,
     color: colors.textMuted,
@@ -337,130 +534,13 @@ const styles = StyleSheet.create({
   },
   countButton: {
     alignSelf: "flex-start", // only as wide as its text
-    marginTop: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.blue,
+    marginTop: 10,
   },
-  countButtonText: {
-    color: colors.blue,
-    fontWeight: "bold",
-  },
-  countBox: {
+  actionRow: {
     flexDirection: "row",
-    alignItems: "center",
-    marginTop: 8,
+    gap: 10,
   },
-  countInput: {
+  flex1: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 16,
-  },
-  smallBlueButton: {
-    marginLeft: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-  },
-  smallGreyButton: {
-    marginLeft: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.textMuted,
-  },
-  photo: {
-    width: 160,
-    height: 160,
-    borderRadius: 12,
-    alignSelf: "center",
-    marginBottom: 12,
-  },
-  name: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 8,
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textMuted,
-    marginTop: 16,
-  },
-  value: {
-    fontSize: 22,
-    fontWeight: "bold",
-  },
-  barcode: {
-    fontSize: 16,
-    color: colors.text,
-  },
-  lowValue: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: colors.red,
-  },
-  quantityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 32,
-  },
-  quantityButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28, // half the width = a circle
-    backgroundColor: colors.dividerLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  quantityButtonText: {
-    fontSize: 28,
-    fontWeight: "bold",
-  },
-  quantity: {
-    fontSize: 32,
-    fontWeight: "bold",
-    minWidth: 80,
-    textAlign: "center",
-  },
-  sellButton: {
-    marginTop: 16,
-    paddingVertical: 16,
-    borderRadius: 8,
-    backgroundColor: colors.green,
-    alignItems: "center",
-  },
-  sellButtonDisabled: {
-    marginTop: 16,
-    paddingVertical: 16,
-    borderRadius: 8,
-    backgroundColor: colors.disabled,
-    alignItems: "center",
-  },
-  editButton: {
-    marginTop: 32,
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-    alignItems: "center",
-  },
-  removeButton: {
-    marginTop: 12,
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.red,
-    alignItems: "center",
-  },
-  editButtonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
   },
 });
