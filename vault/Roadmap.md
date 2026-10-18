@@ -10,14 +10,15 @@ last_commit: f733538 search box on the product list
 
 ## Where we are
 v1 is done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
-Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** Next: use it in the real store for a few days, then fix the top 2 annoyances before v2.
+Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** After using it in the store we made v1.5 (backup, barcode, stock count, loose items). Backup works (`src/backup.ts`). Next: **Barcode 1, test the camera**.
 
 ## Code map (what exists right now)
 | File | What's in it |
 |---|---|
 | `src/db.ts` | All SQL. Types `Product`, `NewProduct`. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `archiveProduct`, `getArchivedProducts`, `unarchiveProduct`, `sell(db, product, quantity)` (transaction: stock − qty, refuses if not enough, + `sales` row), `restock` (transaction: stock + qty + `restocks` row), `getRecentSale` (newest sale in the last 5 min, JOIN for the name; type `RecentSale`), `undoSale` (transaction: stock back + DELETE the sale). Helper `rowToProduct` (snake_case → camelCase). `setUpDatabase` also runs migrations (adds `archived` if missing). List queries use `WHERE archived = 0` |
+| `src/backup.ts` | `backUpDatabase(db)`: `serializeAsync` → file in `Paths.cache` → `Sharing.shareAsync`. "Back up data" link at the bottom of the list |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
-| `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box. Tap name → `/product/[id]`. Footer link → `/removed`. Yellow Undo bar for the last sale. Search box filters in JS (`shownProducts`) |
+| `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box. Tap name → `/product/[id]`. Footer links → `/removed`, Back up data. Yellow Undo bar for the last sale. Search box filters in JS (`shownProducts`) |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here |
 | `src/app/add.tsx` | `/add` uses ProductForm → `addProduct`, then `router.back()` |
 | `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `updateProduct`, then back |
@@ -42,6 +43,7 @@ Not created yet: the v2 utang tables.
 - `npx tsc --noEmit` shows errors in the leftover `example/` folder. Ignore them (git ignores the folder too). Filter with `| grep -v "^example/"`.
 - No linter set up. Don't run `npx expo lint` (it installs ESLint by itself).
 - **Changing a table that already exists on the phone:** add a migration in `setUpDatabase` (check `PRAGMA table_info`, then `ALTER TABLE`). Then do a full reload (shake → Reload)
+- Installed libraries: `expo-sqlite`, `expo-sharing`, `expo-camera` (not used yet), `expo-file-system`
 - Stop the Expo server before installing libraries (Windows file locks → `EPERM`).
 - "Can't connect to Expo CLI" showed up a few times on 2026-10-18 and went away. No bug note yet. Make one if it comes back.
 
@@ -60,7 +62,17 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] **Sell more than 1** (quantity picker on the detail screen) → [[Sell and Restock]] UI
 - [x] **Undo last sale** (wrong tap at the counter happens a lot)
 - [x] Search bar on the list → [[Product List]]
-- [ ] ▶ Use the app in the store for a few days, write down what's annoying, fix the top 2
+- [x] Use the app in the store, write down what's annoying → became v1.5 below
+
+### v1.5 — store feedback (2026-10-18) · see [[Store feedback 2026-10-18]]
+- [x] **Backup button** (moved up from v3, [[Backup before barcode and utang]]): share the `.db` file to Drive / Messenger. Needs `expo-sharing`
+- [ ] ▶ **Barcode 1 — test the camera:** a scanner screen that just shows the scanned code. Needs `expo-camera`
+- [ ] **Barcode 2 — barcode on products:** scan into Add / Edit (the `barcode` column already exists). Search the list by scanning
+- [ ] **Barcode 3 — scan to sell:** every scan sells 1 (Undo bar fixes mistakes). Unknown code → "Add this product?" with the code and starting stock filled in
+- [ ] **Stock count:** "Count" on the detail screen. Type what's really on the shelf; the difference is saved in a new `stock_counts` table as unrecorded sales (when I'm not in the store)
+- [ ] **Loose items** (ice, repacked dried fish): "Don't track stock" option. Sales still count for totals, no stock number, never low stock
+- [ ] Optional: **product photo** for items with labels I can't read
+- [ ] Optional: **restore** a backup file
 
 ### v2 — utang tracker · see [[Utang Tracker]]
 - [ ] Create `customers`, `utang_entries`, `utang_payments` tables in `setUpDatabase` ([[Data Model]] v2)
@@ -74,5 +86,5 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 ### v3 — reports and extras
 - [ ] Today's sales total (pesos + items), using local time
 - [ ] Best-sellers this week
-- [ ] Barcode scanning (check first that the camera library works in Expo Go SDK 57)
-- [ ] Backup / export the database (share the file or a CSV)
+- [ ] ~~Barcode scanning~~ → moved to v1.5
+- [ ] ~~Backup~~ → moved to v1.5. Still here: CSV export for spreadsheets

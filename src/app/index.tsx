@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 
+import { backUpDatabase } from "@/backup";
 import {
   getAllProducts,
   getRecentSale,
@@ -43,6 +44,14 @@ export default function Index() {
       setRecentSale(sale);
     } catch (error) {
       console.log("Couldn't load products:", error);
+    }
+  }
+
+  async function handleBackup() {
+    try {
+      await backUpDatabase(db);
+    } catch (error) {
+      Alert.alert("Couldn't back up", String(error));
     }
   }
 
@@ -197,9 +206,14 @@ export default function Index() {
         }
         // Shown once, after the last row
         ListFooterComponent={
-          <Pressable style={styles.footerLink} onPress={() => router.push("/removed")}>
-            <Text style={styles.footerLinkText}>Removed products</Text>
-          </Pressable>
+          <View style={styles.footer}>
+            <Pressable style={styles.footerLink} onPress={() => router.push("/removed")}>
+              <Text style={styles.footerLinkText}>Removed products</Text>
+            </Pressable>
+            <Pressable style={styles.footerLink} onPress={handleBackup}>
+              <Text style={styles.footerLinkText}>Back up data</Text>
+            </Pressable>
+          </View>
         }
         renderItem={({ item }) => {
           // true when this product is running out
@@ -332,8 +346,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: "#777", // dark grey
   },
+  footer: {
+    flexDirection: "row",
+    justifyContent: "space-evenly",
+  },
   footerLink: {
     paddingVertical: 20,
+    paddingHorizontal: 12,
     alignItems: "center",
   },
   footerLinkText: {
