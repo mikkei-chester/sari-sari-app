@@ -12,6 +12,7 @@ import {
   sell,
   undoSale,
 } from "@/db";
+import { colors } from "@/theme";
 
 // One line on the "This customer" list
 type SoldItem = {
@@ -301,7 +302,7 @@ const styles = StyleSheet.create({
   },
   cameraArea: {
     height: 320,
-    backgroundColor: "#000",
+    backgroundColor: colors.black,
     // No alignItems here! "center" stops the camera from stretching,
     // so it ended up 0 pixels wide (black box). See vault bug note.
   },
@@ -311,21 +312,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   paused: {
-    color: "#fff",
+    color: colors.white,
     fontSize: 32,
   },
   message: {
     fontSize: 16,
     textAlign: "center",
     padding: 12,
-    color: "#2e7d32", // green
+    color: colors.green,
     fontWeight: "bold",
   },
   errorMessage: {
     fontSize: 16,
     textAlign: "center",
     padding: 12,
-    color: "#d32f2f", // red
+    color: colors.red,
     fontWeight: "bold",
   },
   customer: {
@@ -334,7 +335,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: "#f2f2f2",
+    backgroundColor: colors.greyBg,
   },
   customerTitle: {
     fontSize: 16,
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: colors.dividerLight,
   },
   itemName: {
     flex: 1,
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#2e7d32", // green
+    backgroundColor: colors.green,
     alignItems: "center",
   },
   blueButton: {
@@ -376,7 +377,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
     alignItems: "center",
   },
   greyButton: {
@@ -384,7 +385,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#777",
+    backgroundColor: colors.textMuted,
     alignItems: "center",
   },
   disabledButton: {
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#bbb",
+    backgroundColor: colors.disabled,
     alignItems: "center",
   },
   utangButton: {
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#6a1b9a", // purple
+    backgroundColor: colors.purple,
     alignItems: "center",
   },
   picker: {
@@ -416,7 +417,7 @@ const styles = StyleSheet.create({
   },
   pickerEmpty: {
     fontSize: 16,
-    color: "#555",
+    color: colors.textSoft,
     textAlign: "center",
     marginTop: 40,
   },
@@ -426,17 +427,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#ddd",
+    borderBottomColor: colors.divider,
   },
   pickerName: {
     fontSize: 18,
   },
   pickerOwes: {
     fontSize: 14,
-    color: "#6a1b9a", // purple
+    color: colors.purple,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },

@@ -23,6 +23,7 @@ import {
 } from "@/db";
 import { usePinGate } from "@/components/PinGate";
 import { photoUri } from "@/photos";
+import { colors } from "@/theme";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -331,7 +332,7 @@ const styles = StyleSheet.create({
   },
   small: {
     fontSize: 13,
-    color: "#777",
+    color: colors.textMuted,
     marginTop: 4,
   },
   countButton: {
@@ -341,10 +342,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#1565c0",
+    borderColor: colors.blue,
   },
   countButtonText: {
-    color: "#1565c0", // blue
+    color: colors.blue,
     fontWeight: "bold",
   },
   countBox: {
@@ -355,7 +356,7 @@ const styles = StyleSheet.create({
   countInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#999",
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -366,14 +367,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
   },
   smallGreyButton: {
     marginLeft: 8,
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: "#777",
+    backgroundColor: colors.textMuted,
   },
   photo: {
     width: 160,
@@ -389,7 +390,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    color: "#777",
+    color: colors.textMuted,
     marginTop: 16,
   },
   value: {
@@ -398,12 +399,12 @@ const styles = StyleSheet.create({
   },
   barcode: {
     fontSize: 16,
-    color: "#333",
+    color: colors.text,
   },
   lowValue: {
     fontSize: 22,
     fontWeight: "bold",
-    color: "#d32f2f", // red
+    color: colors.red,
   },
   quantityRow: {
     flexDirection: "row",
@@ -415,7 +416,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28, // half the width = a circle
-    backgroundColor: "#eee",
+    backgroundColor: colors.dividerLight,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -433,32 +434,32 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingVertical: 16,
     borderRadius: 8,
-    backgroundColor: "#2e7d32", // green
+    backgroundColor: colors.green,
     alignItems: "center",
   },
   sellButtonDisabled: {
     marginTop: 16,
     paddingVertical: 16,
     borderRadius: 8,
-    backgroundColor: "#aaa", // grey
+    backgroundColor: colors.disabled,
     alignItems: "center",
   },
   editButton: {
     marginTop: 32,
     paddingVertical: 14,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
     alignItems: "center",
   },
   removeButton: {
     marginTop: 12,
     paddingVertical: 14,
     borderRadius: 8,
-    backgroundColor: "#d32f2f", // red
+    backgroundColor: colors.red,
     alignItems: "center",
   },
   editButtonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },

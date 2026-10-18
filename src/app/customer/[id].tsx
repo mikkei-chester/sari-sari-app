@@ -22,6 +22,7 @@ import {
   HistoryItem,
 } from "@/db";
 import { usePinGate } from "@/components/PinGate";
+import { colors } from "@/theme";
 
 // This file is the route "/customer/[id]": one customer's utang.
 export default function CustomerScreen() {
@@ -294,22 +295,22 @@ const styles = StyleSheet.create({
   totalBox: {
     padding: 12,
     borderRadius: 8,
-    backgroundColor: "#f3e5f5", // light purple
+    backgroundColor: colors.purpleBg,
     alignItems: "center",
   },
   totalLabel: {
     fontSize: 14,
-    color: "#555",
+    color: colors.textSoft,
   },
   total: {
     fontSize: 32,
     fontWeight: "bold",
-    color: "#6a1b9a", // purple
+    color: colors.purple,
   },
   totalZero: {
     fontSize: 32,
     fontWeight: "bold",
-    color: "#2e7d32", // green: owes nothing
+    color: colors.green,
   },
   shareButton: {
     marginTop: 8,
@@ -317,25 +318,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#6a1b9a",
+    borderColor: colors.purple,
   },
   shareButtonText: {
-    color: "#6a1b9a", // purple
+    color: colors.purple,
     fontWeight: "bold",
   },
   totalDetail: {
     fontSize: 12,
-    color: "#777",
+    color: colors.textMuted,
   },
   label: {
     fontSize: 14,
-    color: "#777",
+    color: colors.textMuted,
     marginTop: 12,
     marginBottom: 6,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#999",
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 10,
@@ -354,7 +355,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 8,
-    backgroundColor: "#6a1b9a", // purple
+    backgroundColor: colors.purple,
   },
   fullButton: {
     marginLeft: 8,
@@ -362,10 +363,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#2e7d32",
+    borderColor: colors.green,
   },
   fullButtonText: {
-    color: "#2e7d32", // green
+    color: colors.green,
     fontWeight: "bold",
     fontSize: 16,
   },
@@ -374,10 +375,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 8,
-    backgroundColor: "#2e7d32", // green
+    backgroundColor: colors.green,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },
@@ -386,7 +387,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: colors.dividerLight,
   },
   rowText: {
     flex: 1,
@@ -396,12 +397,12 @@ const styles = StyleSheet.create({
   },
   paymentText: {
     fontSize: 16,
-    color: "#2e7d32", // green
+    color: colors.green,
     fontWeight: "bold",
   },
   date: {
     fontSize: 12,
-    color: "#777",
+    color: colors.textMuted,
   },
   amount: {
     fontSize: 16,
@@ -410,12 +411,12 @@ const styles = StyleSheet.create({
   paymentAmount: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#2e7d32", // green
+    color: colors.green,
   },
   empty: {
     fontSize: 16,
     textAlign: "center",
     marginTop: 20,
-    color: "#555",
+    color: colors.textSoft,
   },
 });

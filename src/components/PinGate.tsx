@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { getOwnerPin } from "@/db";
+import { colors } from "@/theme";
 
 // A CUSTOM HOOK: a function whose name starts with "use" and that uses other
 // hooks (useState, useRef...) inside. Any screen can call it to get:
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   box: {
-    backgroundColor: "#fff",
+    backgroundColor: colors.white,
     borderRadius: 12,
     padding: 20,
   },
@@ -113,13 +114,13 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 15,
-    color: "#555",
+    color: colors.textSoft,
     marginTop: 4,
     marginBottom: 12,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#999",
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 10,
@@ -136,18 +137,18 @@ const styles = StyleSheet.create({
     marginRight: 8,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#777",
+    backgroundColor: colors.textMuted,
     alignItems: "center",
   },
   okButton: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
     alignItems: "center",
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },

@@ -2,15 +2,25 @@ import { Stack } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
 
 import { setUpDatabase } from "@/db";
+import { colors } from "@/theme";
 
 export default function RootLayout() {
   // SQLiteProvider opens the database file once, runs setUpDatabase,
   // and then lets every screen inside it use the database.
   return (
     <SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>
-      {/* Stack = screens pile on top of each other, with a back button */}
-      <Stack>
-        <Stack.Screen name="index" options={{ title: "Inventory" }} />
+      {/* Stack = screens pile on top of each other, with a back button.
+          screenOptions = settings for EVERY screen: white background,
+          header in the app's green with white text. */}
+      <Stack
+        screenOptions={{
+          contentStyle: { backgroundColor: colors.background },
+          headerStyle: { backgroundColor: colors.green },
+          headerTintColor: colors.white, // the title and the back arrow
+          headerTitleStyle: { fontWeight: "bold" },
+        }}
+      >
+        <Stack.Screen name="index" options={{ title: "Sarry" }} />
         <Stack.Screen name="add" options={{ title: "Add Product" }} />
         <Stack.Screen name="low-stock" options={{ title: "Low Stock" }} />
         {/* The product screen sets its own title to the product's name */}

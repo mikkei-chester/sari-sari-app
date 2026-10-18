@@ -14,6 +14,7 @@ import {
 
 import { usePinGate } from "@/components/PinGate";
 import { addExpense, deleteExpense, Expense, getExpenses } from "@/db";
+import { colors } from "@/theme";
 
 // This file is the route "/expenses": what the store spends (kuryente, transport...).
 export default function ExpensesScreen() {
@@ -150,13 +151,13 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    color: "#777",
+    color: colors.textMuted,
     marginTop: 8,
     marginBottom: 6,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#999",
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 10,
@@ -175,10 +176,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 8,
-    backgroundColor: "#c62828", // dark red: money going out
+    backgroundColor: colors.darkRed,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },
@@ -193,14 +194,14 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: 12,
-    color: "#777",
+    color: colors.textMuted,
   },
   listRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: colors.dividerLight,
   },
   listText: {
     flex: 1,
@@ -210,17 +211,17 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: 12,
-    color: "#777",
+    color: colors.textMuted,
   },
   amount: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#c62828",
+    color: colors.darkRed,
   },
   empty: {
     fontSize: 16,
     textAlign: "center",
     marginTop: 20,
-    color: "#555",
+    color: colors.textSoft,
   },
 });

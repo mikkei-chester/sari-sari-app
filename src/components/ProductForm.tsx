@@ -15,6 +15,7 @@ import {
 import BarcodeScanner from "@/components/BarcodeScanner";
 import { NewProduct } from "@/db";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
+import { colors } from "@/theme";
 
 // Props = the settings a screen passes in, like attributes on an HTML tag:
 // <ProductForm saveLabel="Save Product" showStock={true} onSave={...} />
@@ -305,7 +306,7 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: "#999",
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 10,
@@ -321,7 +322,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: 13,
-    color: "#777",
+    color: colors.textMuted,
   },
   photoRow: {
     flexDirection: "row",
@@ -336,7 +337,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 8,
-    backgroundColor: "#eee",
+    backgroundColor: colors.dividerLight,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -345,7 +346,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 8,
-    backgroundColor: "#777", // grey
+    backgroundColor: colors.textMuted,
   },
   barcodeRow: {
     flexDirection: "row",
@@ -359,29 +360,29 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
   },
   modal: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: colors.black,
   },
   cancelButton: {
     margin: 16,
     marginBottom: 40,
     paddingVertical: 14,
     borderRadius: 8,
-    backgroundColor: "#777", // grey
+    backgroundColor: colors.textMuted,
     alignItems: "center",
   },
   saveButton: {
     marginTop: 24,
     paddingVertical: 14,
     borderRadius: 8,
-    backgroundColor: "#2e7d32", // green
+    backgroundColor: colors.green,
     alignItems: "center",
   },
   saveButtonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },

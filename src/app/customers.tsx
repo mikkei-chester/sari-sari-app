@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
+import { colors } from "@/theme";
 
 // This file is the route "/customers": the people who can take utang.
 export default function CustomersScreen() {
@@ -129,7 +130,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#999",
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 10,
@@ -140,37 +141,37 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 8,
-    backgroundColor: "#2e7d32", // green
+    backgroundColor: colors.green,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },
   totalBox: {
     padding: 12,
     borderRadius: 8,
-    backgroundColor: "#f3e5f5", // light purple
+    backgroundColor: colors.purpleBg,
     alignItems: "center",
     marginBottom: 12,
   },
   totalLabel: {
     fontSize: 14,
-    color: "#555",
+    color: colors.textSoft,
   },
   total: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#6a1b9a", // purple
+    color: colors.purple,
   },
   owes: {
     fontSize: 18,
     fontWeight: "bold",
-    color: "#6a1b9a", // purple
+    color: colors.purple,
   },
   paid: {
     fontSize: 14,
-    color: "#2e7d32", // green
+    color: colors.green,
   },
   row: {
     flexDirection: "row",
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#ddd",
+    borderBottomColor: colors.divider,
   },
   name: {
     flex: 1,
@@ -188,6 +189,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: "center",
     marginTop: 40,
-    color: "#555",
+    color: colors.textSoft,
   },
 });

@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Alert, FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import { getLowStockProducts, Product } from "@/db";
+import { colors } from "@/theme";
 
 // This file is the route "/low-stock".
 export default function LowStockScreen() {
@@ -85,12 +86,12 @@ const styles = StyleSheet.create({
   shareButton: {
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
     alignItems: "center",
     marginBottom: 8,
   },
   shareButtonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#ddd",
+    borderBottomColor: colors.divider,
   },
   name: {
     fontSize: 16,
@@ -112,16 +113,16 @@ const styles = StyleSheet.create({
   stock: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#d32f2f", // red
+    color: colors.red,
   },
   level: {
     fontSize: 12,
-    color: "#777",
+    color: colors.textMuted,
   },
   empty: {
     fontSize: 16,
     textAlign: "center",
     marginTop: 40,
-    color: "#555",
+    color: colors.textSoft,
   },
 });

@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { getOwnerPin, setOwnerPin } from "@/db";
+import { colors } from "@/theme";
 
 // This file is the route "/pin": set, change or remove the owner PIN.
 export default function PinScreen() {
@@ -138,18 +139,18 @@ const styles = StyleSheet.create({
   },
   info: {
     fontSize: 14,
-    color: "#555",
+    color: colors.textSoft,
     marginBottom: 8,
   },
   label: {
     fontSize: 14,
-    color: "#777",
+    color: colors.textMuted,
     marginTop: 12,
     marginBottom: 6,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#999",
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 10,
@@ -160,18 +161,18 @@ const styles = StyleSheet.create({
     marginTop: 24,
     paddingVertical: 14,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
     alignItems: "center",
   },
   removeButton: {
     marginTop: 12,
     paddingVertical: 14,
     borderRadius: 8,
-    backgroundColor: "#d32f2f", // red
+    backgroundColor: colors.red,
     alignItems: "center",
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },

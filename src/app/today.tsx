@@ -22,6 +22,7 @@ import {
   saveDrawerCount,
   SalesTotals,
 } from "@/db";
+import { colors } from "@/theme";
 
 // This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
@@ -281,110 +282,110 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     alignItems: "center",
-    backgroundColor: "#2e7d32", // green
+    backgroundColor: colors.green,
     borderWidth: 1,
-    borderColor: "#2e7d32",
+    borderColor: colors.green,
   },
   switchOff: {
     flex: 1,
     paddingVertical: 10,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#2e7d32",
+    borderColor: colors.green,
   },
   switchOnText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
   },
   switchOffText: {
-    color: "#2e7d32",
+    color: colors.green,
     fontWeight: "bold",
   },
   date: {
     fontSize: 16,
-    color: "#555",
+    color: colors.textSoft,
     marginBottom: 8,
   },
   totalBox: {
     padding: 16,
     borderRadius: 8,
-    backgroundColor: "#e8f5e9", // light green
+    backgroundColor: colors.greenBg,
     alignItems: "center",
   },
   totalLabel: {
     fontSize: 14,
-    color: "#555",
+    color: colors.textSoft,
   },
   total: {
     fontSize: 36,
     fontWeight: "bold",
-    color: "#2e7d32", // green
+    color: colors.green,
   },
   totalDetail: {
     fontSize: 14,
-    color: "#555",
+    color: colors.textSoft,
   },
   profitBox: {
     padding: 12,
     marginTop: 8,
     borderRadius: 8,
-    backgroundColor: "#e3f2fd", // light blue
+    backgroundColor: colors.blueBg,
     alignItems: "center",
   },
   profitLabel: {
     fontSize: 14,
-    color: "#555",
+    color: colors.textSoft,
   },
   profit: {
     fontSize: 26,
     fontWeight: "bold",
-    color: "#1565c0", // blue
+    color: colors.blue,
   },
   netProfit: {
     fontSize: 14,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text,
     marginTop: 4,
   },
   expensesLink: {
     fontSize: 14,
-    color: "#c62828", // dark red, like the Expenses screen
+    color: colors.darkRed,
     marginTop: 4,
   },
   profitHint: {
     fontSize: 11,
-    color: "#777",
+    color: colors.textMuted,
     textAlign: "center",
   },
   cashBox: {
     padding: 12,
     marginTop: 8,
     borderRadius: 8,
-    backgroundColor: "#fff8e1", // light yellow
+    backgroundColor: colors.yellowBg,
     alignItems: "center",
   },
   cashLabel: {
     fontSize: 14,
-    color: "#555",
+    color: colors.textSoft,
   },
   cash: {
     fontSize: 26,
     fontWeight: "bold",
-    color: "#e65100", // orange
+    color: colors.orange,
   },
   cashDetail: {
     fontSize: 12,
-    color: "#555",
+    color: colors.textSoft,
     textAlign: "center",
   },
   cashHint: {
     fontSize: 11,
-    color: "#999",
+    color: colors.border,
     marginTop: 2,
   },
   historyLink: {
     fontSize: 14,
-    color: "#e65100", // orange
+    color: colors.orange,
     marginTop: 4,
   },
   closeRow: {
@@ -395,28 +396,28 @@ const styles = StyleSheet.create({
   closeHint: {
     flex: 1,
     fontSize: 14,
-    color: "#777",
+    color: colors.textMuted,
   },
   closeOk: {
     flex: 1,
     fontSize: 14,
     fontWeight: "bold",
-    color: "#2e7d32", // green
+    color: colors.green,
   },
   closeShort: {
     flex: 1,
     fontSize: 14,
     fontWeight: "bold",
-    color: "#d32f2f", // red
+    color: colors.red,
   },
   closeButton: {
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: "#e65100", // orange, like Cash expected
+    backgroundColor: colors.orange,
   },
   closeButtonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },
@@ -431,12 +432,12 @@ const styles = StyleSheet.create({
   },
   modalText: {
     fontSize: 16,
-    color: "#555",
+    color: colors.textSoft,
     marginTop: 4,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#999",
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 10,
@@ -446,19 +447,19 @@ const styles = StyleSheet.create({
     marginTop: 24,
     paddingVertical: 14,
     borderRadius: 8,
-    backgroundColor: "#e65100", // orange
+    backgroundColor: colors.orange,
     alignItems: "center",
   },
   cancelButton: {
     marginTop: 8,
     paddingVertical: 14,
     borderRadius: 8,
-    backgroundColor: "#777",
+    backgroundColor: colors.textMuted,
     alignItems: "center",
   },
   label: {
     fontSize: 14,
-    color: "#777",
+    color: colors.textMuted,
     marginTop: 16,
     marginBottom: 6,
   },
@@ -467,11 +468,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: colors.dividerLight,
   },
   rank: {
     width: 28,
-    color: "#777",
+    color: colors.textMuted,
   },
   name: {
     flex: 1,
@@ -480,7 +481,7 @@ const styles = StyleSheet.create({
   quantity: {
     width: 48,
     textAlign: "right",
-    color: "#555",
+    color: colors.textSoft,
   },
   pesos: {
     width: 90,
@@ -491,6 +492,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: "center",
     marginTop: 20,
-    color: "#555",
+    color: colors.textSoft,
   },
 });

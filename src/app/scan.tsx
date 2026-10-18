@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import { getActiveProductByBarcode, getProductByBarcode, Product } from "@/db";
+import { colors } from "@/theme";
 
 // This file is the route "/scan".
 // Scan a barcode → see which product it is, or add it as a new product.
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
   },
   cameraArea: {
     flex: 1, // the camera takes the top part of the screen
-    backgroundColor: "#000",
+    backgroundColor: colors.black,
   },
   result: {
     padding: 16,
@@ -162,11 +163,11 @@ const styles = StyleSheet.create({
   },
   info: {
     fontSize: 16,
-    color: "#555",
+    color: colors.textSoft,
     marginBottom: 12,
   },
   low: {
-    color: "#d32f2f", // red
+    color: colors.red,
     fontWeight: "bold",
   },
   buttons: {
@@ -176,25 +177,25 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
     marginHorizontal: 4,
   },
   addButton: {
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 8,
-    backgroundColor: "#2e7d32", // green
+    backgroundColor: colors.green,
     marginHorizontal: 4,
   },
   greyButton: {
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 8,
-    backgroundColor: "#777",
+    backgroundColor: colors.textMuted,
     marginHorizontal: 4,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },

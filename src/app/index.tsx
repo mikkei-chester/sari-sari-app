@@ -27,6 +27,7 @@ import {
   SalesTotals,
   undoSale,
 } from "@/db";
+import { colors } from "@/theme";
 
 export default function Index() {
   // The database opened by SQLiteProvider in _layout.tsx
@@ -446,7 +447,7 @@ const styles = StyleSheet.create({
   },
   todayLine: {
     fontSize: 16,
-    color: "#2e7d32", // green
+    color: colors.green,
     fontWeight: "bold",
     marginBottom: 10,
   },
@@ -463,7 +464,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#999",
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -476,20 +477,20 @@ const styles = StyleSheet.create({
   },
   clearButtonText: {
     fontSize: 18,
-    color: "#777",
+    color: colors.textMuted,
   },
   empty: {
     fontSize: 16,
     textAlign: "center",
     marginTop: 40,
-    color: "#555",
+    color: colors.textSoft,
   },
   undoBar: {
     flexDirection: "row",
     alignItems: "center",
     padding: 10,
     borderRadius: 8,
-    backgroundColor: "#fff3cd", // light yellow
+    backgroundColor: colors.yellowBg,
     marginBottom: 8,
   },
   undoText: {
@@ -500,7 +501,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: "#777", // dark grey
+    backgroundColor: colors.textMuted,
   },
   footer: {
     flexDirection: "row",
@@ -513,7 +514,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   footerLinkText: {
-    color: "#777",
+    color: colors.textMuted,
     textDecorationLine: "underline",
   },
   topButtons: {
@@ -524,7 +525,7 @@ const styles = StyleSheet.create({
     flex: 1, // share the row equally with the Low Stock button
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#2e7d32", // green
+    backgroundColor: colors.green,
     alignItems: "center",
     marginRight: 8,
   },
@@ -532,14 +533,14 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: "#d32f2f", // red
+    backgroundColor: colors.red,
     alignItems: "center",
   },
   sellScanButton: {
     flex: 2, // twice as wide as the Utang button
     paddingVertical: 14,
     borderRadius: 8,
-    backgroundColor: "#2e7d32", // green
+    backgroundColor: colors.green,
     alignItems: "center",
   },
   utangButton: {
@@ -547,11 +548,11 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     paddingVertical: 14,
     borderRadius: 8,
-    backgroundColor: "#6a1b9a", // purple
+    backgroundColor: colors.purple,
     alignItems: "center",
   },
   sellScanText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 18,
   },
@@ -560,13 +561,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
     alignItems: "center",
   },
   item: {
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#ddd",
+    borderBottomColor: colors.divider,
   },
   row: {
     flexDirection: "row",
@@ -597,11 +598,11 @@ const styles = StyleSheet.create({
   },
   stock: {
     fontSize: 14,
-    color: "#555",
+    color: colors.textSoft,
   },
   lowStock: {
     fontSize: 14,
-    color: "#d32f2f", // red
+    color: colors.red,
     fontWeight: "bold",
   },
   sellButton: {
@@ -609,31 +610,31 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: "#2e7d32", // green
+    backgroundColor: colors.green,
   },
   sellButtonDisabled: {
     marginLeft: 12,
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: "#aaa", // grey
+    backgroundColor: colors.disabled,
   },
   restockButton: {
     marginLeft: 8,
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
   },
   cancelButton: {
     marginLeft: 8,
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: "#777", // dark grey
+    backgroundColor: colors.textMuted,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
   },
   restockBox: {
@@ -644,7 +645,7 @@ const styles = StyleSheet.create({
   restockInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#999",
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,

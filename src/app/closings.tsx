@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { DrawerCount, getClosingHistory } from "@/db";
+import { colors } from "@/theme";
 
 // This file is the route "/closings": every closed day, short / over / matches.
 export default function ClosingsScreen() {
@@ -88,24 +89,24 @@ const styles = StyleSheet.create({
   totals: {
     padding: 12,
     borderRadius: 8,
-    backgroundColor: "#fff8e1", // light yellow
+    backgroundColor: colors.yellowBg,
     marginBottom: 8,
   },
   totalShort: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#d32f2f", // red
+    color: colors.red,
   },
   totalOver: {
     fontSize: 14,
-    color: "#555",
+    color: colors.textSoft,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: colors.dividerLight,
   },
   rowText: {
     flex: 1,
@@ -116,22 +117,22 @@ const styles = StyleSheet.create({
   },
   detail: {
     fontSize: 12,
-    color: "#777",
+    color: colors.textMuted,
   },
   ok: {
     fontSize: 15,
     fontWeight: "bold",
-    color: "#2e7d32", // green
+    color: colors.green,
   },
   short: {
     fontSize: 15,
     fontWeight: "bold",
-    color: "#d32f2f", // red
+    color: colors.red,
   },
   empty: {
     fontSize: 16,
     textAlign: "center",
     marginTop: 40,
-    color: "#555",
+    color: colors.textSoft,
   },
 });

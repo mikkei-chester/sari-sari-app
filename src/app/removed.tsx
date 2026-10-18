@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getArchivedProducts, Product, unarchiveProduct } from "@/db";
+import { colors } from "@/theme";
 
 // This file is the route "/removed": products that were removed (archived).
 export default function RemovedProductsScreen() {
@@ -68,7 +69,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#ddd",
+    borderBottomColor: colors.divider,
   },
   details: {
     flex: 1,
@@ -78,22 +79,22 @@ const styles = StyleSheet.create({
   },
   info: {
     fontSize: 14,
-    color: "#777",
+    color: colors.textMuted,
   },
   button: {
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
   },
   empty: {
     fontSize: 16,
     textAlign: "center",
     marginTop: 40,
-    color: "#555",
+    color: colors.textSoft,
   },
 });

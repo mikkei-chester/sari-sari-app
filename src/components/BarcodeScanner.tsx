@@ -2,6 +2,8 @@ import { BarcodeScanningResult, CameraView, useCameraPermissions } from "expo-ca
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { colors } from "@/theme";
+
 type BarcodeScannerProps = {
   // Called once with the code (as text) when a barcode is read.
   // The parent screen decides what to do with it.
@@ -74,10 +76,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 8,
-    backgroundColor: "#1565c0", // blue
+    backgroundColor: colors.blue,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.white,
     fontWeight: "bold",
     fontSize: 16,
   },
