@@ -4,6 +4,7 @@ import { Tabs } from "expo-router/js-tabs";
 import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { IconName } from "@/components/Button";
+import Logo from "@/components/Logo";
 import { cardShadow, colors } from "@/theme";
 
 // The (tabs) folder: its brackets mean it's a GROUP. It doesn't change the
@@ -56,7 +57,12 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: "Sarry", tabBarLabel: "Home", tabBarIcon: tabIcon("home", "home-outline") }}
+        options={{
+          title: "Sarry",
+          headerTitle: () => <Logo size={22} />, // the price-tag logo instead of plain text
+          tabBarLabel: "Home",
+          tabBarIcon: tabIcon("home", "home-outline"),
+        }}
       />
       <Tabs.Screen
         name="customers"

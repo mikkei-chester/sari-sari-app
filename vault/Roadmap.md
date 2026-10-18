@@ -26,6 +26,7 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/app/(tabs)/index.tsx` | `/` Home (all in a FlatList header): search bar + scan circle → `/scan` (while typing only results show); green Today card like GCash's balance (👁 `hide_money` setting, Report pill → `/today`); Undo bar; icon grid card (Add, Low N, Find → `/scan`, Expenses); `Chip`s All/Low/Loose; product cards with `Pill`, + restock box (optional cost), Sell |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
 | `src/components/Card.tsx` | `<Card style>children</Card>`: white rounded box with shadow (`children: ReactNode`) |
+| `src/components/Logo.tsx` | `<Logo size />`: price-tag S + "arry", only Views/Text |
 | `src/components/BarChart.tsx` | `<BarChart bars={[{ label, value, highlight }]} />` made of plain Views |
 | `src/components/Button.tsx` | `<Button title icon color size outline disabled style onPress />`, the one button for the whole app; exports `IconName` |
 | `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; `useRef` holds the waiting action; no PIN set = runs right away |
@@ -145,7 +146,8 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **Mikkei's feedback (2026-10-18):** search shows results right under the search bar (dashboard hides while typing, searches all products); **compact** main screen (slim Today card, 4 tiles in one row, smaller cards/buttons everywhere); **calmer report** (3 number tiles, details and ⓘ explanations on tap); **scanner** aiming frame that turns green, 1×/2× zoom, flashlight. ⚠ **NOT TESTED yet**
 - [x] **From the GCash / reference-7 / reference-8 pictures:** Home Today card like GCash's balance card (👁 hides the money, remembered in `settings` as `hide_money`; white "Report" pill), the 4 actions as an icon grid in one card; **7-day bar chart** on the report (`BarChart` component, plain Views; `getSalesPerDay`); **receipt after Scan to sell** ("Done" → ✓ card with items, total, time, Ref. S-000123, Share). ⚠ **NOT TESTED yet**
 - [x] **GCash-style bottom tab bar** ([[Bottom tab bar with a Scan button like GCash]]): Home · Utang · ⬤ Scan · Report · More. Home grid now: Add, Low, Find (scan lookup), Expenses. ⚠ **NOT TESTED yet**
-- [ ] ▶ **Logo / wordmark "Sarry"**: Mikkei picks A awning / B price-tag S / C basket y / D peso a
+- [x] **Logo "Sarry" (choice B):** the S is a green price tag (diamond point, punched hole, yellow string) + "arry". `src/components/Logo.tsx`, made of Views; shown in the Home header. ⚠ **NOT TESTED yet**. App icon PNG comes with the APK build
+- [ ] ▶ **Mikkei tests everything ⚠**, then picks the next v7 features
 - [ ] Later: dark mode
 - [x] **Tidy main screen:** Today card, big Scan to sell + Utang, small + Add / Low (N) / Scan / More, rows with photo or first letter, price on the right. New `/more` screen (Sales report, Expenses, Closing history, Removed, Back up, Restore (PIN), Export, Owner PIN)
   ⚠ Button + main screen + More: **NOT TESTED yet**
