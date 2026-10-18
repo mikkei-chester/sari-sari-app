@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import {
   Alert,
   FlatList,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -13,6 +14,7 @@ import {
 
 import { backUpDatabase, pickBackupFile, restoreDatabase } from "@/backup";
 import { exportProductsCsv, exportSalesCsv } from "@/export";
+import { photoUri } from "@/photos";
 import {
   getAllProducts,
   getRecentSale,
@@ -336,6 +338,10 @@ export default function Index() {
                     })
                   }
                 >
+                  {/* Small photo, only if the product has one */}
+                  {item.photo !== null ? (
+                    <Image source={{ uri: photoUri(item.photo) }} style={styles.thumb} />
+                  ) : null}
                   <Text style={styles.name}>{item.name}</Text>
                   <View style={styles.right}>
                     <Text style={styles.price}>₱{item.price.toFixed(2)}</Text>
@@ -527,6 +533,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  thumb: {
+    width: 40,
+    height: 40,
+    borderRadius: 6,
+    marginRight: 8,
   },
   details: {
     flex: 1, // take all the space the buttons don't use

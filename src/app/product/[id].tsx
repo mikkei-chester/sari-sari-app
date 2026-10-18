@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import {
   Alert,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,6 +21,7 @@ import {
   Product,
   sell,
 } from "@/db";
+import { photoUri } from "@/photos";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -179,6 +181,10 @@ export default function ProductDetailScreen() {
       {/* Puts the product's name in the header at the top */}
       <Stack.Screen options={{ title: product.name }} />
 
+      {product.photo !== null ? (
+        <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} />
+      ) : null}
+
       <Text style={styles.name}>{product.name}</Text>
 
       <Text style={styles.label}>Price</Text>
@@ -312,6 +318,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 8,
     backgroundColor: "#777",
+  },
+  photo: {
+    width: 160,
+    height: 160,
+    borderRadius: 12,
+    alignSelf: "center",
+    marginBottom: 12,
   },
   name: {
     fontSize: 24,

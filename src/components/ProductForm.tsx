@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Alert,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -13,6 +14,7 @@ import {
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import { NewProduct } from "@/db";
+import { photoUri, takeProductPhoto } from "@/photos";
 
 // Props = the settings a screen passes in, like attributes on an HTML tag:
 // <ProductForm saveLabel="Save Product" showStock={true} onSave={...} />
@@ -56,6 +58,23 @@ export default function ProductForm(props: ProductFormProps) {
   const [trackStock, setTrackStock] = useState(
     props.initial ? props.initial.trackStock : true
   );
+  // The photo's file name (null = no photo)
+  const [photo, setPhoto] = useState<string | null>(
+    props.initial ? props.initial.photo : null
+  );
+
+  async function handleTakePhoto() {
+    try {
+      const fileName = await takeProductPhoto();
+      if (fileName !== null) {
+        setPhoto(fileName); // saved when the form is saved
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      Alert.alert("Couldn't take a photo", message);
+    }
+  }
+
   // Is the camera popup open?
   const [scannerOpen, setScannerOpen] = useState(false);
 
@@ -107,6 +126,7 @@ export default function ProductForm(props: ProductFormProps) {
         // Empty box = no barcode (null), not an empty text
         barcode: barcode.trim() === "" ? null : barcode.trim(),
         trackStock: trackStock,
+        photo: photo,
       });
     } catch (error) {
       // `instanceof Error` checks it's a real Error object, so we can show
@@ -188,6 +208,26 @@ export default function ProductForm(props: ProductFormProps) {
         </Pressable>
       </View>
 
+      <Text style={styles.label}>Photo (optional)</Text>
+      <View style={styles.photoRow}>
+        {/* <Image> shows a picture. `source={{ uri }}` = where the picture file is */}
+        {photo !== null ? (
+          <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
+        ) : (
+          <View style={styles.noPhoto}>
+            <Text style={styles.hint}>no photo</Text>
+          </View>
+        )}
+        <Pressable style={styles.scanButton} onPress={handleTakePhoto}>
+          <Text style={styles.saveButtonText}>{photo !== null ? "Retake" : "Take photo"}</Text>
+        </Pressable>
+        {photo !== null ? (
+          <Pressable style={styles.removePhotoButton} onPress={() => setPhoto(null)}>
+            <Text style={styles.saveButtonText}>Remove</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
       <Pressable style={styles.saveButton} onPress={handleSave}>
         <Text style={styles.saveButtonText}>{props.saveLabel}</Text>
       </Pressable>
@@ -239,6 +279,30 @@ const styles = StyleSheet.create({
   hint: {
     fontSize: 13,
     color: "#777",
+  },
+  photoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  photo: {
+    width: 72,
+    height: 72,
+    borderRadius: 8,
+  },
+  noPhoto: {
+    width: 72,
+    height: 72,
+    borderRadius: 8,
+    backgroundColor: "#eee",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removePhotoButton: {
+    marginLeft: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: "#777", // grey
   },
   barcodeRow: {
     flexDirection: "row",

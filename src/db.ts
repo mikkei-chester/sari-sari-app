@@ -15,6 +15,9 @@ export type Product = {
   barcode: string | null;
   // false = loose items like ice: sales are recorded, but no stock number
   trackStock: boolean;
+  // File NAME of the product's photo in the app's photo folder (see src/photos.ts).
+  // null = no photo.
+  photo: string | null;
 };
 
 // The shape of a row coming out of SQLite.
@@ -27,10 +30,11 @@ type ProductRow = {
   low_stock_level: number;
   barcode: string | null;
   track_stock: number; // SQLite has no true/false: 1 = track, 0 = don't
+  photo: string | null;
 };
 
 // The columns every product query reads, written once so they all match.
-const PRODUCT_COLUMNS = "id, name, price, stock, low_stock_level, barcode, track_stock";
+const PRODUCT_COLUMNS = "id, name, price, stock, low_stock_level, barcode, track_stock, photo";
 
 // Put into the database only the very first time, so the list isn't empty.
 const fakeProducts = [
@@ -56,7 +60,8 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       barcode TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       archived INTEGER NOT NULL DEFAULT 0,
-      track_stock INTEGER NOT NULL DEFAULT 1
+      track_stock INTEGER NOT NULL DEFAULT 1,
+      photo TEXT
     );
 
     CREATE TABLE IF NOT EXISTS sales (
@@ -139,6 +144,12 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     );
   }
 
+  // Migration 4: products.photo (file name of the product's photo, or NULL)
+  const hasPhoto = columns.some((column) => column.name === "photo");
+  if (!hasPhoto) {
+    await db.execAsync("ALTER TABLE products ADD COLUMN photo TEXT");
+  }
+
   // Count the products. If there are none yet, add the fake ones.
   const result = await db.getFirstAsync<{ count: number }>(
     "SELECT COUNT(*) AS count FROM products"
@@ -168,6 +179,7 @@ function rowToProduct(row: ProductRow): Product {
     lowStockLevel: row.low_stock_level,
     barcode: row.barcode,
     trackStock: row.track_stock === 1, // 1 → true, 0 → false
+    photo: row.photo,
   };
 }
 
@@ -261,17 +273,19 @@ export type NewProduct = {
   lowStockLevel: number;
   barcode: string | null;
   trackStock: boolean;
+  photo: string | null;
 };
 
 export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
   await db.runAsync(
-    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock) VALUES (?, ?, ?, ?, ?, ?)",
+    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo) VALUES (?, ?, ?, ?, ?, ?, ?)",
     product.name,
     product.price,
     product.stock,
     product.lowStockLevel,
     product.barcode,
-    product.trackStock ? 1 : 0 // true → 1, false → 0
+    product.trackStock ? 1 : 0, // true → 1, false → 0
+    product.photo
   );
 }
 
@@ -279,12 +293,13 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
 // Stock is left alone on purpose: it only changes through sell and restock.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
   await db.runAsync(
-    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ? WHERE id = ?",
+    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ? WHERE id = ?",
     product.name,
     product.price,
     product.lowStockLevel,
     product.barcode,
     product.trackStock ? 1 : 0,
+    product.photo,
     id
   );
 }

@@ -13,7 +13,8 @@ CREATE TABLE products (
   barcode TEXT,                 -- v3
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   archived INTEGER NOT NULL DEFAULT 0,  -- 1 = removed, see [[Archive products instead of deleting]]
-  track_stock INTEGER NOT NULL DEFAULT 1  -- 0 = loose item, see [[Loose items do not track stock]]
+  track_stock INTEGER NOT NULL DEFAULT 1,  -- 0 = loose item, see [[Loose items do not track stock]]
+  photo TEXT  -- file name in the app's product-photos folder (not in backups yet)
 );
 
 CREATE TABLE sales (
