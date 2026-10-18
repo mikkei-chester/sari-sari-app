@@ -14,6 +14,7 @@ import {
 
 import { backUpDatabase, pickBackupFile, restoreDatabase } from "@/backup";
 import { exportDailySummaryCsv, exportProductsCsv, exportSalesCsv } from "@/export";
+import { usePinGate } from "@/components/PinGate";
 import { photoUri } from "@/photos";
 import {
   getAllProducts,
@@ -30,6 +31,8 @@ import {
 export default function Index() {
   // The database opened by SQLiteProvider in _layout.tsx
   const db = useSQLiteContext();
+  // Owner PIN: askPin(action) asks for the PIN first, if one is set
+  const { askPin, pinModal } = usePinGate();
 
   // React remembers `products` between renders.
   // Calling setProducts(...) replaces it and re-draws the screen.
@@ -334,11 +337,14 @@ export default function Index() {
             <Pressable style={styles.footerLink} onPress={handleBackup}>
               <Text style={styles.footerLinkText}>Back up data</Text>
             </Pressable>
-            <Pressable style={styles.footerLink} onPress={handleRestore}>
+            <Pressable style={styles.footerLink} onPress={() => askPin(handleRestore)}>
               <Text style={styles.footerLinkText}>Restore backup</Text>
             </Pressable>
             <Pressable style={styles.footerLink} onPress={chooseExport}>
               <Text style={styles.footerLinkText}>Export to spreadsheet</Text>
+            </Pressable>
+            <Pressable style={styles.footerLink} onPress={() => router.push("/pin")}>
+              <Text style={styles.footerLinkText}>Owner PIN</Text>
             </Pressable>
           </View>
         }
@@ -428,6 +434,7 @@ export default function Index() {
           );
         }}
       />
+      {pinModal}
     </View>
   );
 }

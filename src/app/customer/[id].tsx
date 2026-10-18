@@ -21,10 +21,13 @@ import {
   getUtangHistory,
   HistoryItem,
 } from "@/db";
+import { usePinGate } from "@/components/PinGate";
 
 // This file is the route "/customer/[id]": one customer's utang.
 export default function CustomerScreen() {
   const db = useSQLiteContext();
+  // Owner PIN: askPin(action) asks for the PIN first, if one is set
+  const { askPin, pinModal } = usePinGate();
   const params = useLocalSearchParams<{ id: string }>();
   const id = parseInt(params.id, 10);
 
@@ -263,7 +266,7 @@ export default function CustomerScreen() {
 
           return (
             // Tap a row to delete it (asks first)
-            <Pressable style={styles.row} onPress={() => confirmDelete(item)}>
+            <Pressable style={styles.row} onPress={() => askPin(() => confirmDelete(item))}>
               <View style={styles.rowText}>
                 <Text style={isPayment ? styles.paymentText : styles.description}>
                   {text}
@@ -278,6 +281,7 @@ export default function CustomerScreen() {
           );
         }}
       />
+      {pinModal}
     </View>
   );
 }

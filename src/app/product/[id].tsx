@@ -21,12 +21,15 @@ import {
   Product,
   sell,
 } from "@/db";
+import { usePinGate } from "@/components/PinGate";
 import { photoUri } from "@/photos";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
 export default function ProductDetailScreen() {
   const db = useSQLiteContext();
+  // Owner PIN: askPin(action) asks for the PIN first, if one is set
+  const { askPin, pinModal } = usePinGate();
 
   // Read the [id] part of the address. It always comes as text.
   const params = useLocalSearchParams<{ id: string }>();
@@ -307,15 +310,16 @@ export default function ProductDetailScreen() {
       <Pressable
         style={styles.editButton}
         onPress={() =>
-          router.push({ pathname: "/edit/[id]", params: { id: product.id } })
+          askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))
         }
       >
         <Text style={styles.editButtonText}>Edit</Text>
       </Pressable>
 
-      <Pressable style={styles.removeButton} onPress={confirmRemove}>
+      <Pressable style={styles.removeButton} onPress={() => askPin(confirmRemove)}>
         <Text style={styles.editButtonText}>Remove</Text>
       </Pressable>
+      {pinModal}
     </ScrollView>
   );
 }

@@ -129,6 +129,12 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       spent_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
+    -- v5: app settings as key → value pairs (e.g. key "owner_pin")
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS utang_payments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       customer_id INTEGER NOT NULL REFERENCES customers(id),
@@ -1123,4 +1129,36 @@ export async function getExpenses(db: SQLiteDatabase): Promise<Expense[]> {
 // Delete a wrong expense (a typo)
 export async function deleteExpense(db: SQLiteDatabase, id: number) {
   await db.runAsync("DELETE FROM expenses WHERE id = ?", id);
+}
+
+// ─── v5: settings and the owner PIN ──────────────────────────────────
+
+// Read one setting. null = not set.
+export async function getSetting(db: SQLiteDatabase, key: string): Promise<string | null> {
+  const row = await db.getFirstAsync<{ value: string | null }>(
+    "SELECT value FROM settings WHERE key = ?",
+    key
+  );
+  return row !== null ? row.value : null;
+}
+
+// Save one setting. null = remove it.
+// INSERT OR REPLACE: add the row, or replace it if the key is already there.
+export async function setSetting(db: SQLiteDatabase, key: string, value: string | null) {
+  if (value === null) {
+    await db.runAsync("DELETE FROM settings WHERE key = ?", key);
+  } else {
+    await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", key, value);
+  }
+}
+
+// The owner PIN (null = no PIN, nothing is locked).
+// It's kept in the app's own database: enough to stop helpers from changing
+// prices or deleting things, not bank-level security.
+export async function getOwnerPin(db: SQLiteDatabase): Promise<string | null> {
+  return await getSetting(db, "owner_pin");
+}
+
+export async function setOwnerPin(db: SQLiteDatabase, pin: string | null) {
+  await setSetting(db, "owner_pin", pin);
 }

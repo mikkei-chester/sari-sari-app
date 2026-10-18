@@ -23,6 +23,7 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box. Tap name → `/product/[id]`. Footer links → `/removed`, Back up data. Yellow Undo bar for the last sale. Search box filters in JS (`shownProducts`). Green "Today: ₱… · … items ›" line under the title → `/today` |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
+| `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; `useRef` holds the waiting action; no PIN set = runs right away |
 | `src/components/BarcodeScanner.tsx` | Camera permission + `CameraView`; reads ONE code and calls the `onScanned(code)` prop |
 | `src/app/add.tsx` | `/add` (optional `?barcode=` param → ProductForm `startBarcode`) uses ProductForm → `checkBarcodeIsFree` → `addProduct`, then `router.back()` |
 | `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `checkBarcodeIsFree` → `updateProduct`, then back |
@@ -32,13 +33,14 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/app/customer/[id].tsx` | `/customer/3` name in header, "Still owes" box (utang − payments, rounded to centavos, green at 0), New utang (description + ₱ amount), Payment (Full / Paid, can't overpay), History (payments green; tap a row → delete a mistake). Share statement button |
 | `src/app/today.tsx` | `/today` "Sales Report": Today / 7 days switch (`days` state), date, Sales ₱ (items, sales), Profit (tubo) box, Close the day row + Modal (Today only), Cash expected in the drawer (with formula), ranked products sold today |
 | `src/app/expenses.tsx` | `/expenses` add expense (description, ₱, Paid from the drawer `Switch`), newest 100, tap → delete. "Expenses ›" link in the report's profit box |
+| `src/app/pin.tsx` | `/pin` set / change (needs current) / remove the owner PIN (4+ digits, typed twice) |
 | `src/app/closings.tsx` | `/closings` closed days newest first, short/over each + totals |
 | `src/app/removed.tsx` | `/removed` archived products with a Bring back button |
 | `src/app/low-stock.tsx` | `/low-stock` low items, emptiest first. "Share list (N)" → `Share.share({ message })` |
 | `src/app/product/[id].tsx` | `/product/3` detail screen (ScrollView): name in header, price, stock, last shelf count + Count shelf box, alert level, barcode, – / + quantity and "Sell N · ₱total". Opened by tapping a row's name. Edit button → `/edit/[id]`. Remove button → confirm → `archiveProduct` |
 
 **Tables created on the phone:** `products` (+ `archived`, `track_stock`, `photo` columns), `sales`, `restocks`, `stock_counts` (see [[Data Model]] v1).
-Plus v2: `customers`, `utang_entries` (+ `from_sale`), `utang_payments`. Plus v4: `drawer_counts`. Plus v5: `expenses` (`from_drawer`).
+Plus v2: `customers`, `utang_entries` (+ `from_sale`), `utang_payments`. Plus v4: `drawer_counts`. Plus v5: `expenses` (`from_drawer`), `settings` (key/value, `owner_pin`).
 
 ## Patterns we follow (keep new code the same)
 - **SQL only in `src/db.ts`.** Screens call its functions. Get the database with `useSQLiteContext()`.
@@ -122,6 +124,6 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [ ] ⚠ **Restock with new cost:** optional "cost" box in the restock row (placeholder shows the current cost) → `restock(db, id, qty, newCost?)` also updates `products.cost`. Built, **NOT TESTED yet**
 - [ ] ⚠ **Closing history:** `/closings` (newest count per day, short/over totals), "Closing history ›" link on Today; Daily summary export gets Drawer counted + Short/over columns. Built, **NOT TESTED yet**
 - [ ] ⚠ **Expenses:** `/expenses` (add what/amount + "Paid from the drawer" switch, tap row to delete); report shows − expenses = net profit; Cash expected subtracts drawer-paid expenses (Today, 7 days, Daily summary export). Built, **NOT TESTED yet**
-- [ ] ▶ **Helper lock (PIN):** helpers can sell, but editing prices, deleting, restore need a PIN
-- [ ] **Real Android app (APK):** build with EAS so the app runs without Expo Go and a computer (also ends [[Cannot connect to Expo CLI]]). Needs Mikkei's Expo account → decision note first
+- [ ] ⚠ **Helper lock (PIN):** `settings` table + owner PIN (`/pin`: set/change/remove, "Owner PIN" footer link). `usePinGate()` hook asks for it before: Edit product, Remove product, Restore backup, delete utang/payment, delete expense. No PIN = nothing locked. Built, **NOT TESTED yet**
+- [ ] ▶ **Real Android app (APK):** build with EAS so the app runs without Expo Go and a computer (also ends [[Cannot connect to Expo CLI]]). Needs Mikkei's Expo account → decision note first
 

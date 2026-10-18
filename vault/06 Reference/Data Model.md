@@ -71,6 +71,11 @@ CREATE TABLE expenses (
 ```
 Net profit = profit − expenses. Cash expected = sales − put on utang + utang paid − expenses from the drawer.
 
+### settings (v5)
+```sql
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);  -- e.g. owner_pin
+```
+
 ## v2 — utang
 ```sql
 CREATE TABLE customers (

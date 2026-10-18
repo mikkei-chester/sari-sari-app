@@ -12,11 +12,14 @@ import {
   View,
 } from "react-native";
 
+import { usePinGate } from "@/components/PinGate";
 import { addExpense, deleteExpense, Expense, getExpenses } from "@/db";
 
 // This file is the route "/expenses": what the store spends (kuryente, transport...).
 export default function ExpensesScreen() {
   const db = useSQLiteContext();
+  // Owner PIN: askPin(action) asks for the PIN first, if one is set
+  const { askPin, pinModal } = usePinGate();
   const [expenses, setExpenses] = useState<Expense[]>([]);
 
   // The "new expense" boxes
@@ -123,7 +126,7 @@ export default function ExpensesScreen() {
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<Text style={styles.empty}>No expenses yet.</Text>}
         renderItem={({ item }) => (
-          <Pressable style={styles.listRow} onPress={() => confirmDelete(item)}>
+          <Pressable style={styles.listRow} onPress={() => askPin(() => confirmDelete(item))}>
             <View style={styles.listText}>
               <Text style={styles.description}>{item.description}</Text>
               <Text style={styles.date}>
@@ -135,6 +138,7 @@ export default function ExpensesScreen() {
           </Pressable>
         )}
       />
+      {pinModal}
     </View>
   );
 }
