@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-18
-last_commit: 2201f08 delete unused photo files; skip Graphify for now
+last_commit: 39112a6 insights & forecast: next 7 days, running out + order, best days, busy hours, categories, slow movers (NOT tested on the phone yet)
 ---
 # Roadmap & Checkpoint
 
