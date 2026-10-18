@@ -66,9 +66,12 @@ export default function ProductDetailScreen() {
     }
   }
 
-  // Never more than what's in stock
+  // Never more than what's in stock (loose items have no limit)
   function increaseQuantity() {
-    if (product !== null && quantity < product.stock) {
+    if (product === null) {
+      return;
+    }
+    if (!product.trackStock || quantity < product.stock) {
       setQuantity(quantity + 1);
     }
   }
@@ -151,8 +154,9 @@ export default function ProductDetailScreen() {
     );
   }
 
-  const isLow = product.stock <= product.lowStockLevel;
-  const isSoldOut = product.stock === 0;
+  // Loose items (trackStock false) are never low or sold out
+  const isLow = product.trackStock && product.stock <= product.lowStockLevel;
+  const isSoldOut = product.trackStock && product.stock === 0;
   const total = product.price * quantity;
 
   // Text for the last count, e.g. "2026-10-18 14:05 · 3 missing"
@@ -180,36 +184,43 @@ export default function ProductDetailScreen() {
       <Text style={styles.label}>Price</Text>
       <Text style={styles.value}>₱{product.price.toFixed(2)}</Text>
 
-      <Text style={styles.label}>In stock</Text>
-      <Text style={isLow ? styles.lowValue : styles.value}>{product.stock}</Text>
-      <Text style={styles.small}>Last shelf count: {lastCountText}</Text>
+      {/* Stock, shelf count and low-stock alert only matter when we track stock */}
+      {product.trackStock ? (
+        <>
+          <Text style={styles.label}>In stock</Text>
+          <Text style={isLow ? styles.lowValue : styles.value}>{product.stock}</Text>
+          <Text style={styles.small}>Last shelf count: {lastCountText}</Text>
 
-      {/* Count the shelf: open box → type the real number → Save */}
-      {counting ? (
-        <View style={styles.countBox}>
-          <TextInput
-            style={styles.countInput}
-            placeholder="How many on the shelf?"
-            keyboardType="number-pad"
-            autoFocus
-            value={countText}
-            onChangeText={setCountText}
-          />
-          <Pressable style={styles.smallBlueButton} onPress={handleSaveCount}>
-            <Text style={styles.editButtonText}>Save</Text>
-          </Pressable>
-          <Pressable style={styles.smallGreyButton} onPress={() => setCounting(false)}>
-            <Text style={styles.editButtonText}>Cancel</Text>
-          </Pressable>
-        </View>
+          {/* Count the shelf: open box → type the real number → Save */}
+          {counting ? (
+            <View style={styles.countBox}>
+              <TextInput
+                style={styles.countInput}
+                placeholder="How many on the shelf?"
+                keyboardType="number-pad"
+                autoFocus
+                value={countText}
+                onChangeText={setCountText}
+              />
+              <Pressable style={styles.smallBlueButton} onPress={handleSaveCount}>
+                <Text style={styles.editButtonText}>Save</Text>
+              </Pressable>
+              <Pressable style={styles.smallGreyButton} onPress={() => setCounting(false)}>
+                <Text style={styles.editButtonText}>Cancel</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable style={styles.countButton} onPress={() => setCounting(true)}>
+              <Text style={styles.countButtonText}>Count shelf</Text>
+            </Pressable>
+          )}
+
+          <Text style={styles.label}>Low-stock alert at</Text>
+          <Text style={styles.value}>{product.lowStockLevel}</Text>
+        </>
       ) : (
-        <Pressable style={styles.countButton} onPress={() => setCounting(true)}>
-          <Text style={styles.countButtonText}>Count shelf</Text>
-        </Pressable>
+        <Text style={styles.small}>Loose item: sales are saved, stock isn't counted.</Text>
       )}
-
-      <Text style={styles.label}>Low-stock alert at</Text>
-      <Text style={styles.value}>{product.lowStockLevel}</Text>
 
       <Text style={styles.label}>Barcode</Text>
       <Text style={styles.barcode}>{product.barcode !== null ? product.barcode : "none"}</Text>

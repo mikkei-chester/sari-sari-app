@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: v1.5
 ---
 # Store feedback 2026-10-18
@@ -26,4 +26,4 @@ What annoyed me after using v1 in the store, and what we'll do about it. Steps a
 - [x] Can scan a barcode into a product
 - [x] Scanning sells 1
 - [x] Stock count saves the difference
-- [ ] Ice can be sold without stock
+- [x] Ice can be sold without stock

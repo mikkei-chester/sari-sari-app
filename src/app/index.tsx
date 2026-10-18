@@ -145,7 +145,7 @@ export default function Index() {
   // (Counts ALL products, not just the ones the search shows.)
   // .filter keeps only the items where the check is true.
   const lowStockProducts = products.filter((product) => {
-    return product.stock <= product.lowStockLevel;
+    return product.trackStock && product.stock <= product.lowStockLevel;
   });
   const lowStockCount = lowStockProducts.length;
 
@@ -224,9 +224,9 @@ export default function Index() {
           </View>
         }
         renderItem={({ item }) => {
-          // true when this product is running out
-          const isLow = item.stock <= item.lowStockLevel;
-          const isSoldOut = item.stock === 0;
+          // Loose items (trackStock false) are never low or sold out
+          const isLow = item.trackStock && item.stock <= item.lowStockLevel;
+          const isSoldOut = item.trackStock && item.stock === 0;
           const isRestocking = item.id === restockingId;
 
           return (
@@ -246,7 +246,7 @@ export default function Index() {
                   <View style={styles.right}>
                     <Text style={styles.price}>₱{item.price.toFixed(2)}</Text>
                     <Text style={isLow ? styles.lowStock : styles.stock}>
-                      {item.stock} left
+                      {item.trackStock ? `${item.stock} left` : "loose"}
                     </Text>
                   </View>
                 </Pressable>
@@ -259,12 +259,15 @@ export default function Index() {
                     {isSoldOut ? "Out" : "Sell 1"}
                   </Text>
                 </Pressable>
-                <Pressable
-                  style={styles.restockButton}
-                  onPress={() => openRestock(item.id)}
-                >
-                  <Text style={styles.buttonText}>+</Text>
-                </Pressable>
+                {/* No restock for loose items: there's no stock number */}
+                {item.trackStock ? (
+                  <Pressable
+                    style={styles.restockButton}
+                    onPress={() => openRestock(item.id)}
+                  >
+                    <Text style={styles.buttonText}>+</Text>
+                  </Pressable>
+                ) : null}
               </View>
 
               {/* Only the product being restocked shows this box */}

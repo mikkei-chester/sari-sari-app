@@ -45,7 +45,7 @@ export default function RemovedProductsScreen() {
             <View style={styles.details}>
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.info}>
-                ₱{item.price.toFixed(2)} · {item.stock} left
+                ₱{item.price.toFixed(2)} · {item.trackStock ? `${item.stock} left` : "loose"}
               </Text>
             </View>
             <Pressable style={styles.button} onPress={() => handleBringBack(item.id)}>

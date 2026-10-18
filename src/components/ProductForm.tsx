@@ -5,6 +5,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -51,6 +52,10 @@ export default function ProductForm(props: ProductFormProps) {
     firstBarcode = props.startBarcode;
   }
   const [barcode, setBarcode] = useState(firstBarcode);
+  // On = count the pieces (most products). Off = loose items like ice.
+  const [trackStock, setTrackStock] = useState(
+    props.initial ? props.initial.trackStock : true
+  );
   // Is the camera popup open?
   const [scannerOpen, setScannerOpen] = useState(false);
 
@@ -65,9 +70,15 @@ export default function ProductForm(props: ProductFormProps) {
     const cleanName = name.trim();
     // parseFloat keeps decimals: "12.50" -> 12.5
     const price = parseFloat(priceText);
-    // Empty stock box means 0
-    const stock = stockText === "" ? 0 : parseInt(stockText, 10);
-    const lowStockLevel = parseInt(lowStockText, 10);
+    // Empty stock box means 0. Loose items: always 0 (not counted)
+    let stock = 0;
+    if (trackStock && stockText !== "") {
+      stock = parseInt(stockText, 10);
+    }
+    let lowStockLevel = 0;
+    if (trackStock) {
+      lowStockLevel = parseInt(lowStockText, 10);
+    }
 
     // Check everything before saving. Stop at the first problem.
     if (cleanName === "") {
@@ -95,6 +106,7 @@ export default function ProductForm(props: ProductFormProps) {
         lowStockLevel: lowStockLevel,
         // Empty box = no barcode (null), not an empty text
         barcode: barcode.trim() === "" ? null : barcode.trim(),
+        trackStock: trackStock,
       });
     } catch (error) {
       // `instanceof Error` checks it's a real Error object, so we can show
@@ -124,8 +136,20 @@ export default function ProductForm(props: ProductFormProps) {
         onChangeText={setPriceText}
       />
 
-      {/* Only show the stock box when the screen asks for it */}
-      {props.showStock ? (
+      {/* A Switch is an on/off toggle. value = on or off,
+          onValueChange gets the new true/false when tapped. */}
+      <View style={styles.switchRow}>
+        <View style={styles.switchText}>
+          <Text style={styles.label}>Track stock</Text>
+          <Text style={styles.hint}>
+            Turn off for loose items like ice: sales are saved, but no stock count.
+          </Text>
+        </View>
+        <Switch value={trackStock} onValueChange={setTrackStock} />
+      </View>
+
+      {/* Only show the stock box when the screen asks for it AND we track stock */}
+      {props.showStock && trackStock ? (
         <>
           <Text style={styles.label}>Starting stock</Text>
           <TextInput
@@ -138,13 +162,17 @@ export default function ProductForm(props: ProductFormProps) {
         </>
       ) : null}
 
-      <Text style={styles.label}>Low-stock alert at</Text>
-      <TextInput
-        style={styles.input}
-        keyboardType="number-pad"
-        value={lowStockText}
-        onChangeText={setLowStockText}
-      />
+      {trackStock ? (
+        <>
+          <Text style={styles.label}>Low-stock alert at</Text>
+          <TextInput
+            style={styles.input}
+            keyboardType="number-pad"
+            value={lowStockText}
+            onChangeText={setLowStockText}
+          />
+        </>
+      ) : null}
 
       <Text style={styles.label}>Barcode (optional)</Text>
       <View style={styles.barcodeRow}>
@@ -199,6 +227,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 10,
     fontSize: 16,
+  },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  switchText: {
+    flex: 1,
+    marginRight: 8,
+  },
+  hint: {
+    fontSize: 13,
+    color: "#777",
   },
   barcodeRow: {
     flexDirection: "row",

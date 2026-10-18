@@ -73,7 +73,11 @@ export default function SellScreen() {
         price: product.price,
       };
       setItems([...items, newItem]);
-      setMessage(`Sold 1 × ${product.name} · ${product.stock - 1} left`);
+      if (product.trackStock) {
+        setMessage(`Sold 1 × ${product.name} · ${product.stock - 1} left`);
+      } else {
+        setMessage(`Sold 1 × ${product.name}`);
+      }
       setMessageIsError(false);
     } catch (error) {
       setMessage(`Couldn't sell: ${String(error)}`);
