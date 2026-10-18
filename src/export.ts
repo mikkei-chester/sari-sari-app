@@ -52,10 +52,10 @@ async function shareCsv(fileName: string, csvText: string) {
     file.delete();
   }
   file.create();
-  // "﻿" is an invisible marker (a "BOM") at the very start of the file.
+  // "\uFEFF" is an invisible marker (a "BOM") at the very start of the file.
   // It tells Excel the file is UTF-8, so letters like ñ, é or Chinese
   // characters show correctly instead of garbled. Google Sheets ignores it.
-  file.write("﻿" + csvText);
+  file.write("\uFEFF" + csvText);
 
   await Sharing.shareAsync(file.uri, {
     dialogTitle: "Open in a spreadsheet",

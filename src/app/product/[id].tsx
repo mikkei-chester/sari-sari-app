@@ -189,6 +189,14 @@ export default function ProductDetailScreen() {
 
       <Text style={styles.label}>Price</Text>
       <Text style={styles.value}>₱{product.price.toFixed(2)}</Text>
+      {/* Cost and profit per piece, only when a cost was entered */}
+      {product.cost !== null ? (
+        <Text style={styles.small}>
+          cost ₱{product.cost.toFixed(2)} · profit ₱{(product.price - product.cost).toFixed(2)} each
+        </Text>
+      ) : (
+        <Text style={styles.small}>no cost entered (Edit to add puhunan)</Text>
+      )}
 
       {/* Stock, shelf count and low-stock alert only matter when we track stock */}
       {product.trackStock ? (

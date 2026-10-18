@@ -1,7 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import { getLowStockProducts, Product } from "@/db";
 
@@ -26,8 +26,34 @@ export default function LowStockScreen() {
     }, [])
   );
 
+  // Send the list as a text message (Messenger, SMS...) for the supplier trip.
+  // Share is built into React Native: it shares TEXT, no file needed.
+  async function handleShare() {
+    // One line per product, e.g. "- Coke Mismo: 1 left (alert at 6)"
+    const lines = products.map((product) => {
+      const left = product.stock === 0 ? "OUT" : `${product.stock} left`;
+      return `- ${product.name}: ${left} (alert at ${product.lowStockLevel})`;
+    });
+    const today = new Date().toLocaleDateString("en-PH", { month: "long", day: "numeric" });
+    // "\n" = a new line inside the text
+    const message = `Shopping list, ${today}:\n${lines.join("\n")}`;
+
+    try {
+      await Share.share({ message: message });
+    } catch (error) {
+      Alert.alert("Couldn't share", String(error));
+    }
+  }
+
   return (
     <View style={styles.screen}>
+      {/* Only when there's something to buy */}
+      {products.length > 0 ? (
+        <Pressable style={styles.shareButton} onPress={handleShare}>
+          <Text style={styles.shareButtonText}>Share list ({products.length})</Text>
+        </Pressable>
+      ) : null}
+
       <FlatList
         data={products}
         keyExtractor={(item) => item.id.toString()}
@@ -55,6 +81,18 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     padding: 16,
+  },
+  shareButton: {
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: "#1565c0", // blue
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  shareButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 16,
   },
   row: {
     flexDirection: "row",

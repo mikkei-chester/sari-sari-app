@@ -39,6 +39,10 @@ export default function ProductForm(props: ProductFormProps) {
   const [priceText, setPriceText] = useState(
     props.initial ? String(props.initial.price) : ""
   );
+  // Cost (puhunan): empty box = not entered yet (null)
+  const [costText, setCostText] = useState(
+    props.initial && props.initial.cost !== null ? String(props.initial.cost) : ""
+  );
   const [stockText, setStockText] = useState(
     props.initial ? String(props.initial.stock) : ""
   );
@@ -121,6 +125,16 @@ export default function ProductForm(props: ProductFormProps) {
       Alert.alert("Invalid price", "Price must be a number bigger than 0.");
       return;
     }
+
+    // Cost is optional: empty = null ("not entered"), otherwise 0 or more
+    let cost: number | null = null;
+    if (costText.trim() !== "") {
+      cost = parseFloat(costText);
+      if (isNaN(cost) || cost < 0) {
+        Alert.alert("Invalid cost", "Cost must be a number (0 or more), or leave it empty.");
+        return;
+      }
+    }
     if (isNaN(stock) || stock < 0) {
       Alert.alert("Invalid stock", "Stock must be 0 or more.");
       return;
@@ -140,6 +154,7 @@ export default function ProductForm(props: ProductFormProps) {
         barcode: barcode.trim() === "" ? null : barcode.trim(),
         trackStock: trackStock,
         photo: photo,
+        cost: cost,
       });
     } catch (error) {
       // `instanceof Error` checks it's a real Error object, so we can show
@@ -167,6 +182,15 @@ export default function ProductForm(props: ProductFormProps) {
         keyboardType="decimal-pad"
         value={priceText}
         onChangeText={setPriceText}
+      />
+
+      <Text style={styles.label}>Cost / puhunan (₱, optional)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="What you pay the supplier for one"
+        keyboardType="decimal-pad"
+        value={costText}
+        onChangeText={setCostText}
       />
 
       {/* A Switch is an on/off toggle. value = on or off,

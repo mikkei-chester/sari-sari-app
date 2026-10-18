@@ -14,7 +14,8 @@ CREATE TABLE products (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   archived INTEGER NOT NULL DEFAULT 0,  -- 1 = removed, see [[Archive products instead of deleting]]
   track_stock INTEGER NOT NULL DEFAULT 1,  -- 0 = loose item, see [[Loose items do not track stock]]
-  photo TEXT  -- file name in the app's product-photos folder (backups carry the files in a backup_photos table)
+  photo TEXT,  -- file name in the app's product-photos folder (backups carry the files in a backup_photos table)
+  cost REAL  -- puhunan per piece; NULL = not entered
 );
 
 CREATE TABLE sales (
@@ -22,7 +23,8 @@ CREATE TABLE sales (
   product_id INTEGER NOT NULL REFERENCES products(id),
   quantity INTEGER NOT NULL,
   price_each REAL NOT NULL,     -- price at the time of sale
-  sold_at TEXT DEFAULT CURRENT_TIMESTAMP
+  sold_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  cost_each REAL                -- cost at the time of sale (NULL = unknown), for profit
 );
 
 CREATE TABLE restocks (

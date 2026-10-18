@@ -18,6 +18,8 @@ export type Product = {
   // File NAME of the product's photo in the app's photo folder (see src/photos.ts).
   // null = no photo.
   photo: string | null;
+  // What I pay the supplier for one (puhunan). null = not entered yet.
+  cost: number | null;
 };
 
 // The shape of a row coming out of SQLite.
@@ -31,10 +33,12 @@ type ProductRow = {
   barcode: string | null;
   track_stock: number; // SQLite has no true/false: 1 = track, 0 = don't
   photo: string | null;
+  cost: number | null;
 };
 
 // The columns every product query reads, written once so they all match.
-const PRODUCT_COLUMNS = "id, name, price, stock, low_stock_level, barcode, track_stock, photo";
+const PRODUCT_COLUMNS =
+  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost";
 
 // Put into the database only the very first time, so the list isn't empty.
 const fakeProducts = [
@@ -61,7 +65,8 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       archived INTEGER NOT NULL DEFAULT 0,
       track_stock INTEGER NOT NULL DEFAULT 1,
-      photo TEXT
+      photo TEXT,
+      cost REAL
     );
 
     CREATE TABLE IF NOT EXISTS sales (
@@ -69,7 +74,8 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       product_id INTEGER NOT NULL REFERENCES products(id),
       quantity INTEGER NOT NULL,
       price_each REAL NOT NULL,
-      sold_at TEXT DEFAULT CURRENT_TIMESTAMP
+      sold_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      cost_each REAL
     );
 
     CREATE TABLE IF NOT EXISTS restocks (
@@ -150,6 +156,18 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     await db.execAsync("ALTER TABLE products ADD COLUMN photo TEXT");
   }
 
+  // Migration 5 (v4): products.cost and sales.cost_each, for profit (tubo).
+  // Both stay NULL until a cost is entered: "unknown", not 0.
+  const hasCost = columns.some((column) => column.name === "cost");
+  if (!hasCost) {
+    await db.execAsync("ALTER TABLE products ADD COLUMN cost REAL");
+  }
+  const salesColumns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(sales)");
+  const hasCostEach = salesColumns.some((column) => column.name === "cost_each");
+  if (!hasCostEach) {
+    await db.execAsync("ALTER TABLE sales ADD COLUMN cost_each REAL");
+  }
+
   // Count the products. If there are none yet, add the fake ones.
   const result = await db.getFirstAsync<{ count: number }>(
     "SELECT COUNT(*) AS count FROM products"
@@ -180,6 +198,7 @@ function rowToProduct(row: ProductRow): Product {
     barcode: row.barcode,
     trackStock: row.track_stock === 1, // 1 → true, 0 → false
     photo: row.photo,
+    cost: row.cost,
   };
 }
 
@@ -274,18 +293,20 @@ export type NewProduct = {
   barcode: string | null;
   trackStock: boolean;
   photo: string | null;
+  cost: number | null;
 };
 
 export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
   await db.runAsync(
-    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     product.name,
     product.price,
     product.stock,
     product.lowStockLevel,
     product.barcode,
     product.trackStock ? 1 : 0, // true → 1, false → 0
-    product.photo
+    product.photo,
+    product.cost
   );
 }
 
@@ -293,13 +314,14 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
 // Stock is left alone on purpose: it only changes through sell and restock.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
   await db.runAsync(
-    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ? WHERE id = ?",
+    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ? WHERE id = ?",
     product.name,
     product.price,
     product.lowStockLevel,
     product.barcode,
     product.trackStock ? 1 : 0,
     product.photo,
+    product.cost,
     id
   );
 }
@@ -353,10 +375,11 @@ export async function sell(
 
     // Save the price at the time of the sale (prices can change later)
     const insert = await db.runAsync(
-      "INSERT INTO sales (product_id, quantity, price_each) VALUES (?, ?, ?)",
+      "INSERT INTO sales (product_id, quantity, price_each, cost_each) VALUES (?, ?, ?, ?)",
       product.id,
       quantity,
-      product.price
+      product.price,
+      product.cost // the cost at the time of the sale (null = unknown)
     );
     // lastInsertRowId = the id SQLite gave the new row
     saleId = insert.lastInsertRowId;
@@ -649,6 +672,8 @@ export type SalesTotals = {
   paymentsReceived: number; // utang payments received
   putOnUtang: number; // sales that went on utang (no cash yet)
   cashExpected: number; // pesos - putOnUtang + paymentsReceived
+  profit: number; // (price - cost) × quantity, only for sales with a known cost
+  pesosWithoutCost: number; // sales where the cost wasn't entered (not in profit)
 };
 
 // The first local date of the period, as an SQLite date modifier.
@@ -663,10 +688,22 @@ function periodStart(days: number): string {
 export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<SalesTotals> {
   const start = periodStart(days);
 
-  const salesRow = await db.getFirstAsync<{ pesos: number; items: number; sales: number }>(
+  // CASE WHEN ... THEN ... ELSE ... END is SQL's "if": it picks a value per row.
+  // Profit only adds sales with a known cost; the rest is counted separately.
+  const salesRow = await db.getFirstAsync<{
+    pesos: number;
+    items: number;
+    sales: number;
+    profit: number;
+    without_cost: number;
+  }>(
     `SELECT COALESCE(SUM(quantity * price_each), 0) AS pesos,
             COALESCE(SUM(quantity), 0) AS items,
-            COUNT(*) AS sales
+            COUNT(*) AS sales,
+            COALESCE(SUM(CASE WHEN cost_each IS NOT NULL
+                              THEN quantity * (price_each - cost_each) ELSE 0 END), 0) AS profit,
+            COALESCE(SUM(CASE WHEN cost_each IS NULL
+                              THEN quantity * price_each ELSE 0 END), 0) AS without_cost
      FROM sales
      WHERE date(sold_at, 'localtime') >= date('now', 'localtime', ?)`,
     start
@@ -699,6 +736,8 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     // Cash that should have come in during the period:
     // sold for cash (all sales minus the ones on utang) + utang paid back
     cashExpected: Math.round((pesos - putOnUtang + paymentsReceived) * 100) / 100,
+    profit: salesRow !== null ? Math.round(salesRow.profit * 100) / 100 : 0,
+    pesosWithoutCost: salesRow !== null ? Math.round(salesRow.without_cost * 100) / 100 : 0,
   };
 }
 

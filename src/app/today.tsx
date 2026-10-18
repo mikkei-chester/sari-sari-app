@@ -73,6 +73,18 @@ export default function TodayScreen() {
         </Text>
       </View>
 
+      {/* Profit (tubo) = (price − cost) × quantity, only where the cost is known */}
+      <View style={styles.profitBox}>
+        <Text style={styles.profitLabel}>Profit (tubo)</Text>
+        <Text style={styles.profit}>₱{totals.profit.toFixed(2)}</Text>
+        {totals.pesosWithoutCost > 0 ? (
+          <Text style={styles.profitHint}>
+            ₱{totals.pesosWithoutCost.toFixed(2)} of sales have no cost entered, so they're
+            not in this profit. Add costs in Edit product.
+          </Text>
+        ) : null}
+      </View>
+
       {/* Cash expected = what should be in the drawer from today's business */}
       <View style={styles.cashBox}>
         <Text style={styles.cashLabel}>
@@ -162,6 +174,27 @@ const styles = StyleSheet.create({
   totalDetail: {
     fontSize: 14,
     color: "#555",
+  },
+  profitBox: {
+    padding: 12,
+    marginTop: 8,
+    borderRadius: 8,
+    backgroundColor: "#e3f2fd", // light blue
+    alignItems: "center",
+  },
+  profitLabel: {
+    fontSize: 14,
+    color: "#555",
+  },
+  profit: {
+    fontSize: 26,
+    fontWeight: "bold",
+    color: "#1565c0", // blue
+  },
+  profitHint: {
+    fontSize: 11,
+    color: "#777",
+    textAlign: "center",
   },
   cashBox: {
     padding: 12,
