@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
@@ -44,20 +44,23 @@ export default function SellScreen() {
   // The "Put on utang" customer list: open or not, and who's on it
   const [pickerOpen, setPickerOpen] = useState(false);
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
+  // The receipt popup after "Done", and the time printed on it
+  const [receiptOpen, setReceiptOpen] = useState(false);
+  const [receiptTime, setReceiptTime] = useState("");
 
   // After a pause, turn the camera back on.
   // setTimeout(fn, ms) asks JavaScript to run fn later. The app keeps running
   // meanwhile (the event loop runs it when the time is up).
   // The `return` function runs if the screen closes first, so the timer is cancelled.
   useEffect(() => {
-    if (scanning || unknownCode !== null || pickerOpen) {
+    if (scanning || unknownCode !== null || pickerOpen || receiptOpen) {
       return; // camera already on, or waiting for the user to decide
     }
     const timer = setTimeout(() => {
       setScanning(true);
     }, PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [scanning, unknownCode, pickerOpen]);
+  }, [scanning, unknownCode, pickerOpen, receiptOpen]);
 
   async function handleScanned(code: string) {
     setScanning(false); // rest the camera (the effect above turns it back on)
@@ -126,6 +129,41 @@ export default function SellScreen() {
     setMessageIsError(false);
   }
 
+  // "Done": show the receipt first (if anything was sold), then start over
+  function finishCustomer() {
+    if (items.length === 0) {
+      newCustomer();
+      return;
+    }
+    // The time on the receipt, e.g. "Oct 18, 2026, 2:05 PM"
+    setReceiptTime(
+      new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })
+    );
+    setReceiptOpen(true);
+  }
+
+  function closeReceipt() {
+    setReceiptOpen(false);
+    newCustomer();
+  }
+
+  // Send the receipt as text (Messenger, SMS...). "\n" = a new line.
+  async function shareReceipt() {
+    const lines = groupItems().map((c) => {
+      return `${c.count} × ${c.name}  ${formatPeso(c.count * c.price)}`;
+    });
+    const message =
+      `Sarry · Receipt\n${receiptTime}\n\n` +
+      `${lines.join("\n")}\n\n` +
+      `TOTAL: ${formatPeso(total)}\n` +
+      `Ref. ${receiptRef}\n\nSalamat po!`;
+    try {
+      await Share.share({ message: message });
+    } catch (error) {
+      Alert.alert("Couldn't share", String(error));
+    }
+  }
+
   // Open the customer list (camera pauses while it's open)
   async function openPicker() {
     try {
@@ -139,21 +177,25 @@ export default function SellScreen() {
   }
 
   // Turn this customer's items into one line, e.g. "Coke Mismo ×2, Skyflakes"
-  function describeItems(): string {
-    // Count how many of each name. `counts` is a normal local array
-    // (not state), so changing it here is fine.
-    const counts: { name: string; count: number }[] = [];
+  // The items grouped by name: [{ name: "Coke Mismo", count: 2, price: 20 }, ...]
+  function groupItems(): { name: string; count: number; price: number }[] {
+    // `counts` is a normal local array (not state), so changing it here is fine.
+    const counts: { name: string; count: number; price: number }[] = [];
     for (const item of items) {
       // .find gives the first match, or undefined if there is none
       const existing = counts.find((c) => c.name === item.name);
       if (existing !== undefined) {
         existing.count = existing.count + 1;
       } else {
-        counts.push({ name: item.name, count: 1 });
+        counts.push({ name: item.name, count: 1, price: item.price });
       }
     }
+    return counts;
+  }
 
-    const parts = counts.map((c) => {
+  // Turn this customer's items into one line, e.g. "Coke Mismo ×2, Skyflakes"
+  function describeItems(): string {
+    const parts = groupItems().map((c) => {
       return c.count > 1 ? `${c.name} ×${c.count}` : c.name;
     });
     // .join(", ") glues the parts with a comma between them
@@ -187,6 +229,10 @@ export default function SellScreen() {
   for (const item of items) {
     total = total + item.price;
   }
+
+  // A reference number for the receipt: the first sale's id (each sale has a
+  // unique id in the database), e.g. "S-000123"
+  const receiptRef = items.length > 0 ? `S-${String(items[0].saleId).padStart(6, "0")}` : "";
 
   return (
     <View style={styles.screen}>
@@ -279,15 +325,59 @@ export default function SellScreen() {
             onPress={openPicker}
           />
           <Button
-            title="Next"
-            icon="refresh-outline"
-            color="blue"
+            title="Done"
+            icon="receipt-outline"
+            color="green"
             size="small"
             style={styles.flex1}
-            onPress={newCustomer}
+            onPress={finishCustomer}
           />
         </View>
       </View>
+
+      {/* The receipt after "Done", like GCash's: ✓ on top, the items, the total */}
+      <Modal visible={receiptOpen} animationType="slide" onRequestClose={closeReceipt}>
+        <View style={styles.receiptScreen}>
+          <View style={styles.receiptCard}>
+            {/* The ✓ sits half above the card */}
+            <View style={styles.checkCircle}>
+              <Ionicons name="checkmark" size={34} color={colors.green} />
+            </View>
+            <Text style={styles.receiptTitle}>Sold</Text>
+            <Text style={styles.receiptTime}>{receiptTime}</Text>
+
+            <View style={styles.receiptLines}>
+              {groupItems().map((c) => (
+                <View key={c.name} style={styles.receiptLine}>
+                  <Text style={styles.receiptItem} numberOfLines={1}>
+                    {c.count} × {c.name}
+                  </Text>
+                  <Text style={styles.receiptAmount}>{formatPeso(c.count * c.price)}</Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.receiptTotalRow}>
+              <Text style={styles.receiptTotalLabel}>Total</Text>
+              <Text style={styles.receiptTotal}>{formatPeso(total)}</Text>
+            </View>
+            <Text style={styles.receiptRef}>Ref. {receiptRef}</Text>
+          </View>
+
+          <View style={styles.buttons}>
+            <Button
+              title="Share"
+              icon="share-social-outline"
+              color="green"
+              outline
+              size="big"
+              style={styles.flex1}
+              onPress={shareReceipt}
+            />
+            <Button title="Done" color="green" size="big" style={styles.flex1} onPress={closeReceipt} />
+          </View>
+        </View>
+      </Modal>
 
       {/* Pick who takes these items on utang */}
       <Modal
@@ -429,6 +519,87 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: "center",
     marginTop: 16,
+  },
+  receiptScreen: {
+    flex: 1,
+    justifyContent: "center",
+    padding: 20,
+    backgroundColor: colors.green, // green behind the white card, like GCash's blue
+  },
+  receiptCard: {
+    paddingTop: 44, // room for the ✓ circle
+    paddingHorizontal: 18,
+    paddingBottom: 18,
+    borderRadius: radius.large,
+    backgroundColor: colors.card,
+    marginBottom: 16,
+  },
+  checkCircle: {
+    position: "absolute",
+    top: -34, // half of it sticks out above the card
+    alignSelf: "center",
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 4,
+    borderColor: colors.green,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  receiptTitle: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: colors.text,
+    textAlign: "center",
+  },
+  receiptTime: {
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: "center",
+    marginBottom: 12,
+  },
+  receiptLines: {
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.dividerLight,
+  },
+  receiptLine: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 4,
+  },
+  receiptItem: {
+    flex: 1,
+    fontSize: 15,
+    color: colors.text,
+  },
+  receiptAmount: {
+    fontSize: 15,
+    color: colors.text,
+  },
+  receiptTotalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 10,
+  },
+  receiptTotalLabel: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: colors.text,
+  },
+  receiptTotal: {
+    fontSize: 26,
+    fontWeight: "bold",
+    color: colors.green,
+  },
+  receiptRef: {
+    fontSize: 12,
+    color: colors.textMuted,
+    textAlign: "center",
+    marginTop: 10,
   },
   picker: {
     flex: 1,
