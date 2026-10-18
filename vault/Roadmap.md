@@ -150,8 +150,8 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **From the GCash / reference-7 / reference-8 pictures:** Home Today card like GCash's balance card (👁 hides the money, remembered in `settings` as `hide_money`; white "Report" pill), the 4 actions as an icon grid in one card; **7-day bar chart** on the report (`BarChart` component, plain Views; `getSalesPerDay`); **receipt after Scan to sell** ("Done" → ✓ card with items, total, time, Ref. S-000123, Share). ⚠ **NOT TESTED yet**
 - [x] **GCash-style bottom tab bar** ([[Bottom tab bar with a Scan button like GCash]]): Home · Utang · ⬤ Scan · Report · More. Home grid now: Add, Low, Find (scan lookup), Expenses. ⚠ **NOT TESTED yet**
 - [x] **Logo "Sarry" (choice B):** the S is a green price tag (diamond point, punched hole, yellow string) + "arry". `src/components/Logo.tsx`, made of Views; shown in the Home header. ⚠ **NOT TESTED yet**. App icon PNG comes with the APK build
-- [ ] ▶ **Mikkei tests everything ⚠** (checklist in the dev log), then fixes
-- [ ] **Real Android app "Sarry"** (Mikkei creates an Expo account; Claude makes icon from the logo, splash, `eas.json`) → [[Build the Android app]]
+- [ ] **Mikkei tests everything ⚠** (checklist in the dev log), then fixes (can test in the APK too)
+- [ ] ▶ **Real Android app "Sarry"**: ✓ Expo account, ✓ icons (`scripts/make-icons.py`), ✓ splash, ✓ camera plugins, ✓ `eas.json`. Next: Mikkei runs `eas login` + `eas build -p android --profile preview` → [[Build the Android app]]
 - [ ] **Selling extras:** change calculator, bundle prices (3 for ₱25), sell-by-amount from Quick sell
 - [ ] Still open from v7: utang limit + overdue + reminder, monthly report, price history, profit per product, suppliers / purchase orders, expiry dates, daily goal, backup reminder, Tagalog option, dark mode
 - [ ] Later: dark mode

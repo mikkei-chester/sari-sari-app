@@ -1,6 +1,6 @@
 ---
 date: 2026-10-18
-status: proposed
+status: decided
 ---
 # Build a real Android app with EAS
 
@@ -13,7 +13,7 @@ The app only runs inside Expo Go, connected to the computer. Helpers can't use i
 - **C: Build locally with Android Studio.** No account, but a big install and much harder on Windows.
 
 ## Decision
-**Proposed: B.** Mikkei decides, because it needs his Expo account and a permanent Android package name. Steps: [[Build the Android app]].
+**B.** Mikkei made the Expo account (2026-10-18). Package `com.mikkei.sarry`, name Sarry. Steps: [[Build the Android app]].
 
 ## Why
 It's the official Expo way, it builds in the cloud (no Android Studio), and the free tier is enough for a few builds a month. The app code doesn't change.

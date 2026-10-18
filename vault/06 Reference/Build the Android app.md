@@ -1,6 +1,6 @@
 # Build the Android app (APK)
 
-Plan for [[Build a real Android app with EAS]]. **Not done yet.** Do it together with Claude, step by step.
+Plan for [[Build a real Android app with EAS]]. **In progress (2026-10-18):** account made, project files ready. Next: Mikkei runs the build commands.
 
 ## ⚠ Before anything: move the data with a backup
 The real app has its **own** database, separate from Expo Go. Nothing moves by itself.
@@ -8,20 +8,18 @@ The real app has its **own** database, separate from Expo Go. Nothing moves by i
 2. After installing the real app: Restore backup → pick that file → Replace.
 3. Check products, utang and photos are there. Keep the backup file.
 
-## Decisions Mikkei makes first
-- **Android package name**: a permanent ID, e.g. `com.mikkei.sarisari`. It can NEVER change after the first install (a new one = a different app).
-- **App name** on the phone, e.g. "Sari-Sari Inventory" (can change later).
-- An **Expo account** (free): https://expo.dev/signup
+## Decisions (done)
+- **Package name:** `com.mikkei.sarry` — permanent, NEVER change it (a new one = a different app, data not carried over).
+- **App name:** Sarry
+- **Expo account:** made ✓
 
 ## Steps (Claude will do the file changes; Mikkei runs the account/build commands)
-1. `app.json`: set `"name"`, and under `"android"` add `"package": "com.mikkei.sarisari"` (the chosen one).
-2. Check camera/photo permission messages for the camera (`expo-camera`, `expo-image-picker` plugins).
+1. ✓ `app.json`: name, package, green icon/splash background, camera plugins (no microphone)
+2. ✓ Icons drawn from the logo by `scripts/make-icons.py` (`python scripts/make-icons.py` to redraw)
+   ✓ `eas.json` with the `preview` profile (APK)
 3. Install the EAS command line: `npm install -g eas-cli`
 4. `eas login` (Mikkei's account)
-5. `eas build:configure` → creates `eas.json`. Add a profile that makes an **APK** (installable file) instead of an AAB (Play Store file):
-   ```json
-   "preview": { "android": { "buildType": "apk" } }
-   ```
+5. (eas.json is already made, skip `eas build:configure`)
 6. `eas build -p android --profile preview` → builds in Expo's cloud (10–30 min on the free tier) → gives a download link.
 7. On the phone: open the link → download the APK → allow "install unknown apps" for the browser → install.
 8. Do the backup → restore from the top of this note.
