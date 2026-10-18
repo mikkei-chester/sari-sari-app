@@ -59,6 +59,18 @@ CREATE TABLE drawer_counts (
 ```
 difference = (counted − starting_change) − expected. Below 0 = short.
 
+### expenses (v5)
+```sql
+CREATE TABLE expenses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  description TEXT NOT NULL,
+  amount REAL NOT NULL,
+  from_drawer INTEGER NOT NULL DEFAULT 1,  -- 1 = paid with drawer cash (lowers Cash expected)
+  spent_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+```
+Net profit = profit − expenses. Cash expected = sales − put on utang + utang paid − expenses from the drawer.
+
 ## v2 — utang
 ```sql
 CREATE TABLE customers (

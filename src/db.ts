@@ -120,6 +120,15 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       counted_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
+    -- v5: store expenses (kuryente, transport, plastic...)
+    CREATE TABLE IF NOT EXISTS expenses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      description TEXT NOT NULL,
+      amount REAL NOT NULL,
+      from_drawer INTEGER NOT NULL DEFAULT 1,  -- 1 = paid with drawer cash
+      spent_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS utang_payments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       customer_id INTEGER NOT NULL REFERENCES customers(id),
@@ -698,9 +707,12 @@ export type SalesTotals = {
   sales: number; // how many times Sell was used
   paymentsReceived: number; // utang payments received
   putOnUtang: number; // sales that went on utang (no cash yet)
-  cashExpected: number; // pesos - putOnUtang + paymentsReceived
+  cashExpected: number; // pesos - putOnUtang + paymentsReceived - expenses from the drawer
   profit: number; // (price - cost) × quantity, only for sales with a known cost
   pesosWithoutCost: number; // sales where the cost wasn't entered (not in profit)
+  expenses: number; // all store expenses in the period
+  expensesFromDrawer: number; // the expenses paid with drawer cash
+  netProfit: number; // profit - expenses
 };
 
 // The first local date of the period, as an SQLite date modifier.
@@ -750,9 +762,22 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     start
   );
 
+  // Expenses: all of them for net profit, and the ones paid from the drawer
+  // separately, because only those take cash out of the drawer
+  const expensesRow = await db.getFirstAsync<{ total: number; from_drawer: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS total,
+            COALESCE(SUM(CASE WHEN from_drawer = 1 THEN amount ELSE 0 END), 0) AS from_drawer
+     FROM expenses
+     WHERE date(spent_at, 'localtime') >= date('now', 'localtime', ?)`,
+    start
+  );
+
   const pesos = salesRow !== null ? salesRow.pesos : 0;
   const paymentsReceived = paymentsRow !== null ? paymentsRow.paid : 0;
   const putOnUtang = utangRow !== null ? utangRow.total : 0;
+  const expenses = expensesRow !== null ? expensesRow.total : 0;
+  const expensesFromDrawer = expensesRow !== null ? expensesRow.from_drawer : 0;
+  const profit = salesRow !== null ? Math.round(salesRow.profit * 100) / 100 : 0;
 
   return {
     pesos: pesos,
@@ -760,11 +785,16 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     sales: salesRow !== null ? salesRow.sales : 0,
     paymentsReceived: paymentsReceived,
     putOnUtang: putOnUtang,
-    // Cash that should have come in during the period:
+    // Cash that should be in the drawer from the period:
     // sold for cash (all sales minus the ones on utang) + utang paid back
-    cashExpected: Math.round((pesos - putOnUtang + paymentsReceived) * 100) / 100,
-    profit: salesRow !== null ? Math.round(salesRow.profit * 100) / 100 : 0,
+    // − expenses paid with drawer cash
+    cashExpected:
+      Math.round((pesos - putOnUtang + paymentsReceived - expensesFromDrawer) * 100) / 100,
+    profit: profit,
     pesosWithoutCost: salesRow !== null ? Math.round(salesRow.without_cost * 100) / 100 : 0,
+    expenses: Math.round(expenses * 100) / 100,
+    expensesFromDrawer: Math.round(expensesFromDrawer * 100) / 100,
+    netProfit: Math.round((profit - expenses) * 100) / 100,
   };
 }
 
@@ -885,11 +915,13 @@ export type DaySummary = {
   sales: number;
   putOnUtang: number; // sales that went on utang
   utangPaid: number; // utang payments received
+  expenses: number; // all expenses that day
+  expensesFromDrawer: number; // the ones paid with drawer cash
 };
 
 // One row per day, oldest first.
-// The inner SELECTs (glued with UNION ALL) give every sale, Put-on-utang entry
-// and payment as a row with its local date; the outer SELECT then groups those
+// The inner SELECTs (glued with UNION ALL) give every sale, Put-on-utang entry,
+// payment and expense as a row with its local date; the outer SELECT then groups those
 // rows by day and adds them up. A SELECT inside FROM (...) is a "derived table".
 export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]> {
   const rows = await db.getAllAsync<{
@@ -899,23 +931,32 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
     sales: number;
     put_on_utang: number;
     utang_paid: number;
+    expenses: number;
+    expenses_from_drawer: number;
   }>(
     `SELECT day,
             SUM(pesos) AS pesos,
             SUM(items) AS items,
             SUM(sales) AS sales,
             SUM(put_on_utang) AS put_on_utang,
-            SUM(utang_paid) AS utang_paid
+            SUM(utang_paid) AS utang_paid,
+            SUM(expenses) AS expenses,
+            SUM(expenses_from_drawer) AS expenses_from_drawer
      FROM (
        SELECT date(sold_at, 'localtime') AS day, quantity * price_each AS pesos,
-              quantity AS items, 1 AS sales, 0 AS put_on_utang, 0 AS utang_paid
+              quantity AS items, 1 AS sales, 0 AS put_on_utang, 0 AS utang_paid,
+              0 AS expenses, 0 AS expenses_from_drawer
        FROM sales
        UNION ALL
-       SELECT date(created_at, 'localtime'), 0, 0, 0, amount, 0
+       SELECT date(created_at, 'localtime'), 0, 0, 0, amount, 0, 0, 0
        FROM utang_entries WHERE from_sale = 1
        UNION ALL
-       SELECT date(paid_at, 'localtime'), 0, 0, 0, 0, amount
+       SELECT date(paid_at, 'localtime'), 0, 0, 0, 0, amount, 0, 0
        FROM utang_payments
+       UNION ALL
+       SELECT date(spent_at, 'localtime'), 0, 0, 0, 0, 0, amount,
+              CASE WHEN from_drawer = 1 THEN amount ELSE 0 END
+       FROM expenses
      )
      GROUP BY day
      ORDER BY day`
@@ -929,6 +970,8 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
       sales: row.sales,
       putOnUtang: row.put_on_utang,
       utangPaid: row.utang_paid,
+      expenses: row.expenses,
+      expensesFromDrawer: row.expenses_from_drawer,
     };
   });
 }
@@ -1024,4 +1067,60 @@ export async function getClosingHistory(db: SQLiteDatabase): Promise<DrawerCount
       countedAt: row.counted_at,
     };
   });
+}
+
+// ─── v5: expenses ─────────────────────────────────────────────────────
+
+export type Expense = {
+  id: number;
+  description: string;
+  amount: number;
+  fromDrawer: boolean; // true = paid with cash from the drawer
+  spentAt: string; // local time, e.g. "2026-10-18 14:05:00"
+};
+
+export async function addExpense(
+  db: SQLiteDatabase,
+  description: string,
+  amount: number,
+  fromDrawer: boolean
+) {
+  await db.runAsync(
+    "INSERT INTO expenses (description, amount, from_drawer) VALUES (?, ?, ?)",
+    description,
+    amount,
+    fromDrawer ? 1 : 0
+  );
+}
+
+// The newest 100 expenses
+export async function getExpenses(db: SQLiteDatabase): Promise<Expense[]> {
+  const rows = await db.getAllAsync<{
+    id: number;
+    description: string;
+    amount: number;
+    from_drawer: number;
+    spent_at: string;
+  }>(
+    `SELECT id, description, amount, from_drawer,
+            datetime(spent_at, 'localtime') AS spent_at
+     FROM expenses
+     ORDER BY id DESC
+     LIMIT 100`
+  );
+
+  return rows.map((row) => {
+    return {
+      id: row.id,
+      description: row.description,
+      amount: row.amount,
+      fromDrawer: row.from_drawer === 1,
+      spentAt: row.spent_at,
+    };
+  });
+}
+
+// Delete a wrong expense (a typo)
+export async function deleteExpense(db: SQLiteDatabase, id: number) {
+  await db.runAsync("DELETE FROM expenses WHERE id = ?", id);
 }

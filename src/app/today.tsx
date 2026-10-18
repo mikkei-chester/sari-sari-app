@@ -161,6 +161,13 @@ export default function TodayScreen() {
             not in this profit. Add costs in Edit product.
           </Text>
         ) : null}
+        {/* Net profit = profit − expenses (rent-like costs of running the store) */}
+        <Text style={styles.netProfit}>
+          − expenses ₱{totals.expenses.toFixed(2)} = net ₱{totals.netProfit.toFixed(2)}
+        </Text>
+        <Pressable onPress={() => router.push("/expenses")}>
+          <Text style={styles.expensesLink}>Expenses ›</Text>
+        </Pressable>
       </View>
 
       {/* Cash expected = what should be in the drawer from today's business */}
@@ -171,7 +178,8 @@ export default function TodayScreen() {
         <Text style={styles.cash}>₱{totals.cashExpected.toFixed(2)}</Text>
         <Text style={styles.cashDetail}>
           sales ₱{totals.pesos.toFixed(2)} − on utang ₱{totals.putOnUtang.toFixed(2)} + utang
-          paid ₱{totals.paymentsReceived.toFixed(2)}
+          paid ₱{totals.paymentsReceived.toFixed(2)} − expenses from drawer ₱
+          {totals.expensesFromDrawer.toFixed(2)}
         </Text>
         {isToday ? (
           <Text style={styles.cashHint}>Not counting the drawer's starting change.</Text>
@@ -331,6 +339,17 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: "bold",
     color: "#1565c0", // blue
+  },
+  netProfit: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#333",
+    marginTop: 4,
+  },
+  expensesLink: {
+    fontSize: 14,
+    color: "#c62828", // dark red, like the Expenses screen
+    marginTop: 4,
   },
   profitHint: {
     fontSize: 11,

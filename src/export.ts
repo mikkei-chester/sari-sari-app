@@ -152,6 +152,7 @@ export async function exportDailySummaryCsv(db: SQLiteDatabase) {
       "Number of sales",
       "Put on utang (₱)",
       "Utang paid (₱)",
+      "Expenses (₱)",
       "Cash expected (₱)",
       "Drawer counted (₱)",
       "Short (−) / over (₱)",
@@ -169,8 +170,10 @@ export async function exportDailySummaryCsv(db: SQLiteDatabase) {
       day.sales,
       money(day.putOnUtang),
       money(day.utangPaid),
-      // Same formula as the Today screen: sales − on utang + utang paid
-      money(day.pesos - day.putOnUtang + day.utangPaid),
+      money(day.expenses),
+      // Same formula as the Today screen:
+      // sales − on utang + utang paid − expenses paid from the drawer
+      money(day.pesos - day.putOnUtang + day.utangPaid - day.expensesFromDrawer),
       // Empty cells when the day wasn't closed
       closing !== undefined ? money(closing.counted - closing.startingChange) : "",
       closing !== undefined ? closing.difference : "",
