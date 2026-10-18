@@ -31,6 +31,18 @@ CREATE TABLE restocks (
 );
 ```
 
+### stock_counts (v1.5)
+```sql
+CREATE TABLE stock_counts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  expected INTEGER NOT NULL,   -- what the app said
+  counted INTEGER NOT NULL,    -- what was really on the shelf
+  counted_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+```
+counted − expected < 0 = pieces gone without a recorded sale.
+
 ## v2 — utang
 ```sql
 CREATE TABLE customers (

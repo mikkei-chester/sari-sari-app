@@ -1,9 +1,25 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
-import { archiveProduct, getProductById, Product, sell } from "@/db";
+import {
+  archiveProduct,
+  countStock,
+  getLastCount,
+  getProductById,
+  LastCount,
+  Product,
+  sell,
+} from "@/db";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -19,11 +35,18 @@ export default function ProductDetailScreen() {
   const [loaded, setLoaded] = useState(false);
   // How many to sell with the big Sell button
   const [quantity, setQuantity] = useState(1);
+  // The newest shelf count (null = never counted)
+  const [lastCount, setLastCount] = useState<LastCount | null>(null);
+  // Is the "count the shelf" box open, and what's typed in it
+  const [counting, setCounting] = useState(false);
+  const [countText, setCountText] = useState("");
 
   async function loadProduct() {
     try {
       const found = await getProductById(db, id);
       setProduct(found);
+      const count = await getLastCount(db, id);
+      setLastCount(count);
     } catch (error) {
       console.log("Couldn't load product:", error);
     }
@@ -60,6 +83,35 @@ export default function ProductDetailScreen() {
       await loadProduct(); // show the new stock
     } catch (error) {
       Alert.alert("Couldn't sell", String(error));
+    }
+  }
+
+  async function handleSaveCount() {
+    const counted = parseInt(countText, 10);
+    if (isNaN(counted) || counted < 0) {
+      Alert.alert("Invalid count", "Type how many are on the shelf (0 or more).");
+      return;
+    }
+
+    try {
+      const difference = await countStock(db, id, counted);
+      setCounting(false);
+      setCountText("");
+      await loadProduct();
+
+      // Tell what the count found
+      if (difference < 0) {
+        Alert.alert(
+          "Count saved",
+          `${-difference} missing: sold or taken without being recorded.`
+        );
+      } else if (difference > 0) {
+        Alert.alert("Count saved", `${difference} more than the app expected.`);
+      } else {
+        Alert.alert("Count saved", "Matches the app exactly. 👍");
+      }
+    } catch (error) {
+      Alert.alert("Couldn't save the count", String(error));
     }
   }
 
@@ -103,8 +155,23 @@ export default function ProductDetailScreen() {
   const isSoldOut = product.stock === 0;
   const total = product.price * quantity;
 
+  // Text for the last count, e.g. "2026-10-18 14:05 · 3 missing"
+  let lastCountText = "never";
+  if (lastCount !== null) {
+    const diff = lastCount.counted - lastCount.expected;
+    let diffText = "matched";
+    if (diff < 0) {
+      diffText = `${-diff} missing`;
+    } else if (diff > 0) {
+      diffText = `${diff} extra`;
+    }
+    // .slice(0, 16) keeps "2026-10-18 14:05" (drops the seconds)
+    lastCountText = `${lastCount.countedAt.slice(0, 16)} · ${diffText}`;
+  }
+
   return (
-    <View style={styles.screen}>
+    // ScrollView: the screen is long, and the count box needs room for the keyboard
+    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       {/* Puts the product's name in the header at the top */}
       <Stack.Screen options={{ title: product.name }} />
 
@@ -115,6 +182,31 @@ export default function ProductDetailScreen() {
 
       <Text style={styles.label}>In stock</Text>
       <Text style={isLow ? styles.lowValue : styles.value}>{product.stock}</Text>
+      <Text style={styles.small}>Last shelf count: {lastCountText}</Text>
+
+      {/* Count the shelf: open box → type the real number → Save */}
+      {counting ? (
+        <View style={styles.countBox}>
+          <TextInput
+            style={styles.countInput}
+            placeholder="How many on the shelf?"
+            keyboardType="number-pad"
+            autoFocus
+            value={countText}
+            onChangeText={setCountText}
+          />
+          <Pressable style={styles.smallBlueButton} onPress={handleSaveCount}>
+            <Text style={styles.editButtonText}>Save</Text>
+          </Pressable>
+          <Pressable style={styles.smallGreyButton} onPress={() => setCounting(false)}>
+            <Text style={styles.editButtonText}>Cancel</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable style={styles.countButton} onPress={() => setCounting(true)}>
+          <Text style={styles.countButtonText}>Count shelf</Text>
+        </Pressable>
+      )}
 
       <Text style={styles.label}>Low-stock alert at</Text>
       <Text style={styles.value}>{product.lowStockLevel}</Text>
@@ -155,14 +247,60 @@ export default function ProductDetailScreen() {
       <Pressable style={styles.removeButton} onPress={confirmRemove}>
         <Text style={styles.editButtonText}>Remove</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
     padding: 16,
+    paddingBottom: 40,
+  },
+  small: {
+    fontSize: 13,
+    color: "#777",
+    marginTop: 4,
+  },
+  countButton: {
+    alignSelf: "flex-start", // only as wide as its text
+    marginTop: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#1565c0",
+  },
+  countButtonText: {
+    color: "#1565c0", // blue
+    fontWeight: "bold",
+  },
+  countBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 8,
+  },
+  countInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#999",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 16,
+  },
+  smallBlueButton: {
+    marginLeft: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#1565c0", // blue
+  },
+  smallGreyButton: {
+    marginLeft: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#777",
   },
   name: {
     fontSize: 24,

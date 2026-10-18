@@ -69,6 +69,16 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       quantity INTEGER NOT NULL,
       restocked_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- A shelf count: what the app expected vs. what was really there.
+    -- counted - expected < 0 means pieces left without being recorded.
+    CREATE TABLE IF NOT EXISTS stock_counts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      expected INTEGER NOT NULL,
+      counted INTEGER NOT NULL,
+      counted_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Migration: phones that made the products table before 2026-10-18 don't have
@@ -284,6 +294,75 @@ export async function sell(
   });
 
   return saleId;
+}
+
+// Count the shelf: set the stock to what's really there, and save the
+// difference in stock_counts so it isn't hidden.
+// Gives back the difference: counted - expected (e.g. -3 = 3 missing).
+export async function countStock(
+  db: SQLiteDatabase,
+  productId: number,
+  counted: number
+): Promise<number> {
+  let difference = 0;
+
+  await db.withTransactionAsync(async () => {
+    // What the app thinks is on the shelf right now
+    const row = await db.getFirstAsync<{ stock: number }>(
+      "SELECT stock FROM products WHERE id = ?",
+      productId
+    );
+    if (row === null) {
+      throw new Error("Product not found.");
+    }
+    const expected = row.stock;
+    difference = counted - expected;
+
+    await db.runAsync(
+      "INSERT INTO stock_counts (product_id, expected, counted) VALUES (?, ?, ?)",
+      productId,
+      expected,
+      counted
+    );
+    await db.runAsync("UPDATE products SET stock = ? WHERE id = ?", counted, productId);
+  });
+
+  return difference;
+}
+
+// The newest count of a product, for the detail screen. null = never counted.
+export type LastCount = {
+  expected: number;
+  counted: number;
+  countedAt: string; // local time as text, e.g. "2026-10-18 14:05:00"
+};
+
+export async function getLastCount(
+  db: SQLiteDatabase,
+  productId: number
+): Promise<LastCount | null> {
+  // datetime(..., 'localtime') turns the saved UTC time into Philippine time
+  const row = await db.getFirstAsync<{
+    expected: number;
+    counted: number;
+    counted_at: string;
+  }>(
+    `SELECT expected, counted, datetime(counted_at, 'localtime') AS counted_at
+     FROM stock_counts
+     WHERE product_id = ?
+     ORDER BY id DESC
+     LIMIT 1`,
+    productId
+  );
+
+  if (row === null) {
+    return null;
+  }
+  return {
+    expected: row.expected,
+    counted: row.counted,
+    countedAt: row.counted_at,
+  };
 }
 
 // The newest sale, with the product's name, for the Undo bar.

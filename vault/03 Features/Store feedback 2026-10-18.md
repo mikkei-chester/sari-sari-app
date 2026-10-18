@@ -25,5 +25,5 @@ What annoyed me after using v1 in the store, and what we'll do about it. Steps a
 - [x] Backup button works
 - [x] Can scan a barcode into a product
 - [x] Scanning sells 1
-- [ ] Stock count saves the difference
+- [x] Stock count saves the difference
 - [ ] Ice can be sold without stock
