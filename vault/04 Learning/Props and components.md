@@ -26,3 +26,14 @@ function Greeting(props: GreetingProps) {
 - `useState(props.initial...)` only uses the starting value once. So the edit screen waits until the product is loaded before showing the form.
 - `<>...</>` (Fragment) groups elements without adding a layout box.
 - Shared components go in `src/components/`, not `src/app/` (every file in `src/app/` becomes a screen).
+
+## children (added 2026-10-18)
+Whatever is written between `<Card>` and `</Card>` arrives as `props.children`. Type: `ReactNode` ("anything React can show").
+```tsx
+type CardProps = { children: ReactNode };
+function Card(props: CardProps) {
+  return <View style={styles.card}>{props.children}</View>;
+}
+<Card><Text>Inside</Text></Card>
+```
+Used in `src/components/Card.tsx` on almost every screen.

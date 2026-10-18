@@ -10,7 +10,7 @@ last_commit: 2201f08 delete unused photo files; skip Graphify for now
 
 ## Where we are
 **v1, v1.5, v2 (utang) and v3 (reports, backup/restore with photos, CSV export, product photos) are done** and tested on the phone.
-v4 so far: share shopping list, cost/profit, sell by amount (all tested). Close the day works. **v4 done.** v5 built and tested. Name **Sarry**, package **com.mikkei.sarry**. Now: **v6 UI polish** (▶), then the APK. Graphify skipped ([[Skip Graphify for now]]).
+v4 so far: share shopping list, cost/profit, sell by amount (all tested). Close the day works. **v4 done.** v5 built and tested. Name **Sarry**, package **com.mikkei.sarry**. v6 UI polish done (⚠ needs a test on the phone). Then: the APK. Graphify skipped ([[Skip Graphify for now]]).
 Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the background; dev-only).
 
 ## Code map (what exists right now)
@@ -24,6 +24,7 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/index.tsx` | `/` counter screen (all in a FlatList header): search bar + scan circle → `/scan`; green Today card → `/today`; Undo bar; 2×2 `Tile`s (Scan to sell, Utang, Add product, Low stock); `Chip`s All/Low/Loose (`filter` state); product cards with `Pill`, + restock box, Sell. Header ⋯ → `/more` |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
+| `src/components/Card.tsx` | `<Card style>children</Card>`: white rounded box with shadow (`children: ReactNode`) |
 | `src/components/Button.tsx` | `<Button title icon color size outline disabled style onPress />`, the one button for the whole app; exports `IconName` |
 | `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; `useRef` holds the waiting action; no PIN set = runs right away |
 | `src/components/BarcodeScanner.tsx` | Camera permission + `CameraView`; reads ONE code and calls the `onScanned(code)` prop |
@@ -137,7 +138,8 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **Clear money report:** 3 sections (1 Sales, 2 Cash in the drawer, 3 Tubo) each with one plain sentence, receipt-style lines (`Line` component), whole screen scrolls (`ListHeaderComponent`), close form shows what the drawer should have. Explained in [[Money words in the app]]
   ⚠ Theme, peso format and report: **NOT TESTED yet**
 - [x] **Shared Button component** `src/components/Button.tsx` (color by job, big/normal/small, outline, disabled, fades when pressed, min 44 px). Used on the main screen so far
-- [ ] ▶ **Restyle the other screens** the same way (cards, Button, icons): product, forms, utang, sell, report, More…
+- [x] **Restyle every other screen** with `Card`, `Button` (+icons) and the theme: product (top card, sell card, stat tiles), Add/Edit form (3 cards, 2 columns), Customers (purple summary, avatars, pills), customer (balance card, history icons), Scan to sell (rounded camera, message pill, customer sheet), More (icon rows in cards), Low stock, Removed, Closing history, Expenses, Owner PIN, PIN popup, Scan, report (section icons), camera permission
+  ⚠ All v6 screens: **NOT TESTED yet** → **ready for Mikkei to test**
 - [ ] Later: bottom tab bar (needs a tabs group), dark mode
 - [x] **Tidy main screen:** Today card, big Scan to sell + Utang, small + Add / Low (N) / Scan / More, rows with photo or first letter, price on the right. New `/more` screen (Sales report, Expenses, Closing history, Removed, Back up, Restore (PIN), Export, Owner PIN)
   ⚠ Button + main screen + More: **NOT TESTED yet**

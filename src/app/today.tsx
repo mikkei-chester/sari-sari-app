@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
@@ -22,7 +23,8 @@ import {
   saveDrawerCount,
   SalesTotals,
 } from "@/db";
-import { colors, formatPeso } from "@/theme";
+import Button from "@/components/Button";
+import { colors, formatPeso, radius } from "@/theme";
 
 // One line of a receipt-style list: label on the left, amount on the right.
 // A small component used only on this screen.
@@ -182,7 +184,10 @@ export default function TodayScreen() {
 
       {/* ── 1. SALES ── */}
       <View style={[styles.section, styles.salesSection]}>
-        <Text style={styles.sectionTitle}>1 · SALES</Text>
+        <View style={styles.sectionHead}>
+          <Ionicons name="cart-outline" size={18} color={colors.green} />
+          <Text style={styles.sectionTitle}>1 · SALES</Text>
+        </View>
         <Text style={styles.explain}>Everything customers bought {period}, cash or utang.</Text>
         <Text style={[styles.big, { color: colors.green }]}>{formatPeso(totals.pesos)}</Text>
         <Text style={styles.small}>
@@ -192,7 +197,10 @@ export default function TodayScreen() {
 
       {/* ── 2. CASH ── */}
       <View style={[styles.section, styles.cashSection]}>
-        <Text style={styles.sectionTitle}>2 · CASH {isToday ? "IN THE DRAWER" : "TAKEN IN"}</Text>
+        <View style={styles.sectionHead}>
+          <Ionicons name="wallet-outline" size={18} color={colors.orange} />
+          <Text style={styles.sectionTitle}>2 · CASH {isToday ? "IN THE DRAWER" : "TAKEN IN"}</Text>
+        </View>
         <Text style={styles.explain}>
           {isToday
             ? "How much of today's money should be in the drawer now."
@@ -217,11 +225,13 @@ export default function TodayScreen() {
             ) : (
               <Text style={styles.closeHint}>Not closed yet today</Text>
             )}
-            <Pressable style={styles.closeButton} onPress={openClose}>
-              <Text style={styles.buttonText}>
-                {closing !== null ? "Close again" : "Close the day"}
-              </Text>
-            </Pressable>
+            <Button
+              title={closing !== null ? "Close again" : "Close the day"}
+              icon="lock-closed-outline"
+              color="orange"
+              size="small"
+              onPress={openClose}
+            />
           </View>
         ) : null}
         {isToday ? (
@@ -233,7 +243,10 @@ export default function TodayScreen() {
 
       {/* ── 3. PROFIT ── */}
       <View style={[styles.section, styles.profitSection]}>
-        <Text style={styles.sectionTitle}>3 · TUBO (PROFIT)</Text>
+        <View style={styles.sectionHead}>
+          <Ionicons name="trending-up-outline" size={18} color={colors.blue} />
+          <Text style={styles.sectionTitle}>3 · TUBO (PROFIT)</Text>
+        </View>
         <Text style={styles.explain}>
           What the store really earned {period}: selling price minus puhunan, minus expenses.
         </Text>
@@ -311,12 +324,21 @@ export default function TodayScreen() {
             onChangeText={setDrawerText}
           />
 
-          <Pressable style={styles.saveButton} onPress={handleSaveClose}>
-            <Text style={styles.buttonText}>Save</Text>
-          </Pressable>
-          <Pressable style={styles.cancelButton} onPress={() => setCloseOpen(false)}>
-            <Text style={styles.buttonText}>Cancel</Text>
-          </Pressable>
+          <Button
+            title="Save"
+            icon="checkmark-circle-outline"
+            color="orange"
+            size="big"
+            style={styles.saveButton}
+            onPress={handleSaveClose}
+          />
+          <Button
+            title="Cancel"
+            color="grey"
+            outline
+            style={styles.cancelButton}
+            onPress={() => setCloseOpen(false)}
+          />
         </View>
       </Modal>
     </View>
@@ -363,9 +385,14 @@ const styles = StyleSheet.create({
     color: colors.textSoft,
     marginBottom: 8,
   },
+  sectionHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   section: {
     padding: 14,
-    borderRadius: 10,
+    borderRadius: radius.large,
     marginBottom: 10,
   },
   salesSection: {
@@ -461,17 +488,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: colors.red,
   },
-  closeButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.orange,
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
-  },
   listTitle: {
     fontSize: 13,
     fontWeight: "bold",
@@ -542,16 +558,8 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     marginTop: 24,
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.orange,
-    alignItems: "center",
   },
   cancelButton: {
     marginTop: 8,
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.textMuted,
-    alignItems: "center",
   },
 });

@@ -1,7 +1,8 @@
 import { BarcodeScanningResult, CameraView, useCameraPermissions } from "expo-camera";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import Button from "@/components/Button";
 import { colors } from "@/theme";
 
 type BarcodeScannerProps = {
@@ -36,9 +37,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
     return (
       <View style={styles.center}>
         <Text style={styles.message}>The camera is needed to scan barcodes.</Text>
-        <Pressable style={styles.button} onPress={requestPermission}>
-          <Text style={styles.buttonText}>Allow camera</Text>
-        </Pressable>
+        <Button title="Allow camera" icon="camera-outline" color="blue" onPress={requestPermission} />
       </View>
     );
   }
@@ -71,16 +70,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: "center",
     marginBottom: 12,
-  },
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
   },
 });
