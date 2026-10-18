@@ -525,7 +525,14 @@ export async function undoSale(db: SQLiteDatabase, sale: RecentSale) {
 }
 
 // Add stock when a delivery arrives, and record the restock.
-export async function restock(db: SQLiteDatabase, productId: number, quantity: number) {
+// `newCost?` is optional: when the supplier's price changed, the product's
+// cost (puhunan) is updated in the same step, so new sales get the new cost.
+export async function restock(
+  db: SQLiteDatabase,
+  productId: number,
+  quantity: number,
+  newCost?: number
+) {
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       "UPDATE products SET stock = stock + ? WHERE id = ?",
@@ -538,6 +545,10 @@ export async function restock(db: SQLiteDatabase, productId: number, quantity: n
       productId,
       quantity
     );
+
+    if (newCost !== undefined) {
+      await db.runAsync("UPDATE products SET cost = ? WHERE id = ?", newCost, productId);
+    }
   });
 }
 

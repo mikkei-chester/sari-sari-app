@@ -186,15 +186,19 @@ export default function Index() {
   const [restockingId, setRestockingId] = useState<number | null>(null);
   // What's typed in the restock box. A TextInput always gives back text.
   const [restockText, setRestockText] = useState("");
+  // Optional new cost (puhunan) typed in the restock box
+  const [restockCostText, setRestockCostText] = useState("");
 
   function openRestock(id: number) {
     setRestockingId(id);
     setRestockText("");
+    setRestockCostText("");
   }
 
   function closeRestock() {
     setRestockingId(null);
     setRestockText("");
+    setRestockCostText("");
   }
 
   async function handleAddStock(id: number) {
@@ -206,8 +210,18 @@ export default function Index() {
       return;
     }
 
+    // New cost is optional: empty = keep the old cost (undefined = "not given")
+    let newCost: number | undefined = undefined;
+    if (restockCostText.trim() !== "") {
+      newCost = parseFloat(restockCostText);
+      if (isNaN(newCost) || newCost < 0) {
+        Alert.alert("Invalid cost", "Type the new cost (0 or more), or leave it empty.");
+        return;
+      }
+    }
+
     try {
-      await restock(db, id, quantity);
+      await restock(db, id, quantity, newCost);
       await loadProducts();
       closeRestock();
     } catch (error) {
@@ -384,11 +398,20 @@ export default function Index() {
                 <View style={styles.restockBox}>
                   <TextInput
                     style={styles.restockInput}
-                    placeholder="How many arrived?"
+                    placeholder="How many?"
                     keyboardType="number-pad"
                     autoFocus
                     value={restockText}
                     onChangeText={setRestockText}
+                  />
+                  {/* Optional: only if the supplier's price changed */}
+                  <TextInput
+                    style={[styles.restockInput, styles.restockCostInput]}
+                    // Shows the current cost as a hint; type only if it changed
+                    placeholder={item.cost !== null ? `cost ${item.cost}` : "cost ₱"}
+                    keyboardType="decimal-pad"
+                    value={restockCostText}
+                    onChangeText={setRestockCostText}
                   />
                   <Pressable
                     style={styles.restockButton}
@@ -619,5 +642,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 16,
+  },
+  restockCostInput: {
+    marginLeft: 8,
   },
 });
