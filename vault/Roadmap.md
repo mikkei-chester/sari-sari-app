@@ -20,6 +20,7 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/backup.ts` | `backUpDatabase(db)`: `serializeAsync` → file in `Paths.cache` → `Sharing.shareAsync`. Backup adds a `backup_photos (name, data BLOB)` table to a temporary copy. `pickBackupFile()` (expo-document-picker), `restoreDatabase(db, uri)`: bytes → `deserializeDatabaseAsync` → check `products` table → write `backup_photos` back to the photo folder → `backupDatabaseAsync` over the app db → `DROP TABLE backup_photos` → `setUpDatabase` (migrations). Footer links: Back up data, Restore backup (warning with Cancel / Back up first / Replace), Export to spreadsheet |
 | `src/photos.ts` | `takeProductPhoto()` (expo-image-picker camera, square, quality 0.5 → copy into `Paths.document/product-photos/<Date.now()>.jpg`, returns the file name), `photoUri(fileName)` for `<Image>`, `readPhotoBytes`, `savePhotoBytes` (for backups), `deletePhotoFile` (ProductForm drops unsaved retakes; edit screen deletes the replaced saved photo after Save) |
 | `src/export.ts` | `exportProductsCsv` (incl. removed, stock value, TOTAL row), `exportSalesCsv` (Date + Time columns), `exportDailySummaryCsv` (one row per day + cash expected): rows → `toCsv` (`csvCell` quotes commas/quotes) → `"﻿"` BOM + text → file in `Paths.cache` → share as `text/csv`. Export popup: 3 buttons, `cancelable: true` (Android max 3 buttons) |
+| `src/dates.ts` | `localDateText(date)` → "2026-10-18", `daysAgo(n)`, `daysSince("2026-10-01")` |
 | `src/theme.ts` | `colors` (by job: green = selling, purple = utang, yellow = accent…; `background` soft grey, `card` white), `radius`, `cardShadow`, `formatPeso(n)` → "₱1,234.50" |
 | `src/app/(tabs)/_layout.tsx` | Bottom tab bar (`Tabs` from `expo-router/js-tabs`): Home (index), Utang (customers), ⬤ Scan (custom `tabBarButton` → `/sell`), Report (today), More. `(tabs)/scan-tab.tsx` just redirects to `/sell` |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
@@ -41,6 +42,7 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/app/expenses.tsx` | `/expenses` add expense (description, ₱, Paid from the drawer `Switch`), newest 100, tap → delete. "Expenses ›" link in the report's profit box |
 | `src/app/pin.tsx` | `/pin` set / change (needs current) / remove the owner PIN (4+ digits, typed twice) |
 | `src/app/(tabs)/more.tsx` | `/more` (More tab): icon `MenuRow`s in cards: Sales report, Expenses, Closing history, Removed products, Back up, Restore (askPin), Export (3-button popup), Owner PIN |
+| `src/app/insights.tsx` | `/insights`: forecast card, Running out soon (order N), Best days + Busy hours (`BarChart`), Sales by category bars, Slow movers |
 | `src/app/closings.tsx` | `/closings` closed days newest first, short/over each + totals |
 | `src/app/removed.tsx` | `/removed` archived products with a Bring back button |
 | `src/app/low-stock.tsx` | `/low-stock` low items, emptiest first. "Share list (N)" → `Share.share({ message })` |
@@ -159,7 +161,7 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 Store work first:
 - [x] **Favorites / Quick sell:** ☆ in the product screen header (`setFavorite`); Home "Quick sell" row of ★ products, tap = sell 1, long press = open. ⚠ **NOT TESTED yet**
 - [x] **Customer receipt** (text) after Scan to sell
-- [ ] **Suggested order:** Low stock shows how many to buy, based on the last 7 days of sales
+- [x] **Insights & forecast** (`/insights`, from Report and More): next-7-days forecast (average day × 7, % vs last week), **running out soon + how many to order** (speed from the last 14 days), best weekdays, busy hours, sales by category, slow movers. Queries: `getProductMovement` ([[LEFT JOIN]]), `getSalesByWeekday`, `getSalesByHour`, `getSalesByCategory`, `getFirstSaleDate`. Helpers `src/dates.ts`. ⚠ **NOT TESTED yet**
 - [ ] **Utang limit + due date:** warn before giving more utang to someone who owes a lot / for too long
 - [x] **Categories:** migration 6 (`products.category`, also `favorite`); form picker (ready-made chips + own ones + "+ Other"); Home category chips (sideways scroll); category pill on the product screen. ⚠ **NOT TESTED yet**
 Money and reports:

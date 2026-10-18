@@ -147,6 +147,14 @@ export default function MoreScreen() {
           onPress={() => router.push("/today")}
         />
         <MenuRow
+          icon="bulb-outline"
+          title="Insights & forecast"
+          hint="Next 7 days, best days, busy hours, what to order"
+          color={colors.blue}
+          background={colors.blueBg}
+          onPress={() => router.push("/insights")}
+        />
+        <MenuRow
           icon="receipt-outline"
           title="Expenses"
           hint="Kuryente, transport, plastic…"

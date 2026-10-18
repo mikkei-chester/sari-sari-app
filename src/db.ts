@@ -1236,3 +1236,120 @@ export async function getUsedCategories(db: SQLiteDatabase): Promise<string[]> {
 export async function setFavorite(db: SQLiteDatabase, id: number, favorite: boolean) {
   await db.runAsync("UPDATE products SET favorite = ? WHERE id = ?", favorite ? 1 : 0, id);
 }
+
+// ─── v7: insights (analytics and forecasting) ────────────────────────
+
+// How fast each product sells: pieces sold in the last 14 days.
+// Used for "running out soon", "how many to order" and "slow movers".
+export type ProductMovement = {
+  id: number;
+  name: string;
+  stock: number;
+  lowStockLevel: number;
+  trackStock: boolean;
+  price: number;
+  cost: number | null;
+  sold14: number; // pieces sold in the last 14 days
+};
+
+export async function getProductMovement(db: SQLiteDatabase): Promise<ProductMovement[]> {
+  // LEFT JOIN keeps EVERY product, even those with no sales at all
+  // (a normal JOIN would drop them). Their SUM is NULL → COALESCE makes it 0.
+  // The date check is in the ON part, so old sales aren't counted but the
+  // product still stays in the list.
+  const rows = await db.getAllAsync<{
+    id: number;
+    name: string;
+    stock: number;
+    low_stock_level: number;
+    track_stock: number;
+    price: number;
+    cost: number | null;
+    sold14: number;
+  }>(
+    `SELECT products.id, products.name, products.stock, products.low_stock_level,
+            products.track_stock, products.price, products.cost,
+            COALESCE(SUM(sales.quantity), 0) AS sold14
+     FROM products
+     LEFT JOIN sales ON sales.product_id = products.id
+          AND date(sales.sold_at, 'localtime') >= date('now', 'localtime', '-13 days')
+     WHERE products.archived = 0
+     GROUP BY products.id`
+  );
+
+  return rows.map((row) => {
+    return {
+      id: row.id,
+      name: row.name,
+      stock: row.stock,
+      lowStockLevel: row.low_stock_level,
+      trackStock: row.track_stock === 1,
+      price: row.price,
+      cost: row.cost,
+      sold14: row.sold14,
+    };
+  });
+}
+
+// Sales per day of the week over the last 8 weeks.
+// strftime('%w', ...) gives the weekday as a number: 0 = Sunday … 6 = Saturday.
+// `days` = on how many different dates there were sales, so we can average.
+export type WeekdaySales = {
+  weekday: number;
+  pesos: number;
+  days: number;
+};
+
+export async function getSalesByWeekday(db: SQLiteDatabase): Promise<WeekdaySales[]> {
+  const rows = await db.getAllAsync<{ weekday: string; pesos: number; days: number }>(
+    `SELECT strftime('%w', sold_at, 'localtime') AS weekday,
+            SUM(quantity * price_each) AS pesos,
+            COUNT(DISTINCT date(sold_at, 'localtime')) AS days
+     FROM sales
+     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', '-55 days')
+     GROUP BY weekday`
+  );
+  // strftime gives text ("0"…"6"); turn it into a number
+  return rows.map((row) => {
+    return { weekday: parseInt(row.weekday, 10), pesos: row.pesos, days: row.days };
+  });
+}
+
+// How many sales per hour of the day, last 30 days. '%H' = the hour "00"…"23".
+export async function getSalesByHour(
+  db: SQLiteDatabase
+): Promise<{ hour: number; sales: number }[]> {
+  const rows = await db.getAllAsync<{ hour: string; sales: number }>(
+    `SELECT strftime('%H', sold_at, 'localtime') AS hour, COUNT(*) AS sales
+     FROM sales
+     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', '-29 days')
+     GROUP BY hour`
+  );
+  return rows.map((row) => {
+    return { hour: parseInt(row.hour, 10), sales: row.sales };
+  });
+}
+
+// Sales per category, last 30 days. Products without one count as "No category".
+export async function getSalesByCategory(
+  db: SQLiteDatabase
+): Promise<{ category: string; pesos: number }[]> {
+  return await db.getAllAsync<{ category: string; pesos: number }>(
+    `SELECT COALESCE(products.category, 'No category') AS category,
+            SUM(sales.quantity * sales.price_each) AS pesos
+     FROM sales
+     JOIN products ON products.id = sales.product_id
+     WHERE date(sales.sold_at, 'localtime') >= date('now', 'localtime', '-29 days')
+     GROUP BY category
+     ORDER BY pesos DESC`
+  );
+}
+
+// The local date of the very first sale (null = no sales yet).
+// Tells the forecast how much history there is.
+export async function getFirstSaleDate(db: SQLiteDatabase): Promise<string | null> {
+  const row = await db.getFirstAsync<{ first: string | null }>(
+    "SELECT MIN(date(sold_at, 'localtime')) AS first FROM sales"
+  );
+  return row !== null ? row.first : null;
+}

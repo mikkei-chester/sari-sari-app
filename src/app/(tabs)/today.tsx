@@ -26,6 +26,7 @@ import {
 } from "@/db";
 import BarChart, { Bar } from "@/components/BarChart";
 import Button from "@/components/Button";
+import { localDateText } from "@/dates";
 import { colors, formatPeso, radius } from "@/theme";
 
 // One line of a receipt-style list: label on the left, amount on the right.
@@ -48,13 +49,6 @@ function Line(props: LineProps) {
       </Text>
     </View>
   );
-}
-
-// A date as "2026-10-18" in the phone's own time zone (same as SQLite's 'localtime')
-function localDateText(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, "0"); // January = 0, so + 1
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 // This file is the route "/today": the sales report (today or the last 7 days).
@@ -256,6 +250,16 @@ export default function TodayScreen() {
         <View style={styles.gapTop}>
           <BarChart bars={week} />
         </View>
+        {/* Forecast, best days, busy hours, running out, slow movers */}
+        <Button
+          title="Insights & forecast"
+          icon="bulb-outline"
+          color="blue"
+          outline
+          size="small"
+          style={styles.gapTop}
+          onPress={() => router.push("/insights")}
+        />
       </View>
 
       {/* Close the day: one compact row, only on the Today view */}

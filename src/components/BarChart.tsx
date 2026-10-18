@@ -12,12 +12,16 @@ export type Bar = {
 type BarChartProps = {
   bars: Bar[];
   height?: number; // the tallest bar, in pixels (default 110)
+  showValues?: boolean; // the amount above each bar (default true)
+  money?: boolean; // values are pesos (default true); false = plain counts
 };
 
 // A simple bar chart made of plain Views: no chart library needed.
 // Each bar's height = its value ÷ the biggest value × the chart height.
 export default function BarChart(props: BarChartProps) {
   const height = props.height ?? 110;
+  const showValues = props.showValues ?? true;
+  const money = props.money ?? true;
 
   // The biggest value decides the scale. Math.max(...list) = the largest number.
   // At least 1, so an all-zero week doesn't divide by 0.
@@ -33,9 +37,11 @@ export default function BarChart(props: BarChartProps) {
           // tell them apart (like keyExtractor in a FlatList)
           <View key={index} style={styles.column}>
             {/* Short amount above the bar, e.g. "₱540" (no centavos, to fit) */}
-            <Text style={styles.value} numberOfLines={1}>
-              {bar.value > 0 ? formatPeso(bar.value).replace(".00", "") : ""}
-            </Text>
+            {showValues ? (
+              <Text style={styles.value} numberOfLines={1}>
+                {bar.value <= 0 ? "" : money ? formatPeso(bar.value).replace(".00", "") : String(bar.value)}
+              </Text>
+            ) : null}
             <View
               style={[
                 styles.bar,

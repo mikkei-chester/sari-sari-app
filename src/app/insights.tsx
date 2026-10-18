@@ -1,0 +1,447 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router, useFocusEffect } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import BarChart, { Bar } from "@/components/BarChart";
+import Card from "@/components/Card";
+import { daysAgo, daysSince, localDateText } from "@/dates";
+import {
+  getFirstSaleDate,
+  getProductMovement,
+  getSalesByCategory,
+  getSalesByHour,
+  getSalesByWeekday,
+  getSalesPerDay,
+  ProductMovement,
+} from "@/db";
+import { colors, formatPeso, radius } from "@/theme";
+
+// A product that will run out soon, with how many to order
+type RunningOut = {
+  id: number;
+  name: string;
+  daysLeft: number;
+  order: number;
+};
+
+// A product that hasn't sold in 14 days, and the money sitting on the shelf
+type SlowMover = {
+  id: number;
+  name: string;
+  stock: number;
+  tiedUp: number;
+};
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// This file is the route "/insights": analytics and simple forecasting.
+// Every number comes from the sales already saved; nothing is guessed by hand.
+export default function InsightsScreen() {
+  const db = useSQLiteContext();
+  const [loaded, setLoaded] = useState(false);
+  const [historyDays, setHistoryDays] = useState(0); // days since the first sale
+  const [thisWeek, setThisWeek] = useState(0); // sales, last 7 days
+  const [lastWeek, setLastWeek] = useState(0); // sales, the 7 days before that
+  const [runningOut, setRunningOut] = useState<RunningOut[]>([]);
+  const [slowMovers, setSlowMovers] = useState<SlowMover[]>([]);
+  const [weekdayBars, setWeekdayBars] = useState<Bar[]>([]);
+  const [hourBars, setHourBars] = useState<Bar[]>([]);
+  const [categories, setCategories] = useState<{ category: string; pesos: number }[]>([]);
+
+  async function loadInsights() {
+    try {
+      // How much history there is (forecasts need about a week)
+      const first = await getFirstSaleDate(db);
+      const history = first !== null ? daysSince(first) : 0;
+      setHistoryDays(history);
+
+      // ── This week vs last week ──
+      const perDay = await getSalesPerDay(db, 14);
+      let week = 0;
+      let weekBefore = 0;
+      for (const day of perDay) {
+        // Days 0–6 ago = this week; 7–13 ago = the week before
+        if (day.day >= localDateText(daysAgo(6))) {
+          week = week + day.pesos;
+        } else {
+          weekBefore = weekBefore + day.pesos;
+        }
+      }
+      setThisWeek(week);
+      setLastWeek(weekBefore);
+
+      // ── Running out soon / slow movers ──
+      const movement = await getProductMovement(db);
+      // The selling speed uses the last 14 days, or fewer if the app is newer
+      const speedDays = Math.max(1, Math.min(14, history));
+      setRunningOut(findRunningOut(movement, speedDays));
+      // "Hasn't sold in 14 days" only means something after a week of history
+      setSlowMovers(history >= 7 ? findSlowMovers(movement) : []);
+
+      // ── Best days of the week (average per day) ──
+      const byWeekday = await getSalesByWeekday(db);
+      const dayBars: Bar[] = [];
+      let bestDay = -1;
+      let bestAverage = 0;
+      for (let weekday = 0; weekday < 7; weekday++) {
+        const found = byWeekday.find((w) => w.weekday === weekday);
+        const average = found !== undefined && found.days > 0 ? found.pesos / found.days : 0;
+        if (average > bestAverage) {
+          bestAverage = average;
+          bestDay = weekday;
+        }
+        dayBars.push({ label: WEEKDAYS[weekday], value: Math.round(average), highlight: false });
+      }
+      if (bestDay >= 0) {
+        dayBars[bestDay].highlight = true; // the best day in dark green
+      }
+      setWeekdayBars(dayBars);
+
+      // ── Busy hours: 6 AM to 10 PM ──
+      const byHour = await getSalesByHour(db);
+      const hours: Bar[] = [];
+      let busiest = -1;
+      let busiestCount = 0;
+      for (let hour = 6; hour <= 22; hour++) {
+        const found = byHour.find((h) => h.hour === hour);
+        const count = found !== undefined ? found.sales : 0;
+        if (count > busiestCount) {
+          busiestCount = count;
+          busiest = hour;
+        }
+        // A label every 3 hours, so they fit: "6a", "9a", "12p", "3p", "6p", "9p"
+        hours.push({ label: hour % 3 === 0 ? hourLabel(hour) : "", value: count, highlight: false });
+      }
+      if (busiest >= 0) {
+        hours[busiest - 6].highlight = true; // bar 0 is 6 AM
+      }
+      setHourBars(hours);
+
+      // ── Sales by category ──
+      setCategories(await getSalesByCategory(db));
+    } catch (error) {
+      console.log("Couldn't load insights:", error);
+    }
+    setLoaded(true);
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      loadInsights();
+    }, [])
+  );
+
+  if (!loaded) {
+    return null;
+  }
+
+  // ── The forecast: next 7 days ≈ the average day of the last 7 days × 7 ──
+  const daysCounted = Math.max(1, Math.min(7, historyDays));
+  const averagePerDay = thisWeek / daysCounted;
+  const forecast = averagePerDay * 7;
+  // Up or down compared with the week before (only if there was one)
+  const trend = lastWeek > 0 ? ((thisWeek - lastWeek) / lastWeek) * 100 : null;
+
+  // For the category bars: the biggest category = a full-width bar
+  let biggestCategory = 1;
+  for (const c of categories) {
+    biggestCategory = Math.max(biggestCategory, c.pesos);
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.screen}>
+      {/* ── Forecast ── */}
+      <View style={styles.forecastCard}>
+        <Text style={styles.forecastLabel}>NEXT 7 DAYS (FORECAST)</Text>
+        <Text style={styles.forecast}>≈ {formatPeso(forecast)}</Text>
+        <Text style={styles.forecastSub}>
+          about {formatPeso(averagePerDay)} a day, like the last {daysCounted} day
+          {daysCounted === 1 ? "" : "s"}
+        </Text>
+        {trend !== null ? (
+          <View style={styles.trendPill}>
+            <Ionicons
+              name={trend >= 0 ? "trending-up" : "trending-down"}
+              size={14}
+              color={colors.white}
+            />
+            <Text style={styles.trendText}>
+              {trend >= 0 ? "+" : ""}
+              {Math.round(trend)}% vs last week
+            </Text>
+          </View>
+        ) : null}
+        {historyDays < 7 ? (
+          <Text style={styles.forecastSub}>Gets more accurate after a full week of sales.</Text>
+        ) : null}
+      </View>
+
+      {/* ── Running out soon ── */}
+      <Card>
+        <Text style={styles.cardTitle}>Running out soon</Text>
+        <Text style={styles.hint}>At the speed they sold in the last 2 weeks · order enough for a week</Text>
+        {runningOut.length === 0 ? (
+          <Text style={styles.empty}>Nothing runs out this week. 👍</Text>
+        ) : (
+          runningOut.map((item) => (
+            <Pressable
+              key={item.id}
+              style={styles.row}
+              onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+            >
+              <Text style={styles.rowName} numberOfLines={1}>
+                {item.name}
+              </Text>
+              <Text style={[styles.pill, item.daysLeft < 2 ? styles.pillRed : styles.pillOrange]}>
+                {item.daysLeft < 1 ? "today" : `${Math.floor(item.daysLeft)} days`}
+              </Text>
+              <Text style={styles.order}>order {item.order}</Text>
+            </Pressable>
+          ))
+        )}
+      </Card>
+
+      {/* ── Best days of the week ── */}
+      <Card>
+        <Text style={styles.cardTitle}>Best days</Text>
+        <Text style={styles.hint}>Average sales per weekday, last 8 weeks</Text>
+        <View style={styles.chart}>
+          <BarChart bars={weekdayBars} height={90} />
+        </View>
+      </Card>
+
+      {/* ── Busy hours ── */}
+      <Card>
+        <Text style={styles.cardTitle}>Busy hours</Text>
+        <Text style={styles.hint}>Number of sales per hour, last 30 days · dark = busiest</Text>
+        <View style={styles.chart}>
+          <BarChart bars={hourBars} height={80} showValues={false} />
+        </View>
+      </Card>
+
+      {/* ── Sales by category ── */}
+      <Card>
+        <Text style={styles.cardTitle}>Sales by category</Text>
+        <Text style={styles.hint}>Last 30 days</Text>
+        {categories.length === 0 ? (
+          <Text style={styles.empty}>No sales yet.</Text>
+        ) : (
+          categories.map((c) => (
+            <View key={c.category} style={styles.categoryRow}>
+              <View style={styles.categoryTop}>
+                <Text style={styles.rowName} numberOfLines={1}>
+                  {c.category}
+                </Text>
+                <Text style={styles.categoryPesos}>{formatPeso(c.pesos)}</Text>
+              </View>
+              {/* A bar as wide as this category's share of the biggest one */}
+              <View style={styles.track}>
+                <View style={[styles.fill, { width: `${(c.pesos / biggestCategory) * 100}%` }]} />
+              </View>
+            </View>
+          ))
+        )}
+      </Card>
+
+      {/* ── Slow movers ── */}
+      <Card>
+        <Text style={styles.cardTitle}>Slow movers</Text>
+        <Text style={styles.hint}>No sales in 2 weeks · money sitting on the shelf</Text>
+        {historyDays < 7 ? (
+          <Text style={styles.empty}>Shows up after a week of sales.</Text>
+        ) : slowMovers.length === 0 ? (
+          <Text style={styles.empty}>Everything sells. 👍</Text>
+        ) : (
+          slowMovers.map((item) => (
+            <Pressable
+              key={item.id}
+              style={styles.row}
+              onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+            >
+              <Text style={styles.rowName} numberOfLines={1}>
+                {item.name}
+              </Text>
+              <Text style={styles.small}>{item.stock} left</Text>
+              <Text style={styles.order}>{formatPeso(item.tiedUp)}</Text>
+            </Pressable>
+          ))
+        )}
+      </Card>
+    </ScrollView>
+  );
+}
+
+// "6a", "12p", "3p" …
+function hourLabel(hour: number): string {
+  if (hour === 12) {
+    return "12p";
+  }
+  return hour < 12 ? `${hour}a` : `${hour - 12}p`;
+}
+
+// Products that run out within 7 days at their current selling speed.
+//   speed     = pieces sold ÷ days  (e.g. 28 sold in 14 days = 2 a day)
+//   daysLeft  = stock ÷ speed       (10 left ÷ 2 a day = 5 days)
+//   order     = a week's worth + the low-stock level − what's still there
+function findRunningOut(movement: ProductMovement[], speedDays: number): RunningOut[] {
+  const list: RunningOut[] = [];
+  for (const p of movement) {
+    if (!p.trackStock || p.sold14 === 0) {
+      continue; // loose items, or nothing sold: no speed to work with
+    }
+    const perDay = p.sold14 / speedDays;
+    const daysLeft = p.stock / perDay;
+    if (daysLeft <= 7) {
+      const order = Math.max(0, Math.ceil(perDay * 7) + p.lowStockLevel - p.stock);
+      list.push({ id: p.id, name: p.name, daysLeft: daysLeft, order: order });
+    }
+  }
+  // The ones running out first at the top
+  list.sort((a, b) => a.daysLeft - b.daysLeft);
+  return list;
+}
+
+// Products with stock that didn't sell at all in 14 days.
+// tiedUp = the money in them (puhunan if known, else the selling price).
+function findSlowMovers(movement: ProductMovement[]): SlowMover[] {
+  const list: SlowMover[] = [];
+  for (const p of movement) {
+    if (p.trackStock && p.stock > 0 && p.sold14 === 0) {
+      const each = p.cost !== null ? p.cost : p.price;
+      list.push({ id: p.id, name: p.name, stock: p.stock, tiedUp: each * p.stock });
+    }
+  }
+  // The most money sitting still at the top
+  list.sort((a, b) => b.tiedUp - a.tiedUp);
+  return list;
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    padding: 12,
+    paddingBottom: 32,
+  },
+  forecastCard: {
+    padding: 16,
+    borderRadius: radius.large,
+    backgroundColor: colors.blue,
+    marginBottom: 10,
+  },
+  forecastLabel: {
+    fontSize: 11,
+    fontWeight: "bold",
+    letterSpacing: 1,
+    color: colors.white,
+    opacity: 0.9,
+  },
+  forecast: {
+    fontSize: 30,
+    fontWeight: "bold",
+    color: colors.white,
+    marginTop: 2,
+  },
+  forecastSub: {
+    fontSize: 12,
+    color: colors.white,
+    opacity: 0.85,
+    marginTop: 2,
+  },
+  trendPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    marginTop: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+  },
+  trendText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.white,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: colors.text,
+  },
+  hint: {
+    fontSize: 12,
+    color: colors.textMuted,
+    marginBottom: 8,
+  },
+  empty: {
+    fontSize: 14,
+    color: colors.textSoft,
+  },
+  chart: {
+    marginTop: 4,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.dividerLight,
+  },
+  rowName: {
+    flex: 1,
+    fontSize: 15,
+    color: colors.text,
+  },
+  pill: {
+    fontSize: 12,
+    fontWeight: "bold",
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    overflow: "hidden",
+  },
+  pillRed: {
+    color: colors.red,
+    backgroundColor: colors.redBg,
+  },
+  pillOrange: {
+    color: colors.orange,
+    backgroundColor: colors.yellowBg,
+  },
+  order: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: colors.blue,
+    minWidth: 70,
+    textAlign: "right",
+  },
+  small: {
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  categoryRow: {
+    marginBottom: 8,
+  },
+  categoryTop: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  categoryPesos: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: colors.text,
+  },
+  track: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.greyBg,
+    marginTop: 4,
+  },
+  fill: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.green,
+  },
+});
