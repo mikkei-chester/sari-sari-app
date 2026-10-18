@@ -57,7 +57,8 @@ CREATE TABLE utang_entries (
   customer_id INTEGER NOT NULL REFERENCES customers(id),
   description TEXT,
   amount REAL NOT NULL,
-  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  from_sale INTEGER NOT NULL DEFAULT 0  -- 1 = made by "Put on utang" (items already counted as sales)
 );
 
 CREATE TABLE utang_payments (

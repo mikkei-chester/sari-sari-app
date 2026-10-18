@@ -78,7 +78,7 @@ export default function CustomerScreen() {
     }
 
     try {
-      await addUtangEntry(db, id, cleanDescription, amount);
+      await addUtangEntry(db, id, cleanDescription, amount, false); // typed by hand
       setDescription("");
       setAmountText("");
       await loadAll();

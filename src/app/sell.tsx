@@ -161,7 +161,7 @@ export default function SellScreen() {
     try {
       // The items are already sold (stock down, sales saved).
       // This only writes down who still has to pay for them.
-      await addUtangEntry(db, customer.id, describeItems(), total);
+      await addUtangEntry(db, customer.id, describeItems(), total, true); // from a sale
       setPickerOpen(false);
       Alert.alert(
         "Put on utang",

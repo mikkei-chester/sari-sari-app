@@ -96,7 +96,8 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       customer_id INTEGER NOT NULL REFERENCES customers(id),
       description TEXT,
       amount REAL NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      from_sale INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS utang_payments (
@@ -123,6 +124,18 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!hasTrackStock) {
     await db.execAsync(
       "ALTER TABLE products ADD COLUMN track_stock INTEGER NOT NULL DEFAULT 1"
+    );
+  }
+
+  // Migration 3 (v3): utang_entries.from_sale. 1 = made by "Put on utang"
+  // (the items were sold in the app, but no cash came in). Old entries get 0.
+  const utangColumns = await db.getAllAsync<{ name: string }>(
+    "PRAGMA table_info(utang_entries)"
+  );
+  const hasFromSale = utangColumns.some((column) => column.name === "from_sale");
+  if (!hasFromSale) {
+    await db.execAsync(
+      "ALTER TABLE utang_entries ADD COLUMN from_sale INTEGER NOT NULL DEFAULT 0"
     );
   }
 
@@ -584,17 +597,21 @@ export async function getUtangHistory(
 }
 
 // Write down a new utang
+// fromSale: true when it comes from "Put on utang" on Scan to sell
+// (those items are already counted as sales), false when typed in by hand.
 export async function addUtangEntry(
   db: SQLiteDatabase,
   customerId: number,
   description: string,
-  amount: number
+  amount: number,
+  fromSale: boolean
 ) {
   await db.runAsync(
-    "INSERT INTO utang_entries (customer_id, description, amount) VALUES (?, ?, ?)",
+    "INSERT INTO utang_entries (customer_id, description, amount, from_sale) VALUES (?, ?, ?, ?)",
     customerId,
     description,
-    amount
+    amount,
+    fromSale ? 1 : 0
   );
 }
 
@@ -615,6 +632,8 @@ export type TodayTotals = {
   items: number; // pieces sold today
   sales: number; // how many times Sell was used today
   paymentsReceived: number; // utang payments received today
+  putOnUtang: number; // today's sales that went on utang (no cash yet)
+  cashExpected: number; // pesos - putOnUtang + paymentsReceived
 };
 
 // "Today" = the phone's local date (Philippine time), not UTC.
@@ -634,11 +653,26 @@ export async function getTodayTotals(db: SQLiteDatabase): Promise<TodayTotals> {
      WHERE date(paid_at, 'localtime') = date('now', 'localtime')`
   );
 
+  // Only "Put on utang" entries: those were sales without cash
+  const utangRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS total
+     FROM utang_entries
+     WHERE from_sale = 1 AND date(created_at, 'localtime') = date('now', 'localtime')`
+  );
+
+  const pesos = salesRow !== null ? salesRow.pesos : 0;
+  const paymentsReceived = paymentsRow !== null ? paymentsRow.paid : 0;
+  const putOnUtang = utangRow !== null ? utangRow.total : 0;
+
   return {
-    pesos: salesRow !== null ? salesRow.pesos : 0,
+    pesos: pesos,
     items: salesRow !== null ? salesRow.items : 0,
     sales: salesRow !== null ? salesRow.sales : 0,
-    paymentsReceived: paymentsRow !== null ? paymentsRow.paid : 0,
+    paymentsReceived: paymentsReceived,
+    putOnUtang: putOnUtang,
+    // Cash that should be in the drawer from today:
+    // sold for cash (all sales minus the ones on utang) + utang paid back today
+    cashExpected: Math.round((pesos - putOnUtang + paymentsReceived) * 100) / 100,
   };
 }
 

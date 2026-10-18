@@ -51,9 +51,15 @@ export default function TodayScreen() {
         </Text>
       </View>
 
-      <View style={styles.paymentsBox}>
-        <Text style={styles.paymentsLabel}>Utang payments received</Text>
-        <Text style={styles.payments}>₱{totals.paymentsReceived.toFixed(2)}</Text>
+      {/* Cash expected = what should be in the drawer from today's business */}
+      <View style={styles.cashBox}>
+        <Text style={styles.cashLabel}>Cash expected in the drawer</Text>
+        <Text style={styles.cash}>₱{totals.cashExpected.toFixed(2)}</Text>
+        <Text style={styles.cashDetail}>
+          sales ₱{totals.pesos.toFixed(2)} − on utang ₱{totals.putOnUtang.toFixed(2)} + utang
+          paid ₱{totals.paymentsReceived.toFixed(2)}
+        </Text>
+        <Text style={styles.cashHint}>Not counting the drawer's starting change.</Text>
       </View>
 
       <Text style={styles.label}>Sold today (best-sellers first)</Text>
@@ -104,23 +110,31 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#555",
   },
-  paymentsBox: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  cashBox: {
     padding: 12,
     marginTop: 8,
     borderRadius: 8,
-    backgroundColor: "#f3e5f5", // light purple
+    backgroundColor: "#fff8e1", // light yellow
+    alignItems: "center",
   },
-  paymentsLabel: {
+  cashLabel: {
     fontSize: 14,
     color: "#555",
   },
-  payments: {
-    fontSize: 18,
+  cash: {
+    fontSize: 26,
     fontWeight: "bold",
-    color: "#6a1b9a", // purple
+    color: "#e65100", // orange
+  },
+  cashDetail: {
+    fontSize: 12,
+    color: "#555",
+    textAlign: "center",
+  },
+  cashHint: {
+    fontSize: 11,
+    color: "#999",
+    marginTop: 2,
   },
   label: {
     fontSize: 14,
