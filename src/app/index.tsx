@@ -9,11 +9,13 @@ import {
   getAllProducts,
   getRecentSale,
   getSalesTotals,
+  getSetting,
   Product,
   RecentSale,
   restock,
   sell,
   SalesTotals,
+  setSetting,
   undoSale,
 } from "@/db";
 import { photoUri } from "@/photos";
@@ -63,6 +65,9 @@ export default function Index() {
   // What's typed in the search box, and which chip is chosen
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  // The 👁 on the Today card: true = show "₱ •••••" instead of the amounts.
+  // Saved in the settings table, so the app remembers it.
+  const [hideMoney, setHideMoney] = useState(false);
 
   // Read all products (and the recent sale, today's numbers) from the database.
   // Called when the screen opens, and again after every sell or restock,
@@ -75,6 +80,8 @@ export default function Index() {
       setRecentSale(sale);
       const totals = await getSalesTotals(db, 1); // 1 day = today
       setToday(totals);
+      const hidden = await getSetting(db, "hide_money");
+      setHideMoney(hidden === "1");
     } catch (error) {
       console.log("Couldn't load products:", error);
     }
@@ -88,6 +95,16 @@ export default function Index() {
       loadProducts();
     }, [])
   );
+
+  async function toggleHideMoney() {
+    const newValue = !hideMoney;
+    setHideMoney(newValue);
+    try {
+      await setSetting(db, "hide_money", newValue ? "1" : "0");
+    } catch (error) {
+      console.log("Couldn't save the setting:", error);
+    }
+  }
 
   // Ask first, so the Undo button itself can't be a wrong tap
   function confirmUndo(sale: RecentSale) {
@@ -224,24 +241,38 @@ export default function Index() {
         </Text>
       ) : (
         <>
-          {/* Today card (compact): tap for the full Sales Report */}
+          {/* Today card, like GCash's balance card: the 👁 hides the money
+              (handy when customers can see the screen) */}
           {today !== null ? (
-            <Pressable
-              style={({ pressed }) => [styles.todayCard, pressed ? styles.pressed : null]}
-              onPress={() => router.push("/today")}
-            >
+            <View style={styles.todayCard}>
               <View style={styles.flex1}>
-                <Text style={styles.todayLabel}>Today · {todayText}</Text>
-                <Text style={styles.todayPesos}>{formatPeso(today.pesos)}</Text>
-              </View>
-              <View style={styles.todayRight}>
-                <Text style={styles.todaySmall}>{today.items} items</Text>
+                <View style={styles.todayLabelRow}>
+                  <Text style={styles.todayLabel}>TODAY'S SALES · {todayText}</Text>
+                  <Pressable onPress={toggleHideMoney} hitSlop={10}>
+                    <Ionicons
+                      name={hideMoney ? "eye-off-outline" : "eye-outline"}
+                      size={18}
+                      color={colors.white}
+                    />
+                  </Pressable>
+                </View>
+                <Text style={styles.todayPesos}>{hideMoney ? "₱ •••••" : formatPeso(today.pesos)}</Text>
                 <Text style={styles.todaySmall}>
-                  cash <Text style={styles.todayCash}>{formatPeso(today.cashExpected)}</Text>
+                  {today.items} items · cash{" "}
+                  <Text style={styles.todayCash}>
+                    {hideMoney ? "•••" : formatPeso(today.cashExpected)}
+                  </Text>
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.white} />
-            </Pressable>
+              {/* A white pill button, like GCash's "Cash In" */}
+              <Pressable
+                style={({ pressed }) => [styles.reportPill, pressed ? styles.pressed : null]}
+                onPress={() => router.push("/today")}
+              >
+                <Ionicons name="stats-chart" size={14} color={colors.green} />
+                <Text style={styles.reportPillText}>Report</Text>
+              </Pressable>
+            </View>
           ) : null}
 
           {/* Only shown when there's a sale from the last 5 minutes */}
@@ -255,7 +286,7 @@ export default function Index() {
             </View>
           ) : null}
 
-          {/* The 4 main actions in ONE row (compact) */}
+          {/* The 4 main actions: an icon grid in one card, like GCash's services */}
           <View style={styles.tileRow}>
             <Tile
               icon="barcode-outline"
@@ -502,24 +533,43 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     borderRadius: radius.large,
     backgroundColor: colors.green,
     marginBottom: 10,
   },
+  todayLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  reportPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: colors.white,
+  },
+  reportPillText: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: colors.green,
+  },
   todayLabel: {
-    fontSize: 12,
+    fontSize: 11,
+    fontWeight: "bold",
+    letterSpacing: 1,
     color: colors.white,
     opacity: 0.9,
   },
   todayPesos: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: "bold",
     color: colors.white,
-  },
-  todayRight: {
-    alignItems: "flex-end",
+    marginTop: 2,
   },
   todaySmall: {
     fontSize: 12,
@@ -557,16 +607,15 @@ const styles = StyleSheet.create({
   },
   tileRow: {
     flexDirection: "row",
-    gap: 8,
+    paddingVertical: 10,
+    borderRadius: radius.large,
+    backgroundColor: colors.card,
     marginBottom: 10,
+    ...cardShadow,
   },
   tile: {
     flex: 1,
-    paddingVertical: 10,
     alignItems: "center",
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    ...cardShadow,
   },
   tileIcon: {
     width: 38,
