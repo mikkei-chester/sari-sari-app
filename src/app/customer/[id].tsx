@@ -12,11 +12,12 @@ import {
 } from "react-native";
 
 import {
+  addPayment,
   addUtangEntry,
   Customer,
   getCustomerById,
-  getUtangEntries,
-  UtangEntry,
+  getUtangHistory,
+  HistoryItem,
 } from "@/db";
 
 // This file is the route "/customer/[id]": one customer's utang.
@@ -26,19 +27,21 @@ export default function CustomerScreen() {
   const id = parseInt(params.id, 10);
 
   const [customer, setCustomer] = useState<Customer | null>(null);
-  const [entries, setEntries] = useState<UtangEntry[]>([]);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   // The "new utang" boxes
   const [description, setDescription] = useState("");
   const [amountText, setAmountText] = useState("");
+  // The "payment" box
+  const [paymentText, setPaymentText] = useState("");
 
   async function loadAll() {
     try {
       const found = await getCustomerById(db, id);
       setCustomer(found);
-      const list = await getUtangEntries(db, id);
-      setEntries(list);
+      const list = await getUtangHistory(db, id);
+      setHistory(list);
     } catch (error) {
       console.log("Couldn't load customer:", error);
     }
@@ -51,7 +54,20 @@ export default function CustomerScreen() {
     }, [id])
   );
 
-  async function handleAdd() {
+  // Balance = all utang − all payments (worked out from `history`, not stored)
+  let totalTaken = 0;
+  let totalPaid = 0;
+  for (const item of history) {
+    if (item.kind === "utang") {
+      totalTaken = totalTaken + item.amount;
+    } else {
+      totalPaid = totalPaid + item.amount;
+    }
+  }
+  // Round to centavos so 0.1 + 0.2 style float leftovers don't show as owing
+  const balance = Math.round((totalTaken - totalPaid) * 100) / 100;
+
+  async function handleAddUtang() {
     const cleanDescription = description.trim();
     const amount = parseFloat(amountText);
 
@@ -70,6 +86,38 @@ export default function CustomerScreen() {
     }
   }
 
+  async function handlePayment() {
+    const amount = parseFloat(paymentText);
+
+    if (isNaN(amount) || amount <= 0) {
+      Alert.alert("Invalid payment", "Type how much they paid, bigger than 0.");
+      return;
+    }
+    if (amount > balance) {
+      Alert.alert(
+        "Too much",
+        `They only owe ₱${balance.toFixed(2)}. Give change instead of recording more.`
+      );
+      return;
+    }
+
+    try {
+      await addPayment(db, id, amount);
+      setPaymentText("");
+      await loadAll();
+      if (amount === balance) {
+        Alert.alert("Fully paid! 🎉", "This customer owes nothing now.");
+      }
+    } catch (error) {
+      Alert.alert("Couldn't save the payment", String(error));
+    }
+  }
+
+  // Fills the payment box with the whole balance
+  function fillFullPayment() {
+    setPaymentText(balance.toFixed(2));
+  }
+
   if (!loaded) {
     return null;
   }
@@ -82,19 +130,18 @@ export default function CustomerScreen() {
     );
   }
 
-  // Add up everything taken (payments come in the next step)
-  let totalTaken = 0;
-  for (const entry of entries) {
-    totalTaken = totalTaken + entry.amount;
-  }
-
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: customer.name }} />
 
       <View style={styles.totalBox}>
-        <Text style={styles.totalLabel}>Total utang</Text>
-        <Text style={styles.total}>₱{totalTaken.toFixed(2)}</Text>
+        <Text style={styles.totalLabel}>Still owes</Text>
+        <Text style={balance > 0 ? styles.total : styles.totalZero}>
+          ₱{balance.toFixed(2)}
+        </Text>
+        <Text style={styles.totalDetail}>
+          took ₱{totalTaken.toFixed(2)} · paid ₱{totalPaid.toFixed(2)}
+        </Text>
       </View>
 
       <Text style={styles.label}>New utang</Text>
@@ -104,37 +151,70 @@ export default function CustomerScreen() {
         value={description}
         onChangeText={setDescription}
       />
-      <View style={styles.addRow}>
+      <View style={styles.inputRow}>
         <TextInput
-          style={[styles.input, styles.amountInput]}
+          style={[styles.input, styles.flexInput]}
           placeholder="₱ amount"
           keyboardType="decimal-pad"
           value={amountText}
           onChangeText={setAmountText}
         />
-        <Pressable style={styles.addButton} onPress={handleAdd}>
+        <Pressable style={styles.utangButton} onPress={handleAddUtang}>
           <Text style={styles.buttonText}>Add utang</Text>
         </Pressable>
       </View>
 
+      {/* Only show the payment part when they owe something */}
+      {balance > 0 ? (
+        <>
+          <Text style={styles.label}>Payment</Text>
+          <View style={styles.inputRow}>
+            <TextInput
+              style={[styles.input, styles.flexInput]}
+              placeholder="₱ paid"
+              keyboardType="decimal-pad"
+              value={paymentText}
+              onChangeText={setPaymentText}
+            />
+            <Pressable style={styles.fullButton} onPress={fillFullPayment}>
+              <Text style={styles.fullButtonText}>Full</Text>
+            </Pressable>
+            <Pressable style={styles.payButton} onPress={handlePayment}>
+              <Text style={styles.buttonText}>Paid</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
+
       <Text style={styles.label}>History</Text>
       <FlatList
-        data={entries}
-        keyExtractor={(item) => item.id.toString()}
+        data={history}
+        // Utang 3 and payment 3 are different rows, so the key needs the kind too
+        keyExtractor={(item) => `${item.kind}-${item.id}`}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<Text style={styles.empty}>No utang yet.</Text>}
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={styles.description}>
-                {item.description !== "" ? item.description : "(no description)"}
+        renderItem={({ item }) => {
+          const isPayment = item.kind === "payment";
+          let text = "Payment";
+          if (!isPayment) {
+            text = item.description !== "" ? item.description : "(no description)";
+          }
+
+          return (
+            <View style={styles.row}>
+              <View style={styles.rowText}>
+                <Text style={isPayment ? styles.paymentText : styles.description}>
+                  {text}
+                </Text>
+                {/* .slice(0, 16) = "2026-10-18 14:05" (no seconds) */}
+                <Text style={styles.date}>{item.at.slice(0, 16)}</Text>
+              </View>
+              <Text style={isPayment ? styles.paymentAmount : styles.amount}>
+                {isPayment ? "−" : ""}₱{item.amount.toFixed(2)}
               </Text>
-              {/* .slice(0, 16) = "2026-10-18 14:05" (no seconds) */}
-              <Text style={styles.date}>{item.createdAt.slice(0, 16)}</Text>
             </View>
-            <Text style={styles.amount}>₱{item.amount.toFixed(2)}</Text>
-          </View>
-        )}
+          );
+        }}
       />
     </View>
   );
@@ -146,11 +226,10 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   totalBox: {
-    padding: 16,
+    padding: 12,
     borderRadius: 8,
     backgroundColor: "#f3e5f5", // light purple
     alignItems: "center",
-    marginBottom: 8,
   },
   totalLabel: {
     fontSize: 14,
@@ -160,6 +239,15 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: "bold",
     color: "#6a1b9a", // purple
+  },
+  totalZero: {
+    fontSize: 32,
+    fontWeight: "bold",
+    color: "#2e7d32", // green: owes nothing
+  },
+  totalDetail: {
+    fontSize: 12,
+    color: "#777",
   },
   label: {
     fontSize: 14,
@@ -175,20 +263,40 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 16,
   },
-  addRow: {
+  inputRow: {
     flexDirection: "row",
     alignItems: "center",
     marginTop: 8,
   },
-  amountInput: {
+  flexInput: {
     flex: 1,
   },
-  addButton: {
+  utangButton: {
     marginLeft: 8,
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 8,
     backgroundColor: "#6a1b9a", // purple
+  },
+  fullButton: {
+    marginLeft: 8,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#2e7d32",
+  },
+  fullButtonText: {
+    color: "#2e7d32", // green
+    fontWeight: "bold",
+    fontSize: 16,
+  },
+  payButton: {
+    marginLeft: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: "#2e7d32", // green
   },
   buttonText: {
     color: "#fff",
@@ -208,6 +316,11 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 16,
   },
+  paymentText: {
+    fontSize: 16,
+    color: "#2e7d32", // green
+    fontWeight: "bold",
+  },
   date: {
     fontSize: 12,
     color: "#777",
@@ -215,6 +328,11 @@ const styles = StyleSheet.create({
   amount: {
     fontSize: 16,
     fontWeight: "bold",
+  },
+  paymentAmount: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#2e7d32", // green
   },
   empty: {
     fontSize: 16,

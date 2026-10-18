@@ -512,39 +512,51 @@ export async function getCustomerById(
   return await db.getFirstAsync<Customer>("SELECT id, name FROM customers WHERE id = ?", id);
 }
 
-// One thing taken on utang
-export type UtangEntry = {
+// One line in a customer's history: either utang taken or a payment.
+// `"utang" | "payment"` is a union of two exact texts: `kind` can only be one of them.
+export type HistoryItem = {
+  kind: "utang" | "payment";
   id: number;
-  description: string;
+  description: string; // "" for payments
   amount: number;
-  createdAt: string; // local time as text, e.g. "2026-10-18 14:05:00"
+  at: string; // local time as text, e.g. "2026-10-18 14:05:00"
 };
 
-// A customer's utang entries, newest first
-export async function getUtangEntries(
+// A customer's utang AND payments in one list, newest first.
+// UNION ALL glues the rows of two SELECTs together into one result.
+// Both SELECTs must give the same columns in the same order.
+export async function getUtangHistory(
   db: SQLiteDatabase,
   customerId: number
-): Promise<UtangEntry[]> {
+): Promise<HistoryItem[]> {
   const rows = await db.getAllAsync<{
+    kind: string;
     id: number;
     description: string | null;
     amount: number;
-    created_at: string;
+    at: string;
   }>(
-    `SELECT id, description, amount, datetime(created_at, 'localtime') AS created_at
-     FROM utang_entries
-     WHERE customer_id = ?
-     ORDER BY id DESC`,
+    `SELECT 'utang' AS kind, id, description, amount,
+            datetime(created_at, 'localtime') AS at
+     FROM utang_entries WHERE customer_id = ?
+     UNION ALL
+     SELECT 'payment' AS kind, id, '' AS description, amount,
+            datetime(paid_at, 'localtime') AS at
+     FROM utang_payments WHERE customer_id = ?
+     ORDER BY at DESC`,
+    customerId,
     customerId
   );
 
   return rows.map((row) => {
     return {
+      // SQLite only knows it's text; we know it's one of our two kinds
+      kind: row.kind === "payment" ? "payment" : "utang",
       id: row.id,
       // description is optional in the table, so it can be null
       description: row.description !== null ? row.description : "",
       amount: row.amount,
-      createdAt: row.created_at,
+      at: row.at,
     };
   });
 }
@@ -560,6 +572,15 @@ export async function addUtangEntry(
     "INSERT INTO utang_entries (customer_id, description, amount) VALUES (?, ?, ?)",
     customerId,
     description,
+    amount
+  );
+}
+
+// Write down a payment (part or all of what they owe)
+export async function addPayment(db: SQLiteDatabase, customerId: number, amount: number) {
+  await db.runAsync(
+    "INSERT INTO utang_payments (customer_id, amount) VALUES (?, ?)",
+    customerId,
     amount
   );
 }

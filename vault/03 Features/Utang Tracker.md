@@ -20,5 +20,5 @@ Utang lives in a notebook today and is easy to lose track of.
 ## Done when
 - [x] Add a customer
 - [x] Record utang (optionally linked to a sale: not yet)
-- [ ] Record partial / full payment
+- [x] Record partial / full payment
 - [ ] Total owed is always correct
