@@ -61,6 +61,8 @@ export default function TodayScreen() {
   const [closeOpen, setCloseOpen] = useState(false);
   const [startText, setStartText] = useState("");
   const [drawerText, setDrawerText] = useState("");
+  // The receipt-style details are hidden until "Show details" is tapped
+  const [showDetails, setShowDetails] = useState(false);
 
   async function loadReport() {
     try {
@@ -158,111 +160,114 @@ export default function TodayScreen() {
   const drawerShouldHave =
     (isNaN(startingChangeTyped) ? 0 : startingChangeTyped) + totals.cashExpected;
 
+  // The ⓘ button: the explanations, only when asked for
+  function explainNumbers() {
+    Alert.alert(
+      "What the numbers mean",
+      "SALES: everything customers bought, cash or utang.  " +
+        "CASH: the money that should be in the drawer (sales − utang + utang paid − drawer expenses), " +
+        "not counting the starting change.  " +
+        "NET TUBO: what the store really earned (price − puhunan − expenses)."
+    );
+  }
+
   // Everything above the best-sellers list. It goes in the FlatList's
   // ListHeaderComponent, so the WHOLE screen scrolls together.
   const header = (
     <View>
-      {/* Two buttons that work like a switch: the chosen one is filled in */}
-      <View style={styles.switchRow}>
-        <Pressable
-          style={isToday ? styles.switchOn : styles.switchOff}
-          onPress={() => setDays(1)}
-        >
-          <Text style={isToday ? styles.switchOnText : styles.switchOffText}>Today</Text>
-        </Pressable>
-        <Pressable
-          style={isToday ? styles.switchOff : styles.switchOn}
-          onPress={() => setDays(7)}
-        >
-          <Text style={isToday ? styles.switchOffText : styles.switchOnText}>7 days</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.date}>
-        {isToday ? todayText : `Last 7 days, up to ${todayText}`}
-      </Text>
-
-      {/* ── 1. SALES ── */}
-      <View style={[styles.section, styles.salesSection]}>
-        <View style={styles.sectionHead}>
-          <Ionicons name="cart-outline" size={18} color={colors.green} />
-          <Text style={styles.sectionTitle}>1 · SALES</Text>
-        </View>
-        <Text style={styles.explain}>Everything customers bought {period}, cash or utang.</Text>
-        <Text style={[styles.big, { color: colors.green }]}>{formatPeso(totals.pesos)}</Text>
-        <Text style={styles.small}>
-          {totals.items} items · {totals.sales} sales
-        </Text>
-      </View>
-
-      {/* ── 2. CASH ── */}
-      <View style={[styles.section, styles.cashSection]}>
-        <View style={styles.sectionHead}>
-          <Ionicons name="wallet-outline" size={18} color={colors.orange} />
-          <Text style={styles.sectionTitle}>2 · CASH {isToday ? "IN THE DRAWER" : "TAKEN IN"}</Text>
-        </View>
-        <Text style={styles.explain}>
-          {isToday
-            ? "How much of today's money should be in the drawer now."
-            : "How much cash came in during these 7 days."}
-        </Text>
-        <Line label="Sales" amount={totals.pesos} />
-        <Line label="Put on utang (not paid yet)" amount={totals.putOnUtang} sign="−" />
-        <Line label="Utang paid back" amount={totals.paymentsReceived} sign="+" />
-        <Line label="Expenses paid from the drawer" amount={totals.expensesFromDrawer} sign="−" />
-        <Line label={isToday ? "Should be in the drawer" : "Cash in"} amount={totals.cashExpected} total />
-        {isToday ? (
-          <Text style={styles.small}>+ the starting change you put in this morning.</Text>
-        ) : null}
-
-        {/* Close the day: only on the Today view */}
-        {isToday ? (
-          <View style={styles.closeRow}>
-            {closing !== null ? (
-              <Text style={closing.difference < 0 ? styles.closeShort : styles.closeOk}>
-                {closingText}
-              </Text>
-            ) : (
-              <Text style={styles.closeHint}>Not closed yet today</Text>
-            )}
-            <Button
-              title={closing !== null ? "Close again" : "Close the day"}
-              icon="lock-closed-outline"
-              color="orange"
-              size="small"
-              onPress={openClose}
-            />
-          </View>
-        ) : null}
-        {isToday ? (
-          <Pressable onPress={() => router.push("/closings")}>
-            <Text style={[styles.link, { color: colors.orange }]}>Closing history ›</Text>
+      {/* Today / 7 days switch, and the ⓘ button */}
+      <View style={styles.topRow}>
+        <View style={styles.switchRow}>
+          <Pressable style={isToday ? styles.switchOn : styles.switchOff} onPress={() => setDays(1)}>
+            <Text style={isToday ? styles.switchOnText : styles.switchOffText}>Today</Text>
           </Pressable>
-        ) : null}
-      </View>
-
-      {/* ── 3. PROFIT ── */}
-      <View style={[styles.section, styles.profitSection]}>
-        <View style={styles.sectionHead}>
-          <Ionicons name="trending-up-outline" size={18} color={colors.blue} />
-          <Text style={styles.sectionTitle}>3 · TUBO (PROFIT)</Text>
+          <Pressable style={isToday ? styles.switchOff : styles.switchOn} onPress={() => setDays(7)}>
+            <Text style={isToday ? styles.switchOffText : styles.switchOnText}>7 days</Text>
+          </Pressable>
         </View>
-        <Text style={styles.explain}>
-          What the store really earned {period}: selling price minus puhunan, minus expenses.
-        </Text>
-        <Line label="Profit on sales (price − puhunan)" amount={totals.profit} />
-        <Line label="Expenses (all)" amount={totals.expenses} sign="−" />
-        <Line label="Net profit" amount={totals.netProfit} total />
-        {totals.pesosWithoutCost > 0 ? (
-          <Text style={styles.warning}>
-            ⚠ {formatPeso(totals.pesosWithoutCost)} of sales have no puhunan entered, so they
-            aren't in the profit. Add the cost in Edit product.
-          </Text>
-        ) : null}
-        <Pressable onPress={() => router.push("/expenses")}>
-          <Text style={[styles.link, { color: colors.darkRed }]}>Expenses ›</Text>
+        <Pressable onPress={explainNumbers} hitSlop={10}>
+          <Ionicons name="information-circle-outline" size={26} color={colors.textMuted} />
         </Pressable>
       </View>
+      <Text style={styles.date}>{isToday ? todayText : `Last 7 days, up to ${todayText}`}</Text>
+
+      {/* The 3 numbers that matter, side by side */}
+      <View style={styles.statRow}>
+        <View style={[styles.stat, { backgroundColor: colors.greenBg }]}>
+          <Ionicons name="cart-outline" size={16} color={colors.green} />
+          <Text style={styles.statLabel}>Sales</Text>
+          <Text style={[styles.statValue, { color: colors.green }]} numberOfLines={1} adjustsFontSizeToFit>
+            {formatPeso(totals.pesos)}
+          </Text>
+          <Text style={styles.statSub}>{totals.items} items</Text>
+        </View>
+        <View style={[styles.stat, { backgroundColor: colors.yellowBg }]}>
+          <Ionicons name="wallet-outline" size={16} color={colors.orange} />
+          <Text style={styles.statLabel}>{isToday ? "Cash" : "Cash in"}</Text>
+          <Text style={[styles.statValue, { color: colors.orange }]} numberOfLines={1} adjustsFontSizeToFit>
+            {formatPeso(totals.cashExpected)}
+          </Text>
+          <Text style={styles.statSub}>{isToday ? "in drawer" : "7 days"}</Text>
+        </View>
+        <View style={[styles.stat, { backgroundColor: colors.blueBg }]}>
+          <Ionicons name="trending-up-outline" size={16} color={colors.blue} />
+          <Text style={styles.statLabel}>Net tubo</Text>
+          <Text style={[styles.statValue, { color: colors.blue }]} numberOfLines={1} adjustsFontSizeToFit>
+            {formatPeso(totals.netProfit)}
+          </Text>
+          <Text style={styles.statSub}>after expenses</Text>
+        </View>
+      </View>
+
+      {/* Close the day: one compact row, only on the Today view */}
+      {isToday ? (
+        <View style={styles.closeRow}>
+          <Pressable style={styles.flex1} onPress={() => router.push("/closings")}>
+            <Text style={closing === null ? styles.closeHint : closing.difference < 0 ? styles.closeShort : styles.closeOk}>
+              {closing !== null ? closingText : "Not closed yet"}
+            </Text>
+            <Text style={styles.link}>History ›</Text>
+          </Pressable>
+          <Button
+            title={closing !== null ? "Close again" : "Close the day"}
+            icon="lock-closed-outline"
+            color="orange"
+            size="small"
+            onPress={openClose}
+          />
+        </View>
+      ) : null}
+
+      {/* A short warning, only when profit is missing some sales */}
+      {totals.pesosWithoutCost > 0 ? (
+        <Text style={styles.warning}>
+          ⚠ {formatPeso(totals.pesosWithoutCost)} of sales have no puhunan, so they're not in the tubo.
+        </Text>
+      ) : null}
+
+      {/* The receipt-style details: hidden until asked for */}
+      <Pressable style={styles.detailsToggle} onPress={() => setShowDetails(!showDetails)}>
+        <Text style={styles.detailsToggleText}>{showDetails ? "Hide details" : "Show details"}</Text>
+        <Ionicons name={showDetails ? "chevron-up" : "chevron-down"} size={16} color={colors.green} />
+      </Pressable>
+      {showDetails ? (
+        <View style={styles.details}>
+          <Text style={styles.detailsTitle}>Cash</Text>
+          <Line label="Sales" amount={totals.pesos} />
+          <Line label="Put on utang" amount={totals.putOnUtang} sign="−" />
+          <Line label="Utang paid back" amount={totals.paymentsReceived} sign="+" />
+          <Line label="Expenses from drawer" amount={totals.expensesFromDrawer} sign="−" />
+          <Line label={isToday ? "In the drawer" : "Cash in"} amount={totals.cashExpected} total />
+
+          <Text style={[styles.detailsTitle, styles.gapTop]}>Tubo</Text>
+          <Line label="Profit on sales" amount={totals.profit} />
+          <Line label="Expenses (all)" amount={totals.expenses} sign="−" />
+          <Line label="Net tubo" amount={totals.netProfit} total />
+          <Pressable onPress={() => router.push("/expenses")}>
+            <Text style={[styles.link, styles.gapTop]}>Expenses ›</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <Text style={styles.listTitle}>Best-sellers {period}</Text>
     </View>
@@ -350,16 +355,74 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 16,
-    paddingBottom: 40,
+    padding: 12,
+    paddingBottom: 32,
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  flex1: {
+    flex: 1,
+  },
+  statRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 8,
+  },
+  stat: {
+    flex: 1,
+    padding: 10,
+    borderRadius: radius.medium,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: colors.textSoft,
+    marginTop: 2,
+  },
+  statValue: {
+    fontSize: 17,
+    fontWeight: "bold",
+  },
+  statSub: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  detailsToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    paddingVertical: 6,
+  },
+  detailsToggleText: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: colors.green,
+  },
+  details: {
+    padding: 12,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 8,
+  },
+  detailsTitle: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.textMuted,
+    letterSpacing: 1,
+  },
+  gapTop: {
+    marginTop: 10,
   },
   switchRow: {
+    flex: 1,
     flexDirection: "row",
-    marginBottom: 8,
   },
   switchOn: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 7,
     alignItems: "center",
     backgroundColor: colors.green,
     borderWidth: 1,
@@ -367,10 +430,11 @@ const styles = StyleSheet.create({
   },
   switchOff: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 7,
     alignItems: "center",
     borderWidth: 1,
     borderColor: colors.green,
+    backgroundColor: colors.card,
   },
   switchOnText: {
     color: colors.white,
@@ -381,47 +445,10 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   date: {
-    fontSize: 15,
-    color: colors.textSoft,
-    marginBottom: 8,
-  },
-  sectionHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  section: {
-    padding: 14,
-    borderRadius: radius.large,
-    marginBottom: 10,
-  },
-  salesSection: {
-    backgroundColor: colors.greenBg,
-  },
-  cashSection: {
-    backgroundColor: colors.yellowBg,
-  },
-  profitSection: {
-    backgroundColor: colors.blueBg,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textSoft,
-    letterSpacing: 1,
-  },
-  explain: {
     fontSize: 13,
     color: colors.textMuted,
+    marginTop: 6,
     marginBottom: 8,
-  },
-  big: {
-    fontSize: 34,
-    fontWeight: "bold",
-  },
-  small: {
-    fontSize: 13,
-    color: colors.textSoft,
   },
   line: {
     flexDirection: "row",
@@ -459,17 +486,21 @@ const styles = StyleSheet.create({
   warning: {
     fontSize: 12,
     color: colors.textSoft,
-    marginTop: 6,
+    marginBottom: 6,
   },
   link: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "bold",
-    marginTop: 8,
+    color: colors.orange,
   },
   closeRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 10,
+    gap: 8,
+    padding: 10,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 8,
   },
   closeHint: {
     flex: 1,
@@ -531,6 +562,11 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
     paddingTop: 48,
+  },
+  explain: {
+    fontSize: 13,
+    color: colors.textMuted,
+    marginBottom: 8,
   },
   modalTitle: {
     fontSize: 22,
