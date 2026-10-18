@@ -1,10 +1,11 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
 
+import Button from "@/components/Button";
 import { getArchivedProducts, Product, unarchiveProduct } from "@/db";
-import { colors, formatPeso } from "@/theme";
+import { cardShadow, colors, formatPeso, radius } from "@/theme";
 
 // This file is the route "/removed": products that were removed (archived).
 export default function RemovedProductsScreen() {
@@ -49,9 +50,14 @@ export default function RemovedProductsScreen() {
                 {formatPeso(item.price)} · {item.trackStock ? `${item.stock} left` : "loose"}
               </Text>
             </View>
-            <Pressable style={styles.button} onPress={() => handleBringBack(item.id)}>
-              <Text style={styles.buttonText}>Bring back</Text>
-            </Pressable>
+            <Button
+              title="Bring back"
+              icon="arrow-undo-outline"
+              color="blue"
+              outline
+              size="small"
+              onPress={() => handleBringBack(item.id)}
+            />
           </View>
         )}
       />
@@ -67,9 +73,13 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+    justifyContent: "space-between",
+    gap: 10,
+    padding: 12,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 8,
+    ...cardShadow,
   },
   details: {
     flex: 1,
@@ -80,16 +90,6 @@ const styles = StyleSheet.create({
   info: {
     fontSize: 14,
     color: colors.textMuted,
-  },
-  button: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
   },
   empty: {
     fontSize: 16,

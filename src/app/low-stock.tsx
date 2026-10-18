@@ -1,10 +1,11 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Share, StyleSheet, Text, View } from "react-native";
 
+import Button from "@/components/Button";
 import { getLowStockProducts, Product } from "@/db";
-import { colors } from "@/theme";
+import { cardShadow, colors, radius } from "@/theme";
 
 // This file is the route "/low-stock".
 export default function LowStockScreen() {
@@ -50,9 +51,13 @@ export default function LowStockScreen() {
     <View style={styles.screen}>
       {/* Only when there's something to buy */}
       {products.length > 0 ? (
-        <Pressable style={styles.shareButton} onPress={handleShare}>
-          <Text style={styles.shareButtonText}>Share list ({products.length})</Text>
-        </Pressable>
+        <Button
+          title={`Share shopping list (${products.length})`}
+          icon="share-social-outline"
+          color="blue"
+          style={styles.shareButton}
+          onPress={handleShare}
+        />
       ) : null}
 
       <FlatList
@@ -84,24 +89,18 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   shareButton: {
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  shareButtonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
+    marginBottom: 12,
   },
   row: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+    justifyContent: "space-between",
+    gap: 10,
+    padding: 12,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 8,
+    ...cardShadow,
   },
   name: {
     fontSize: 16,

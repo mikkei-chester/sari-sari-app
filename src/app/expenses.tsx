@@ -12,9 +12,11 @@ import {
   View,
 } from "react-native";
 
+import Button from "@/components/Button";
+import Card from "@/components/Card";
 import { usePinGate } from "@/components/PinGate";
 import { addExpense, deleteExpense, Expense, getExpenses } from "@/db";
-import { colors, formatPeso } from "@/theme";
+import { cardShadow, colors, formatPeso, radius } from "@/theme";
 
 // This file is the route "/expenses": what the store spends (kuryente, transport...).
 export default function ExpensesScreen() {
@@ -93,41 +95,52 @@ export default function ExpensesScreen() {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.label}>New expense</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="What for? (kuryente, transport, plastic...)"
-        value={description}
-        onChangeText={setDescription}
-      />
-      <View style={styles.row}>
+      <Card>
+        <Text style={styles.cardTitle}>New expense</Text>
         <TextInput
-          style={[styles.input, styles.amountInput]}
-          placeholder="₱ amount"
-          keyboardType="decimal-pad"
-          value={amountText}
-          onChangeText={setAmountText}
+          style={styles.input}
+          placeholder="What for? (kuryente, transport, plastic...)"
+          placeholderTextColor={colors.textMuted}
+          value={description}
+          onChangeText={setDescription}
         />
-        <Pressable style={styles.addButton} onPress={handleAdd}>
-          <Text style={styles.buttonText}>Add</Text>
-        </Pressable>
-      </View>
-      <View style={styles.switchRow}>
-        <Text style={styles.switchText}>
-          Paid from the drawer{"\n"}
-          <Text style={styles.hint}>Off if you paid with your own money (not drawer cash)</Text>
-        </Text>
-        <Switch value={fromDrawer} onValueChange={setFromDrawer} />
-      </View>
+        <View style={styles.row}>
+          <TextInput
+            style={[styles.input, styles.amountInput]}
+            placeholder="₱ amount"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="decimal-pad"
+            value={amountText}
+            onChangeText={setAmountText}
+          />
+          <Button title="Add" icon="add" color="red" style={styles.gapLeft} onPress={handleAdd} />
+        </View>
+        <View style={styles.switchRow}>
+          <Text style={styles.switchText}>
+            Paid from the drawer{"\n"}
+            <Text style={styles.hint}>Off if you paid with your own money (not drawer cash)</Text>
+          </Text>
+          <Switch
+            value={fromDrawer}
+            onValueChange={setFromDrawer}
+            trackColor={{ true: colors.green, false: colors.disabled }}
+            thumbColor={colors.white}
+          />
+        </View>
+      </Card>
 
-      <Text style={styles.label}>Recent (tap a row to delete a mistake)</Text>
+      <Text style={styles.sectionTitle}>Recent</Text>
+      <Text style={styles.hint}>Tap a row to delete a mistake.</Text>
       <FlatList
         data={expenses}
         keyExtractor={(item) => item.id.toString()}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<Text style={styles.empty}>No expenses yet.</Text>}
         renderItem={({ item }) => (
-          <Pressable style={styles.listRow} onPress={() => askPin(() => confirmDelete(item))}>
+          <Pressable
+            style={({ pressed }) => [styles.listRow, pressed ? styles.pressed : null]}
+            onPress={() => askPin(() => confirmDelete(item))}
+          >
             <View style={styles.listText}>
               <Text style={styles.description}>{item.description}</Text>
               <Text style={styles.date}>
@@ -158,7 +171,7 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: radius.medium,
     paddingHorizontal: 10,
     paddingVertical: 10,
     fontSize: 16,
@@ -170,18 +183,6 @@ const styles = StyleSheet.create({
   },
   amountInput: {
     flex: 1,
-  },
-  addButton: {
-    marginLeft: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 8,
-    backgroundColor: colors.darkRed,
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
   },
   switchRow: {
     flexDirection: "row",
@@ -199,9 +200,28 @@ const styles = StyleSheet.create({
   listRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.dividerLight,
+    padding: 12,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 8,
+    ...cardShadow,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: colors.text,
+    marginBottom: 8,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: colors.text,
+  },
+  gapLeft: {
+    marginLeft: 8,
   },
   listText: {
     flex: 1,
