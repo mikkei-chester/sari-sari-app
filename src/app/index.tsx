@@ -15,12 +15,12 @@ import { backUpDatabase } from "@/backup";
 import {
   getAllProducts,
   getRecentSale,
-  getTodayTotals,
+  getSalesTotals,
   Product,
   RecentSale,
   restock,
   sell,
-  TodayTotals,
+  SalesTotals,
   undoSale,
 } from "@/db";
 
@@ -35,7 +35,7 @@ export default function Index() {
   // The newest sale from the last 5 minutes, for the Undo bar. null = no bar.
   const [recentSale, setRecentSale] = useState<RecentSale | null>(null);
   // Today's sales total for the line under the title (null while loading)
-  const [today, setToday] = useState<TodayTotals | null>(null);
+  const [today, setToday] = useState<SalesTotals | null>(null);
 
   // Read all products (and the recent sale) from the database and show them.
   // Called when the screen opens, and again after every sell or restock,
@@ -46,7 +46,7 @@ export default function Index() {
       setProducts(loaded);
       const sale = await getRecentSale(db);
       setRecentSale(sale);
-      const totals = await getTodayTotals(db);
+      const totals = await getSalesTotals(db, 1); // 1 day = today
       setToday(totals);
     } catch (error) {
       console.log("Couldn't load products:", error);

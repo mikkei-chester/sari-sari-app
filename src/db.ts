@@ -626,38 +626,49 @@ export async function addPayment(db: SQLiteDatabase, customerId: number, amount:
 
 // ─── v3: reports ──────────────────────────────────────────────────────
 
-// Today's totals for the main list and the Today screen
-export type TodayTotals = {
-  pesos: number; // money from today's sales
-  items: number; // pieces sold today
-  sales: number; // how many times Sell was used today
-  paymentsReceived: number; // utang payments received today
-  putOnUtang: number; // today's sales that went on utang (no cash yet)
+// Sales totals for a period: today (days = 1) or the last 7 days (days = 7)
+export type SalesTotals = {
+  pesos: number; // money from sales in the period
+  items: number; // pieces sold
+  sales: number; // how many times Sell was used
+  paymentsReceived: number; // utang payments received
+  putOnUtang: number; // sales that went on utang (no cash yet)
   cashExpected: number; // pesos - putOnUtang + paymentsReceived
 };
 
-// "Today" = the phone's local date (Philippine time), not UTC.
+// The first local date of the period, as an SQLite date modifier.
+// days = 1 → "-0 days" (today), days = 7 → "-6 days" (today and the 6 days before).
+function periodStart(days: number): string {
+  return `-${days - 1} days`;
+}
+
+// Dates are compared in LOCAL time (Philippine time), not UTC.
 // date(sold_at, 'localtime') turns the saved UTC time into a local date like
-// "2026-10-18", and date('now', 'localtime') is today's local date.
-export async function getTodayTotals(db: SQLiteDatabase): Promise<TodayTotals> {
+// "2026-10-18". date('now', 'localtime', '-6 days') = the local date 6 days ago.
+export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<SalesTotals> {
+  const start = periodStart(days);
+
   const salesRow = await db.getFirstAsync<{ pesos: number; items: number; sales: number }>(
     `SELECT COALESCE(SUM(quantity * price_each), 0) AS pesos,
             COALESCE(SUM(quantity), 0) AS items,
             COUNT(*) AS sales
      FROM sales
-     WHERE date(sold_at, 'localtime') = date('now', 'localtime')`
+     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', ?)`,
+    start
   );
   const paymentsRow = await db.getFirstAsync<{ paid: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS paid
      FROM utang_payments
-     WHERE date(paid_at, 'localtime') = date('now', 'localtime')`
+     WHERE date(paid_at, 'localtime') >= date('now', 'localtime', ?)`,
+    start
   );
 
   // Only "Put on utang" entries: those were sales without cash
   const utangRow = await db.getFirstAsync<{ total: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS total
      FROM utang_entries
-     WHERE from_sale = 1 AND date(created_at, 'localtime') = date('now', 'localtime')`
+     WHERE from_sale = 1 AND date(created_at, 'localtime') >= date('now', 'localtime', ?)`,
+    start
   );
 
   const pesos = salesRow !== null ? salesRow.pesos : 0;
@@ -670,23 +681,26 @@ export async function getTodayTotals(db: SQLiteDatabase): Promise<TodayTotals> {
     sales: salesRow !== null ? salesRow.sales : 0,
     paymentsReceived: paymentsReceived,
     putOnUtang: putOnUtang,
-    // Cash that should be in the drawer from today:
-    // sold for cash (all sales minus the ones on utang) + utang paid back today
+    // Cash that should have come in during the period:
+    // sold for cash (all sales minus the ones on utang) + utang paid back
     cashExpected: Math.round((pesos - putOnUtang + paymentsReceived) * 100) / 100,
   };
 }
 
-// One product's sales today
-export type ProductSalesToday = {
+// One product's sales in the period
+export type ProductSales = {
   productId: number;
   name: string;
   quantity: number;
   pesos: number;
 };
 
-// Today's sales added up per product, biggest money first (= today's best-sellers).
+// Sales added up per product, biggest money first (= best-sellers of the period).
 // GROUP BY makes one result row per product; SUM adds up inside each group.
-export async function getTodayByProduct(db: SQLiteDatabase): Promise<ProductSalesToday[]> {
+export async function getSalesByProduct(
+  db: SQLiteDatabase,
+  days: number
+): Promise<ProductSales[]> {
   const rows = await db.getAllAsync<{
     product_id: number;
     name: string;
@@ -698,9 +712,10 @@ export async function getTodayByProduct(db: SQLiteDatabase): Promise<ProductSale
             SUM(sales.quantity * sales.price_each) AS pesos
      FROM sales
      JOIN products ON products.id = sales.product_id
-     WHERE date(sales.sold_at, 'localtime') = date('now', 'localtime')
+     WHERE date(sales.sold_at, 'localtime') >= date('now', 'localtime', ?)
      GROUP BY sales.product_id
-     ORDER BY pesos DESC`
+     ORDER BY pesos DESC`,
+    periodStart(days)
   );
 
   return rows.map((row) => {

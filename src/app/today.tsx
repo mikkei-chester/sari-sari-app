@@ -1,31 +1,34 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { getTodayByProduct, getTodayTotals, ProductSalesToday, TodayTotals } from "@/db";
+import { getSalesByProduct, getSalesTotals, ProductSales, SalesTotals } from "@/db";
 
-// This file is the route "/today": today's sales report.
+// This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
   const db = useSQLiteContext();
-  const [totals, setTotals] = useState<TodayTotals | null>(null);
-  const [byProduct, setByProduct] = useState<ProductSalesToday[]>([]);
+  // 1 = today, 7 = the last 7 days (today included)
+  const [days, setDays] = useState(1);
+  const [totals, setTotals] = useState<SalesTotals | null>(null);
+  const [byProduct, setByProduct] = useState<ProductSales[]>([]);
 
   async function loadReport() {
     try {
-      const loadedTotals = await getTodayTotals(db);
+      const loadedTotals = await getSalesTotals(db, days);
       setTotals(loadedTotals);
-      const loadedByProduct = await getTodayByProduct(db);
+      const loadedByProduct = await getSalesByProduct(db, days);
       setByProduct(loadedByProduct);
     } catch (error) {
-      console.log("Couldn't load today's report:", error);
+      console.log("Couldn't load the report:", error);
     }
   }
 
+  // [days] = also reload when the Today / 7 days switch changes
   useFocusEffect(
     useCallback(() => {
       loadReport();
-    }, [])
+    }, [days])
   );
 
   if (totals === null) {
@@ -38,13 +41,32 @@ export default function TodayScreen() {
     month: "long",
     day: "numeric",
   });
+  const isToday = days === 1;
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.date}>{todayText}</Text>
+      {/* Two buttons that work like a switch: the chosen one is filled in */}
+      <View style={styles.switchRow}>
+        <Pressable
+          style={isToday ? styles.switchOn : styles.switchOff}
+          onPress={() => setDays(1)}
+        >
+          <Text style={isToday ? styles.switchOnText : styles.switchOffText}>Today</Text>
+        </Pressable>
+        <Pressable
+          style={isToday ? styles.switchOff : styles.switchOn}
+          onPress={() => setDays(7)}
+        >
+          <Text style={isToday ? styles.switchOffText : styles.switchOnText}>7 days</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.date}>
+        {isToday ? todayText : `Last 7 days, up to ${todayText}`}
+      </Text>
 
       <View style={styles.totalBox}>
-        <Text style={styles.totalLabel}>Sales today</Text>
+        <Text style={styles.totalLabel}>{isToday ? "Sales today" : "Sales, last 7 days"}</Text>
         <Text style={styles.total}>₱{totals.pesos.toFixed(2)}</Text>
         <Text style={styles.totalDetail}>
           {totals.items} items · {totals.sales} sales
@@ -53,20 +75,24 @@ export default function TodayScreen() {
 
       {/* Cash expected = what should be in the drawer from today's business */}
       <View style={styles.cashBox}>
-        <Text style={styles.cashLabel}>Cash expected in the drawer</Text>
+        <Text style={styles.cashLabel}>
+          {isToday ? "Cash expected in the drawer" : "Cash taken in, last 7 days"}
+        </Text>
         <Text style={styles.cash}>₱{totals.cashExpected.toFixed(2)}</Text>
         <Text style={styles.cashDetail}>
           sales ₱{totals.pesos.toFixed(2)} − on utang ₱{totals.putOnUtang.toFixed(2)} + utang
           paid ₱{totals.paymentsReceived.toFixed(2)}
         </Text>
-        <Text style={styles.cashHint}>Not counting the drawer's starting change.</Text>
+        {isToday ? (
+          <Text style={styles.cashHint}>Not counting the drawer's starting change.</Text>
+        ) : null}
       </View>
 
-      <Text style={styles.label}>Sold today (best-sellers first)</Text>
+      <Text style={styles.label}>Best-sellers {isToday ? "today" : "in the last 7 days"}</Text>
       <FlatList
         data={byProduct}
         keyExtractor={(item) => item.productId.toString()}
-        ListEmptyComponent={<Text style={styles.empty}>Nothing sold yet today.</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>Nothing sold yet.</Text>}
         renderItem={({ item, index }) => (
           <View style={styles.row}>
             {/* index = the row's position (0, 1, 2...), so +1 gives the rank */}
@@ -85,6 +111,33 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     padding: 16,
+  },
+  switchRow: {
+    flexDirection: "row",
+    marginBottom: 10,
+  },
+  switchOn: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: "center",
+    backgroundColor: "#2e7d32", // green
+    borderWidth: 1,
+    borderColor: "#2e7d32",
+  },
+  switchOff: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#2e7d32",
+  },
+  switchOnText: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  switchOffText: {
+    color: "#2e7d32",
+    fontWeight: "bold",
   },
   date: {
     fontSize: 16,

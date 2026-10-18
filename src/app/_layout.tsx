@@ -22,7 +22,7 @@ export default function RootLayout() {
         <Stack.Screen name="customers" options={{ title: "Utang · Customers" }} />
         {/* The customer screen sets its own title to the customer's name */}
         <Stack.Screen name="customer/[id]" options={{ title: "Customer" }} />
-        <Stack.Screen name="today" options={{ title: "Today" }} />
+        <Stack.Screen name="today" options={{ title: "Sales Report" }} />
       </Stack>
     </SQLiteProvider>
   );
