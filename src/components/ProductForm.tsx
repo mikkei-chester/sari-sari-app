@@ -14,7 +14,7 @@ import {
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import { NewProduct } from "@/db";
-import { photoUri, takeProductPhoto } from "@/photos";
+import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 
 // Props = the settings a screen passes in, like attributes on an HTML tag:
 // <ProductForm saveLabel="Save Product" showStock={true} onSave={...} />
@@ -63,10 +63,23 @@ export default function ProductForm(props: ProductFormProps) {
     props.initial ? props.initial.photo : null
   );
 
+  // The product's saved photo when the form opened (Edit), or null (Add)
+  const savedPhoto = props.initial ? props.initial.photo : null;
+
+  // A photo taken in this form but not saved yet can go straight away.
+  // The saved photo is only deleted after Save (by the Edit screen), so
+  // leaving the form without saving never loses it.
+  function forgetUnsavedPhoto() {
+    if (photo !== null && photo !== savedPhoto) {
+      deletePhotoFile(photo);
+    }
+  }
+
   async function handleTakePhoto() {
     try {
       const fileName = await takeProductPhoto();
       if (fileName !== null) {
+        forgetUnsavedPhoto(); // retake: the previous unsaved one isn't needed
         setPhoto(fileName); // saved when the form is saved
       }
     } catch (error) {
@@ -222,7 +235,13 @@ export default function ProductForm(props: ProductFormProps) {
           <Text style={styles.saveButtonText}>{photo !== null ? "Retake" : "Take photo"}</Text>
         </Pressable>
         {photo !== null ? (
-          <Pressable style={styles.removePhotoButton} onPress={() => setPhoto(null)}>
+          <Pressable
+            style={styles.removePhotoButton}
+            onPress={() => {
+              forgetUnsavedPhoto();
+              setPhoto(null);
+            }}
+          >
             <Text style={styles.saveButtonText}>Remove</Text>
           </Pressable>
         ) : null}

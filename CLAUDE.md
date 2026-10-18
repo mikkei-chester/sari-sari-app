@@ -42,9 +42,9 @@ The developer is also the user but might be also used another user in particular
 | `06 Reference/` | Data model, commands, links |
 | `Templates/` | Note templates |
 
-## Graphify (later)
-Add once the codebase has grown (around v2). Run Graphify on the app's code folder,
-then read `GRAPH_REPORT.md` before searching raw files.
+## Graphify (skipped for now)
+Decided 2026-10-18: not installed. `vault/Roadmap.md`'s code map does this job.
+See `vault/02 Decisions/Skip Graphify for now.md`. Revisit if the code gets much bigger.
 
 
 ---

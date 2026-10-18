@@ -11,6 +11,7 @@ import {
   Product,
   updateProduct,
 } from "@/db";
+import { deletePhotoFile } from "@/photos";
 
 // This file is the route "/edit/[id]", e.g. "/edit/3" edits product 3.
 export default function EditProductScreen() {
@@ -41,6 +42,11 @@ export default function EditProductScreen() {
     // This product may keep its own barcode (ownId = id)
     await checkBarcodeIsFree(db, changes.barcode, id);
     await updateProduct(db, id, changes);
+
+    // The old photo was replaced (Retake) or removed: its file isn't needed anymore
+    if (product !== null && product.photo !== null && product.photo !== changes.photo) {
+      deletePhotoFile(product.photo);
+    }
     // Back to the detail screen, which reloads itself
     router.back();
   }

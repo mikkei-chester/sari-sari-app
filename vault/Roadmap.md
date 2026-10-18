@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-18
-last_commit: cb1d923 loose items: track stock switch, ice sells without stock
+last_commit: (set at wrap, see git log)
 ---
 # Roadmap & Checkpoint
 
@@ -9,15 +9,16 @@ last_commit: cb1d923 loose items: track stock switch, ice sells without stock
 > **Update it after every finished step** (tick the box, move the ▶ marker, fix the code map).
 
 ## Where we are
-v1 is done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
-Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** After using it in the store we made v1.5 (backup, barcode, stock count, loose items). Backup works (`src/backup.ts`). Products can have a barcode (scan it in Add/Edit; one barcode = one product). The Scan screen finds the product (or offers to add it with the code filled in). Scan to sell works: each scan sells 1, "This customer" list with total, Undo last. Count shelf on the detail screen saves expected vs counted in `stock_counts`. Loose items (ice) can turn off Track stock. **v1.5 is done.** **v2 (utang) started:** Utang button → Customers → a customer's screen to add utang. Payments work (balance = utang − payments, green at ₱0). The Customers list shows each balance and the total utang outside. Scan to sell can put a customer's items on someone's utang. **v2 is done.** v3 started: Today's sales report. Utang mistakes can be deleted. The Today screen shows cash expected in the drawer. The report has a Today / 7 days switch. Restore backup and CSV export work (CSV needs more work later). Products can have a photo, and backups include the photos. Next: choose.
+**v1, v1.5, v2 (utang) and v3 (reports, backup/restore with photos, CSV export, product photos) are done** and tested on the phone.
+Next session: ▶ **CSV export improvements** (ask Mikkei what to change). Graphify skipped ([[Skip Graphify for now]]).
+Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the background; dev-only).
 
 ## Code map (what exists right now)
 | File | What's in it |
 |---|---|
 | `src/db.ts` | All SQL. Types `Product`, `NewProduct` (both have `barcode: string | null`, `trackStock: boolean`, `photo: string | null` = file name). `PRODUCT_COLUMNS` = the column list every product query uses. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getProductByBarcode` (removed ones too), `getActiveProductByBarcode` (not removed), `checkBarcodeIsFree(db, barcode, ownId)` (throws if another product has it), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `archiveProduct`, `getArchivedProducts`, `unarchiveProduct`, `sell(db, product, quantity)` (transaction: stock − qty, refuses if not enough, + `sales` row; returns the new sale id or null), `restock` (transaction: stock + qty + `restocks` row), `countStock` (transaction: saves expected/counted in `stock_counts`, sets stock, returns the difference), `getLastCount` (local time; type `LastCount`), `getRecentSale` (newest sale in the last 5 min, JOIN for the name; type `RecentSale`), `undoSale` (transaction: stock back + DELETE the sale). **v2 utang (bottom of the file):** types `Customer`, `CustomerWithBalance`; `getCustomersWithBalance` (balance via subqueries + `COALESCE`, `ROUND`), `addCustomer` (throws on duplicate name), `getCustomerById`, `getUtangHistory` (utang + payments via `UNION ALL`, newest first, local time; type `HistoryItem` with `kind: "utang" | "payment"`), `getSalesForExport` (local time, product name), `addUtangEntry(…, fromSale)`, `addPayment`, `deleteHistoryItem(db, kind, id)`. **v3 reports:** `getSalesTotals(db, days)` (pesos, items, sales, payments received, putOnUtang, cashExpected; local dates, `periodStart` → `'-6 days'`), `getSalesByProduct(db, days)` (GROUP BY product, best first); types `SalesTotals`, `ProductSales`. Helper `rowToProduct` (snake_case → camelCase). `setUpDatabase` also runs migrations (adds `archived`, `track_stock`, `utang_entries.from_sale`, `photo` if missing). `sell` skips stock for loose items; `undoSale` only returns stock if tracked; low stock ignores loose items. List queries use `WHERE archived = 0` |
 | `src/backup.ts` | `backUpDatabase(db)`: `serializeAsync` → file in `Paths.cache` → `Sharing.shareAsync`. Backup adds a `backup_photos (name, data BLOB)` table to a temporary copy. `pickBackupFile()` (expo-document-picker), `restoreDatabase(db, uri)`: bytes → `deserializeDatabaseAsync` → check `products` table → write `backup_photos` back to the photo folder → `backupDatabaseAsync` over the app db → `DROP TABLE backup_photos` → `setUpDatabase` (migrations). Footer links: Back up data, Restore backup (warning with Cancel / Back up first / Replace), Export to spreadsheet |
-| `src/photos.ts` | `takeProductPhoto()` (expo-image-picker camera, square, quality 0.5 → copy into `Paths.document/product-photos/<Date.now()>.jpg`, returns the file name), `photoUri(fileName)` for `<Image>`, `readPhotoBytes`, `savePhotoBytes` (for backups) |
+| `src/photos.ts` | `takeProductPhoto()` (expo-image-picker camera, square, quality 0.5 → copy into `Paths.document/product-photos/<Date.now()>.jpg`, returns the file name), `photoUri(fileName)` for `<Image>`, `readPhotoBytes`, `savePhotoBytes` (for backups), `deletePhotoFile` (ProductForm drops unsaved retakes; edit screen deletes the replaced saved photo after Save) |
 | `src/export.ts` | `exportProductsCsv`, `exportSalesCsv`: rows → `toCsv` (`csvCell` quotes commas/quotes) → file in `Paths.cache` → share as `text/csv` |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box. Tap name → `/product/[id]`. Footer links → `/removed`, Back up data. Yellow Undo bar for the last sale. Search box filters in JS (`shownProducts`). Green "Today: ₱… · … items ›" line under the title → `/today` |
@@ -85,7 +86,7 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] Decided (2026-10-18): start v2 utang (some real products already in)
 - [x] **Product photo** (Take photo / Retake / Remove in the form; small on the list, big on the product screen). Migration 4: `products.photo`
 - [x] Photos inside backups (`backup_photos` BLOB table in the backup copy only; restore writes them back, then DROP TABLE). Older backups still restore
-- [ ] Later: delete old photo files after Retake/Remove (harmless, just storage)
+- [x] Delete old photo files after Retake/Remove (unsaved ones right away; the saved one only after Save)
 - [x] **Restore a backup file** (file picker → check → replace → migrations). Tested on the phone 2026-10-18
 
 ### v2 — utang tracker · see [[Utang Tracker]]
@@ -95,18 +96,16 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] Record a payment (partial or full, "Full" button, can't overpay). History mixes utang + payments (`UNION ALL`)
 - [x] Total owed per customer on the Customers list + "Utang outside" total (SQL subqueries)
 - [x] "Sell on utang" from Scan to sell: Put on utang → pick customer → one entry ("Coke Mismo ×2, Skyflakes")
-- [ ] Add Graphify once the code is bigger (see CLAUDE.md)
+- [x] ~~Add Graphify~~ → skipped, the code map above does the job ([[Skip Graphify for now]]). Maybe later if the code gets much bigger
 
-▶ Next: see v3 below
 
 ### v3 — reports and extras
 - [x] Today's sales total (pesos + items), using local time: `/today` + "Today: ₱… ›" line on the list. Includes today's best-sellers (GROUP BY)
 - [x] **Fix utang mistakes:** tap a history row → confirm → delete (`deleteHistoryItem`)
 - [x] Cash expected in the drawer (sales − put on utang + payments received) on `/today`. `utang_entries.from_sale` marks Put on utang (migration 3)
 - [x] Best-sellers this week: Today / 7 days switch on the report screen
-- [ ] ~~Barcode scanning~~ → moved to v1.5
-- [ ] ~~Backup~~ → moved to v1.5
+- [x] ~~Barcode scanning~~ → moved to v1.5 (done)
+- [x] ~~Backup~~ → moved to v1.5 (done)
 - [x] CSV export for spreadsheets (products, sales). Tested 2026-10-18
-- [ ] **CSV export needs more work (later)**: Mikkei said so after testing. Ask what to change (columns? format? how it opens?)
+- [ ] ▶ **CSV export improvements: NEXT SESSION** (Mikkei's choice). Ask what to change (columns? format? how it opens?)
 
-▶ Next: **choose** (see the dev log "Next session")

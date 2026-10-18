@@ -66,3 +66,11 @@ export function savePhotoBytes(fileName: string, bytes: Uint8Array) {
   file.create();
   file.write(bytes);
 }
+
+// Delete a photo file that no product uses anymore (after Retake or Remove).
+export function deletePhotoFile(fileName: string) {
+  const file = new File(photoFolder(), fileName);
+  if (file.exists) {
+    file.delete();
+  }
+}
