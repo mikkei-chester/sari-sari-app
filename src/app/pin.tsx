@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
+import Button from "@/components/Button";
 import { getOwnerPin, setOwnerPin } from "@/db";
 import { colors } from "@/theme";
 
@@ -119,14 +120,24 @@ export default function PinScreen() {
         onChangeText={setRepeatText}
       />
 
-      <Pressable style={styles.saveButton} onPress={handleSave}>
-        <Text style={styles.buttonText}>{hasPin ? "Change PIN" : "Set PIN"}</Text>
-      </Pressable>
+      <Button
+        title={hasPin ? "Change PIN" : "Set PIN"}
+        icon="lock-closed-outline"
+        color="blue"
+        size="big"
+        style={styles.saveButton}
+        onPress={handleSave}
+      />
 
       {hasPin ? (
-        <Pressable style={styles.removeButton} onPress={handleRemove}>
-          <Text style={styles.buttonText}>Remove PIN</Text>
-        </Pressable>
+        <Button
+          title="Remove PIN"
+          icon="lock-open-outline"
+          color="red"
+          outline
+          style={styles.removeButton}
+          onPress={handleRemove}
+        />
       ) : null}
     </View>
   );
@@ -151,29 +162,17 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 12,
     paddingHorizontal: 10,
+    backgroundColor: colors.white,
     paddingVertical: 10,
     fontSize: 20,
     letterSpacing: 6,
   },
   saveButton: {
     marginTop: 24,
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-    alignItems: "center",
   },
   removeButton: {
     marginTop: 12,
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.red,
-    alignItems: "center",
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
   },
 });

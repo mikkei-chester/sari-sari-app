@@ -1,7 +1,8 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { useRef, useState } from "react";
-import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Modal, StyleSheet, Text, TextInput, View } from "react-native";
 
+import Button from "@/components/Button";
 import { getOwnerPin } from "@/db";
 import { colors } from "@/theme";
 
@@ -81,12 +82,8 @@ export function usePinGate() {
             onSubmitEditing={checkPin}
           />
           <View style={styles.buttons}>
-            <Pressable style={styles.cancelButton} onPress={cancel}>
-              <Text style={styles.buttonText}>Cancel</Text>
-            </Pressable>
-            <Pressable style={styles.okButton} onPress={checkPin}>
-              <Text style={styles.buttonText}>OK</Text>
-            </Pressable>
+            <Button title="Cancel" color="grey" outline style={styles.flex1} onPress={cancel} />
+            <Button title="OK" icon="lock-open-outline" color="blue" style={styles.flex1} onPress={checkPin} />
           </View>
         </View>
       </View>
@@ -130,26 +127,10 @@ const styles = StyleSheet.create({
   },
   buttons: {
     flexDirection: "row",
+    gap: 8,
     marginTop: 16,
   },
-  cancelButton: {
+  flex1: {
     flex: 1,
-    marginRight: 8,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.textMuted,
-    alignItems: "center",
-  },
-  okButton: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-    alignItems: "center",
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
   },
 });

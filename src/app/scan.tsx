@@ -1,11 +1,12 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
+import Button from "@/components/Button";
 import { getActiveProductByBarcode, getProductByBarcode, Product } from "@/db";
-import { colors, formatPeso } from "@/theme";
+import { cardShadow, colors, formatPeso, radius } from "@/theme";
 
 // This file is the route "/scan".
 // Scan a barcode → see which product it is, or add it as a new product.
@@ -74,17 +75,14 @@ export default function ScanScreen() {
             <Text style={isLow ? styles.low : undefined}>{found.stock} left</Text>
           </Text>
           <View style={styles.buttons}>
-            <Pressable
-              style={styles.button}
-              onPress={() =>
-                router.push({ pathname: "/product/[id]", params: { id: found.id } })
-              }
-            >
-              <Text style={styles.buttonText}>Open</Text>
-            </Pressable>
-            <Pressable style={styles.greyButton} onPress={scanAgain}>
-              <Text style={styles.buttonText}>Scan again</Text>
-            </Pressable>
+            <Button
+              title="Open"
+              icon="open-outline"
+              color="blue"
+              style={styles.flex1}
+              onPress={() => router.push({ pathname: "/product/[id]", params: { id: found.id } })}
+            />
+            <Button title="Scan again" icon="scan-outline" color="grey" outline style={styles.flex1} onPress={scanAgain} />
           </View>
         </>
       );
@@ -96,11 +94,9 @@ export default function ScanScreen() {
         <>
           <Text style={styles.message}>
             This barcode is on a removed product: "{removedName}". Bring it back from
-            Removed products at the bottom of the list.
+            More → Removed products.
           </Text>
-          <Pressable style={styles.greyButton} onPress={scanAgain}>
-            <Text style={styles.buttonText}>Scan again</Text>
-          </Pressable>
+          <Button title="Scan again" icon="scan-outline" color="grey" outline onPress={scanAgain} />
         </>
       );
     }
@@ -110,15 +106,14 @@ export default function ScanScreen() {
       <>
         <Text style={styles.message}>New barcode: {scannedCode}</Text>
         <View style={styles.buttons}>
-          <Pressable
-            style={styles.addButton}
+          <Button
+            title="Add product"
+            icon="add-circle-outline"
+            color="green"
+            style={styles.flex1}
             onPress={() => router.push({ pathname: "/add", params: { barcode: scannedCode } })}
-          >
-            <Text style={styles.buttonText}>Add as new product</Text>
-          </Pressable>
-          <Pressable style={styles.greyButton} onPress={scanAgain}>
-            <Text style={styles.buttonText}>Scan again</Text>
-          </Pressable>
+          />
+          <Button title="Scan again" icon="scan-outline" color="grey" outline style={styles.flex1} onPress={scanAgain} />
         </View>
       </>
     );
@@ -140,16 +135,26 @@ export default function ScanScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    padding: 16,
   },
   cameraArea: {
     flex: 1, // the camera takes the top part of the screen
+    borderRadius: radius.large,
+    overflow: "hidden", // keeps the camera inside the round corners
     backgroundColor: colors.black,
   },
   result: {
+    marginTop: 12,
     padding: 16,
     alignItems: "center",
-    minHeight: 180,
+    minHeight: 170,
     justifyContent: "center",
+    borderRadius: radius.large,
+    backgroundColor: colors.card,
+    ...cardShadow,
+  },
+  flex1: {
+    flex: 1,
   },
   message: {
     fontSize: 16,
@@ -172,31 +177,7 @@ const styles = StyleSheet.create({
   },
   buttons: {
     flexDirection: "row",
-  },
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-    marginHorizontal: 4,
-  },
-  addButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    backgroundColor: colors.green,
-    marginHorizontal: 4,
-  },
-  greyButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    backgroundColor: colors.textMuted,
-    marginHorizontal: 4,
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 16,
+    alignSelf: "stretch", // as wide as the card
+    gap: 8,
   },
 });
