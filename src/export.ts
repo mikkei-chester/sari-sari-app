@@ -4,7 +4,7 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { SQLiteDatabase } from "expo-sqlite";
 
-import { getAllProducts, getSalesForExport } from "@/db";
+import { getDailySummary, getProductsForExport, getSalesForExport } from "@/db";
 
 // CSV = "comma-separated values": one line per row, commas between the cells.
 // A cell that has a comma, a quote or a new line in it must be put in "quotes",
@@ -27,6 +27,11 @@ function toCsv(rows: (string | number)[][]): string {
   return lines.join("\n");
 }
 
+// Round money to centavos, so 3 × 9.1 doesn't show as 27.299999999999997
+function money(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 // Today's date as text, e.g. "2026-10-18"
 function todayText(): string {
   const now = new Date();
@@ -47,7 +52,10 @@ async function shareCsv(fileName: string, csvText: string) {
     file.delete();
   }
   file.create();
-  file.write(csvText);
+  // "﻿" is an invisible marker (a "BOM") at the very start of the file.
+  // It tells Excel the file is UTF-8, so letters like ñ, é or Chinese
+  // characters show correctly instead of garbled. Google Sheets ignores it.
+  file.write("﻿" + csvText);
 
   await Sharing.shareAsync(file.uri, {
     dialogTitle: "Open in a spreadsheet",
@@ -56,22 +64,51 @@ async function shareCsv(fileName: string, csvText: string) {
 }
 
 export async function exportProductsCsv(db: SQLiteDatabase) {
-  const products = await getAllProducts(db);
+  const list = await getProductsForExport(db);
 
   // The first row is the column titles
   const rows: (string | number)[][] = [
-    ["Name", "Price", "Stock", "Low-stock alert", "Barcode", "Tracks stock"],
+    [
+      "Name",
+      "Price",
+      "Stock",
+      "Stock value",
+      "Low-stock alert",
+      "Barcode",
+      "Tracks stock",
+      "Status",
+    ],
   ];
-  for (const product of products) {
+
+  // Add up the value of everything on the shelf (products in use only)
+  let totalPieces = 0;
+  let totalValue = 0;
+
+  for (const item of list) {
+    const product = item.product;
+    // Stock value = price × stock (only for products that count their stock)
+    const value = product.trackStock ? money(product.price * product.stock) : 0;
+
+    if (!item.archived && product.trackStock) {
+      totalPieces = totalPieces + product.stock;
+      totalValue = totalValue + value;
+    }
+
     rows.push([
       product.name,
       product.price,
       product.trackStock ? product.stock : "",
+      product.trackStock ? value : "",
       product.trackStock ? product.lowStockLevel : "",
       product.barcode !== null ? product.barcode : "",
       product.trackStock ? "yes" : "no (loose)",
+      item.archived ? "removed" : "in use",
     ]);
   }
+
+  // A total row at the bottom
+  rows.push([]);
+  rows.push(["TOTAL (in use)", "", totalPieces, money(totalValue), "", "", "", ""]);
 
   await shareCsv(`sari-sari-products-${todayText()}.csv`, toCsv(rows));
 }
@@ -79,17 +116,43 @@ export async function exportProductsCsv(db: SQLiteDatabase) {
 export async function exportSalesCsv(db: SQLiteDatabase) {
   const sales = await getSalesForExport(db);
 
-  const rows: (string | number)[][] = [["Date and time", "Product", "Quantity", "Price each", "Total"]];
+  const rows: (string | number)[][] = [
+    ["Date", "Time", "Product", "Quantity", "Price each", "Total"],
+  ];
   for (const sale of sales) {
     rows.push([
-      sale.soldAt,
+      // soldAt looks like "2026-10-18 14:05:00":
+      // characters 0–9 are the date, 11–15 the time (hours:minutes)
+      sale.soldAt.slice(0, 10),
+      sale.soldAt.slice(11, 16),
       sale.productName,
       sale.quantity,
       sale.priceEach,
-      // Round to centavos so 3 × 9.1 doesn't show as 27.299999999999997
-      Math.round(sale.quantity * sale.priceEach * 100) / 100,
+      money(sale.quantity * sale.priceEach),
     ]);
   }
 
   await shareCsv(`sari-sari-sales-${todayText()}.csv`, toCsv(rows));
+}
+
+export async function exportDailySummaryCsv(db: SQLiteDatabase) {
+  const days = await getDailySummary(db);
+
+  const rows: (string | number)[][] = [
+    ["Date", "Sales (₱)", "Items", "Number of sales", "Put on utang (₱)", "Utang paid (₱)", "Cash expected (₱)"],
+  ];
+  for (const day of days) {
+    rows.push([
+      day.day,
+      money(day.pesos),
+      day.items,
+      day.sales,
+      money(day.putOnUtang),
+      money(day.utangPaid),
+      // Same formula as the Today screen: sales − on utang + utang paid
+      money(day.pesos - day.putOnUtang + day.utangPaid),
+    ]);
+  }
+
+  await shareCsv(`sari-sari-daily-${todayText()}.csv`, toCsv(rows));
 }

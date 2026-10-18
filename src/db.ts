@@ -788,3 +788,81 @@ export async function getSalesForExport(db: SQLiteDatabase): Promise<SaleForExpo
     };
   });
 }
+
+// Every product (removed ones too) for the spreadsheet export
+export type ProductForExport = {
+  product: Product;
+  archived: boolean; // true = removed
+};
+
+export async function getProductsForExport(db: SQLiteDatabase): Promise<ProductForExport[]> {
+  // `ProductRow & { archived: number }` = a ProductRow PLUS one more field.
+  // The & joins two types into one ("this AND that").
+  const rows = await db.getAllAsync<ProductRow & { archived: number }>(
+    `SELECT ${PRODUCT_COLUMNS}, archived FROM products
+     ORDER BY archived, name COLLATE NOCASE`
+  );
+
+  return rows.map((row) => {
+    return {
+      product: rowToProduct(row),
+      archived: row.archived === 1,
+    };
+  });
+}
+
+// One day of business, for the daily summary export
+export type DaySummary = {
+  day: string; // local date, e.g. "2026-10-18"
+  pesos: number; // sales
+  items: number;
+  sales: number;
+  putOnUtang: number; // sales that went on utang
+  utangPaid: number; // utang payments received
+};
+
+// One row per day, oldest first.
+// The inner SELECTs (glued with UNION ALL) give every sale, Put-on-utang entry
+// and payment as a row with its local date; the outer SELECT then groups those
+// rows by day and adds them up. A SELECT inside FROM (...) is a "derived table".
+export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]> {
+  const rows = await db.getAllAsync<{
+    day: string;
+    pesos: number;
+    items: number;
+    sales: number;
+    put_on_utang: number;
+    utang_paid: number;
+  }>(
+    `SELECT day,
+            SUM(pesos) AS pesos,
+            SUM(items) AS items,
+            SUM(sales) AS sales,
+            SUM(put_on_utang) AS put_on_utang,
+            SUM(utang_paid) AS utang_paid
+     FROM (
+       SELECT date(sold_at, 'localtime') AS day, quantity * price_each AS pesos,
+              quantity AS items, 1 AS sales, 0 AS put_on_utang, 0 AS utang_paid
+       FROM sales
+       UNION ALL
+       SELECT date(created_at, 'localtime'), 0, 0, 0, amount, 0
+       FROM utang_entries WHERE from_sale = 1
+       UNION ALL
+       SELECT date(paid_at, 'localtime'), 0, 0, 0, 0, amount
+       FROM utang_payments
+     )
+     GROUP BY day
+     ORDER BY day`
+  );
+
+  return rows.map((row) => {
+    return {
+      day: row.day,
+      pesos: row.pesos,
+      items: row.items,
+      sales: row.sales,
+      putOnUtang: row.put_on_utang,
+      utangPaid: row.utang_paid,
+    };
+  });
+}

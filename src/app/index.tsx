@@ -13,7 +13,7 @@ import {
 } from "react-native";
 
 import { backUpDatabase, pickBackupFile, restoreDatabase } from "@/backup";
-import { exportProductsCsv, exportSalesCsv } from "@/export";
+import { exportDailySummaryCsv, exportProductsCsv, exportSalesCsv } from "@/export";
 import { photoUri } from "@/photos";
 import {
   getAllProducts,
@@ -65,20 +65,29 @@ export default function Index() {
   }
 
   // Export: ask which list, then share it as a spreadsheet (CSV) file
+  // Android shows at most 3 buttons in a popup, so there's no Cancel button:
+  // `cancelable: true` lets you close it by tapping outside instead.
   function chooseExport() {
-    Alert.alert("Export to spreadsheet", "Which list do you want?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Products", onPress: () => runExport("products") },
-      { text: "Sales", onPress: () => runExport("sales") },
-    ]);
+    Alert.alert(
+      "Export to spreadsheet",
+      "Which list do you want? (Tap outside to cancel.)",
+      [
+        { text: "Products", onPress: () => runExport("products") },
+        { text: "Sales", onPress: () => runExport("sales") },
+        { text: "Daily summary", onPress: () => runExport("daily") },
+      ],
+      { cancelable: true }
+    );
   }
 
-  async function runExport(which: "products" | "sales") {
+  async function runExport(which: "products" | "sales" | "daily") {
     try {
       if (which === "products") {
         await exportProductsCsv(db);
-      } else {
+      } else if (which === "sales") {
         await exportSalesCsv(db);
+      } else {
+        await exportDailySummaryCsv(db);
       }
     } catch (error) {
       Alert.alert("Couldn't export", String(error));
