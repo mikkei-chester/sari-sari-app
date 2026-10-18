@@ -36,6 +36,7 @@ export default function RootLayout() {
         <Stack.Screen name="closings" options={{ title: "Closing History" }} />
         <Stack.Screen name="expenses" options={{ title: "Expenses" }} />
         <Stack.Screen name="pin" options={{ title: "Owner PIN" }} />
+        <Stack.Screen name="more" options={{ title: "More" }} />
       </Stack>
     </SQLiteProvider>
   );

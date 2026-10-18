@@ -1,21 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import {
-  Alert,
-  FlatList,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Alert, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { backUpDatabase, pickBackupFile, restoreDatabase } from "@/backup";
-import { exportDailySummaryCsv, exportProductsCsv, exportSalesCsv } from "@/export";
-import { usePinGate } from "@/components/PinGate";
-import { photoUri } from "@/photos";
+import Button from "@/components/Button";
 import {
   getAllProducts,
   getRecentSale,
@@ -27,13 +15,14 @@ import {
   SalesTotals,
   undoSale,
 } from "@/db";
+import { photoUri } from "@/photos";
 import { colors, formatPeso } from "@/theme";
 
+// The main screen ("/"): what's used at the counter all day.
+// Things used less often (backup, export, expenses, PIN...) are on the More screen.
 export default function Index() {
   // The database opened by SQLiteProvider in _layout.tsx
   const db = useSQLiteContext();
-  // Owner PIN: askPin(action) asks for the PIN first, if one is set
-  const { askPin, pinModal } = usePinGate();
 
   // React remembers `products` between renders.
   // Calling setProducts(...) replaces it and re-draws the screen.
@@ -41,10 +30,10 @@ export default function Index() {
   const [products, setProducts] = useState<Product[]>([]);
   // The newest sale from the last 5 minutes, for the Undo bar. null = no bar.
   const [recentSale, setRecentSale] = useState<RecentSale | null>(null);
-  // Today's sales total for the line under the title (null while loading)
+  // Today's sales for the Today card (null while loading)
   const [today, setToday] = useState<SalesTotals | null>(null);
 
-  // Read all products (and the recent sale) from the database and show them.
+  // Read all products (and the recent sale, today's sales) from the database.
   // Called when the screen opens, and again after every sell or restock,
   // so the screen always matches what's saved.
   async function loadProducts() {
@@ -60,100 +49,21 @@ export default function Index() {
     }
   }
 
-  async function handleBackup() {
-    try {
-      await backUpDatabase(db);
-    } catch (error) {
-      Alert.alert("Couldn't back up", String(error));
-    }
-  }
-
-  // Export: ask which list, then share it as a spreadsheet (CSV) file
-  // Android shows at most 3 buttons in a popup, so there's no Cancel button:
-  // `cancelable: true` lets you close it by tapping outside instead.
-  function chooseExport() {
-    Alert.alert(
-      "Export to spreadsheet",
-      "Which list do you want? (Tap outside to cancel.)",
-      [
-        { text: "Products", onPress: () => runExport("products") },
-        { text: "Sales", onPress: () => runExport("sales") },
-        { text: "Daily summary", onPress: () => runExport("daily") },
-      ],
-      { cancelable: true }
-    );
-  }
-
-  async function runExport(which: "products" | "sales" | "daily") {
-    try {
-      if (which === "products") {
-        await exportProductsCsv(db);
-      } else if (which === "sales") {
-        await exportSalesCsv(db);
-      } else {
-        await exportDailySummaryCsv(db);
-      }
-    } catch (error) {
-      Alert.alert("Couldn't export", String(error));
-    }
-  }
-
-  // Restore: pick a file → strong warning → replace everything
-  async function handleRestore() {
-    try {
-      const uri = await pickBackupFile();
-      if (uri === null) {
-        return; // cancelled the file picker
-      }
-      confirmRestore(uri);
-    } catch (error) {
-      Alert.alert("Couldn't open the file", String(error));
-    }
-  }
-
-  function confirmRestore(uri: string) {
-    Alert.alert(
-      "Replace ALL data?",
-      "This REPLACES every product, sale and utang in the app with the backup " +
-        "from that file. Anything added since that backup is lost. " +
-        "Back up the current data first?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Back up first",
-          // Make a backup, then show this same question again
-          onPress: async () => {
-            await handleBackup();
-            confirmRestore(uri);
-          },
-        },
-        { text: "Replace", style: "destructive", onPress: () => doRestore(uri) },
-      ]
-    );
-  }
-
-  async function doRestore(uri: string) {
-    try {
-      await restoreDatabase(db, uri);
-      await loadProducts(); // show the restored data
-      Alert.alert("Restored", "The app now has the data from the backup.");
-    } catch (error) {
-      // Show just the message (e.g. "This file isn't a Sari-Sari backup...")
-      const message = error instanceof Error ? error.message : String(error);
-      Alert.alert("Couldn't restore", message);
-    }
-  }
+  // useFocusEffect runs EVERY time this screen comes into view: when the app
+  // opens, and when you come back from another screen. useCallback makes React
+  // keep the same function instead of making a new one each render.
+  useFocusEffect(
+    useCallback(() => {
+      loadProducts();
+    }, [])
+  );
 
   // Ask first, so the Undo button itself can't be a wrong tap
   function confirmUndo(sale: RecentSale) {
-    Alert.alert(
-      "Undo sale?",
-      `${sale.quantity} × ${sale.productName} goes back into stock.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Undo", style: "destructive", onPress: () => handleUndo(sale) },
-      ]
-    );
+    Alert.alert("Undo sale?", `${sale.quantity} × ${sale.productName} goes back into stock.`, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Undo", style: "destructive", onPress: () => handleUndo(sale) },
+    ]);
   }
 
   async function handleUndo(sale: RecentSale) {
@@ -165,17 +75,6 @@ export default function Index() {
     }
   }
 
-  // useFocusEffect is like useEffect, but it runs EVERY time this screen
-  // comes into view: when the app opens, and when you come back from
-  // the Add Product screen. That way new products show up right away.
-  // Expo Router wants the function wrapped in useCallback, which makes
-  // React keep the same function instead of making a new one each render.
-  useFocusEffect(
-    useCallback(() => {
-      loadProducts();
-    }, [])
-  );
-
   async function handleSell(product: Product) {
     try {
       await sell(db, product, 1); // save to the database first...
@@ -186,7 +85,6 @@ export default function Index() {
   }
 
   // Which product's restock box is open. `null` means none is open.
-  // `number | null` means "either a number or null".
   const [restockingId, setRestockingId] = useState<number | null>(null);
   // What's typed in the restock box. A TextInput always gives back text.
   const [restockText, setRestockText] = useState("");
@@ -208,7 +106,6 @@ export default function Index() {
   async function handleAddStock(id: number) {
     // Turn the typed text into a whole number. "12" -> 12, "abc" -> NaN
     const quantity = parseInt(restockText, 10);
-
     if (isNaN(quantity) || quantity <= 0) {
       Alert.alert("Invalid quantity", "Type a number bigger than 0.");
       return;
@@ -244,9 +141,7 @@ export default function Index() {
     return product.name.toLowerCase().includes(searchText);
   });
 
-  // How many products are running low, for the button label.
-  // (Counts ALL products, not just the ones the search shows.)
-  // .filter keeps only the items where the check is true.
+  // How many products are running low (ALL products, not just the search results)
   const lowStockProducts = products.filter((product) => {
     return product.trackStock && product.stock <= product.lowStockLevel;
   });
@@ -254,41 +149,51 @@ export default function Index() {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>Sari-Sari Inventory 🏪</Text>
-
-      {/* Today's total. Tap for the full report. */}
+      {/* Today card: tap for the full Sales Report */}
       {today !== null ? (
-        <Pressable onPress={() => router.push("/today")}>
-          <Text style={styles.todayLine}>
-            Today: {formatPeso(today.pesos)} · {today.items} items ›
-          </Text>
+        <Pressable
+          style={({ pressed }) => [styles.todayCard, pressed ? styles.pressed : null]}
+          onPress={() => router.push("/today")}
+        >
+          <View>
+            <Text style={styles.todayLabel}>TODAY</Text>
+            <Text style={styles.todayPesos}>{formatPeso(today.pesos)}</Text>
+          </View>
+          <Text style={styles.todayItems}>{today.items} items sold ›</Text>
         </Pressable>
       ) : null}
 
-      {/* router.push opens another screen on top. "/add" = src/app/add.tsx */}
-      <View style={styles.topButtons}>
-        <Pressable style={styles.addButton} onPress={() => router.push("/add")}>
-          <Text style={styles.buttonText}>+ Add Product</Text>
-        </Pressable>
-        <Pressable
-          style={styles.lowStockButton}
-          onPress={() => router.push("/low-stock")}
-        >
-          <Text style={styles.buttonText}>Low Stock ({lowStockCount})</Text>
-        </Pressable>
-        <Pressable style={styles.scanButton} onPress={() => router.push("/scan")}>
-          <Text style={styles.buttonText}>Scan</Text>
-        </Pressable>
+      {/* The counter actions: big */}
+      <View style={styles.buttonRow}>
+        <Button
+          title="Scan to sell"
+          color="green"
+          size="big"
+          style={styles.flex2}
+          onPress={() => router.push("/sell")}
+        />
+        <Button
+          title="Utang"
+          color="purple"
+          size="big"
+          style={styles.flex1}
+          onPress={() => router.push("/customers")}
+        />
       </View>
 
-      <View style={styles.topButtons}>
-        {/* The main counter action: every scan sells 1 */}
-        <Pressable style={styles.sellScanButton} onPress={() => router.push("/sell")}>
-          <Text style={styles.sellScanText}>Scan to sell</Text>
-        </Pressable>
-        <Pressable style={styles.utangButton} onPress={() => router.push("/customers")}>
-          <Text style={styles.sellScanText}>Utang</Text>
-        </Pressable>
+      {/* Everything else: small, outlined */}
+      <View style={styles.buttonRow}>
+        <Button title="+ Add" outline size="small" style={styles.flex1} onPress={() => router.push("/add")} />
+        <Button
+          title={`Low (${lowStockCount})`}
+          color={lowStockCount > 0 ? "red" : "grey"}
+          outline
+          size="small"
+          style={styles.flex1}
+          onPress={() => router.push("/low-stock")}
+        />
+        <Button title="Scan" outline size="small" style={styles.flex1} onPress={() => router.push("/scan")} />
+        <Button title="More" color="grey" outline size="small" style={styles.flex1} onPress={() => router.push("/more")} />
       </View>
 
       {/* Only shown when there's a sale from the last 5 minutes */}
@@ -297,9 +202,7 @@ export default function Index() {
           <Text style={styles.undoText}>
             Last sale: {recentSale.quantity} × {recentSale.productName}
           </Text>
-          <Pressable style={styles.undoButton} onPress={() => confirmUndo(recentSale)}>
-            <Text style={styles.buttonText}>Undo</Text>
-          </Pressable>
+          <Button title="Undo" color="grey" size="small" onPress={() => confirmUndo(recentSale)} />
         </View>
       ) : null}
 
@@ -307,6 +210,7 @@ export default function Index() {
         <TextInput
           style={styles.searchInput}
           placeholder="Search products…"
+          placeholderTextColor={colors.textMuted}
           value={search}
           onChangeText={setSearch}
           autoCorrect={false}
@@ -326,28 +230,8 @@ export default function Index() {
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <Text style={styles.empty}>
-            {search === "" ? "No products yet." : `No product matches "${search}".`}
+            {search === "" ? "No products yet. Tap + Add." : `No product matches "${search}".`}
           </Text>
-        }
-        // Shown once, after the last row
-        ListFooterComponent={
-          <View style={styles.footer}>
-            <Pressable style={styles.footerLink} onPress={() => router.push("/removed")}>
-              <Text style={styles.footerLinkText}>Removed products</Text>
-            </Pressable>
-            <Pressable style={styles.footerLink} onPress={handleBackup}>
-              <Text style={styles.footerLinkText}>Back up data</Text>
-            </Pressable>
-            <Pressable style={styles.footerLink} onPress={() => askPin(handleRestore)}>
-              <Text style={styles.footerLinkText}>Restore backup</Text>
-            </Pressable>
-            <Pressable style={styles.footerLink} onPress={chooseExport}>
-              <Text style={styles.footerLinkText}>Export to spreadsheet</Text>
-            </Pressable>
-            <Pressable style={styles.footerLink} onPress={() => router.push("/pin")}>
-              <Text style={styles.footerLinkText}>Owner PIN</Text>
-            </Pressable>
-          </View>
         }
         renderItem={({ item }) => {
           // Loose items (trackStock false) are never low or sold out
@@ -358,45 +242,46 @@ export default function Index() {
           return (
             <View style={styles.item}>
               <View style={styles.row}>
-                {/* Tap the name/price area to open the product's own screen */}
+                {/* Tap the photo/name/price to open the product's own screen */}
                 <Pressable
                   style={styles.details}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/product/[id]",
-                      params: { id: item.id },
-                    })
-                  }
+                  onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
                 >
-                  {/* Small photo, only if the product has one */}
                   {item.photo !== null ? (
                     <Image source={{ uri: photoUri(item.photo) }} style={styles.thumb} />
-                  ) : null}
-                  <Text style={styles.name}>{item.name}</Text>
-                  <View style={styles.right}>
-                    <Text style={styles.price}>{formatPeso(item.price)}</Text>
+                  ) : (
+                    // A grey box with the first letter, so every row lines up
+                    <View style={styles.thumbEmpty}>
+                      <Text style={styles.thumbLetter}>{item.name.charAt(0).toUpperCase()}</Text>
+                    </View>
+                  )}
+                  <View style={styles.nameBox}>
+                    <Text style={styles.name} numberOfLines={2}>
+                      {item.name}
+                    </Text>
                     <Text style={isLow ? styles.lowStock : styles.stock}>
                       {item.trackStock ? `${item.stock} left` : "loose"}
                     </Text>
                   </View>
+                  <Text style={styles.price}>{formatPeso(item.price)}</Text>
                 </Pressable>
-                <Pressable
-                  style={isSoldOut ? styles.sellButtonDisabled : styles.sellButton}
+
+                <Button
+                  title={isSoldOut ? "Out" : "Sell 1"}
+                  color="green"
                   disabled={isSoldOut}
+                  style={styles.sellButton}
                   onPress={() => handleSell(item)}
-                >
-                  <Text style={styles.buttonText}>
-                    {isSoldOut ? "Out" : "Sell 1"}
-                  </Text>
-                </Pressable>
+                />
                 {/* No restock for loose items: there's no stock number */}
                 {item.trackStock ? (
-                  <Pressable
-                    style={styles.restockButton}
+                  <Button
+                    title="+"
+                    color="blue"
+                    outline
+                    style={styles.plusButton}
                     onPress={() => openRestock(item.id)}
-                  >
-                    <Text style={styles.buttonText}>+</Text>
-                  </Pressable>
+                  />
                 ) : null}
               </View>
 
@@ -413,29 +298,21 @@ export default function Index() {
                   />
                   {/* Optional: only if the supplier's price changed */}
                   <TextInput
-                    style={[styles.restockInput, styles.restockCostInput]}
+                    style={[styles.restockInput, styles.gapLeft]}
                     // Shows the current cost as a hint; type only if it changed
                     placeholder={item.cost !== null ? `cost ${item.cost}` : "cost ₱"}
                     keyboardType="decimal-pad"
                     value={restockCostText}
                     onChangeText={setRestockCostText}
                   />
-                  <Pressable
-                    style={styles.restockButton}
-                    onPress={() => handleAddStock(item.id)}
-                  >
-                    <Text style={styles.buttonText}>Add</Text>
-                  </Pressable>
-                  <Pressable style={styles.cancelButton} onPress={closeRestock}>
-                    <Text style={styles.buttonText}>Cancel</Text>
-                  </Pressable>
+                  <Button title="Add" color="blue" size="small" style={styles.gapLeft} onPress={() => handleAddStock(item.id)} />
+                  <Button title="✕" color="grey" outline size="small" style={styles.gapLeft} onPress={closeRestock} />
                 </View>
               ) : null}
             </View>
           );
         }}
       />
-      {pinModal}
     </View>
   );
 }
@@ -443,18 +320,59 @@ export default function Index() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 12,
   },
-  todayLine: {
-    fontSize: 16,
-    color: colors.green,
-    fontWeight: "bold",
+  pressed: {
+    opacity: 0.7,
+  },
+  todayCard: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: colors.greenBg,
     marginBottom: 10,
   },
-  title: {
-    fontSize: 24,
+  todayLabel: {
+    fontSize: 12,
     fontWeight: "bold",
-    marginBottom: 2, // the Today line sits right under it
+    color: colors.green,
+    letterSpacing: 1,
+  },
+  todayPesos: {
+    fontSize: 26,
+    fontWeight: "bold",
+    color: colors.green,
+  },
+  todayItems: {
+    fontSize: 14,
+    color: colors.textSoft,
+  },
+  buttonRow: {
+    flexDirection: "row",
+    gap: 8, // space between the buttons
+    marginBottom: 8,
+  },
+  flex1: {
+    flex: 1,
+  },
+  flex2: {
+    flex: 2, // twice as wide as a flex: 1 button
+  },
+  undoBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: colors.yellowBg,
+    marginBottom: 8,
+  },
+  undoText: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.text,
   },
   searchRow: {
     flexDirection: "row",
@@ -465,10 +383,11 @@ const styles = StyleSheet.create({
     flex: 1,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     fontSize: 16,
+    color: colors.text,
   },
   clearButton: {
     marginLeft: 8,
@@ -485,157 +404,69 @@ const styles = StyleSheet.create({
     marginTop: 40,
     color: colors.textSoft,
   },
-  undoBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 10,
-    borderRadius: 8,
-    backgroundColor: colors.yellowBg,
-    marginBottom: 8,
-  },
-  undoText: {
-    flex: 1,
-    fontSize: 14,
-  },
-  undoButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.textMuted,
-  },
-  footer: {
-    flexDirection: "row",
-    flexWrap: "wrap", // go to a second line if the links don't fit
-    justifyContent: "space-evenly",
-  },
-  footerLink: {
-    paddingVertical: 20,
-    paddingHorizontal: 12,
-    alignItems: "center",
-  },
-  footerLinkText: {
-    color: colors.textMuted,
-    textDecorationLine: "underline",
-  },
-  topButtons: {
-    flexDirection: "row",
-    marginBottom: 8,
-  },
-  addButton: {
-    flex: 1, // share the row equally with the Low Stock button
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.green,
-    alignItems: "center",
-    marginRight: 8,
-  },
-  lowStockButton: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.red,
-    alignItems: "center",
-  },
-  sellScanButton: {
-    flex: 2, // twice as wide as the Utang button
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.green,
-    alignItems: "center",
-  },
-  utangButton: {
-    flex: 1,
-    marginLeft: 8,
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.purple,
-    alignItems: "center",
-  },
-  sellScanText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 18,
-  },
-  scanButton: {
-    marginLeft: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-    alignItems: "center",
-  },
   item: {
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+    borderBottomColor: colors.dividerLight,
   },
   row: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-  },
-  thumb: {
-    width: 40,
-    height: 40,
-    borderRadius: 6,
-    marginRight: 8,
   },
   details: {
     flex: 1, // take all the space the buttons don't use
     flexDirection: "row",
     alignItems: "center",
   },
-  name: {
-    fontSize: 16,
+  thumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    marginRight: 10,
+  },
+  thumbEmpty: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    marginRight: 10,
+    backgroundColor: colors.greyBg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  thumbLetter: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: colors.textMuted,
+  },
+  nameBox: {
     flex: 1,
   },
-  right: {
-    alignItems: "flex-end",
+  name: {
+    fontSize: 16,
+    color: colors.text,
+  },
+  stock: {
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  lowStock: {
+    fontSize: 13,
+    color: colors.red,
+    fontWeight: "bold",
   },
   price: {
     fontSize: 16,
     fontWeight: "bold",
-  },
-  stock: {
-    fontSize: 14,
-    color: colors.textSoft,
-  },
-  lowStock: {
-    fontSize: 14,
-    color: colors.red,
-    fontWeight: "bold",
+    color: colors.text,
+    marginLeft: 8,
   },
   sellButton: {
-    marginLeft: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.green,
+    marginLeft: 10,
+    minWidth: 72,
   },
-  sellButtonDisabled: {
-    marginLeft: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.disabled,
-  },
-  restockButton: {
-    marginLeft: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.blue,
-  },
-  cancelButton: {
-    marginLeft: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.textMuted,
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: "bold",
+  plusButton: {
+    marginLeft: 6,
+    minWidth: 44,
   },
   restockBox: {
     flexDirection: "row",
@@ -651,7 +482,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     fontSize: 16,
   },
-  restockCostInput: {
+  gapLeft: {
     marginLeft: 8,
   },
 });

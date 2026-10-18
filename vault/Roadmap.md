@@ -22,8 +22,9 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/export.ts` | `exportProductsCsv` (incl. removed, stock value, TOTAL row), `exportSalesCsv` (Date + Time columns), `exportDailySummaryCsv` (one row per day + cash expected): rows → `toCsv` (`csvCell` quotes commas/quotes) → `"﻿"` BOM + text → file in `Paths.cache` → share as `text/csv`. Export popup: 3 buttons, `cancelable: true` (Android max 3 buttons) |
 | `src/theme.ts` | `colors` (every color in the app, by job: green = selling, purple = utang, ...), `formatPeso(n)` → "₱1,234.50" |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
-| `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box. Tap name → `/product/[id]`. Footer links → `/removed`, Back up data. Yellow Undo bar for the last sale. Search box filters in JS (`shownProducts`). Green "Today: ₱… · … items ›" line under the title → `/today` |
+| `src/app/index.tsx` | `/` counter screen: Today card → `/today`; big Scan to sell + Utang; small + Add, Low (N), Scan, More; Undo bar; search; rows (photo/letter, name, stock, price, Sell 1, + restock box with optional cost) |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
+| `src/components/Button.tsx` | `<Button title color size outline disabled style onPress />`, the one button for the whole app |
 | `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; `useRef` holds the waiting action; no PIN set = runs right away |
 | `src/components/BarcodeScanner.tsx` | Camera permission + `CameraView`; reads ONE code and calls the `onScanned(code)` prop |
 | `src/app/add.tsx` | `/add` (optional `?barcode=` param → ProductForm `startBarcode`) uses ProductForm → `checkBarcodeIsFree` → `addProduct`, then `router.back()` |
@@ -35,6 +36,7 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/app/today.tsx` | `/today` "Sales Report": Today / 7 days switch, 3 sections (Sales; Cash in the drawer with receipt `Line`s + Close the day; Tubo with net profit), best-sellers; Close the day Modal shows what the drawer should have, Cash expected in the drawer (with formula), ranked products sold today |
 | `src/app/expenses.tsx` | `/expenses` add expense (description, ₱, Paid from the drawer `Switch`), newest 100, tap → delete. "Expenses ›" link in the report's profit box |
 | `src/app/pin.tsx` | `/pin` set / change (needs current) / remove the owner PIN (4+ digits, typed twice) |
+| `src/app/more.tsx` | `/more` menu (`MenuRow`): Sales report, Expenses, Closing history, Removed products, Back up, Restore (askPin), Export (3-button popup), Owner PIN |
 | `src/app/closings.tsx` | `/closings` closed days newest first, short/over each + totals |
 | `src/app/removed.tsx` | `/removed` archived products with a Bring back button |
 | `src/app/low-stock.tsx` | `/low-stock` low items, emptiest first. "Share list (N)" → `Share.share({ message })` |
@@ -134,7 +136,9 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **Peso format:** `₱1,234.50` everywhere (`formatPeso` in `src/theme.ts`)
 - [x] **Clear money report:** 3 sections (1 Sales, 2 Cash in the drawer, 3 Tubo) each with one plain sentence, receipt-style lines (`Line` component), whole screen scrolls (`ListHeaderComponent`), close form shows what the drawer should have. Explained in [[Money words in the app]]
   ⚠ Theme, peso format and report: **NOT TESTED yet**
-- [ ] ▶ **Shared Button component** (same size/look everywhere, big touch targets)
-- [ ] **Tidy main screen:** counter actions big; backup/restore/export/PIN/removed/expenses/closings move to a "More" screen
+- [x] **Shared Button component** `src/components/Button.tsx` (color by job, big/normal/small, outline, disabled, fades when pressed, min 44 px). Used on the main screen so far
+- [ ] ▶ **Use Button on the other screens** (product, forms, utang, sell, …) after Mikkei likes the look
+- [x] **Tidy main screen:** Today card, big Scan to sell + Utang, small + Add / Low (N) / Scan / More, rows with photo or first letter, price on the right. New `/more` screen (Sales report, Expenses, Closing history, Removed, Back up, Restore (PIN), Export, Owner PIN)
+  ⚠ Button + main screen + More: **NOT TESTED yet**
 - [ ] **Icons** on buttons (`@expo/vector-icons`, needs a server stop)
 
