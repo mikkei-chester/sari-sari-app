@@ -10,7 +10,7 @@ last_commit: 2201f08 delete unused photo files; skip Graphify for now
 
 ## Where we are
 **v1, v1.5, v2 (utang) and v3 (reports, backup/restore with photos, CSV export, product photos) are done** and tested on the phone.
-v4 so far: share shopping list, cost/profit, sell by amount (all tested). Close the day works. **v4 done.** v5 built while Mikkei was away: ⚠ = built but NOT tested on the phone. Test all ⚠ first, then decide on the APK (▶). Graphify skipped ([[Skip Graphify for now]]).
+v4 so far: share shopping list, cost/profit, sell by amount (all tested). Close the day works. **v4 done.** v5 built and tested. Name **Sarry**, package **com.mikkei.sarry**. Now: **v6 UI polish** (▶), then the APK. Graphify skipped ([[Skip Graphify for now]]).
 Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the background; dev-only).
 
 ## Code map (what exists right now)
@@ -120,10 +120,19 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] **Close the day:** `drawer_counts` table; Today view → Close the day (Modal: starting change remembered, cash in drawer) → short/over/matches line. Tested 2026-10-18. Was: count the drawer at closing; the app saves counted vs. Cash expected (like Count shelf, but for money)
 
 ### v5 — helpers, money in/out, real app (planned 2026-10-18)
-- [ ] ⚠ **Share an utang statement:** customer screen → "Share statement" (RN `Share`, newest 10 lines). Built, **NOT TESTED yet**
-- [ ] ⚠ **Restock with new cost:** optional "cost" box in the restock row (placeholder shows the current cost) → `restock(db, id, qty, newCost?)` also updates `products.cost`. Built, **NOT TESTED yet**
-- [ ] ⚠ **Closing history:** `/closings` (newest count per day, short/over totals), "Closing history ›" link on Today; Daily summary export gets Drawer counted + Short/over columns. Built, **NOT TESTED yet**
-- [ ] ⚠ **Expenses:** `/expenses` (add what/amount + "Paid from the drawer" switch, tap row to delete); report shows − expenses = net profit; Cash expected subtracts drawer-paid expenses (Today, 7 days, Daily summary export). Built, **NOT TESTED yet**
-- [ ] ⚠ **Helper lock (PIN):** `settings` table + owner PIN (`/pin`: set/change/remove, "Owner PIN" footer link). `usePinGate()` hook asks for it before: Edit product, Remove product, Restore backup, delete utang/payment, delete expense. No PIN = nothing locked. Built, **NOT TESTED yet**
-- [ ] ▶ **Real Android app (APK):** planned, **needs Mikkei** (Expo account + permanent package name). Guide: [[Build the Android app]], decision: [[Build a real Android app with EAS]] (proposed). ⚠ Move data with backup → restore (separate database)
+- [x] **Share an utang statement:** customer screen → "Share statement" (RN `Share`, newest 10 lines). Tested 2026-10-18
+- [x] **Restock with new cost:** optional "cost" box in the restock row (placeholder shows the current cost) → `restock(db, id, qty, newCost?)` also updates `products.cost`. Tested 2026-10-18
+- [x] **Closing history:** `/closings` (newest count per day, short/over totals), "Closing history ›" link on Today; Daily summary export gets Drawer counted + Short/over columns. Tested 2026-10-18
+- [x] **Expenses:** `/expenses` (add what/amount + "Paid from the drawer" switch, tap row to delete); report shows − expenses = net profit; Cash expected subtracts drawer-paid expenses (Today, 7 days, Daily summary export). Tested 2026-10-18
+- [x] **Helper lock (PIN):** `settings` table + owner PIN (`/pin`: set/change/remove, "Owner PIN" footer link). `usePinGate()` hook asks for it before: Edit product, Remove product, Restore backup, delete utang/payment, delete expense. No PIN = nothing locked. Tested 2026-10-18
+- [ ] **Real Android app (APK):** planned, **needs Mikkei** (Expo account + permanent package name). Guide: [[Build the Android app]], decision: [[Build a real Android app with EAS]] (proposed). ⚠ Move data with backup → restore (separate database)
+
+### v6 — look and feel (planned 2026-10-18)
+Mikkei: "tighten up the UI, more usable and pleasing". And the money report is confusing (sales vs profit vs cash expected).
+- [ ] ▶ **Theme:** `src/theme.ts` (all colors in one place), lock to light mode, app name "Sarry" + package `com.mikkei.sarry`, white screens
+- [ ] **Peso format:** `₱1,234.50` everywhere (`formatPeso`)
+- [ ] **Clear money report:** sections with plain words, cash expected shown step by step like a receipt
+- [ ] **Shared Button component** (same size/look everywhere, big touch targets)
+- [ ] **Tidy main screen:** counter actions big; backup/restore/export/PIN/removed/expenses/closings move to a "More" screen
+- [ ] **Icons** on buttons (`@expo/vector-icons`, needs a server stop)
 
