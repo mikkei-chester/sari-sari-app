@@ -1,9 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useState } from "react";
+import { useSQLiteContext } from "expo-sqlite";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Image,
   Modal,
+  Pressable,
   ScrollView,
   StyleSheet,
   Switch,
@@ -15,7 +17,7 @@ import {
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
-import { NewProduct } from "@/db";
+import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { colors, radius } from "@/theme";
 
@@ -46,6 +48,37 @@ export default function ProductForm(props: ProductFormProps) {
   const [costText, setCostText] = useState(
     props.initial && props.initial.cost !== null ? String(props.initial.cost) : ""
   );
+  // The chosen category ("" = none)
+  const [category, setCategory] = useState(
+    props.initial && props.initial.category !== null ? props.initial.category : ""
+  );
+  // Is the "type a new category" box open?
+  const [customOpen, setCustomOpen] = useState(false);
+  // The chips to choose from: the ready-made ones + any made before
+  const [categoryChoices, setCategoryChoices] = useState<string[]>(DEFAULT_CATEGORIES);
+
+  // Load the categories other products already use, once
+  const db = useSQLiteContext();
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const used = await getUsedCategories(db);
+        // Ready-made first, then the own ones that aren't in that list yet
+        const extra = used.filter((name) => !DEFAULT_CATEGORIES.includes(name));
+        setCategoryChoices([...DEFAULT_CATEGORIES, ...extra]);
+      } catch (error) {
+        console.log("Couldn't load categories:", error);
+      }
+    }
+    loadCategories();
+  }, []);
+
+  // Tap a chip: choose it, or tap the chosen one again to clear it
+  function chooseCategory(name: string) {
+    setCategory(category === name ? "" : name);
+    setCustomOpen(false);
+  }
+
   const [stockText, setStockText] = useState(
     props.initial ? String(props.initial.stock) : ""
   );
@@ -158,6 +191,7 @@ export default function ProductForm(props: ProductFormProps) {
         trackStock: trackStock,
         photo: photo,
         cost: cost,
+        category: category.trim() === "" ? null : category.trim(),
       });
     } catch (error) {
       // `instanceof Error` checks it's a real Error object, so we can show
@@ -207,6 +241,39 @@ export default function ProductForm(props: ProductFormProps) {
           </View>
         </View>
         <Text style={styles.hint}>Puhunan = what you pay the supplier for one. Used for tubo.</Text>
+
+        <Text style={styles.label}>Category (optional)</Text>
+        {/* A sideways-scrolling row of chips */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          {categoryChoices.map((name) => (
+            <Pressable
+              key={name}
+              style={[styles.chip, category === name ? styles.chipActive : null]}
+              onPress={() => chooseCategory(name)}
+            >
+              <Text style={[styles.chipText, category === name ? styles.chipTextActive : null]}>{name}</Text>
+            </Pressable>
+          ))}
+          {/* A category typed in that isn't in the list yet shows as chosen too */}
+          {category !== "" && !categoryChoices.includes(category) ? (
+            <View style={[styles.chip, styles.chipActive]}>
+              <Text style={[styles.chipText, styles.chipTextActive]}>{category}</Text>
+            </View>
+          ) : null}
+          <Pressable style={styles.chip} onPress={() => setCustomOpen(true)}>
+            <Text style={styles.chipText}>+ Other</Text>
+          </Pressable>
+        </ScrollView>
+        {customOpen ? (
+          <TextInput
+            style={[styles.input, styles.customInput]}
+            placeholder="New category, e.g. Frozen"
+            placeholderTextColor={colors.textMuted}
+            autoFocus
+            value={categoryChoices.includes(category) ? "" : category}
+            onChangeText={setCategory}
+          />
+        ) : null}
       </Card>
 
       {/* ── Stock ── */}
@@ -373,6 +440,33 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textMuted,
     marginTop: 6,
+  },
+  chipRow: {
+    gap: 6,
+    paddingVertical: 2,
+  },
+  chip: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  chipActive: {
+    backgroundColor: colors.green,
+    borderColor: colors.green,
+  },
+  chipText: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.textSoft,
+  },
+  chipTextActive: {
+    color: colors.white,
+  },
+  customInput: {
+    marginTop: 8,
   },
   twoColumns: {
     flexDirection: "row",

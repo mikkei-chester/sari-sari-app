@@ -2,13 +2,24 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  FlatList,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 import Button, { IconName } from "@/components/Button";
 import {
   getAllProducts,
   getRecentSale,
   getSalesTotals,
+  getUsedCategories,
   getSetting,
   Product,
   RecentSale,
@@ -68,6 +79,9 @@ export default function Index() {
   // The 👁 on the Today card: true = show "₱ •••••" instead of the amounts.
   // Saved in the settings table, so the app remembers it.
   const [hideMoney, setHideMoney] = useState(false);
+  // Categories that products use (for the chips), and the chosen one (null = all)
+  const [categories, setCategories] = useState<string[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
 
   // Read all products (and the recent sale, today's numbers) from the database.
   // Called when the screen opens, and again after every sell or restock,
@@ -80,6 +94,7 @@ export default function Index() {
       setRecentSale(sale);
       const totals = await getSalesTotals(db, 1); // 1 day = today
       setToday(totals);
+      setCategories(await getUsedCategories(db));
       const hidden = await getSetting(db, "hide_money");
       setHideMoney(hidden === "1");
     } catch (error) {
@@ -197,7 +212,11 @@ export default function Index() {
   } else if (filter === "loose") {
     chipProducts = looseProducts;
   }
+  // Then the category chip (not while searching), then the search text
   const shownProducts = chipProducts.filter((product) => {
+    if (!isSearching && categoryFilter !== null && product.category !== categoryFilter) {
+      return false;
+    }
     return product.name.toLowerCase().includes(searchText);
   });
 
@@ -328,6 +347,25 @@ export default function Index() {
               onPress={() => setFilter("loose")}
             />
           </View>
+
+          {/* Category chips: only when some products have a category.
+              A sideways-scrolling row; tap the chosen one again to show all. */}
+          {categories.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryRow}
+            >
+              {categories.map((name) => (
+                <Chip
+                  key={name}
+                  label={name}
+                  active={categoryFilter === name}
+                  onPress={() => setCategoryFilter(categoryFilter === name ? null : name)}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
         </>
       )}
     </View>
@@ -617,6 +655,10 @@ const styles = StyleSheet.create({
   tileTitle: {
     fontSize: 13,
     fontWeight: "bold",
+  },
+  categoryRow: {
+    gap: 6,
+    marginBottom: 8,
   },
   chipRow: {
     flexDirection: "row",

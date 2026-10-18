@@ -15,7 +15,9 @@ CREATE TABLE products (
   archived INTEGER NOT NULL DEFAULT 0,  -- 1 = removed, see [[Archive products instead of deleting]]
   track_stock INTEGER NOT NULL DEFAULT 1,  -- 0 = loose item, see [[Loose items do not track stock]]
   photo TEXT,  -- file name in the app's product-photos folder (backups carry the files in a backup_photos table)
-  cost REAL  -- puhunan per piece; NULL = not entered
+  cost REAL,  -- puhunan per piece; NULL = not entered
+  category TEXT,  -- e.g. Drinks; NULL = none
+  favorite INTEGER NOT NULL DEFAULT 0  -- 1 = in Quick sell on Home
 );
 
 CREATE TABLE sales (

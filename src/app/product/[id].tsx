@@ -224,6 +224,9 @@ export default function ProductDetailScreen() {
           ) : (
             <Text style={[styles.pill, styles.pillGreen]}>{product.stock} in stock</Text>
           )}
+          {product.category !== null ? (
+            <Text style={[styles.pill, styles.pillGrey]}>{product.category}</Text>
+          ) : null}
           {product.barcode !== null ? (
             <View style={styles.barcodePill}>
               <Ionicons name="barcode-outline" size={14} color={colors.textSoft} />

@@ -20,6 +20,10 @@ export type Product = {
   photo: string | null;
   // What I pay the supplier for one (puhunan). null = not entered yet.
   cost: number | null;
+  // e.g. "Drinks", "Snacks". null = no category
+  category: string | null;
+  // true = shown in "Quick sell" on Home (one tap sells 1)
+  favorite: boolean;
 };
 
 // The shape of a row coming out of SQLite.
@@ -34,11 +38,13 @@ type ProductRow = {
   track_stock: number; // SQLite has no true/false: 1 = track, 0 = don't
   photo: string | null;
   cost: number | null;
+  category: string | null;
+  favorite: number; // 1 = favorite, 0 = not
 };
 
 // The columns every product query reads, written once so they all match.
 const PRODUCT_COLUMNS =
-  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost";
+  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, favorite";
 
 // Put into the database only the very first time, so the list isn't empty.
 const fakeProducts = [
@@ -66,7 +72,9 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       archived INTEGER NOT NULL DEFAULT 0,
       track_stock INTEGER NOT NULL DEFAULT 1,
       photo TEXT,
-      cost REAL
+      cost REAL,
+      category TEXT,
+      favorite INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS sales (
@@ -192,6 +200,17 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     await db.execAsync("ALTER TABLE sales ADD COLUMN cost_each REAL");
   }
 
+  // Migration 6 (v7): products.category (text, NULL = none) and
+  // products.favorite (1 = in "Quick sell" on Home)
+  const hasCategory = columns.some((column) => column.name === "category");
+  if (!hasCategory) {
+    await db.execAsync("ALTER TABLE products ADD COLUMN category TEXT");
+  }
+  const hasFavorite = columns.some((column) => column.name === "favorite");
+  if (!hasFavorite) {
+    await db.execAsync("ALTER TABLE products ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0");
+  }
+
   // Count the products. If there are none yet, add the fake ones.
   const result = await db.getFirstAsync<{ count: number }>(
     "SELECT COUNT(*) AS count FROM products"
@@ -223,6 +242,8 @@ function rowToProduct(row: ProductRow): Product {
     trackStock: row.track_stock === 1, // 1 → true, 0 → false
     photo: row.photo,
     cost: row.cost,
+    category: row.category,
+    favorite: row.favorite === 1,
   };
 }
 
@@ -318,11 +339,12 @@ export type NewProduct = {
   trackStock: boolean;
   photo: string | null;
   cost: number | null;
+  category: string | null;
 };
 
 export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
   await db.runAsync(
-    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     product.name,
     product.price,
     product.stock,
@@ -330,7 +352,8 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
     product.barcode,
     product.trackStock ? 1 : 0, // true → 1, false → 0
     product.photo,
-    product.cost
+    product.cost,
+    product.category
   );
 }
 
@@ -338,7 +361,7 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
 // Stock is left alone on purpose: it only changes through sell and restock.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
   await db.runAsync(
-    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ? WHERE id = ?",
+    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ? WHERE id = ?",
     product.name,
     product.price,
     product.lowStockLevel,
@@ -346,6 +369,7 @@ export async function updateProduct(db: SQLiteDatabase, id: number, product: New
     product.trackStock ? 1 : 0,
     product.photo,
     product.cost,
+    product.category,
     id
   );
 }
@@ -1180,4 +1204,35 @@ export async function getSalesPerDay(db: SQLiteDatabase, days: number): Promise<
      ORDER BY day`,
     `-${days - 1} days`
   );
+}
+
+// ─── v7: categories and favorites ────────────────────────────────────
+
+// Categories shown in the form even before any product uses them
+export const DEFAULT_CATEGORIES = [
+  "Drinks",
+  "Snacks",
+  "Noodles",
+  "Canned",
+  "Rice & grains",
+  "Condiments",
+  "Coffee & milk",
+  "Household",
+  "Personal care",
+  "Loose items",
+];
+
+// Every category that a product in use has, A to Z (for the Home chips)
+export async function getUsedCategories(db: SQLiteDatabase): Promise<string[]> {
+  const rows = await db.getAllAsync<{ category: string }>(
+    `SELECT DISTINCT category FROM products
+     WHERE category IS NOT NULL AND category != '' AND archived = 0
+     ORDER BY category COLLATE NOCASE`
+  );
+  return rows.map((row) => row.category);
+}
+
+// Star / un-star a product for "Quick sell" on Home
+export async function setFavorite(db: SQLiteDatabase, id: number, favorite: boolean) {
+  await db.runAsync("UPDATE products SET favorite = ? WHERE id = ?", favorite ? 1 : 0, id);
 }
