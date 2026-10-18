@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-19
-last_commit: 39112a6 insights & forecast: next 7 days, running out + order, best days, busy hours, categories, slow movers (NOT tested on the phone yet)
+last_commit: 5ebc525 Sarry built as a real Android app with EAS (project ID in app.json); note: APK is 188 MB
 ---
 # Roadmap & Checkpoint
 
