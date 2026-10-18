@@ -169,6 +169,11 @@ export default function Index() {
         </Pressable>
       </View>
 
+      {/* The main counter action: every scan sells 1 */}
+      <Pressable style={styles.sellScanButton} onPress={() => router.push("/sell")}>
+        <Text style={styles.sellScanText}>Scan to sell</Text>
+      </Pressable>
+
       {/* Only shown when there's a sale from the last 5 minutes */}
       {recentSale !== null ? (
         <View style={styles.undoBar}>
@@ -380,6 +385,18 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: "#d32f2f", // red
     alignItems: "center",
+  },
+  sellScanButton: {
+    paddingVertical: 14,
+    borderRadius: 8,
+    backgroundColor: "#2e7d32", // green
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  sellScanText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 18,
   },
   scanButton: {
     marginLeft: 8,

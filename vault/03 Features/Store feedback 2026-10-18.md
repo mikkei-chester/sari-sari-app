@@ -24,6 +24,6 @@ What annoyed me after using v1 in the store, and what we'll do about it. Steps a
 ## Done when
 - [x] Backup button works
 - [x] Can scan a barcode into a product
-- [ ] Scanning sells 1
+- [x] Scanning sells 1
 - [ ] Stock count saves the difference
 - [ ] Ice can be sold without stock

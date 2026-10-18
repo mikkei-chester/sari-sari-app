@@ -10,12 +10,12 @@ last_commit: f733538 search box on the product list
 
 ## Where we are
 v1 is done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
-Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** After using it in the store we made v1.5 (backup, barcode, stock count, loose items). Backup works (`src/backup.ts`). Products can have a barcode (scan it in Add/Edit; one barcode = one product). The Scan screen finds the product (or offers to add it with the code filled in). Next: **Barcode 3, scan to sell**.
+Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** After using it in the store we made v1.5 (backup, barcode, stock count, loose items). Backup works (`src/backup.ts`). Products can have a barcode (scan it in Add/Edit; one barcode = one product). The Scan screen finds the product (or offers to add it with the code filled in). Scan to sell works: each scan sells 1, "This customer" list with total, Undo last. Next: **Stock count**.
 
 ## Code map (what exists right now)
 | File | What's in it |
 |---|---|
-| `src/db.ts` | All SQL. Types `Product`, `NewProduct` (both have `barcode: string | null`). `PRODUCT_COLUMNS` = the column list every product query uses. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getProductByBarcode` (removed ones too), `getActiveProductByBarcode` (not removed), `checkBarcodeIsFree(db, barcode, ownId)` (throws if another product has it), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `archiveProduct`, `getArchivedProducts`, `unarchiveProduct`, `sell(db, product, quantity)` (transaction: stock − qty, refuses if not enough, + `sales` row), `restock` (transaction: stock + qty + `restocks` row), `getRecentSale` (newest sale in the last 5 min, JOIN for the name; type `RecentSale`), `undoSale` (transaction: stock back + DELETE the sale). Helper `rowToProduct` (snake_case → camelCase). `setUpDatabase` also runs migrations (adds `archived` if missing). List queries use `WHERE archived = 0` |
+| `src/db.ts` | All SQL. Types `Product`, `NewProduct` (both have `barcode: string | null`). `PRODUCT_COLUMNS` = the column list every product query uses. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getProductByBarcode` (removed ones too), `getActiveProductByBarcode` (not removed), `checkBarcodeIsFree(db, barcode, ownId)` (throws if another product has it), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `archiveProduct`, `getArchivedProducts`, `unarchiveProduct`, `sell(db, product, quantity)` (transaction: stock − qty, refuses if not enough, + `sales` row; returns the new sale id or null), `restock` (transaction: stock + qty + `restocks` row), `getRecentSale` (newest sale in the last 5 min, JOIN for the name; type `RecentSale`), `undoSale` (transaction: stock back + DELETE the sale). Helper `rowToProduct` (snake_case → camelCase). `setUpDatabase` also runs migrations (adds `archived` if missing). List queries use `WHERE archived = 0` |
 | `src/backup.ts` | `backUpDatabase(db)`: `serializeAsync` → file in `Paths.cache` → `Sharing.shareAsync`. "Back up data" link at the bottom of the list |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box. Tap name → `/product/[id]`. Footer links → `/removed`, Back up data. Yellow Undo bar for the last sale. Search box filters in JS (`shownProducts`) |
@@ -24,6 +24,7 @@ Low Stock screen, and all of it is saved on the phone. Tapping a product opens i
 | `src/app/add.tsx` | `/add` (optional `?barcode=` param → ProductForm `startBarcode`) uses ProductForm → `checkBarcodeIsFree` → `addProduct`, then `router.back()` |
 | `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `checkBarcodeIsFree` → `updateProduct`, then back |
 | `src/app/scan.tsx` | `/scan` find by barcode: known → name/price/stock + Open; unknown → "Add as new product" (`/add?barcode=...`); removed → message. Lookup runs in `useFocusEffect([scannedCode])` so it's fresh after adding. Blue Scan button on the list |
+| `src/app/sell.tsx` | `/sell` scan to sell: each scan sells 1, camera rests 2 s (`setTimeout` in `useEffect`), "This customer" list + total, Undo last (by sale id), New customer, unknown code → Add product / Skip. Big green "Scan to sell" button on the list |
 | `src/app/removed.tsx` | `/removed` archived products with a Bring back button |
 | `src/app/low-stock.tsx` | `/low-stock` read-only list of low items, emptiest first |
 | `src/app/product/[id].tsx` | `/product/3` detail screen: name in header, price, stock, alert level, barcode, – / + quantity and "Sell N · ₱total". Opened by tapping a row's name. Edit button → `/edit/[id]`. Remove button → confirm → `archiveProduct` |
@@ -47,6 +48,7 @@ Not created yet: the v2 utang tables.
 - **Changing a table that already exists on the phone:** add a migration in `setUpDatabase` (check `PRAGMA table_info`, then `ALTER TABLE`). Then do a full reload (shake → Reload)
 - Installed libraries: `expo-sqlite`, `expo-sharing`, `expo-camera`, `expo-file-system`
 - `npx tsc` says a new route like `"/scan"` isn't allowed → the route list in `.expo/types` is made by the running dev server. Start the server and check again
+- Don't put `alignItems: "center"` on a box whose child should fill it (the camera went 0 px wide) → [[Camera is a black box but still scans]]
 - Stop the Expo server before installing libraries (Windows file locks → `EPERM`).
 - "Can't connect to Expo CLI" showed up a few times on 2026-10-18 and went away. No bug note yet. Make one if it comes back.
 
@@ -72,8 +74,8 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] **Barcode 1 — test the camera:** a scanner screen that just shows the scanned code. Needs `expo-camera`
 - [x] **Barcode 2a — barcode in the form:** reusable `BarcodeScanner` component in a Modal; Scan button in Add / Edit fills the barcode (column already exists). One barcode = one product
 - [x] **Barcode 2b — scan to find:** Scan screen looks up the code → opens the product, or "Add this product?" with the code filled in
-- [ ] ▶ **Barcode 3 — scan to sell:** every scan sells 1 (Undo bar fixes mistakes). Unknown code → "Add this product?" with the code and starting stock filled in
-- [ ] **Stock count:** "Count" on the detail screen. Type what's really on the shelf; the difference is saved in a new `stock_counts` table as unrecorded sales (when I'm not in the store)
+- [x] **Barcode 3 — scan to sell:** `/sell` screen every scan sells 1 (Undo bar fixes mistakes). Unknown code → "Add this product?" with the code and starting stock filled in
+- [ ] ▶ **Stock count:** "Count" on the detail screen. Type what's really on the shelf; the difference is saved in a new `stock_counts` table as unrecorded sales (when I'm not in the store)
 - [ ] **Loose items** (ice, repacked dried fish): "Don't track stock" option. Sales still count for totals, no stock number, never low stock
 - [ ] Optional: **product photo** for items with labels I can't read
 - [ ] Optional: **restore** a backup file

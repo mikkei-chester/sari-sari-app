@@ -250,7 +250,14 @@ export async function unarchiveProduct(db: SQLiteDatabase, id: number) {
 // Sell some pieces: lower the stock and record the sale.
 // withTransactionAsync means "all or nothing": if the second step fails,
 // the first one is undone too, so stock and sales never disagree.
-export async function sell(db: SQLiteDatabase, product: Product, quantity: number) {
+// Gives back the new sale's id, or null if there wasn't enough stock (nothing sold).
+export async function sell(
+  db: SQLiteDatabase,
+  product: Product,
+  quantity: number
+): Promise<number | null> {
+  let saleId: number | null = null;
+
   await db.withTransactionAsync(async () => {
     // `AND stock >= ?` makes sure the stock can never go below 0
     const result = await db.runAsync(
@@ -266,13 +273,17 @@ export async function sell(db: SQLiteDatabase, product: Product, quantity: numbe
     }
 
     // Save the price at the time of the sale (prices can change later)
-    await db.runAsync(
+    const insert = await db.runAsync(
       "INSERT INTO sales (product_id, quantity, price_each) VALUES (?, ?, ?)",
       product.id,
       quantity,
       product.price
     );
+    // lastInsertRowId = the id SQLite gave the new row
+    saleId = insert.lastInsertRowId;
   });
+
+  return saleId;
 }
 
 // The newest sale, with the product's name, for the Undo bar.

@@ -18,6 +18,7 @@ export default function RootLayout() {
         <Stack.Screen name="edit/[id]" options={{ title: "Edit Product" }} />
         <Stack.Screen name="removed" options={{ title: "Removed Products" }} />
         <Stack.Screen name="scan" options={{ title: "Scan" }} />
+        <Stack.Screen name="sell" options={{ title: "Scan to Sell" }} />
       </Stack>
     </SQLiteProvider>
   );
