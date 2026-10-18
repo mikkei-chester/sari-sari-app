@@ -6,6 +6,7 @@ import * as Sharing from "expo-sharing";
 import { backupDatabaseAsync, deserializeDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
 
 import { setUpDatabase } from "@/db";
+import { readPhotoBytes, savePhotoBytes } from "@/photos";
 
 // Today's date as text, e.g. "2026-10-18" (phone's own time zone)
 function todayText(): string {
@@ -27,7 +28,36 @@ export async function backUpDatabase(db: SQLiteDatabase) {
 
   // 1. Get the whole database as bytes (a Uint8Array = a list of numbers 0–255).
   //    This includes changes SQLite hasn't moved into the main file yet.
-  const bytes = await db.serializeAsync();
+  const dbBytes = await db.serializeAsync();
+
+  // 1b. Put the product photos INSIDE the backup: open a temporary copy of the
+  //     database, add a `backup_photos` table with each photo's bytes
+  //     (a BLOB = raw bytes in a column), then turn the copy into bytes again.
+  //     The app's real database never gets this extra table.
+  const copy = await deserializeDatabaseAsync(dbBytes);
+  let bytes: Uint8Array;
+  try {
+    await copy.execAsync(
+      "CREATE TABLE backup_photos (name TEXT PRIMARY KEY, data BLOB NOT NULL)"
+    );
+    // Only photos that a product still uses
+    const rows = await copy.getAllAsync<{ photo: string }>(
+      "SELECT DISTINCT photo FROM products WHERE photo IS NOT NULL"
+    );
+    for (const row of rows) {
+      const photoBytes = await readPhotoBytes(row.photo);
+      if (photoBytes !== null) {
+        await copy.runAsync(
+          "INSERT INTO backup_photos (name, data) VALUES (?, ?)",
+          row.photo,
+          photoBytes
+        );
+      }
+    }
+    bytes = await copy.serializeAsync();
+  } finally {
+    await copy.closeAsync();
+  }
 
   // 2. Save the bytes as a file in the app's cache folder (a temporary place).
   const file = new File(Paths.cache, `sari-sari-backup-${todayText()}.db`);
@@ -80,6 +110,20 @@ export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
       throw new Error("This file isn't a Sari-Sari backup. Nothing was changed.");
     }
 
+    // 3b. Put the photos back in the photo folder (older backups have no
+    //     backup_photos table: then there's simply nothing to put back)
+    const photosTable = await backup.getFirstAsync<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'backup_photos'"
+    );
+    if (photosTable !== null) {
+      const photos = await backup.getAllAsync<{ name: string; data: Uint8Array }>(
+        "SELECT name, data FROM backup_photos"
+      );
+      for (const photo of photos) {
+        savePhotoBytes(photo.name, photo.data);
+      }
+    }
+
     // 4. Copy the whole backup over the app's database, in one step
     //    (SQLite's own copy, so it never ends up half copied).
     await backupDatabaseAsync({ sourceDatabase: backup, destDatabase: db });
@@ -88,7 +132,11 @@ export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
     await backup.closeAsync();
   }
 
-  // 5. An older backup may miss newer tables/columns. Running the setup again
+  // 5. The photos are in their folder now, so the app doesn't need the
+  //    backup_photos table that came along with the copy
+  await db.execAsync("DROP TABLE IF EXISTS backup_photos");
+
+  // 6. An older backup may miss newer tables/columns. Running the setup again
   //    adds them (CREATE TABLE IF NOT EXISTS + the migrations).
   await setUpDatabase(db);
 }

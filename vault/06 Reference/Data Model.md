@@ -14,7 +14,7 @@ CREATE TABLE products (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   archived INTEGER NOT NULL DEFAULT 0,  -- 1 = removed, see [[Archive products instead of deleting]]
   track_stock INTEGER NOT NULL DEFAULT 1,  -- 0 = loose item, see [[Loose items do not track stock]]
-  photo TEXT  -- file name in the app's product-photos folder (not in backups yet)
+  photo TEXT  -- file name in the app's product-photos folder (backups carry the files in a backup_photos table)
 );
 
 CREATE TABLE sales (

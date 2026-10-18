@@ -47,3 +47,22 @@ export async function takeProductPhoto(): Promise<string | null> {
 export function photoUri(fileName: string): string {
   return new File(photoFolder(), fileName).uri;
 }
+
+// Read a photo's bytes (for the backup). null if the file is missing.
+export async function readPhotoBytes(fileName: string): Promise<Uint8Array | null> {
+  const file = new File(photoFolder(), fileName);
+  if (!file.exists) {
+    return null;
+  }
+  return await file.bytes();
+}
+
+// Write a photo from bytes (when restoring a backup). Replaces a file with the same name.
+export function savePhotoBytes(fileName: string, bytes: Uint8Array) {
+  const file = new File(photoFolder(), fileName);
+  if (file.exists) {
+    file.delete();
+  }
+  file.create();
+  file.write(bytes);
+}
