@@ -25,6 +25,7 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/app/index.tsx` | `/` counter screen (all in a FlatList header): search bar + scan circle → `/scan`; green Today card → `/today`; Undo bar; 2×2 `Tile`s (Scan to sell, Utang, Add product, Low stock); `Chip`s All/Low/Loose (`filter` state); product cards with `Pill`, + restock box, Sell. Header ⋯ → `/more` |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
 | `src/components/Card.tsx` | `<Card style>children</Card>`: white rounded box with shadow (`children: ReactNode`) |
+| `src/components/BarChart.tsx` | `<BarChart bars={[{ label, value, highlight }]} />` made of plain Views |
 | `src/components/Button.tsx` | `<Button title icon color size outline disabled style onPress />`, the one button for the whole app; exports `IconName` |
 | `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; `useRef` holds the waiting action; no PIN set = runs right away |
 | `src/components/BarcodeScanner.tsx` | Camera permission + `CameraView`; reads ONE code and calls the `onScanned(code)` prop |
@@ -141,6 +142,7 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **Restyle every other screen** with `Card`, `Button` (+icons) and the theme: product (top card, sell card, stat tiles), Add/Edit form (3 cards, 2 columns), Customers (purple summary, avatars, pills), customer (balance card, history icons), Scan to sell (rounded camera, message pill, customer sheet), More (icon rows in cards), Low stock, Removed, Closing history, Expenses, Owner PIN, PIN popup, Scan, report (section icons), camera permission
   ⚠ All v6 screens: **NOT TESTED yet** → **ready for Mikkei to test**
 - [x] **Mikkei's feedback (2026-10-18):** search shows results right under the search bar (dashboard hides while typing, searches all products); **compact** main screen (slim Today card, 4 tiles in one row, smaller cards/buttons everywhere); **calmer report** (3 number tiles, details and ⓘ explanations on tap); **scanner** aiming frame that turns green, 1×/2× zoom, flashlight. ⚠ **NOT TESTED yet**
+- [x] **From the GCash / reference-7 / reference-8 pictures:** Home Today card like GCash's balance card (👁 hides the money, remembered in `settings` as `hide_money`; white "Report" pill), the 4 actions as an icon grid in one card; **7-day bar chart** on the report (`BarChart` component, plain Views; `getSalesPerDay`); **receipt after Scan to sell** ("Done" → ✓ card with items, total, time, Ref. S-000123, Share). ⚠ **NOT TESTED yet**
 - [ ] ▶ **GCash-style bottom tab bar** with a big round Scan button in the middle (Home, Utang, Scan, Report, More). Moves screens into `src/app/(tabs)/` → **needs the Expo server stopped**
 - [ ] Later: dark mode
 - [x] **Tidy main screen:** Today card, big Scan to sell + Utang, small + Add / Low (N) / Scan / More, rows with photo or first letter, price on the right. New `/more` screen (Sales report, Expenses, Closing history, Removed, Back up, Restore (PIN), Export, Owner PIN)
@@ -152,12 +154,12 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 ### v7 — ideas for more features (proposed 2026-10-18, Mikkei picks)
 Store work first:
 - [ ] **Quick-sell favorites:** your top 8 items (ice, dried fish, eggs…) as big buttons on Home, one tap = sold. For things without a barcode.
-- [ ] **Customer receipt:** share "this customer's items + total" as a text/image after Scan to sell
+- [x] **Customer receipt** (text) after Scan to sell
 - [ ] **Suggested order:** Low stock shows how many to buy, based on the last 7 days of sales
 - [ ] **Utang limit + due date:** warn before giving more utang to someone who owes a lot / for too long
 - [ ] **Product categories** (drinks, snacks, canned, household…) as chips
 Money and reports:
-- [ ] **Charts:** sales per day (bar chart) and best-sellers, like the reference pictures
+- [x] **Chart:** sales per day, last 7 days (more charts later)
 - [ ] **Monthly report** (this month vs last month)
 - [ ] **Price history:** see when a price or puhunan changed
 Running the app:
