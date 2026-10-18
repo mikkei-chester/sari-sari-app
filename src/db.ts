@@ -606,3 +606,75 @@ export async function addPayment(db: SQLiteDatabase, customerId: number, amount:
     amount
   );
 }
+
+// ─── v3: reports ──────────────────────────────────────────────────────
+
+// Today's totals for the main list and the Today screen
+export type TodayTotals = {
+  pesos: number; // money from today's sales
+  items: number; // pieces sold today
+  sales: number; // how many times Sell was used today
+  paymentsReceived: number; // utang payments received today
+};
+
+// "Today" = the phone's local date (Philippine time), not UTC.
+// date(sold_at, 'localtime') turns the saved UTC time into a local date like
+// "2026-10-18", and date('now', 'localtime') is today's local date.
+export async function getTodayTotals(db: SQLiteDatabase): Promise<TodayTotals> {
+  const salesRow = await db.getFirstAsync<{ pesos: number; items: number; sales: number }>(
+    `SELECT COALESCE(SUM(quantity * price_each), 0) AS pesos,
+            COALESCE(SUM(quantity), 0) AS items,
+            COUNT(*) AS sales
+     FROM sales
+     WHERE date(sold_at, 'localtime') = date('now', 'localtime')`
+  );
+  const paymentsRow = await db.getFirstAsync<{ paid: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS paid
+     FROM utang_payments
+     WHERE date(paid_at, 'localtime') = date('now', 'localtime')`
+  );
+
+  return {
+    pesos: salesRow !== null ? salesRow.pesos : 0,
+    items: salesRow !== null ? salesRow.items : 0,
+    sales: salesRow !== null ? salesRow.sales : 0,
+    paymentsReceived: paymentsRow !== null ? paymentsRow.paid : 0,
+  };
+}
+
+// One product's sales today
+export type ProductSalesToday = {
+  productId: number;
+  name: string;
+  quantity: number;
+  pesos: number;
+};
+
+// Today's sales added up per product, biggest money first (= today's best-sellers).
+// GROUP BY makes one result row per product; SUM adds up inside each group.
+export async function getTodayByProduct(db: SQLiteDatabase): Promise<ProductSalesToday[]> {
+  const rows = await db.getAllAsync<{
+    product_id: number;
+    name: string;
+    quantity: number;
+    pesos: number;
+  }>(
+    `SELECT sales.product_id, products.name,
+            SUM(sales.quantity) AS quantity,
+            SUM(sales.quantity * sales.price_each) AS pesos
+     FROM sales
+     JOIN products ON products.id = sales.product_id
+     WHERE date(sales.sold_at, 'localtime') = date('now', 'localtime')
+     GROUP BY sales.product_id
+     ORDER BY pesos DESC`
+  );
+
+  return rows.map((row) => {
+    return {
+      productId: row.product_id,
+      name: row.name,
+      quantity: row.quantity,
+      pesos: row.pesos,
+    };
+  });
+}

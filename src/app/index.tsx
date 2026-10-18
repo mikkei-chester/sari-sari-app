@@ -15,10 +15,12 @@ import { backUpDatabase } from "@/backup";
 import {
   getAllProducts,
   getRecentSale,
+  getTodayTotals,
   Product,
   RecentSale,
   restock,
   sell,
+  TodayTotals,
   undoSale,
 } from "@/db";
 
@@ -32,6 +34,8 @@ export default function Index() {
   const [products, setProducts] = useState<Product[]>([]);
   // The newest sale from the last 5 minutes, for the Undo bar. null = no bar.
   const [recentSale, setRecentSale] = useState<RecentSale | null>(null);
+  // Today's sales total for the line under the title (null while loading)
+  const [today, setToday] = useState<TodayTotals | null>(null);
 
   // Read all products (and the recent sale) from the database and show them.
   // Called when the screen opens, and again after every sell or restock,
@@ -42,6 +46,8 @@ export default function Index() {
       setProducts(loaded);
       const sale = await getRecentSale(db);
       setRecentSale(sale);
+      const totals = await getTodayTotals(db);
+      setToday(totals);
     } catch (error) {
       console.log("Couldn't load products:", error);
     }
@@ -152,6 +158,15 @@ export default function Index() {
   return (
     <View style={styles.screen}>
       <Text style={styles.title}>Sari-Sari Inventory 🏪</Text>
+
+      {/* Today's total. Tap for the full report. */}
+      {today !== null ? (
+        <Pressable onPress={() => router.push("/today")}>
+          <Text style={styles.todayLine}>
+            Today: ₱{today.pesos.toFixed(2)} · {today.items} items ›
+          </Text>
+        </Pressable>
+      ) : null}
 
       {/* router.push opens another screen on top. "/add" = src/app/add.tsx */}
       <View style={styles.topButtons}>
@@ -310,10 +325,16 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
   },
+  todayLine: {
+    fontSize: 16,
+    color: "#2e7d32", // green
+    fontWeight: "bold",
+    marginBottom: 10,
+  },
   title: {
     fontSize: 24,
     fontWeight: "bold",
-    marginBottom: 12,
+    marginBottom: 2, // the Today line sits right under it
   },
   searchRow: {
     flexDirection: "row",
