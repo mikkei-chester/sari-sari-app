@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Stack, useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { Alert, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -50,7 +50,7 @@ function Tile(props: TileProps) {
 type Filter = "all" | "low" | "loose";
 
 // The main screen ("/"): what's used at the counter all day.
-// Things used less often are on the More screen (⋯ at the top right).
+// Sell (the round Scan button), Utang, Report and More are in the tab bar.
 export default function Index() {
   // The database opened by SQLiteProvider in _layout.tsx
   const db = useSQLiteContext();
@@ -286,22 +286,8 @@ export default function Index() {
             </View>
           ) : null}
 
-          {/* The 4 main actions: an icon grid in one card, like GCash's services */}
+          {/* 4 more actions: an icon grid in one card, like GCash's services */}
           <View style={styles.tileRow}>
-            <Tile
-              icon="barcode-outline"
-              title="Sell"
-              color={colors.green}
-              background={colors.greenBg}
-              onPress={() => router.push("/sell")}
-            />
-            <Tile
-              icon="people-outline"
-              title="Utang"
-              color={colors.purple}
-              background={colors.purpleBg}
-              onPress={() => router.push("/customers")}
-            />
             <Tile
               icon="add-circle-outline"
               title="Add"
@@ -315,6 +301,20 @@ export default function Index() {
               color={lowProducts.length === 0 ? colors.green : colors.red}
               background={lowProducts.length === 0 ? colors.greenBg : colors.redBg}
               onPress={() => router.push("/low-stock")}
+            />
+            <Tile
+              icon="search-outline"
+              title="Find"
+              color={colors.green}
+              background={colors.greenBg}
+              onPress={() => router.push("/scan")}
+            />
+            <Tile
+              icon="receipt-outline"
+              title="Expenses"
+              color={colors.darkRed}
+              background={colors.redBg}
+              onPress={() => router.push("/expenses")}
             />
           </View>
 
@@ -335,17 +335,6 @@ export default function Index() {
 
   return (
     <View style={styles.screen}>
-      {/* The ⋯ button at the top right opens the More screen */}
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Pressable onPress={() => router.push("/more")} hitSlop={10}>
-              <Ionicons name="ellipsis-horizontal-circle-outline" size={28} color={colors.green} />
-            </Pressable>
-          ),
-        }}
-      />
-
       <FlatList
         data={shownProducts}
         keyExtractor={(item) => item.id.toString()}

@@ -1,0 +1,124 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
+import { Tabs } from "expo-router/js-tabs";
+import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { IconName } from "@/components/Button";
+import { cardShadow, colors } from "@/theme";
+
+// The (tabs) folder: its brackets mean it's a GROUP. It doesn't change the
+// addresses: (tabs)/customers.tsx is still "/customers".
+// This layout puts a tab bar at the bottom of these screens:
+//   Home · Utang · ⬤ Scan · Report · More
+// like GCash's bar with the big QR button in the middle.
+
+// The icon for a normal tab: filled when chosen, outline when not
+function tabIcon(name: IconName, outline: IconName) {
+  // Tabs calls this with `focused` (is this tab open?) and the color to use.
+  // ColorValue = React Native's type for "any color" (not only text like "#fff")
+  return (props: { focused: boolean; color: ColorValue }) => (
+    <Ionicons name={props.focused ? name : outline} size={24} color={props.color} />
+  );
+}
+
+// The big round button in the middle. It doesn't open a tab:
+// it opens Scan to sell on top of everything, from any screen.
+function ScanButton() {
+  return (
+    <View style={styles.scanWrap}>
+      <Pressable
+        style={({ pressed }) => [styles.scanButton, pressed ? styles.pressed : null]}
+        onPress={() => router.push("/sell")}
+      >
+        <Ionicons name="scan" size={30} color={colors.white} />
+      </Pressable>
+      <Text style={styles.scanLabel}>Scan</Text>
+    </View>
+  );
+}
+
+export default function TabsLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        // The header at the top of each tab: same look as the other screens
+        headerStyle: { backgroundColor: colors.background },
+        headerShadowVisible: false,
+        headerTitleStyle: { fontWeight: "bold", color: colors.text },
+        sceneStyle: { backgroundColor: colors.background },
+        // The bar itself
+        tabBarActiveTintColor: colors.green,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarStyle: styles.tabBar,
+        tabBarLabelStyle: styles.tabLabel,
+        tabBarHideOnKeyboard: true, // the bar hides while typing (Android)
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{ title: "Sarry", tabBarLabel: "Home", tabBarIcon: tabIcon("home", "home-outline") }}
+      />
+      <Tabs.Screen
+        name="customers"
+        options={{ title: "Utang", tabBarIcon: tabIcon("people", "people-outline") }}
+      />
+      {/* The middle: our own button instead of a normal tab */}
+      <Tabs.Screen
+        name="scan-tab"
+        options={{ title: "Scan", tabBarButton: () => <ScanButton /> }}
+      />
+      <Tabs.Screen
+        name="today"
+        options={{
+          title: "Sales Report",
+          tabBarLabel: "Report",
+          tabBarIcon: tabIcon("stats-chart", "stats-chart-outline"),
+        }}
+      />
+      <Tabs.Screen
+        name="more"
+        options={{ title: "More", tabBarIcon: tabIcon("grid", "grid-outline") }}
+      />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  tabBar: {
+    height: 64,
+    paddingTop: 6,
+    paddingBottom: 8,
+    borderTopWidth: 0,
+    backgroundColor: colors.card,
+    ...cardShadow,
+  },
+  tabLabel: {
+    fontSize: 11,
+    fontWeight: "bold",
+  },
+  scanWrap: {
+    flex: 1,
+    alignItems: "center",
+  },
+  scanButton: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    marginTop: -26, // sticks out above the bar, like GCash's QR button
+    borderWidth: 4,
+    borderColor: colors.background, // a ring that "cuts" it out of the bar
+    backgroundColor: colors.green,
+    alignItems: "center",
+    justifyContent: "center",
+    ...cardShadow,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  scanLabel: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.green,
+    marginTop: 2,
+  },
+});

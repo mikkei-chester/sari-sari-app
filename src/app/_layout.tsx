@@ -21,7 +21,9 @@ export default function RootLayout() {
           headerTitleStyle: { fontWeight: "bold", color: colors.text },
         }}
       >
-        <Stack.Screen name="index" options={{ title: "Sarry" }} />
+        {/* The 4 tab screens + the Scan button live in (tabs)/; the tab bar
+            has its own headers, so the Stack doesn't show one for them */}
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="add" options={{ title: "Add Product" }} />
         <Stack.Screen name="low-stock" options={{ title: "Low Stock" }} />
         {/* The product screen sets its own title to the product's name */}
@@ -30,14 +32,11 @@ export default function RootLayout() {
         <Stack.Screen name="removed" options={{ title: "Removed Products" }} />
         <Stack.Screen name="scan" options={{ title: "Scan" }} />
         <Stack.Screen name="sell" options={{ title: "Scan to Sell" }} />
-        <Stack.Screen name="customers" options={{ title: "Utang · Customers" }} />
         {/* The customer screen sets its own title to the customer's name */}
         <Stack.Screen name="customer/[id]" options={{ title: "Customer" }} />
-        <Stack.Screen name="today" options={{ title: "Sales Report" }} />
         <Stack.Screen name="closings" options={{ title: "Closing History" }} />
         <Stack.Screen name="expenses" options={{ title: "Expenses" }} />
         <Stack.Screen name="pin" options={{ title: "Owner PIN" }} />
-        <Stack.Screen name="more" options={{ title: "More" }} />
       </Stack>
     </SQLiteProvider>
   );

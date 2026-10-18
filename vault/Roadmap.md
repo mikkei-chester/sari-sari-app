@@ -21,8 +21,9 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/photos.ts` | `takeProductPhoto()` (expo-image-picker camera, square, quality 0.5 → copy into `Paths.document/product-photos/<Date.now()>.jpg`, returns the file name), `photoUri(fileName)` for `<Image>`, `readPhotoBytes`, `savePhotoBytes` (for backups), `deletePhotoFile` (ProductForm drops unsaved retakes; edit screen deletes the replaced saved photo after Save) |
 | `src/export.ts` | `exportProductsCsv` (incl. removed, stock value, TOTAL row), `exportSalesCsv` (Date + Time columns), `exportDailySummaryCsv` (one row per day + cash expected): rows → `toCsv` (`csvCell` quotes commas/quotes) → `"﻿"` BOM + text → file in `Paths.cache` → share as `text/csv`. Export popup: 3 buttons, `cancelable: true` (Android max 3 buttons) |
 | `src/theme.ts` | `colors` (by job: green = selling, purple = utang, yellow = accent…; `background` soft grey, `card` white), `radius`, `cardShadow`, `formatPeso(n)` → "₱1,234.50" |
+| `src/app/(tabs)/_layout.tsx` | Bottom tab bar (`Tabs` from `expo-router/js-tabs`): Home (index), Utang (customers), ⬤ Scan (custom `tabBarButton` → `/sell`), Report (today), More. `(tabs)/scan-tab.tsx` just redirects to `/sell` |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
-| `src/app/index.tsx` | `/` counter screen (all in a FlatList header): search bar + scan circle → `/scan`; green Today card → `/today`; Undo bar; 2×2 `Tile`s (Scan to sell, Utang, Add product, Low stock); `Chip`s All/Low/Loose (`filter` state); product cards with `Pill`, + restock box, Sell. Header ⋯ → `/more` |
+| `src/app/(tabs)/index.tsx` | `/` counter screen (all in a FlatList header): search bar + scan circle → `/scan`; green Today card → `/today`; Undo bar; 2×2 `Tile`s (Scan to sell, Utang, Add product, Low stock); `Chip`s All/Low/Loose (`filter` state); product cards with `Pill`, + restock box, Sell. Header ⋯ → `/more` |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
 | `src/components/Card.tsx` | `<Card style>children</Card>`: white rounded box with shadow (`children: ReactNode`) |
 | `src/components/BarChart.tsx` | `<BarChart bars={[{ label, value, highlight }]} />` made of plain Views |
@@ -33,12 +34,12 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `checkBarcodeIsFree` → `updateProduct`, then back |
 | `src/app/scan.tsx` | `/scan` find by barcode: known → name/price/stock + Open; unknown → "Add as new product" (`/add?barcode=...`); removed → message. Lookup runs in `useFocusEffect([scannedCode])` so it's fresh after adding. Blue Scan button on the list |
 | `src/app/sell.tsx` | `/sell` scan to sell: each scan sells 1, camera rests 2 s (`setTimeout` in `useEffect`), "This customer" list + total, Undo last (by sale id), Put on utang (Modal customer picker → `addUtangEntry` with `describeItems()` text + total), New customer, unknown code → Add product / Skip. Big green "Scan to sell" button on the list |
-| `src/app/customers.tsx` | `/customers` "Utang outside" total box, add a customer (name box, Done key adds), A–Z list with ₱ owed or "paid" → tap opens `/customer/[id]`. Purple Utang button on the list |
+| `src/app/(tabs)/customers.tsx` | `/customers` "Utang outside" total box, add a customer (name box, Done key adds), A–Z list with ₱ owed or "paid" → tap opens `/customer/[id]`. Purple Utang button on the list |
 | `src/app/customer/[id].tsx` | `/customer/3` name in header, "Still owes" box (utang − payments, rounded to centavos, green at 0), New utang (description + ₱ amount), Payment (Full / Paid, can't overpay), History (payments green; tap a row → delete a mistake). Share statement button |
-| `src/app/today.tsx` | `/today` "Sales Report": Today / 7 days switch, 3 sections (Sales; Cash in the drawer with receipt `Line`s + Close the day; Tubo with net profit), best-sellers; Close the day Modal shows what the drawer should have, Cash expected in the drawer (with formula), ranked products sold today |
+| `src/app/(tabs)/today.tsx` | `/today` "Sales Report": Today / 7 days switch, 3 sections (Sales; Cash in the drawer with receipt `Line`s + Close the day; Tubo with net profit), best-sellers; Close the day Modal shows what the drawer should have, Cash expected in the drawer (with formula), ranked products sold today |
 | `src/app/expenses.tsx` | `/expenses` add expense (description, ₱, Paid from the drawer `Switch`), newest 100, tap → delete. "Expenses ›" link in the report's profit box |
 | `src/app/pin.tsx` | `/pin` set / change (needs current) / remove the owner PIN (4+ digits, typed twice) |
-| `src/app/more.tsx` | `/more` menu (`MenuRow`): Sales report, Expenses, Closing history, Removed products, Back up, Restore (askPin), Export (3-button popup), Owner PIN |
+| `src/app/(tabs)/more.tsx` | `/more` menu (`MenuRow`): Sales report, Expenses, Closing history, Removed products, Back up, Restore (askPin), Export (3-button popup), Owner PIN |
 | `src/app/closings.tsx` | `/closings` closed days newest first, short/over each + totals |
 | `src/app/removed.tsx` | `/removed` archived products with a Bring back button |
 | `src/app/low-stock.tsx` | `/low-stock` low items, emptiest first. "Share list (N)" → `Share.share({ message })` |
@@ -54,7 +55,7 @@ Plus v2: `customers`, `utang_entries` (+ `from_sale`), `utang_payments`. Plus v4
 - **Two or more changes that belong together** → `db.withTransactionAsync`.
 - **Form checks:** `trim()` text, `parseInt`/`parseFloat` + `isNaN`, `Alert.alert` and `return` on the first problem.
 - **Errors:** `try/catch` around every database call; `Alert` on button actions, `console.log` on loads.
-- New screen = new file in `src/app/` + a `<Stack.Screen name=... options={{ title }} />` in `_layout.tsx`.
+- New screen = new file in `src/app/` + a `<Stack.Screen name=... options={{ title }} />` in `_layout.tsx`. A new TAB = file in `src/app/(tabs)/` + a `<Tabs.Screen>` in `(tabs)/_layout.tsx`.
 
 ## Things to remember
 - Timestamps are saved in **UTC** (`CURRENT_TIMESTAMP`). Use `datetime(col, 'localtime')` for daily totals.
@@ -143,7 +144,8 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
   ⚠ All v6 screens: **NOT TESTED yet** → **ready for Mikkei to test**
 - [x] **Mikkei's feedback (2026-10-18):** search shows results right under the search bar (dashboard hides while typing, searches all products); **compact** main screen (slim Today card, 4 tiles in one row, smaller cards/buttons everywhere); **calmer report** (3 number tiles, details and ⓘ explanations on tap); **scanner** aiming frame that turns green, 1×/2× zoom, flashlight. ⚠ **NOT TESTED yet**
 - [x] **From the GCash / reference-7 / reference-8 pictures:** Home Today card like GCash's balance card (👁 hides the money, remembered in `settings` as `hide_money`; white "Report" pill), the 4 actions as an icon grid in one card; **7-day bar chart** on the report (`BarChart` component, plain Views; `getSalesPerDay`); **receipt after Scan to sell** ("Done" → ✓ card with items, total, time, Ref. S-000123, Share). ⚠ **NOT TESTED yet**
-- [ ] ▶ **GCash-style bottom tab bar** with a big round Scan button in the middle (Home, Utang, Scan, Report, More). Moves screens into `src/app/(tabs)/` → **needs the Expo server stopped**
+- [x] **GCash-style bottom tab bar** ([[Bottom tab bar with a Scan button like GCash]]): Home · Utang · ⬤ Scan · Report · More. Home grid now: Add, Low, Find (scan lookup), Expenses. ⚠ **NOT TESTED yet**
+- [ ] ▶ **Logo / wordmark "Sarry"**: Mikkei picks A awning / B price-tag S / C basket y / D peso a
 - [ ] Later: dark mode
 - [x] **Tidy main screen:** Today card, big Scan to sell + Utang, small + Add / Low (N) / Scan / More, rows with photo or first letter, price on the right. New `/more` screen (Sales report, Expenses, Closing history, Removed, Back up, Restore (PIN), Export, Owner PIN)
   ⚠ Button + main screen + More: **NOT TESTED yet**
