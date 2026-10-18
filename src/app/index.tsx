@@ -19,11 +19,10 @@ import {
 import { photoUri } from "@/photos";
 import { cardShadow, colors, formatPeso, radius } from "@/theme";
 
-// One of the 4 big action tiles: an icon in a colored circle, a title, a hint
+// One of the 4 action tiles: an icon in a colored circle and a short title
 type TileProps = {
   icon: IconName;
   title: string;
-  hint: string;
   color: string; // the icon's color
   background: string; // the circle's color
   onPress: () => void;
@@ -36,10 +35,11 @@ function Tile(props: TileProps) {
       onPress={props.onPress}
     >
       <View style={[styles.tileIcon, { backgroundColor: props.background }]}>
-        <Ionicons name={props.icon} size={24} color={props.color} />
+        <Ionicons name={props.icon} size={22} color={props.color} />
       </View>
-      <Text style={styles.tileTitle}>{props.title}</Text>
-      <Text style={[styles.tileHint, { color: props.color }]}>{props.hint}</Text>
+      <Text style={[styles.tileTitle, { color: props.color }]} numberOfLines={1}>
+        {props.title}
+      </Text>
     </Pressable>
   );
 }
@@ -168,14 +168,18 @@ export default function Index() {
   const looseProducts = products.filter((product) => !product.trackStock);
 
   // What the list shows: first the chip, then the search text.
+  // While searching, look in ALL products (ignore the chip), so nothing is missed.
   // toLowerCase on both sides so "coke" finds "Coke Mismo".
+  const searchText = search.trim().toLowerCase();
+  const isSearching = searchText !== "";
   let chipProducts = products;
-  if (filter === "low") {
+  if (isSearching) {
+    chipProducts = products;
+  } else if (filter === "low") {
     chipProducts = lowProducts;
   } else if (filter === "loose") {
     chipProducts = looseProducts;
   }
-  const searchText = search.trim().toLowerCase();
   const shownProducts = chipProducts.filter((product) => {
     return product.name.toLowerCase().includes(searchText);
   });
@@ -212,91 +216,89 @@ export default function Index() {
         </Pressable>
       </View>
 
-      {/* Today card: tap for the full Sales Report */}
-      {today !== null ? (
-        <Pressable
-          style={({ pressed }) => [styles.todayCard, pressed ? styles.pressed : null]}
-          onPress={() => router.push("/today")}
-        >
-          <View style={styles.todayTop}>
-            <Text style={styles.todayLabel}>Today · {todayText}</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.white} />
-          </View>
-          <Text style={styles.todayPesos}>{formatPeso(today.pesos)}</Text>
-          <Text style={styles.todaySub}>sales</Text>
-          <View style={styles.todayTiles}>
-            <View style={styles.todayTile}>
-              <Text style={styles.todayTileLabel}>Items sold</Text>
-              <Text style={styles.todayTileValue}>{today.items}</Text>
+      {/* While searching, only the results show (right under the search bar).
+          Otherwise: Today card, undo bar, tiles and chips. */}
+      {isSearching ? (
+        <Text style={styles.resultsTitle}>
+          {shownProducts.length} result{shownProducts.length === 1 ? "" : "s"}
+        </Text>
+      ) : (
+        <>
+          {/* Today card (compact): tap for the full Sales Report */}
+          {today !== null ? (
+            <Pressable
+              style={({ pressed }) => [styles.todayCard, pressed ? styles.pressed : null]}
+              onPress={() => router.push("/today")}
+            >
+              <View style={styles.flex1}>
+                <Text style={styles.todayLabel}>Today · {todayText}</Text>
+                <Text style={styles.todayPesos}>{formatPeso(today.pesos)}</Text>
+              </View>
+              <View style={styles.todayRight}>
+                <Text style={styles.todaySmall}>{today.items} items</Text>
+                <Text style={styles.todaySmall}>
+                  cash <Text style={styles.todayCash}>{formatPeso(today.cashExpected)}</Text>
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.white} />
+            </Pressable>
+          ) : null}
+
+          {/* Only shown when there's a sale from the last 5 minutes */}
+          {recentSale !== null ? (
+            <View style={styles.undoBar}>
+              <Ionicons name="time-outline" size={16} color={colors.orange} />
+              <Text style={styles.undoText} numberOfLines={1}>
+                {recentSale.quantity} × {recentSale.productName}
+              </Text>
+              <Button title="Undo" color="orange" outline size="small" onPress={() => confirmUndo(recentSale)} />
             </View>
-            <View style={styles.todayTile}>
-              <Text style={styles.todayTileLabel}>Cash in drawer</Text>
-              <Text style={styles.todayTileValue}>{formatPeso(today.cashExpected)}</Text>
-            </View>
+          ) : null}
+
+          {/* The 4 main actions in ONE row (compact) */}
+          <View style={styles.tileRow}>
+            <Tile
+              icon="barcode-outline"
+              title="Sell"
+              color={colors.green}
+              background={colors.greenBg}
+              onPress={() => router.push("/sell")}
+            />
+            <Tile
+              icon="people-outline"
+              title="Utang"
+              color={colors.purple}
+              background={colors.purpleBg}
+              onPress={() => router.push("/customers")}
+            />
+            <Tile
+              icon="add-circle-outline"
+              title="Add"
+              color={colors.blue}
+              background={colors.blueBg}
+              onPress={() => router.push("/add")}
+            />
+            <Tile
+              icon="alert-circle-outline"
+              title={lowProducts.length === 0 ? "Low" : `Low ${lowProducts.length}`}
+              color={lowProducts.length === 0 ? colors.green : colors.red}
+              background={lowProducts.length === 0 ? colors.greenBg : colors.redBg}
+              onPress={() => router.push("/low-stock")}
+            />
           </View>
-        </Pressable>
-      ) : null}
 
-      {/* Only shown when there's a sale from the last 5 minutes */}
-      {recentSale !== null ? (
-        <View style={styles.undoBar}>
-          <Ionicons name="time-outline" size={18} color={colors.orange} />
-          <Text style={styles.undoText} numberOfLines={1}>
-            Last sale: {recentSale.quantity} × {recentSale.productName}
-          </Text>
-          <Button title="Undo" color="orange" outline size="small" onPress={() => confirmUndo(recentSale)} />
-        </View>
-      ) : null}
-
-      {/* The 4 main actions, 2 by 2 */}
-      <View style={styles.tileRow}>
-        <Tile
-          icon="barcode-outline"
-          title="Scan to sell"
-          hint="each scan sells 1"
-          color={colors.green}
-          background={colors.greenBg}
-          onPress={() => router.push("/sell")}
-        />
-        <Tile
-          icon="people-outline"
-          title="Utang"
-          hint="customers & payments"
-          color={colors.purple}
-          background={colors.purpleBg}
-          onPress={() => router.push("/customers")}
-        />
-      </View>
-      <View style={styles.tileRow}>
-        <Tile
-          icon="add-circle-outline"
-          title="Add product"
-          hint="new item"
-          color={colors.blue}
-          background={colors.blueBg}
-          onPress={() => router.push("/add")}
-        />
-        <Tile
-          icon="alert-circle-outline"
-          title="Low stock"
-          hint={lowProducts.length === 0 ? "all good" : `${lowProducts.length} to buy`}
-          color={lowProducts.length === 0 ? colors.green : colors.red}
-          background={lowProducts.length === 0 ? colors.greenBg : colors.redBg}
-          onPress={() => router.push("/low-stock")}
-        />
-      </View>
-
-      {/* Products title + filter chips */}
-      <Text style={styles.sectionTitle}>Products</Text>
-      <View style={styles.chipRow}>
-        <Chip label={`All ${products.length}`} active={filter === "all"} onPress={() => setFilter("all")} />
-        <Chip label={`Low ${lowProducts.length}`} active={filter === "low"} onPress={() => setFilter("low")} />
-        <Chip
-          label={`Loose ${looseProducts.length}`}
-          active={filter === "loose"}
-          onPress={() => setFilter("loose")}
-        />
-      </View>
+          {/* Filter chips */}
+          <View style={styles.chipRow}>
+            <Chip label={`All ${products.length}`} active={filter === "all"} onPress={() => setFilter("all")} />
+            <Chip label={`Low ${lowProducts.length}`} active={filter === "low"} onPress={() => setFilter("low")} />
+            <Chip
+              label={`Loose ${looseProducts.length}`}
+              active={filter === "loose"}
+              onPress={() => setFilter("loose")}
+            />
+          </View>
+        </>
+      )}
     </View>
   );
 
@@ -386,6 +388,7 @@ export default function Index() {
                 <Button
                   title={isSoldOut ? "Out" : "Sell"}
                   color="green"
+                  size="small"
                   disabled={isSoldOut}
                   style={styles.sellButton}
                   onPress={() => handleSell(item)}
@@ -459,9 +462,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 16,
-    paddingTop: 4,
-    paddingBottom: 40,
+    padding: 12,
+    paddingTop: 2,
+    paddingBottom: 32,
   },
   pressed: {
     opacity: 0.7,
@@ -469,89 +472,83 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    paddingLeft: 14,
-    paddingRight: 6,
+    paddingLeft: 12,
+    paddingRight: 4,
     borderRadius: radius.large,
     backgroundColor: colors.card,
-    marginBottom: 12,
+    marginBottom: 10,
     ...cardShadow, // `...` copies all the shadow settings in here
   },
   searchInput: {
     flex: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-    fontSize: 16,
+    paddingHorizontal: 8,
+    paddingVertical: 9,
+    fontSize: 15,
     color: colors.text,
   },
   clearButton: {
     padding: 6,
   },
   scanCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20, // half the width = a circle
+    width: 36,
+    height: 36,
+    borderRadius: 18, // half the width = a circle
     backgroundColor: colors.green,
     alignItems: "center",
     justifyContent: "center",
-    marginVertical: 6,
+    marginVertical: 4,
   },
   todayCard: {
-    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderRadius: radius.large,
     backgroundColor: colors.green,
-    marginBottom: 12,
-  },
-  todayTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    marginBottom: 10,
   },
   todayLabel: {
-    fontSize: 14,
+    fontSize: 12,
     color: colors.white,
     opacity: 0.9,
   },
   todayPesos: {
-    fontSize: 34,
+    fontSize: 24,
     fontWeight: "bold",
     color: colors.white,
-    marginTop: 4,
   },
-  todaySub: {
-    fontSize: 13,
-    color: colors.white,
-    opacity: 0.8,
+  todayRight: {
+    alignItems: "flex-end",
   },
-  todayTiles: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 12,
-  },
-  todayTile: {
-    flex: 1,
-    padding: 10,
-    borderRadius: radius.medium,
-    backgroundColor: "rgba(255, 255, 255, 0.15)", // white, mostly see-through
-  },
-  todayTileLabel: {
+  todaySmall: {
     fontSize: 12,
     color: colors.white,
-    opacity: 0.85,
+    opacity: 0.9,
   },
-  todayTileValue: {
-    fontSize: 18,
+  todayCash: {
+    fontSize: 14,
     fontWeight: "bold",
     color: colors.yellow,
-    marginTop: 2,
+  },
+  flex1: {
+    flex: 1,
+  },
+  resultsTitle: {
+    fontSize: 13,
+    color: colors.textMuted,
+    marginBottom: 6,
+    marginLeft: 4,
   },
   undoBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    padding: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     borderRadius: radius.medium,
     backgroundColor: colors.yellowBg,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   undoText: {
     flex: 1,
@@ -560,48 +557,37 @@ const styles = StyleSheet.create({
   },
   tileRow: {
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
     marginBottom: 10,
   },
   tile: {
     flex: 1,
-    padding: 14,
-    borderRadius: radius.large,
+    paddingVertical: 10,
+    alignItems: "center",
+    borderRadius: radius.medium,
     backgroundColor: colors.card,
     ...cardShadow,
   },
   tileIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
+    marginBottom: 4,
   },
   tileTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  tileHint: {
     fontSize: 13,
-    marginTop: 2,
-  },
-  sectionTitle: {
-    fontSize: 18,
     fontWeight: "bold",
-    color: colors.text,
-    marginTop: 8,
-    marginBottom: 8,
   },
   chipRow: {
     flexDirection: "row",
-    gap: 8,
-    marginBottom: 10,
+    gap: 6,
+    marginBottom: 8,
   },
   chip: {
-    paddingVertical: 7,
-    paddingHorizontal: 14,
+    paddingVertical: 5,
+    paddingHorizontal: 12,
     borderRadius: 999, // very round = pill shape
     borderWidth: 1,
     borderColor: colors.border,
@@ -612,7 +598,7 @@ const styles = StyleSheet.create({
     borderColor: colors.green,
   },
   chipText: {
-    fontSize: 14,
+    fontSize: 13,
     color: colors.textSoft,
     fontWeight: "bold",
   },
@@ -626,10 +612,11 @@ const styles = StyleSheet.create({
     color: colors.textSoft,
   },
   card: {
-    padding: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
     borderRadius: radius.medium,
     backgroundColor: colors.card,
-    marginBottom: 8,
+    marginBottom: 6,
     ...cardShadow,
   },
   row: {
@@ -642,22 +629,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   thumb: {
-    width: 48,
-    height: 48,
+    width: 40,
+    height: 40,
     borderRadius: radius.small,
-    marginRight: 12,
+    marginRight: 10,
   },
   thumbEmpty: {
-    width: 48,
-    height: 48,
+    width: 40,
+    height: 40,
     borderRadius: radius.small,
-    marginRight: 12,
+    marginRight: 10,
     backgroundColor: colors.greenBg,
     alignItems: "center",
     justifyContent: "center",
   },
   thumbLetter: {
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: "bold",
     color: colors.green,
   },
@@ -665,18 +652,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   name: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "bold",
     color: colors.text,
   },
   infoRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginTop: 4,
+    gap: 6,
+    marginTop: 2,
   },
   price: {
-    fontSize: 15,
+    fontSize: 14,
     color: colors.textSoft,
   },
   pill: {
@@ -689,13 +676,13 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   plusButton: {
-    marginLeft: 8,
-    width: 40,
+    marginLeft: 6,
+    width: 36,
     paddingHorizontal: 0,
   },
   sellButton: {
-    marginLeft: 8,
-    minWidth: 68,
+    marginLeft: 6,
+    minWidth: 58,
   },
   restockBox: {
     flexDirection: "row",

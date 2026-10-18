@@ -20,10 +20,10 @@ export default function Card(props: CardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    padding: 14,
+    padding: 12,
     borderRadius: radius.large,
     backgroundColor: colors.card,
-    marginBottom: 12,
+    marginBottom: 10,
     ...cardShadow,
   },
 });

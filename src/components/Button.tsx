@@ -62,7 +62,7 @@ export default function Button(props: ButtonProps) {
       {props.icon !== undefined ? (
         <Ionicons
           name={props.icon}
-          size={size === "big" ? 22 : 18}
+          size={size === "big" ? 20 : size === "small" ? 15 : 17}
           color={props.outline ? color : colors.white}
           style={props.title !== "" ? styles.icon : null}
         />
@@ -83,8 +83,8 @@ export default function Button(props: ButtonProps) {
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 44, // big enough for a thumb
-    paddingHorizontal: 14,
+    minHeight: 40, // still big enough for a thumb
+    paddingHorizontal: 12,
     borderRadius: radius.medium,
     borderWidth: 2,
     flexDirection: "row", // icon and title side by side
@@ -92,11 +92,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   big: {
-    minHeight: 56,
-    paddingHorizontal: 18,
+    minHeight: 50,
+    paddingHorizontal: 16,
   },
   small: {
-    minHeight: 36,
+    minHeight: 32,
     paddingHorizontal: 10,
   },
   icon: {
@@ -106,14 +106,14 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   text: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "bold",
     textAlign: "center",
   },
   bigText: {
-    fontSize: 19,
+    fontSize: 17,
   },
   smallText: {
-    fontSize: 14,
+    fontSize: 13,
   },
 });
