@@ -14,7 +14,7 @@ import {
 
 import { usePinGate } from "@/components/PinGate";
 import { addExpense, deleteExpense, Expense, getExpenses } from "@/db";
-import { colors } from "@/theme";
+import { colors, formatPeso } from "@/theme";
 
 // This file is the route "/expenses": what the store spends (kuryente, transport...).
 export default function ExpensesScreen() {
@@ -72,7 +72,7 @@ export default function ExpensesScreen() {
   function confirmDelete(expense: Expense) {
     Alert.alert(
       "Delete this expense?",
-      `${expense.description} · ₱${expense.amount.toFixed(2)}`,
+      `${expense.description} · ${formatPeso(expense.amount)}`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -135,7 +135,7 @@ export default function ExpensesScreen() {
                 {item.fromDrawer ? " · from drawer" : " · own money"}
               </Text>
             </View>
-            <Text style={styles.amount}>−₱{item.amount.toFixed(2)}</Text>
+            <Text style={styles.amount}>−{formatPeso(item.amount)}</Text>
           </Pressable>
         )}
       />

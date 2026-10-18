@@ -22,7 +22,7 @@ import {
   HistoryItem,
 } from "@/db";
 import { usePinGate } from "@/components/PinGate";
-import { colors } from "@/theme";
+import { colors, formatPeso } from "@/theme";
 
 // This file is the route "/customer/[id]": one customer's utang.
 export default function CustomerScreen() {
@@ -102,7 +102,7 @@ export default function CustomerScreen() {
     if (amount > balance) {
       Alert.alert(
         "Too much",
-        `They only owe ₱${balance.toFixed(2)}. Give change instead of recording more.`
+        `They only owe ${formatPeso(balance)}. Give change instead of recording more.`
       );
       return;
     }
@@ -124,7 +124,7 @@ export default function CustomerScreen() {
     const what = item.kind === "payment" ? "payment" : "utang";
     Alert.alert(
       `Delete this ${what}?`,
-      `₱${item.amount.toFixed(2)} on ${item.at.slice(0, 16)}. Only do this if it was a mistake.`,
+      `${formatPeso(item.amount)} on ${item.at.slice(0, 16)}. Only do this if it was a mistake.`,
       [
         { text: "Cancel", style: "cancel" },
         { text: "Delete", style: "destructive", onPress: () => handleDelete(item) },
@@ -153,16 +153,16 @@ export default function CustomerScreen() {
       // "2026-10-18 14:05:00" → "10-18" (month-day)
       const day = item.at.slice(5, 10);
       if (item.kind === "payment") {
-        return `${day}  Payment  −₱${item.amount.toFixed(2)}`;
+        return `${day}  Payment  −${formatPeso(item.amount)}`;
       }
       const what = item.description !== "" ? item.description : "Utang";
-      return `${day}  ${what}  ₱${item.amount.toFixed(2)}`;
+      return `${day}  ${what}  ${formatPeso(item.amount)}`;
     });
 
     // "\n" = a new line inside the text
     const message =
       `Hi ${customer.name}! Your utang at the store:\n` +
-      `Still owes: ₱${balance.toFixed(2)}\n\n` +
+      `Still owes: ${formatPeso(balance)}\n\n` +
       `Recent:\n${recent.join("\n")}\n\n` +
       `Salamat po!`;
 
@@ -197,10 +197,10 @@ export default function CustomerScreen() {
       <View style={styles.totalBox}>
         <Text style={styles.totalLabel}>Still owes</Text>
         <Text style={balance > 0 ? styles.total : styles.totalZero}>
-          ₱{balance.toFixed(2)}
+          {formatPeso(balance)}
         </Text>
         <Text style={styles.totalDetail}>
-          took ₱{totalTaken.toFixed(2)} · paid ₱{totalPaid.toFixed(2)}
+          took {formatPeso(totalTaken)} · paid {formatPeso(totalPaid)}
         </Text>
         {history.length > 0 ? (
           <Pressable style={styles.shareButton} onPress={handleShareStatement}>
@@ -276,7 +276,7 @@ export default function CustomerScreen() {
                 <Text style={styles.date}>{item.at.slice(0, 16)}</Text>
               </View>
               <Text style={isPayment ? styles.paymentAmount : styles.amount}>
-                {isPayment ? "−" : ""}₱{item.amount.toFixed(2)}
+                {isPayment ? "−" : ""}{formatPeso(item.amount)}
               </Text>
             </Pressable>
           );

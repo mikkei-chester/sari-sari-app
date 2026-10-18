@@ -12,7 +12,7 @@ import {
 } from "react-native";
 
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
-import { colors } from "@/theme";
+import { colors, formatPeso } from "@/theme";
 
 // This file is the route "/customers": the people who can take utang.
 export default function CustomersScreen() {
@@ -71,7 +71,7 @@ export default function CustomersScreen() {
         <Text style={styles.totalLabel}>
           Utang outside: {peopleOwing} {peopleOwing === 1 ? "person" : "people"}
         </Text>
-        <Text style={styles.total}>₱{totalOutside.toFixed(2)}</Text>
+        <Text style={styles.total}>{formatPeso(totalOutside)}</Text>
       </View>
 
       <View style={styles.addRow}>
@@ -106,7 +106,7 @@ export default function CustomersScreen() {
           >
             <Text style={styles.name}>{item.name}</Text>
             {item.balance > 0 ? (
-              <Text style={styles.owes}>₱{item.balance.toFixed(2)}</Text>
+              <Text style={styles.owes}>{formatPeso(item.balance)}</Text>
             ) : (
               <Text style={styles.paid}>paid</Text>
             )}

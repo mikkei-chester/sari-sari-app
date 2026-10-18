@@ -23,7 +23,7 @@ import {
 } from "@/db";
 import { usePinGate } from "@/components/PinGate";
 import { photoUri } from "@/photos";
-import { colors } from "@/theme";
+import { colors, formatPeso } from "@/theme";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -99,7 +99,7 @@ export default function ProductDetailScreen() {
       // quantity 1, price = the typed amount (see `amount?` in db.ts sell)
       await sell(db, product, 1, amount);
       setAmountText("");
-      Alert.alert("Sold", `${product.name} for ₱${amount.toFixed(2)}`);
+      Alert.alert("Sold", `${product.name} for ${formatPeso(amount)}`);
       await loadProduct();
     } catch (error) {
       Alert.alert("Couldn't sell", String(error));
@@ -216,11 +216,11 @@ export default function ProductDetailScreen() {
       <Text style={styles.name}>{product.name}</Text>
 
       <Text style={styles.label}>Price</Text>
-      <Text style={styles.value}>₱{product.price.toFixed(2)}</Text>
+      <Text style={styles.value}>{formatPeso(product.price)}</Text>
       {/* Cost and profit per piece, only when a cost was entered */}
       {product.cost !== null ? (
         <Text style={styles.small}>
-          cost ₱{product.cost.toFixed(2)} · profit ₱{(product.price - product.cost).toFixed(2)} each
+          cost {formatPeso(product.cost)} · profit {formatPeso((product.price - product.cost))} each
         </Text>
       ) : (
         <Text style={styles.small}>no cost entered (Edit to add puhunan)</Text>
@@ -304,7 +304,7 @@ export default function ProductDetailScreen() {
         onPress={handleSell}
       >
         <Text style={styles.editButtonText}>
-          {isSoldOut ? "Out of stock" : `Sell ${quantity} · ₱${total.toFixed(2)}`}
+          {isSoldOut ? "Out of stock" : `Sell ${quantity} · ${formatPeso(total)}`}
         </Text>
       </Pressable>
 

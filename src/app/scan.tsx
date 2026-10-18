@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import { getActiveProductByBarcode, getProductByBarcode, Product } from "@/db";
-import { colors } from "@/theme";
+import { colors, formatPeso } from "@/theme";
 
 // This file is the route "/scan".
 // Scan a barcode → see which product it is, or add it as a new product.
@@ -70,7 +70,7 @@ export default function ScanScreen() {
         <>
           <Text style={styles.name}>{found.name}</Text>
           <Text style={styles.info}>
-            ₱{found.price.toFixed(2)} ·{" "}
+            {formatPeso(found.price)} ·{" "}
             <Text style={isLow ? styles.low : undefined}>{found.stock} left</Text>
           </Text>
           <View style={styles.buttons}>

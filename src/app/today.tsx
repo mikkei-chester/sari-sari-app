@@ -22,7 +22,7 @@ import {
   saveDrawerCount,
   SalesTotals,
 } from "@/db";
-import { colors } from "@/theme";
+import { colors, formatPeso } from "@/theme";
 
 // This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
@@ -98,9 +98,9 @@ export default function TodayScreen() {
       setCloseOpen(false);
       await loadReport();
       if (difference < 0) {
-        Alert.alert("Day closed", `₱${(-difference).toFixed(2)} SHORT. Check for unrecorded sales or utang.`);
+        Alert.alert("Day closed", `${formatPeso((-difference))} SHORT. Check for unrecorded sales or utang.`);
       } else if (difference > 0) {
-        Alert.alert("Day closed", `₱${difference.toFixed(2)} over. Maybe a sale or payment wasn't recorded.`);
+        Alert.alert("Day closed", `${formatPeso(difference)} over. Maybe a sale or payment wasn't recorded.`);
       } else {
         Alert.alert("Day closed", "The drawer matches exactly. 👍");
       }
@@ -114,9 +114,9 @@ export default function TodayScreen() {
   if (closing !== null) {
     let result = "matches";
     if (closing.difference < 0) {
-      result = `₱${(-closing.difference).toFixed(2)} short`;
+      result = `${formatPeso((-closing.difference))} short`;
     } else if (closing.difference > 0) {
-      result = `₱${closing.difference.toFixed(2)} over`;
+      result = `${formatPeso(closing.difference)} over`;
     }
     // characters 11–15 of "2026-10-18 20:05:00" = "20:05"
     closingText = `Closed ${closing.countedAt.slice(11, 16)} · ${result}`;
@@ -146,7 +146,7 @@ export default function TodayScreen() {
 
       <View style={styles.totalBox}>
         <Text style={styles.totalLabel}>{isToday ? "Sales today" : "Sales, last 7 days"}</Text>
-        <Text style={styles.total}>₱{totals.pesos.toFixed(2)}</Text>
+        <Text style={styles.total}>{formatPeso(totals.pesos)}</Text>
         <Text style={styles.totalDetail}>
           {totals.items} items · {totals.sales} sales
         </Text>
@@ -155,16 +155,16 @@ export default function TodayScreen() {
       {/* Profit (tubo) = (price − cost) × quantity, only where the cost is known */}
       <View style={styles.profitBox}>
         <Text style={styles.profitLabel}>Profit (tubo)</Text>
-        <Text style={styles.profit}>₱{totals.profit.toFixed(2)}</Text>
+        <Text style={styles.profit}>{formatPeso(totals.profit)}</Text>
         {totals.pesosWithoutCost > 0 ? (
           <Text style={styles.profitHint}>
-            ₱{totals.pesosWithoutCost.toFixed(2)} of sales have no cost entered, so they're
+            {formatPeso(totals.pesosWithoutCost)} of sales have no cost entered, so they're
             not in this profit. Add costs in Edit product.
           </Text>
         ) : null}
         {/* Net profit = profit − expenses (rent-like costs of running the store) */}
         <Text style={styles.netProfit}>
-          − expenses ₱{totals.expenses.toFixed(2)} = net ₱{totals.netProfit.toFixed(2)}
+          − expenses {formatPeso(totals.expenses)} = net {formatPeso(totals.netProfit)}
         </Text>
         <Pressable onPress={() => router.push("/expenses")}>
           <Text style={styles.expensesLink}>Expenses ›</Text>
@@ -176,10 +176,10 @@ export default function TodayScreen() {
         <Text style={styles.cashLabel}>
           {isToday ? "Cash expected in the drawer" : "Cash taken in, last 7 days"}
         </Text>
-        <Text style={styles.cash}>₱{totals.cashExpected.toFixed(2)}</Text>
+        <Text style={styles.cash}>{formatPeso(totals.cashExpected)}</Text>
         <Text style={styles.cashDetail}>
-          sales ₱{totals.pesos.toFixed(2)} − on utang ₱{totals.putOnUtang.toFixed(2)} + utang
-          paid ₱{totals.paymentsReceived.toFixed(2)} − expenses from drawer ₱
+          sales {formatPeso(totals.pesos)} − on utang {formatPeso(totals.putOnUtang)} + utang
+          paid {formatPeso(totals.paymentsReceived)} − expenses from drawer ₱
           {totals.expensesFromDrawer.toFixed(2)}
         </Text>
         {isToday ? (
@@ -221,7 +221,7 @@ export default function TodayScreen() {
             <Text style={styles.rank}>{index + 1}.</Text>
             <Text style={styles.name}>{item.name}</Text>
             <Text style={styles.quantity}>×{item.quantity}</Text>
-            <Text style={styles.pesos}>₱{item.pesos.toFixed(2)}</Text>
+            <Text style={styles.pesos}>{formatPeso(item.pesos)}</Text>
           </View>
         )}
       />
@@ -235,7 +235,7 @@ export default function TodayScreen() {
         <View style={styles.modal}>
           <Text style={styles.modalTitle}>Close the day</Text>
           <Text style={styles.modalText}>
-            Cash expected from today: ₱{totals.cashExpected.toFixed(2)}
+            Cash expected from today: {formatPeso(totals.cashExpected)}
           </Text>
 
           <Text style={styles.label}>Starting change (put in this morning)</Text>

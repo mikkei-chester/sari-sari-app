@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { DrawerCount, getClosingHistory } from "@/db";
-import { colors } from "@/theme";
+import { colors, formatPeso } from "@/theme";
 
 // This file is the route "/closings": every closed day, short / over / matches.
 export default function ClosingsScreen() {
@@ -40,8 +40,8 @@ export default function ClosingsScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.totals}>
-        <Text style={styles.totalShort}>Short in total: ₱{totalShort.toFixed(2)}</Text>
-        <Text style={styles.totalOver}>Over in total: ₱{totalOver.toFixed(2)}</Text>
+        <Text style={styles.totalShort}>Short in total: {formatPeso(totalShort)}</Text>
+        <Text style={styles.totalOver}>Over in total: {formatPeso(totalOver)}</Text>
       </View>
 
       <FlatList
@@ -56,10 +56,10 @@ export default function ClosingsScreen() {
           let result = "matches";
           let resultStyle = styles.ok;
           if (item.difference < 0) {
-            result = `₱${(-item.difference).toFixed(2)} short`;
+            result = `${formatPeso((-item.difference))} short`;
             resultStyle = styles.short;
           } else if (item.difference > 0) {
-            result = `₱${item.difference.toFixed(2)} over`;
+            result = `${formatPeso(item.difference)} over`;
           }
 
           return (
@@ -68,8 +68,8 @@ export default function ClosingsScreen() {
                 {/* "2026-10-18 20:05:00" → date and time */}
                 <Text style={styles.day}>{item.countedAt.slice(0, 10)}</Text>
                 <Text style={styles.detail}>
-                  closed {item.countedAt.slice(11, 16)} · expected ₱{item.expected.toFixed(2)} ·
-                  counted ₱{(item.counted - item.startingChange).toFixed(2)}
+                  closed {item.countedAt.slice(11, 16)} · expected {formatPeso(item.expected)} ·
+                  counted {formatPeso((item.counted - item.startingChange))}
                 </Text>
               </View>
               <Text style={resultStyle}>{result}</Text>

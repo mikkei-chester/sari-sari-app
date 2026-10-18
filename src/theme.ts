@@ -32,3 +32,26 @@ export const colors = {
   black: "#000",
   background: "#fff", // screen background
 };
+
+// Money as text with the peso sign and commas: 1234.5 → "₱1,234.50", -20 → "-₱20.00".
+// Used everywhere money is shown, so all amounts look the same.
+export function formatPeso(value: number): string {
+  // Work with the number without its minus sign, and add the sign back at the end
+  const fixed = Math.abs(value).toFixed(2); // "1234.50"
+  // (-0.004 rounds to "0.00": that's zero, so no minus sign)
+  const negative = value < 0 && fixed !== "0.00";
+  const whole = fixed.slice(0, -3); // "1234" (everything except ".50")
+  const cents = fixed.slice(-3); // ".50"
+
+  // Put a comma before every group of 3 digits, counting from the right
+  let withCommas = "";
+  for (let i = 0; i < whole.length; i++) {
+    const digitsLeft = whole.length - i; // how many digits from here to the end
+    if (i > 0 && digitsLeft % 3 === 0) {
+      withCommas = withCommas + ",";
+    }
+    withCommas = withCommas + whole[i];
+  }
+
+  return (negative ? "-₱" : "₱") + withCommas + cents;
+}

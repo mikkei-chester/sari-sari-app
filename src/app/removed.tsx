@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getArchivedProducts, Product, unarchiveProduct } from "@/db";
-import { colors } from "@/theme";
+import { colors, formatPeso } from "@/theme";
 
 // This file is the route "/removed": products that were removed (archived).
 export default function RemovedProductsScreen() {
@@ -46,7 +46,7 @@ export default function RemovedProductsScreen() {
             <View style={styles.details}>
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.info}>
-                ₱{item.price.toFixed(2)} · {item.trackStock ? `${item.stock} left` : "loose"}
+                {formatPeso(item.price)} · {item.trackStock ? `${item.stock} left` : "loose"}
               </Text>
             </View>
             <Pressable style={styles.button} onPress={() => handleBringBack(item.id)}>

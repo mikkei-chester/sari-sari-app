@@ -27,7 +27,7 @@ import {
   SalesTotals,
   undoSale,
 } from "@/db";
-import { colors } from "@/theme";
+import { colors, formatPeso } from "@/theme";
 
 export default function Index() {
   // The database opened by SQLiteProvider in _layout.tsx
@@ -260,7 +260,7 @@ export default function Index() {
       {today !== null ? (
         <Pressable onPress={() => router.push("/today")}>
           <Text style={styles.todayLine}>
-            Today: ₱{today.pesos.toFixed(2)} · {today.items} items ›
+            Today: {formatPeso(today.pesos)} · {today.items} items ›
           </Text>
         </Pressable>
       ) : null}
@@ -374,7 +374,7 @@ export default function Index() {
                   ) : null}
                   <Text style={styles.name}>{item.name}</Text>
                   <View style={styles.right}>
-                    <Text style={styles.price}>₱{item.price.toFixed(2)}</Text>
+                    <Text style={styles.price}>{formatPeso(item.price)}</Text>
                     <Text style={isLow ? styles.lowStock : styles.stock}>
                       {item.trackStock ? `${item.stock} left` : "loose"}
                     </Text>

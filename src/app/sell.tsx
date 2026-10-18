@@ -12,7 +12,7 @@ import {
   sell,
   undoSale,
 } from "@/db";
-import { colors } from "@/theme";
+import { colors, formatPeso } from "@/theme";
 
 // One line on the "This customer" list
 type SoldItem = {
@@ -166,7 +166,7 @@ export default function SellScreen() {
       setPickerOpen(false);
       Alert.alert(
         "Put on utang",
-        `₱${total.toFixed(2)} added to ${customer.name}'s utang.`
+        `${formatPeso(total)} added to ${customer.name}'s utang.`
       );
       newCustomer();
     } catch (error) {
@@ -223,7 +223,7 @@ export default function SellScreen() {
         <Text style={styles.customerTitle}>
           This customer: {items.length} item{items.length === 1 ? "" : "s"}
         </Text>
-        <Text style={styles.total}>₱{total.toFixed(2)}</Text>
+        <Text style={styles.total}>{formatPeso(total)}</Text>
       </View>
 
       <FlatList
@@ -234,7 +234,7 @@ export default function SellScreen() {
         renderItem={({ item }) => (
           <View style={styles.row}>
             <Text style={styles.itemName}>{item.name}</Text>
-            <Text>₱{item.price.toFixed(2)}</Text>
+            <Text>{formatPeso(item.price)}</Text>
           </View>
         )}
       />
@@ -267,7 +267,7 @@ export default function SellScreen() {
       >
         <View style={styles.picker}>
           <Text style={styles.pickerTitle}>
-            Put ₱{total.toFixed(2)} on whose utang?
+            Put {formatPeso(total)} on whose utang?
           </Text>
           <FlatList
             data={customers}
@@ -281,7 +281,7 @@ export default function SellScreen() {
               <Pressable style={styles.pickerRow} onPress={() => putOnUtang(item)}>
                 <Text style={styles.pickerName}>{item.name}</Text>
                 {item.balance > 0 ? (
-                  <Text style={styles.pickerOwes}>owes ₱{item.balance.toFixed(2)}</Text>
+                  <Text style={styles.pickerOwes}>owes {formatPeso(item.balance)}</Text>
                 ) : null}
               </Pressable>
             )}
