@@ -18,11 +18,13 @@ import {
   getLastStartingChange,
   getSalesByProduct,
   getSalesTotals,
+  getSalesPerDay,
   getTodayDrawerCount,
   ProductSales,
   saveDrawerCount,
   SalesTotals,
 } from "@/db";
+import BarChart, { Bar } from "@/components/BarChart";
 import Button from "@/components/Button";
 import { colors, formatPeso, radius } from "@/theme";
 
@@ -48,6 +50,13 @@ function Line(props: LineProps) {
   );
 }
 
+// A date as "2026-10-18" in the phone's own time zone (same as SQLite's 'localtime')
+function localDateText(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0"); // January = 0, so + 1
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 // This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
   const db = useSQLiteContext();
@@ -63,6 +72,8 @@ export default function TodayScreen() {
   const [drawerText, setDrawerText] = useState("");
   // The receipt-style details are hidden until "Show details" is tapped
   const [showDetails, setShowDetails] = useState(false);
+  // The last 7 days for the chart (oldest first, today last)
+  const [week, setWeek] = useState<Bar[]>([]);
 
   async function loadReport() {
     try {
@@ -70,6 +81,7 @@ export default function TodayScreen() {
       setTotals(loadedTotals);
       const loadedByProduct = await getSalesByProduct(db, days);
       setByProduct(loadedByProduct);
+      setWeek(await loadWeek());
       const loadedClosing = await getTodayDrawerCount(db);
       setClosing(loadedClosing);
     } catch (error) {
@@ -160,6 +172,25 @@ export default function TodayScreen() {
   const drawerShouldHave =
     (isNaN(startingChangeTyped) ? 0 : startingChangeTyped) + totals.cashExpected;
 
+  // Build the 7 chart bars. The database only returns days WITH sales,
+  // so we make all 7 days ourselves and put in 0 for the empty ones.
+  async function loadWeek(): Promise<Bar[]> {
+    const perDay = await getSalesPerDay(db, 7);
+    const bars: Bar[] = [];
+    for (let daysAgo = 6; daysAgo >= 0; daysAgo--) {
+      const date = new Date();
+      date.setDate(date.getDate() - daysAgo); // go back `daysAgo` days
+      const key = localDateText(date);
+      const found = perDay.find((d) => d.day === key);
+      bars.push({
+        label: date.toLocaleDateString("en-PH", { weekday: "short" }), // "Mon"
+        value: found !== undefined ? found.pesos : 0,
+        highlight: daysAgo === 0, // today
+      });
+    }
+    return bars;
+  }
+
   // The ⓘ button: the explanations, only when asked for
   function explainNumbers() {
     Alert.alert(
@@ -216,6 +247,14 @@ export default function TodayScreen() {
             {formatPeso(totals.netProfit)}
           </Text>
           <Text style={styles.statSub}>after expenses</Text>
+        </View>
+      </View>
+
+      {/* Sales per day, last 7 days (like the chart in reference-8) */}
+      <View style={styles.chartCard}>
+        <Text style={styles.detailsTitle}>LAST 7 DAYS</Text>
+        <View style={styles.gapTop}>
+          <BarChart bars={week} />
         </View>
       </View>
 
@@ -492,6 +531,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "bold",
     color: colors.orange,
+  },
+  chartCard: {
+    padding: 12,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 8,
   },
   closeRow: {
     flexDirection: "row",

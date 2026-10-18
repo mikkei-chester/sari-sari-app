@@ -1162,3 +1162,22 @@ export async function getOwnerPin(db: SQLiteDatabase): Promise<string | null> {
 export async function setOwnerPin(db: SQLiteDatabase, pin: string | null) {
   await setSetting(db, "owner_pin", pin);
 }
+
+// Sales per day for the last `days` days (today included), for the chart.
+// Days without sales are missing here; the screen fills them with 0.
+export type DaySales = {
+  day: string; // local date, e.g. "2026-10-18"
+  pesos: number;
+};
+
+export async function getSalesPerDay(db: SQLiteDatabase, days: number): Promise<DaySales[]> {
+  return await db.getAllAsync<DaySales>(
+    `SELECT date(sold_at, 'localtime') AS day,
+            SUM(quantity * price_each) AS pesos
+     FROM sales
+     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', ?)
+     GROUP BY day
+     ORDER BY day`,
+    `-${days - 1} days`
+  );
+}
