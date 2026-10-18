@@ -140,10 +140,28 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **Shared Button component** `src/components/Button.tsx` (color by job, big/normal/small, outline, disabled, fades when pressed, min 44 px). Used on the main screen so far
 - [x] **Restyle every other screen** with `Card`, `Button` (+icons) and the theme: product (top card, sell card, stat tiles), Add/Edit form (3 cards, 2 columns), Customers (purple summary, avatars, pills), customer (balance card, history icons), Scan to sell (rounded camera, message pill, customer sheet), More (icon rows in cards), Low stock, Removed, Closing history, Expenses, Owner PIN, PIN popup, Scan, report (section icons), camera permission
   ⚠ All v6 screens: **NOT TESTED yet** → **ready for Mikkei to test**
-- [ ] Later: bottom tab bar (needs a tabs group), dark mode
+- [x] **Mikkei's feedback (2026-10-18):** search shows results right under the search bar (dashboard hides while typing, searches all products); **compact** main screen (slim Today card, 4 tiles in one row, smaller cards/buttons everywhere); **calmer report** (3 number tiles, details and ⓘ explanations on tap); **scanner** aiming frame that turns green, 1×/2× zoom, flashlight. ⚠ **NOT TESTED yet**
+- [ ] ▶ **GCash-style bottom tab bar** with a big round Scan button in the middle (Home, Utang, Scan, Report, More). Moves screens into `src/app/(tabs)/` → **needs the Expo server stopped**
+- [ ] Later: dark mode
 - [x] **Tidy main screen:** Today card, big Scan to sell + Utang, small + Add / Low (N) / Scan / More, rows with photo or first letter, price on the right. New `/more` screen (Sales report, Expenses, Closing history, Removed, Back up, Restore (PIN), Export, Owner PIN)
   ⚠ Button + main screen + More: **NOT TESTED yet**
 - [x] **Icons:** installed `@expo/vector-icons` (Ionicons); `Button` has an optional `icon` (type `IconName`)
 - [x] **Theme v2 + main screen from the reference pictures** ([[Look and feel from the reference pictures]]): soft background, white cards + shadow, clean header, search bar with scan button, green Today card (sales, items, cash in drawer), 2×2 action tiles, filter chips (All / Low / Loose), product cards with stock pills, ⋯ in the header → More
   ⚠ Theme v2, icons, new main screen: **NOT TESTED yet**
+
+### v7 — ideas for more features (proposed 2026-10-18, Mikkei picks)
+Store work first:
+- [ ] **Quick-sell favorites:** your top 8 items (ice, dried fish, eggs…) as big buttons on Home, one tap = sold. For things without a barcode.
+- [ ] **Customer receipt:** share "this customer's items + total" as a text/image after Scan to sell
+- [ ] **Suggested order:** Low stock shows how many to buy, based on the last 7 days of sales
+- [ ] **Utang limit + due date:** warn before giving more utang to someone who owes a lot / for too long
+- [ ] **Product categories** (drinks, snacks, canned, household…) as chips
+Money and reports:
+- [ ] **Charts:** sales per day (bar chart) and best-sellers, like the reference pictures
+- [ ] **Monthly report** (this month vs last month)
+- [ ] **Price history:** see when a price or puhunan changed
+Running the app:
+- [ ] **Real Android app (APK)** "Sarry" with its own icon and splash screen (needs Mikkei's Expo account)
+- [ ] **Daily backup reminder** (a notification)
+- [ ] Later / big decision: **two phones share the same data** (needs a cloud server; see [[Local SQLite, no server]])
 
