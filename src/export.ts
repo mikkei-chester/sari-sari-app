@@ -4,7 +4,12 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { SQLiteDatabase } from "expo-sqlite";
 
-import { getDailySummary, getProductsForExport, getSalesForExport } from "@/db";
+import {
+  getClosingHistory,
+  getDailySummary,
+  getProductsForExport,
+  getSalesForExport,
+} from "@/db";
 
 // CSV = "comma-separated values": one line per row, commas between the cells.
 // A cell that has a comma, a quote or a new line in it must be put in "quotes",
@@ -137,11 +142,26 @@ export async function exportSalesCsv(db: SQLiteDatabase) {
 
 export async function exportDailySummaryCsv(db: SQLiteDatabase) {
   const days = await getDailySummary(db);
+  const closings = await getClosingHistory(db);
 
   const rows: (string | number)[][] = [
-    ["Date", "Sales (₱)", "Items", "Number of sales", "Put on utang (₱)", "Utang paid (₱)", "Cash expected (₱)"],
+    [
+      "Date",
+      "Sales (₱)",
+      "Items",
+      "Number of sales",
+      "Put on utang (₱)",
+      "Utang paid (₱)",
+      "Cash expected (₱)",
+      "Drawer counted (₱)",
+      "Short (−) / over (₱)",
+    ],
   ];
   for (const day of days) {
+    // The closing of this day, if the day was closed.
+    // countedAt starts with the date ("2026-10-18 20:05:00").
+    const closing = closings.find((c) => c.countedAt.slice(0, 10) === day.day);
+
     rows.push([
       day.day,
       money(day.pesos),
@@ -151,6 +171,9 @@ export async function exportDailySummaryCsv(db: SQLiteDatabase) {
       money(day.utangPaid),
       // Same formula as the Today screen: sales − on utang + utang paid
       money(day.pesos - day.putOnUtang + day.utangPaid),
+      // Empty cells when the day wasn't closed
+      closing !== undefined ? money(closing.counted - closing.startingChange) : "",
+      closing !== undefined ? closing.difference : "",
     ]);
   }
 

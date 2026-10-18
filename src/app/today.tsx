@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import {
@@ -195,6 +195,11 @@ export default function TodayScreen() {
           </Pressable>
         </View>
       ) : null}
+      {isToday ? (
+        <Pressable onPress={() => router.push("/closings")}>
+          <Text style={styles.historyLink}>Closing history ›</Text>
+        </Pressable>
+      ) : null}
 
       <Text style={styles.label}>Best-sellers {isToday ? "today" : "in the last 7 days"}</Text>
       <FlatList
@@ -357,6 +362,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#999",
     marginTop: 2,
+  },
+  historyLink: {
+    fontSize: 14,
+    color: "#e65100", // orange
+    marginTop: 4,
   },
   closeRow: {
     flexDirection: "row",

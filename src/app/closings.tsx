@@ -1,0 +1,137 @@
+import { useFocusEffect } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
+import { FlatList, StyleSheet, Text, View } from "react-native";
+
+import { DrawerCount, getClosingHistory } from "@/db";
+
+// This file is the route "/closings": every closed day, short / over / matches.
+export default function ClosingsScreen() {
+  const db = useSQLiteContext();
+  const [closings, setClosings] = useState<DrawerCount[]>([]);
+
+  async function loadClosings() {
+    try {
+      const loaded = await getClosingHistory(db);
+      setClosings(loaded);
+    } catch (error) {
+      console.log("Couldn't load closings:", error);
+    }
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      loadClosings();
+    }, [])
+  );
+
+  // Add up all the short and over amounts
+  let totalShort = 0;
+  let totalOver = 0;
+  for (const closing of closings) {
+    if (closing.difference < 0) {
+      totalShort = totalShort - closing.difference; // difference is negative
+    } else {
+      totalOver = totalOver + closing.difference;
+    }
+  }
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.totals}>
+        <Text style={styles.totalShort}>Short in total: ₱{totalShort.toFixed(2)}</Text>
+        <Text style={styles.totalOver}>Over in total: ₱{totalOver.toFixed(2)}</Text>
+      </View>
+
+      <FlatList
+        data={closings}
+        keyExtractor={(item) => item.countedAt}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            No closed days yet. Use "Close the day" on the Today report.
+          </Text>
+        }
+        renderItem={({ item }) => {
+          let result = "matches";
+          let resultStyle = styles.ok;
+          if (item.difference < 0) {
+            result = `₱${(-item.difference).toFixed(2)} short`;
+            resultStyle = styles.short;
+          } else if (item.difference > 0) {
+            result = `₱${item.difference.toFixed(2)} over`;
+          }
+
+          return (
+            <View style={styles.row}>
+              <View style={styles.rowText}>
+                {/* "2026-10-18 20:05:00" → date and time */}
+                <Text style={styles.day}>{item.countedAt.slice(0, 10)}</Text>
+                <Text style={styles.detail}>
+                  closed {item.countedAt.slice(11, 16)} · expected ₱{item.expected.toFixed(2)} ·
+                  counted ₱{(item.counted - item.startingChange).toFixed(2)}
+                </Text>
+              </View>
+              <Text style={resultStyle}>{result}</Text>
+            </View>
+          );
+        }}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    padding: 16,
+  },
+  totals: {
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: "#fff8e1", // light yellow
+    marginBottom: 8,
+  },
+  totalShort: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#d32f2f", // red
+  },
+  totalOver: {
+    fontSize: 14,
+    color: "#555",
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  rowText: {
+    flex: 1,
+  },
+  day: {
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  detail: {
+    fontSize: 12,
+    color: "#777",
+  },
+  ok: {
+    fontSize: 15,
+    fontWeight: "bold",
+    color: "#2e7d32", // green
+  },
+  short: {
+    fontSize: 15,
+    fontWeight: "bold",
+    color: "#d32f2f", // red
+  },
+  empty: {
+    fontSize: 16,
+    textAlign: "center",
+    marginTop: 40,
+    color: "#555",
+  },
+});

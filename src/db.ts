@@ -996,3 +996,32 @@ export async function getLastStartingChange(db: SQLiteDatabase): Promise<number 
   );
   return row !== null ? row.starting_change : null;
 }
+
+// Every closed day, newest first. If a day was closed more than once
+// ("Close again"), only its LAST count is used.
+// `id IN (SELECT MAX(id) ... GROUP BY day)` = the newest count of each day.
+export async function getClosingHistory(db: SQLiteDatabase): Promise<DrawerCount[]> {
+  const rows = await db.getAllAsync<{
+    expected: number;
+    starting_change: number;
+    counted: number;
+    counted_at: string;
+  }>(
+    `SELECT expected, starting_change, counted,
+            datetime(counted_at, 'localtime') AS counted_at
+     FROM drawer_counts
+     WHERE id IN (SELECT MAX(id) FROM drawer_counts
+                  GROUP BY date(counted_at, 'localtime'))
+     ORDER BY id DESC`
+  );
+
+  return rows.map((row) => {
+    return {
+      expected: row.expected,
+      startingChange: row.starting_change,
+      counted: row.counted,
+      difference: Math.round((row.counted - row.starting_change - row.expected) * 100) / 100,
+      countedAt: row.counted_at,
+    };
+  });
+}
