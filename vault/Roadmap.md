@@ -10,7 +10,7 @@ last_commit: cb1d923 loose items: track stock switch, ice sells without stock
 
 ## Where we are
 v1 is done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
-Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** After using it in the store we made v1.5 (backup, barcode, stock count, loose items). Backup works (`src/backup.ts`). Products can have a barcode (scan it in Add/Edit; one barcode = one product). The Scan screen finds the product (or offers to add it with the code filled in). Scan to sell works: each scan sells 1, "This customer" list with total, Undo last. Count shelf on the detail screen saves expected vs counted in `stock_counts`. Loose items (ice) can turn off Track stock. **v1.5 is done.** **v2 (utang) started:** Utang button → Customers → a customer's screen to add utang. Payments work (balance = utang − payments, green at ₱0). The Customers list shows each balance and the total utang outside. Scan to sell can put a customer's items on someone's utang. **v2 is done.** v3 started: Today's sales report. Utang mistakes can be deleted. The Today screen shows cash expected in the drawer. The report has a Today / 7 days switch. Restore backup and CSV export are built but **not tested yet** (⚠). Next: **product photo**.
+Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** After using it in the store we made v1.5 (backup, barcode, stock count, loose items). Backup works (`src/backup.ts`). Products can have a barcode (scan it in Add/Edit; one barcode = one product). The Scan screen finds the product (or offers to add it with the code filled in). Scan to sell works: each scan sells 1, "This customer" list with total, Undo last. Count shelf on the detail screen saves expected vs counted in `stock_counts`. Loose items (ice) can turn off Track stock. **v1.5 is done.** **v2 (utang) started:** Utang button → Customers → a customer's screen to add utang. Payments work (balance = utang − payments, green at ₱0). The Customers list shows each balance and the total utang outside. Scan to sell can put a customer's items on someone's utang. **v2 is done.** v3 started: Today's sales report. Utang mistakes can be deleted. The Today screen shows cash expected in the drawer. The report has a Today / 7 days switch. Restore backup and CSV export work (CSV needs more work later). Next: **product photo**.
 
 ## Code map (what exists right now)
 | File | What's in it |
@@ -83,7 +83,7 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] **Loose items** (ice, repacked dried fish): "Don't track stock" option. Sales still count for totals, no stock number, never low stock
 - [x] Decided (2026-10-18): start v2 utang (some real products already in)
 - [ ] ▶ Optional: **product photo** for items with labels I can't read
-- [ ] ⚠ **Restore a backup file**: built 2026-10-18, **NOT TESTED on the phone yet** (Mikkei will test in the store). Test: back up → sell 1 → restore → stock back; pick a photo → error, nothing changed
+- [x] **Restore a backup file** (file picker → check → replace → migrations). Tested on the phone 2026-10-18
 
 ### v2 — utang tracker · see [[Utang Tracker]]
 - [x] Create `customers`, `utang_entries`, `utang_payments` tables in `setUpDatabase` ([[Data Model]] v2)
@@ -103,6 +103,7 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] Best-sellers this week: Today / 7 days switch on the report screen
 - [ ] ~~Barcode scanning~~ → moved to v1.5
 - [ ] ~~Backup~~ → moved to v1.5
-- [ ] ⚠ CSV export for spreadsheets (products, sales): built 2026-10-18, **NOT TESTED on the phone yet**. Test: Export → Sales → open in Google Sheets; a name with a comma stays in one cell
+- [x] CSV export for spreadsheets (products, sales). Tested 2026-10-18
+- [ ] **CSV export needs more work (later)**: Mikkei said so after testing. Ask what to change (columns? format? how it opens?)
 
-▶ Next: **product photo** (v1.5 optional) — and test the two ⚠ untested features
+▶ Next: **product photo** (v1.5 optional)
