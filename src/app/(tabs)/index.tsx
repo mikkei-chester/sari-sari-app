@@ -198,6 +198,8 @@ export default function Index() {
     return product.trackStock && product.stock <= product.lowStockLevel;
   });
   const looseProducts = products.filter((product) => !product.trackStock);
+  // ★ products for the Quick sell row
+  const favorites = products.filter((product) => product.favorite);
 
   // What the list shows: first the chip, then the search text.
   // While searching, look in ALL products (ignore the chip), so nothing is missed.
@@ -292,6 +294,49 @@ export default function Index() {
                 <Text style={styles.reportPillText}>Report</Text>
               </Pressable>
             </View>
+          ) : null}
+
+          {/* Quick sell: the ★ products, one tap = sell 1 (long press = open it) */}
+          {favorites.length > 0 ? (
+            <>
+              <Text style={styles.rowTitle}>Quick sell</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.quickRow}
+              >
+                {favorites.map((item) => {
+                  const soldOut = item.trackStock && item.stock === 0;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      disabled={soldOut}
+                      style={({ pressed }) => [
+                        styles.quickCard,
+                        soldOut ? styles.quickSoldOut : null,
+                        pressed ? styles.pressed : null,
+                      ]}
+                      onPress={() => handleSell(item)}
+                      onLongPress={() =>
+                        router.push({ pathname: "/product/[id]", params: { id: item.id } })
+                      }
+                    >
+                      {item.photo !== null ? (
+                        <Image source={{ uri: photoUri(item.photo) }} style={styles.quickThumb} />
+                      ) : (
+                        <View style={[styles.thumbEmpty, styles.quickThumb]}>
+                          <Text style={styles.thumbLetter}>{item.name.charAt(0).toUpperCase()}</Text>
+                        </View>
+                      )}
+                      <Text style={styles.quickName} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      <Text style={styles.quickPrice}>{soldOut ? "out" : formatPeso(item.price)}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </>
           ) : null}
 
           {/* Only shown when there's a sale from the last 5 minutes */}
@@ -654,6 +699,46 @@ const styles = StyleSheet.create({
   },
   tileTitle: {
     fontSize: 13,
+    fontWeight: "bold",
+  },
+  rowTitle: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.textMuted,
+    marginBottom: 6,
+    marginLeft: 2,
+  },
+  quickRow: {
+    gap: 8,
+    paddingBottom: 10,
+    paddingHorizontal: 2, // room for the card shadows
+  },
+  quickCard: {
+    width: 84,
+    padding: 8,
+    alignItems: "center",
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    ...cardShadow,
+  },
+  quickSoldOut: {
+    opacity: 0.45,
+  },
+  quickThumb: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.small,
+    marginRight: 0, // (thumbEmpty has a right margin for the list; not here)
+    marginBottom: 4,
+  },
+  quickName: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.text,
+  },
+  quickPrice: {
+    fontSize: 12,
+    color: colors.green,
     fontWeight: "bold",
   },
   categoryRow: {

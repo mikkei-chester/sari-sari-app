@@ -12,6 +12,7 @@ import {
   LastCount,
   Product,
   sell,
+  setFavorite,
 } from "@/db";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
@@ -142,6 +143,19 @@ export default function ProductDetailScreen() {
     }
   }
 
+  // ☆ / ★: in or out of "Quick sell" on Home
+  async function toggleFavorite() {
+    if (product === null) {
+      return;
+    }
+    try {
+      await setFavorite(db, product.id, !product.favorite);
+      await loadProduct(); // the star changes
+    } catch (error) {
+      Alert.alert("Couldn't save", String(error));
+    }
+  }
+
   // Ask first, because a wrong tap here would hide a product.
   // Alert.alert can take a list of buttons. Each button can have an
   // onPress function that runs when it's tapped.
@@ -201,7 +215,21 @@ export default function ProductDetailScreen() {
     // ScrollView: the screen is long, and the boxes need room for the keyboard
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       {/* Puts the product's name in the header at the top */}
-      <Stack.Screen options={{ title: product.name }} />
+      {/* The ☆ at the top right: tap to put the product in "Quick sell" on Home */}
+      <Stack.Screen
+        options={{
+          title: product.name,
+          headerRight: () => (
+            <Pressable onPress={toggleFavorite} hitSlop={10}>
+              <Ionicons
+                name={product.favorite ? "star" : "star-outline"}
+                size={26}
+                color={product.favorite ? colors.yellow : colors.textMuted}
+              />
+            </Pressable>
+          ),
+        }}
+      />
 
       {/* ── Top card: photo, name, price, pills ── */}
       <Card style={styles.topCard}>

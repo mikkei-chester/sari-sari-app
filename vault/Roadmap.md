@@ -157,7 +157,7 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 
 ### v7 — ideas for more features (proposed 2026-10-18, Mikkei picks)
 Store work first:
-- [ ] **Quick-sell favorites:** your top 8 items (ice, dried fish, eggs…) as big buttons on Home, one tap = sold. For things without a barcode.
+- [x] **Favorites / Quick sell:** ☆ in the product screen header (`setFavorite`); Home "Quick sell" row of ★ products, tap = sell 1, long press = open. ⚠ **NOT TESTED yet**
 - [x] **Customer receipt** (text) after Scan to sell
 - [ ] **Suggested order:** Low stock shows how many to buy, based on the last 7 days of sales
 - [ ] **Utang limit + due date:** warn before giving more utang to someone who owes a lot / for too long
