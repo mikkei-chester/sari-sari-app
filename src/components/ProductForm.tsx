@@ -18,6 +18,8 @@ import { NewProduct } from "@/db";
 type ProductFormProps = {
   // The `?` means optional. Add leaves it out (empty form), Edit passes the product.
   initial?: NewProduct;
+  // Optional: a barcode to start with (Add, when opened from the Scan screen)
+  startBarcode?: string;
   // Edit hides stock: stock only changes through Sell and Restock, so history stays right
   showStock: boolean;
   saveLabel: string;
@@ -40,10 +42,15 @@ export default function ProductForm(props: ProductFormProps) {
   const [lowStockText, setLowStockText] = useState(
     props.initial ? String(props.initial.lowStockLevel) : "5"
   );
-  // The box shows "" when there's no barcode (null)
-  const [barcode, setBarcode] = useState(
-    props.initial && props.initial.barcode !== null ? props.initial.barcode : ""
-  );
+  // Where the barcode box starts: the product's barcode (Edit),
+  // or the scanned one (Add from the Scan screen), or empty.
+  let firstBarcode = "";
+  if (props.initial && props.initial.barcode !== null) {
+    firstBarcode = props.initial.barcode;
+  } else if (props.startBarcode !== undefined) {
+    firstBarcode = props.startBarcode;
+  }
+  const [barcode, setBarcode] = useState(firstBarcode);
   // Is the camera popup open?
   const [scannerOpen, setScannerOpen] = useState(false);
 

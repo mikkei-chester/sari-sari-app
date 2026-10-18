@@ -151,6 +151,22 @@ export async function getProductByBarcode(
   return rowToProduct(row);
 }
 
+// Like getProductByBarcode, but only products in use (not removed).
+export async function getActiveProductByBarcode(
+  db: SQLiteDatabase,
+  barcode: string
+): Promise<Product | null> {
+  const row = await db.getFirstAsync<ProductRow>(
+    `SELECT ${PRODUCT_COLUMNS} FROM products WHERE barcode = ? AND archived = 0`,
+    barcode
+  );
+
+  if (row === null) {
+    return null;
+  }
+  return rowToProduct(row);
+}
+
 // One barcode = one product. Throws an error if ANOTHER product already has
 // this barcode. `ownId` = the product being edited (it may keep its own code);
 // use null when adding a new product.
