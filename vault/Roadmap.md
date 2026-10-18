@@ -10,12 +10,12 @@ last_commit: cb1d923 loose items: track stock switch, ice sells without stock
 
 ## Where we are
 v1 is done. The app has a product list from SQLite, Sell 1, Restock, Add Product and a
-Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** After using it in the store we made v1.5 (backup, barcode, stock count, loose items). Backup works (`src/backup.ts`). Products can have a barcode (scan it in Add/Edit; one barcode = one product). The Scan screen finds the product (or offers to add it with the code filled in). Scan to sell works: each scan sells 1, "This customer" list with total, Undo last. Count shelf on the detail screen saves expected vs counted in `stock_counts`. Loose items (ice) can turn off Track stock. **v1.5 is done.** Next: use it in the store with barcodes, then v2 (utang) or the optional extras.
+Low Stock screen, and all of it is saved on the phone. Tapping a product opens its detail screen. It has Edit and Remove (archive) buttons. Removed products can be brought back. The detail screen sells any quantity (– / + picker). A yellow bar on the list can undo sales from the last 5 minutes. The list has a search box. **v1 code is done.** After using it in the store we made v1.5 (backup, barcode, stock count, loose items). Backup works (`src/backup.ts`). Products can have a barcode (scan it in Add/Edit; one barcode = one product). The Scan screen finds the product (or offers to add it with the code filled in). Scan to sell works: each scan sells 1, "This customer" list with total, Undo last. Count shelf on the detail screen saves expected vs counted in `stock_counts`. Loose items (ice) can turn off Track stock. **v1.5 is done.** **v2 (utang) started:** Utang button → Customers → a customer's screen to add utang. Next: **record a payment**.
 
 ## Code map (what exists right now)
 | File | What's in it |
 |---|---|
-| `src/db.ts` | All SQL. Types `Product`, `NewProduct` (both have `barcode: string | null`, `trackStock: boolean`). `PRODUCT_COLUMNS` = the column list every product query uses. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getProductByBarcode` (removed ones too), `getActiveProductByBarcode` (not removed), `checkBarcodeIsFree(db, barcode, ownId)` (throws if another product has it), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `archiveProduct`, `getArchivedProducts`, `unarchiveProduct`, `sell(db, product, quantity)` (transaction: stock − qty, refuses if not enough, + `sales` row; returns the new sale id or null), `restock` (transaction: stock + qty + `restocks` row), `countStock` (transaction: saves expected/counted in `stock_counts`, sets stock, returns the difference), `getLastCount` (local time; type `LastCount`), `getRecentSale` (newest sale in the last 5 min, JOIN for the name; type `RecentSale`), `undoSale` (transaction: stock back + DELETE the sale). Helper `rowToProduct` (snake_case → camelCase). `setUpDatabase` also runs migrations (adds `archived` and `track_stock` if missing). `sell` skips stock for loose items; `undoSale` only returns stock if tracked; low stock ignores loose items. List queries use `WHERE archived = 0` |
+| `src/db.ts` | All SQL. Types `Product`, `NewProduct` (both have `barcode: string | null`, `trackStock: boolean`). `PRODUCT_COLUMNS` = the column list every product query uses. Functions: `setUpDatabase` (tables + fake products on first run), `getAllProducts`, `getProductById` (null if missing), `getProductByBarcode` (removed ones too), `getActiveProductByBarcode` (not removed), `checkBarcodeIsFree(db, barcode, ownId)` (throws if another product has it), `getLowStockProducts`, `addProduct`, `updateProduct` (name, price, alert level — never stock), `archiveProduct`, `getArchivedProducts`, `unarchiveProduct`, `sell(db, product, quantity)` (transaction: stock − qty, refuses if not enough, + `sales` row; returns the new sale id or null), `restock` (transaction: stock + qty + `restocks` row), `countStock` (transaction: saves expected/counted in `stock_counts`, sets stock, returns the difference), `getLastCount` (local time; type `LastCount`), `getRecentSale` (newest sale in the last 5 min, JOIN for the name; type `RecentSale`), `undoSale` (transaction: stock back + DELETE the sale). **v2 utang (bottom of the file):** types `Customer`, `UtangEntry`; `getCustomers`, `addCustomer` (throws on duplicate name), `getCustomerById`, `getUtangEntries` (local time), `addUtangEntry`. Helper `rowToProduct` (snake_case → camelCase). `setUpDatabase` also runs migrations (adds `archived` and `track_stock` if missing). `sell` skips stock for loose items; `undoSale` only returns stock if tracked; low stock ignores loose items. List queries use `WHERE archived = 0` |
 | `src/backup.ts` | `backUpDatabase(db)`: `serializeAsync` → file in `Paths.cache` → `Sharing.shareAsync`. "Back up data" link at the bottom of the list |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/index.tsx` | `/` Product list: Add + Low Stock (N) buttons, rows with red low stock, Sell 1, + restock box. Tap name → `/product/[id]`. Footer links → `/removed`, Back up data. Yellow Undo bar for the last sale. Search box filters in JS (`shownProducts`) |
@@ -25,12 +25,14 @@ Low Stock screen, and all of it is saved on the phone. Tapping a product opens i
 | `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `checkBarcodeIsFree` → `updateProduct`, then back |
 | `src/app/scan.tsx` | `/scan` find by barcode: known → name/price/stock + Open; unknown → "Add as new product" (`/add?barcode=...`); removed → message. Lookup runs in `useFocusEffect([scannedCode])` so it's fresh after adding. Blue Scan button on the list |
 | `src/app/sell.tsx` | `/sell` scan to sell: each scan sells 1, camera rests 2 s (`setTimeout` in `useEffect`), "This customer" list + total, Undo last (by sale id), New customer, unknown code → Add product / Skip. Big green "Scan to sell" button on the list |
+| `src/app/customers.tsx` | `/customers` add a customer (name box, Done key adds) + A–Z list → tap opens `/customer/[id]`. Purple Utang button on the list |
+| `src/app/customer/[id].tsx` | `/customer/3` name in header, Total utang box (entries only so far), New utang (description + ₱ amount), History newest first |
 | `src/app/removed.tsx` | `/removed` archived products with a Bring back button |
 | `src/app/low-stock.tsx` | `/low-stock` read-only list of low items, emptiest first |
 | `src/app/product/[id].tsx` | `/product/3` detail screen (ScrollView): name in header, price, stock, last shelf count + Count shelf box, alert level, barcode, – / + quantity and "Sell N · ₱total". Opened by tapping a row's name. Edit button → `/edit/[id]`. Remove button → confirm → `archiveProduct` |
 
 **Tables created on the phone:** `products` (+ `archived`, `track_stock` columns), `sales`, `restocks`, `stock_counts` (see [[Data Model]] v1).
-Not created yet: the v2 utang tables.
+Plus v2: `customers`, `utang_entries`, `utang_payments` (payments not used yet).
 
 ## Patterns we follow (keep new code the same)
 - **SQL only in `src/db.ts`.** Screens call its functions. Get the database with `useSQLiteContext()`.
@@ -77,15 +79,15 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] **Barcode 3 — scan to sell:** `/sell` screen every scan sells 1 (Undo bar fixes mistakes). Unknown code → "Add this product?" with the code and starting stock filled in
 - [x] **Stock count:** "Count" on the detail screen. Type what's really on the shelf; the difference is saved in a new `stock_counts` table as unrecorded sales (when I'm not in the store)
 - [x] **Loose items** (ice, repacked dried fish): "Don't track stock" option. Sales still count for totals, no stock number, never low stock
-- [ ] ▶ **DECIDE (Mikkei asked to be reminded):** use v1.5 in the store first (recommended), or start v2 utang, or the optional extras below
+- [x] Decided (2026-10-18): start v2 utang (some real products already in)
 - [ ] Optional: **product photo** for items with labels I can't read
 - [ ] Optional: **restore** a backup file
 
 ### v2 — utang tracker · see [[Utang Tracker]]
-- [ ] Create `customers`, `utang_entries`, `utang_payments` tables in `setUpDatabase` ([[Data Model]] v2)
-- [ ] Customers screen: list + add a customer
-- [ ] Customer detail: add utang entry (description + amount)
-- [ ] Record a payment (partial or full)
+- [x] Create `customers`, `utang_entries`, `utang_payments` tables in `setUpDatabase` ([[Data Model]] v2)
+- [x] Customers screen `/customers`: list + add a customer (no duplicate names, `COLLATE NOCASE`)
+- [x] Customer screen `/customer/[id]`: add utang entry (description + amount), history, total
+- [ ] ▶ Record a payment (partial or full)
 - [ ] Total owed per customer on the list (entries − payments)
 - [ ] Optional: "Sell on utang" from the product detail screen
 - [ ] Add Graphify once the code is bigger (see CLAUDE.md)

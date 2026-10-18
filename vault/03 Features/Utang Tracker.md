@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: v2
 ---
 # Utang Tracker
@@ -18,7 +18,7 @@ Utang lives in a notebook today and is easy to lose track of.
 - `customers`, `utang_entries`, `utang_payments` (see [[Data Model]])
 
 ## Done when
-- [ ] Add a customer
-- [ ] Record utang (optionally linked to a sale)
+- [x] Add a customer
+- [x] Record utang (optionally linked to a sale: not yet)
 - [ ] Record partial / full payment
 - [ ] Total owed is always correct

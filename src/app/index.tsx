@@ -169,10 +169,15 @@ export default function Index() {
         </Pressable>
       </View>
 
-      {/* The main counter action: every scan sells 1 */}
-      <Pressable style={styles.sellScanButton} onPress={() => router.push("/sell")}>
-        <Text style={styles.sellScanText}>Scan to sell</Text>
-      </Pressable>
+      <View style={styles.topButtons}>
+        {/* The main counter action: every scan sells 1 */}
+        <Pressable style={styles.sellScanButton} onPress={() => router.push("/sell")}>
+          <Text style={styles.sellScanText}>Scan to sell</Text>
+        </Pressable>
+        <Pressable style={styles.utangButton} onPress={() => router.push("/customers")}>
+          <Text style={styles.sellScanText}>Utang</Text>
+        </Pressable>
+      </View>
 
       {/* Only shown when there's a sale from the last 5 minutes */}
       {recentSale !== null ? (
@@ -390,11 +395,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   sellScanButton: {
+    flex: 2, // twice as wide as the Utang button
     paddingVertical: 14,
     borderRadius: 8,
     backgroundColor: "#2e7d32", // green
     alignItems: "center",
-    marginBottom: 8,
+  },
+  utangButton: {
+    flex: 1,
+    marginLeft: 8,
+    paddingVertical: 14,
+    borderRadius: 8,
+    backgroundColor: "#6a1b9a", // purple
+    alignItems: "center",
   },
   sellScanText: {
     color: "#fff",

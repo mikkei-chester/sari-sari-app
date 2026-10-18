@@ -83,6 +83,28 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       counted INTEGER NOT NULL,
       counted_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- v2 utang (see vault Data Model). New tables, so no migration needed.
+    CREATE TABLE IF NOT EXISTS customers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      note TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS utang_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL REFERENCES customers(id),
+      description TEXT,
+      amount REAL NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS utang_payments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL REFERENCES customers(id),
+      amount REAL NOT NULL,
+      paid_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Migration: phones that made the products table before 2026-10-18 don't have
@@ -450,4 +472,94 @@ export async function restock(db: SQLiteDatabase, productId: number, quantity: n
       quantity
     );
   });
+}
+
+// ─── v2: utang (credit) ───────────────────────────────────────────────
+
+// A person who can take things on utang
+export type Customer = {
+  id: number;
+  name: string;
+};
+
+// All customers, A to Z.
+// COLLATE NOCASE = sort without caring about capital letters ("ana" next to "Ana")
+export async function getCustomers(db: SQLiteDatabase): Promise<Customer[]> {
+  return await db.getAllAsync<Customer>(
+    "SELECT id, name FROM customers ORDER BY name COLLATE NOCASE"
+  );
+}
+
+// Add a customer. Throws an error if the name is already taken
+// ("nena" and "Nena" count as the same name).
+export async function addCustomer(db: SQLiteDatabase, name: string) {
+  const existing = await db.getFirstAsync<{ id: number }>(
+    "SELECT id FROM customers WHERE name = ? COLLATE NOCASE",
+    name
+  );
+  if (existing !== null) {
+    throw new Error(`"${name}" is already on the list.`);
+  }
+
+  await db.runAsync("INSERT INTO customers (name) VALUES (?)", name);
+}
+
+// One customer by id. null = not found.
+export async function getCustomerById(
+  db: SQLiteDatabase,
+  id: number
+): Promise<Customer | null> {
+  return await db.getFirstAsync<Customer>("SELECT id, name FROM customers WHERE id = ?", id);
+}
+
+// One thing taken on utang
+export type UtangEntry = {
+  id: number;
+  description: string;
+  amount: number;
+  createdAt: string; // local time as text, e.g. "2026-10-18 14:05:00"
+};
+
+// A customer's utang entries, newest first
+export async function getUtangEntries(
+  db: SQLiteDatabase,
+  customerId: number
+): Promise<UtangEntry[]> {
+  const rows = await db.getAllAsync<{
+    id: number;
+    description: string | null;
+    amount: number;
+    created_at: string;
+  }>(
+    `SELECT id, description, amount, datetime(created_at, 'localtime') AS created_at
+     FROM utang_entries
+     WHERE customer_id = ?
+     ORDER BY id DESC`,
+    customerId
+  );
+
+  return rows.map((row) => {
+    return {
+      id: row.id,
+      // description is optional in the table, so it can be null
+      description: row.description !== null ? row.description : "",
+      amount: row.amount,
+      createdAt: row.created_at,
+    };
+  });
+}
+
+// Write down a new utang
+export async function addUtangEntry(
+  db: SQLiteDatabase,
+  customerId: number,
+  description: string,
+  amount: number
+) {
+  await db.runAsync(
+    "INSERT INTO utang_entries (customer_id, description, amount) VALUES (?, ?, ?)",
+    customerId,
+    description,
+    amount
+  );
 }
