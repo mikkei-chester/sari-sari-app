@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { backUpDatabase, pickBackupFile, restoreDatabase } from "@/backup";
+import { exportProductsCsv, exportSalesCsv } from "@/export";
 import {
   getAllProducts,
   getRecentSale,
@@ -58,6 +59,27 @@ export default function Index() {
       await backUpDatabase(db);
     } catch (error) {
       Alert.alert("Couldn't back up", String(error));
+    }
+  }
+
+  // Export: ask which list, then share it as a spreadsheet (CSV) file
+  function chooseExport() {
+    Alert.alert("Export to spreadsheet", "Which list do you want?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Products", onPress: () => runExport("products") },
+      { text: "Sales", onPress: () => runExport("sales") },
+    ]);
+  }
+
+  async function runExport(which: "products" | "sales") {
+    try {
+      if (which === "products") {
+        await exportProductsCsv(db);
+      } else {
+        await exportSalesCsv(db);
+      }
+    } catch (error) {
+      Alert.alert("Couldn't export", String(error));
     }
   }
 
@@ -289,6 +311,9 @@ export default function Index() {
             </Pressable>
             <Pressable style={styles.footerLink} onPress={handleRestore}>
               <Text style={styles.footerLinkText}>Restore backup</Text>
+            </Pressable>
+            <Pressable style={styles.footerLink} onPress={chooseExport}>
+              <Text style={styles.footerLinkText}>Export to spreadsheet</Text>
             </Pressable>
           </View>
         }

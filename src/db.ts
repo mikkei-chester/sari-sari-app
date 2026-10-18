@@ -741,3 +741,35 @@ export async function deleteHistoryItem(
     await db.runAsync("DELETE FROM utang_payments WHERE id = ?", id);
   }
 }
+
+// Every sale, oldest first, for the spreadsheet export
+export type SaleForExport = {
+  soldAt: string; // local time, e.g. "2026-10-18 14:05:00"
+  productName: string;
+  quantity: number;
+  priceEach: number;
+};
+
+export async function getSalesForExport(db: SQLiteDatabase): Promise<SaleForExport[]> {
+  const rows = await db.getAllAsync<{
+    sold_at: string;
+    name: string;
+    quantity: number;
+    price_each: number;
+  }>(
+    `SELECT datetime(sales.sold_at, 'localtime') AS sold_at, products.name,
+            sales.quantity, sales.price_each
+     FROM sales
+     JOIN products ON products.id = sales.product_id
+     ORDER BY sales.id`
+  );
+
+  return rows.map((row) => {
+    return {
+      soldAt: row.sold_at,
+      productName: row.name,
+      quantity: row.quantity,
+      priceEach: row.price_each,
+    };
+  });
+}
