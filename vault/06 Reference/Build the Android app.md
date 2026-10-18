@@ -1,6 +1,6 @@
 # Build the Android app (APK)
 
-Plan for [[Build a real Android app with EAS]]. **In progress (2026-10-18):** account made, project files ready. Next: Mikkei runs the build commands.
+Plan for [[Build a real Android app with EAS]]. **Done (2026-10-19):** first APK built and installed. Size problem: [[APK is 188 MB]].
 
 ## ⚠ Before anything: move the data with a backup
 The real app has its **own** database, separate from Expo Go. Nothing moves by itself.

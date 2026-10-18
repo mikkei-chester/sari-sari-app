@@ -1,5 +1,5 @@
 ---
-updated: 2026-10-18
+updated: 2026-10-19
 last_commit: 39112a6 insights & forecast: next 7 days, running out + order, best days, busy hours, categories, slow movers (NOT tested on the phone yet)
 ---
 # Roadmap & Checkpoint
@@ -9,10 +9,10 @@ last_commit: 39112a6 insights & forecast: next 7 days, running out + order, best
 > **Update it after every finished step** (tick the box, move the ▶ marker, fix the code map).
 
 ## Where we are
-**v1–v5 are done and tested.** v6 (look and feel) and v7 (categories, favorites, insights) are **built but NOT tested on the phone** (⚠ items).
-App: **Sarry** (`com.mikkei.sarry`), price-tag logo, bottom tab bar with a round Scan button, Home like GCash.
-Next: ▶ **Mikkei tests everything ⚠** (checklist in the 2026-10-18 dev log) → fix → then the **real Android app** (needs an Expo account) → selling extras (change calculator, bundle prices, sell-by-amount in Quick sell).
-Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the background; dev-only).
+**v1–v5 done and tested.** v6 (look and feel) and v7 (categories, favorites, insights) are built; most v6/v7 items still ⚠ not tested one by one.
+**Sarry is a real Android app** now (EAS build, package `com.mikkei.sarry`), but the APK is **188 MB** → ▶ make it smaller.
+Then: fixes from real use, change calculator, bundle prices, sell-by-amount in Quick sell.
+Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
 ## Code map (what exists right now)
 | File | What's in it |
@@ -24,6 +24,8 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/dates.ts` | `localDateText(date)` → "2026-10-18", `daysAgo(n)`, `daysSince("2026-10-01")` |
 | `src/theme.ts` | `colors` (by job: green = selling, purple = utang, yellow = accent…; `background` soft grey, `card` white), `radius`, `cardShadow`, `formatPeso(n)` → "₱1,234.50" |
 | `src/app/(tabs)/_layout.tsx` | Bottom tab bar (`Tabs` from `expo-router/js-tabs`): Home (index), Utang (customers), ⬤ Scan (custom `tabBarButton` → `/sell`), Report (today), More. `(tabs)/scan-tab.tsx` just redirects to `/sell` |
+| `eas.json` | EAS build profiles: `preview` = APK (internal), `production` = app bundle |
+| `scripts/make-icons.py`, `scripts/make-logo-files.py` | Draw the app icons (`assets/images/`) and the logo files (`design/logo/`) with Pillow |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/(tabs)/index.tsx` | `/` Home (all in a FlatList header): search bar + scan circle → `/scan` (while typing only results show); green Today card like GCash's balance (👁 `hide_money` setting, Report pill → `/today`); Undo bar; icon grid card (Add, Low N, Find → `/scan`, Expenses); `Chip`s All/Low/Loose; product cards with `Pill`, + restock box (optional cost), Sell |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
@@ -151,7 +153,8 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **GCash-style bottom tab bar** ([[Bottom tab bar with a Scan button like GCash]]): Home · Utang · ⬤ Scan · Report · More. Home grid now: Add, Low, Find (scan lookup), Expenses. ⚠ **NOT TESTED yet**
 - [x] **Logo "Sarry" (choice B):** the S is a green price tag (diamond point, punched hole, yellow string) + "arry". `src/components/Logo.tsx`, made of Views; shown in the Home header. ⚠ **NOT TESTED yet**. App icon PNG comes with the APK build
 - [ ] **Mikkei tests everything ⚠** (checklist in the dev log), then fixes (can test in the APK too)
-- [ ] ▶ **Real Android app "Sarry"**: ✓ Expo account, ✓ icons (`scripts/make-icons.py`), ✓ splash, ✓ camera plugins, ✓ `eas.json`. Next: Mikkei runs `eas login` + `eas build -p android --profile preview` → [[Build the Android app]]
+- [x] **Real Android app "Sarry"** built with EAS (2026-10-19) and installed on the phone → [[Build the Android app]]
+- [ ] ▶ **Make the APK smaller** (188 MB → aim 30–60 MB): arm64 only + R8 shrinking → [[APK is 188 MB]]
 - [ ] **Selling extras:** change calculator, bundle prices (3 for ₱25), sell-by-amount from Quick sell
 - [ ] Still open from v7: utang limit + overdue + reminder, monthly report, price history, profit per product, suppliers / purchase orders, expiry dates, daily goal, backup reminder, Tagalog option, dark mode
 - [ ] Later: dark mode
