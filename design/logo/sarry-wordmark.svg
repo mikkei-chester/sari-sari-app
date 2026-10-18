@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1113" height="480" viewBox="0 0 1113 480">
+  <path id="tag-body" d="M213.9,90.0 H405.9 A48.0,48.0 0 0 1 453.9,138.0 V342.0 A48.0,48.0 0 0 1 405.9,390.0 H213.9 Z" fill="#1b7f4b"/>
+  <polygon id="tag-point" points="213.9,90.0 87.9,240.0 213.9,390.0" fill="#1b7f4b"/>
+  <line id="string" x1="166.0" y1="240.0" x2="40.0" y2="114.0" stroke="#f6b93b" stroke-width="18.0"/>
+  <circle id="hole" cx="166.0" cy="240.0" r="22.5" fill="#ffffff"/>
+  <text id="S" x="326.7" y="240.0" font-family="'Segoe UI Black', 'Arial Black', Arial, sans-serif" font-weight="900" font-size="234.0" fill="#ffffff" text-anchor="middle" dominant-baseline="central">S</text>
+  <text id="arry" x="471.9" y="240" font-family="'Segoe UI Black', 'Arial Black', Arial, sans-serif" font-weight="900" font-size="300" fill="#1b7f4b" dominant-baseline="central">arry</text>
+</svg>
