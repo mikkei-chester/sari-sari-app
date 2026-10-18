@@ -119,6 +119,9 @@ export default function ProductDetailScreen() {
       <Text style={styles.label}>Low-stock alert at</Text>
       <Text style={styles.value}>{product.lowStockLevel}</Text>
 
+      <Text style={styles.label}>Barcode</Text>
+      <Text style={styles.barcode}>{product.barcode !== null ? product.barcode : "none"}</Text>
+
       {/* Quantity picker: –  3  + */}
       <View style={styles.quantityRow}>
         <Pressable style={styles.quantityButton} onPress={decreaseQuantity}>
@@ -174,6 +177,10 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 22,
     fontWeight: "bold",
+  },
+  barcode: {
+    fontSize: 16,
+    color: "#333",
   },
   lowValue: {
     fontSize: 22,

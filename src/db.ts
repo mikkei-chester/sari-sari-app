@@ -10,6 +10,9 @@ export type Product = {
   price: number; // selling price in pesos
   stock: number;
   lowStockLevel: number; // warn when stock is at or below this
+  // The code under the barcode, as TEXT (many start with 0, a number would drop it).
+  // null = no barcode (ice, repacked items).
+  barcode: string | null;
 };
 
 // The shape of a row coming out of SQLite.
@@ -20,7 +23,11 @@ type ProductRow = {
   price: number;
   stock: number;
   low_stock_level: number;
+  barcode: string | null;
 };
+
+// The columns every product query reads, written once so they all match.
+const PRODUCT_COLUMNS = "id, name, price, stock, low_stock_level, barcode";
 
 // Put into the database only the very first time, so the list isn't empty.
 const fakeProducts = [
@@ -102,6 +109,7 @@ function rowToProduct(row: ProductRow): Product {
     price: row.price,
     stock: row.stock,
     lowStockLevel: row.low_stock_level,
+    barcode: row.barcode,
   };
 }
 
@@ -109,7 +117,7 @@ function rowToProduct(row: ProductRow): Product {
 // (archived: 0 = in use, 1 = removed. SQLite has no true/false, so we use 0 and 1.)
 export async function getAllProducts(db: SQLiteDatabase): Promise<Product[]> {
   const rows = await db.getAllAsync<ProductRow>(
-    "SELECT id, name, price, stock, low_stock_level FROM products WHERE archived = 0 ORDER BY name"
+    `SELECT ${PRODUCT_COLUMNS} FROM products WHERE archived = 0 ORDER BY name`
   );
   return rows.map(rowToProduct);
 }
@@ -117,7 +125,7 @@ export async function getAllProducts(db: SQLiteDatabase): Promise<Product[]> {
 // Read one product by its id. Gives back null if there's no product with that id.
 export async function getProductById(db: SQLiteDatabase, id: number): Promise<Product | null> {
   const row = await db.getFirstAsync<ProductRow>(
-    "SELECT id, name, price, stock, low_stock_level FROM products WHERE id = ?",
+    `SELECT ${PRODUCT_COLUMNS} FROM products WHERE id = ?`,
     id
   );
 
@@ -127,11 +135,44 @@ export async function getProductById(db: SQLiteDatabase, id: number): Promise<Pr
   return rowToProduct(row);
 }
 
+// Find the product with this barcode (removed ones too). null = no product has it.
+export async function getProductByBarcode(
+  db: SQLiteDatabase,
+  barcode: string
+): Promise<Product | null> {
+  const row = await db.getFirstAsync<ProductRow>(
+    `SELECT ${PRODUCT_COLUMNS} FROM products WHERE barcode = ?`,
+    barcode
+  );
+
+  if (row === null) {
+    return null;
+  }
+  return rowToProduct(row);
+}
+
+// One barcode = one product. Throws an error if ANOTHER product already has
+// this barcode. `ownId` = the product being edited (it may keep its own code);
+// use null when adding a new product.
+export async function checkBarcodeIsFree(
+  db: SQLiteDatabase,
+  barcode: string | null,
+  ownId: number | null
+) {
+  if (barcode === null) {
+    return; // no barcode, nothing to check
+  }
+  const owner = await getProductByBarcode(db, barcode);
+  if (owner !== null && owner.id !== ownId) {
+    throw new Error(`This barcode is already on "${owner.name}".`);
+  }
+}
+
 // Only products at or below their low-stock level, emptiest first.
 // This is the shopping list for the next supplier trip.
 export async function getLowStockProducts(db: SQLiteDatabase): Promise<Product[]> {
   const rows = await db.getAllAsync<ProductRow>(
-    `SELECT id, name, price, stock, low_stock_level FROM products
+    `SELECT ${PRODUCT_COLUMNS} FROM products
      WHERE stock <= low_stock_level AND archived = 0
      ORDER BY stock, name`
   );
@@ -144,26 +185,29 @@ export type NewProduct = {
   price: number;
   stock: number;
   lowStockLevel: number;
+  barcode: string | null;
 };
 
 export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
   await db.runAsync(
-    "INSERT INTO products (name, price, stock, low_stock_level) VALUES (?, ?, ?, ?)",
+    "INSERT INTO products (name, price, stock, low_stock_level, barcode) VALUES (?, ?, ?, ?, ?)",
     product.name,
     product.price,
     product.stock,
-    product.lowStockLevel
+    product.lowStockLevel,
+    product.barcode
   );
 }
 
-// Change a product's name, price and low-stock level.
+// Change a product's name, price, low-stock level and barcode.
 // Stock is left alone on purpose: it only changes through sell and restock.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
   await db.runAsync(
-    "UPDATE products SET name = ?, price = ?, low_stock_level = ? WHERE id = ?",
+    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ? WHERE id = ?",
     product.name,
     product.price,
     product.lowStockLevel,
+    product.barcode,
     id
   );
 }
@@ -177,7 +221,7 @@ export async function archiveProduct(db: SQLiteDatabase, id: number) {
 // Removed (archived) products, A to Z.
 export async function getArchivedProducts(db: SQLiteDatabase): Promise<Product[]> {
   const rows = await db.getAllAsync<ProductRow>(
-    "SELECT id, name, price, stock, low_stock_level FROM products WHERE archived = 1 ORDER BY name"
+    `SELECT ${PRODUCT_COLUMNS} FROM products WHERE archived = 1 ORDER BY name`
   );
   return rows.map(rowToProduct);
 }

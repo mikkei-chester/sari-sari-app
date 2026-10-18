@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import ProductForm from "@/components/ProductForm";
-import { getProductById, NewProduct, Product, updateProduct } from "@/db";
+import {
+  checkBarcodeIsFree,
+  getProductById,
+  NewProduct,
+  Product,
+  updateProduct,
+} from "@/db";
 
 // This file is the route "/edit/[id]", e.g. "/edit/3" edits product 3.
 export default function EditProductScreen() {
@@ -32,6 +38,8 @@ export default function EditProductScreen() {
   }, [id]);
 
   async function handleSave(changes: NewProduct) {
+    // This product may keep its own barcode (ownId = id)
+    await checkBarcodeIsFree(db, changes.barcode, id);
     await updateProduct(db, id, changes);
     // Back to the detail screen, which reloads itself
     router.back();

@@ -1,13 +1,16 @@
 import { useState } from "react";
 import {
   Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  View,
 } from "react-native";
 
+import BarcodeScanner from "@/components/BarcodeScanner";
 import { NewProduct } from "@/db";
 
 // Props = the settings a screen passes in, like attributes on an HTML tag:
@@ -37,6 +40,18 @@ export default function ProductForm(props: ProductFormProps) {
   const [lowStockText, setLowStockText] = useState(
     props.initial ? String(props.initial.lowStockLevel) : "5"
   );
+  // The box shows "" when there's no barcode (null)
+  const [barcode, setBarcode] = useState(
+    props.initial && props.initial.barcode !== null ? props.initial.barcode : ""
+  );
+  // Is the camera popup open?
+  const [scannerOpen, setScannerOpen] = useState(false);
+
+  // The scanner calls this with the code it read
+  function handleScanned(code: string) {
+    setBarcode(code);
+    setScannerOpen(false);
+  }
 
   async function handleSave() {
     // .trim() removes spaces at the start and end, so "   " counts as empty
@@ -71,9 +86,14 @@ export default function ProductForm(props: ProductFormProps) {
         price: price,
         stock: stock,
         lowStockLevel: lowStockLevel,
+        // Empty box = no barcode (null), not an empty text
+        barcode: barcode.trim() === "" ? null : barcode.trim(),
       });
     } catch (error) {
-      Alert.alert("Couldn't save", String(error));
+      // `instanceof Error` checks it's a real Error object, so we can show
+      // just its message ("This barcode is already on ...") without "Error:" in front
+      const message = error instanceof Error ? error.message : String(error);
+      Alert.alert("Couldn't save", message);
     }
   }
 
@@ -119,9 +139,38 @@ export default function ProductForm(props: ProductFormProps) {
         onChangeText={setLowStockText}
       />
 
+      <Text style={styles.label}>Barcode (optional)</Text>
+      <View style={styles.barcodeRow}>
+        <TextInput
+          style={[styles.input, styles.barcodeInput]}
+          placeholder="Scan or type"
+          keyboardType="number-pad"
+          value={barcode}
+          onChangeText={setBarcode}
+        />
+        <Pressable style={styles.scanButton} onPress={() => setScannerOpen(true)}>
+          <Text style={styles.saveButtonText}>Scan</Text>
+        </Pressable>
+      </View>
+
       <Pressable style={styles.saveButton} onPress={handleSave}>
         <Text style={styles.saveButtonText}>{props.saveLabel}</Text>
       </Pressable>
+
+      {/* A Modal pops up over the whole screen while `visible` is true.
+          onRequestClose = the phone's back button closes it. */}
+      <Modal
+        visible={scannerOpen}
+        animationType="slide"
+        onRequestClose={() => setScannerOpen(false)}
+      >
+        <View style={styles.modal}>
+          <BarcodeScanner onScanned={handleScanned} />
+          <Pressable style={styles.cancelButton} onPress={() => setScannerOpen(false)}>
+            <Text style={styles.saveButtonText}>Cancel</Text>
+          </Pressable>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -143,6 +192,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 10,
     fontSize: 16,
+  },
+  barcodeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  barcodeInput: {
+    flex: 1,
+  },
+  scanButton: {
+    marginLeft: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: "#1565c0", // blue
+  },
+  modal: {
+    flex: 1,
+    backgroundColor: "#000",
+  },
+  cancelButton: {
+    margin: 16,
+    marginBottom: 40,
+    paddingVertical: 14,
+    borderRadius: 8,
+    backgroundColor: "#777", // grey
+    alignItems: "center",
   },
   saveButton: {
     marginTop: 24,
