@@ -5,6 +5,7 @@ import {
   Alert,
   FlatList,
   Pressable,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -136,6 +137,38 @@ export default function CustomerScreen() {
     }
   }
 
+  // Send the customer a text with what they owe and their recent history
+  async function handleShareStatement() {
+    if (customer === null) {
+      return;
+    }
+
+    // The newest 10 lines (history is already newest first).
+    // .slice(0, 10) = items 0 to 9.
+    const recent = history.slice(0, 10).map((item) => {
+      // "2026-10-18 14:05:00" → "10-18" (month-day)
+      const day = item.at.slice(5, 10);
+      if (item.kind === "payment") {
+        return `${day}  Payment  −₱${item.amount.toFixed(2)}`;
+      }
+      const what = item.description !== "" ? item.description : "Utang";
+      return `${day}  ${what}  ₱${item.amount.toFixed(2)}`;
+    });
+
+    // "\n" = a new line inside the text
+    const message =
+      `Hi ${customer.name}! Your utang at the store:\n` +
+      `Still owes: ₱${balance.toFixed(2)}\n\n` +
+      `Recent:\n${recent.join("\n")}\n\n` +
+      `Salamat po!`;
+
+    try {
+      await Share.share({ message: message });
+    } catch (error) {
+      Alert.alert("Couldn't share", String(error));
+    }
+  }
+
   // Fills the payment box with the whole balance
   function fillFullPayment() {
     setPaymentText(balance.toFixed(2));
@@ -165,6 +198,11 @@ export default function CustomerScreen() {
         <Text style={styles.totalDetail}>
           took ₱{totalTaken.toFixed(2)} · paid ₱{totalPaid.toFixed(2)}
         </Text>
+        {history.length > 0 ? (
+          <Pressable style={styles.shareButton} onPress={handleShareStatement}>
+            <Text style={styles.shareButtonText}>Share statement</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <Text style={styles.label}>New utang</Text>
@@ -268,6 +306,18 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: "bold",
     color: "#2e7d32", // green: owes nothing
+  },
+  shareButton: {
+    marginTop: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#6a1b9a",
+  },
+  shareButtonText: {
+    color: "#6a1b9a", // purple
+    fontWeight: "bold",
   },
   totalDetail: {
     fontSize: 12,

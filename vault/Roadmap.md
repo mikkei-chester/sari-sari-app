@@ -10,7 +10,7 @@ last_commit: 2201f08 delete unused photo files; skip Graphify for now
 
 ## Where we are
 **v1, v1.5, v2 (utang) and v3 (reports, backup/restore with photos, CSV export, product photos) are done** and tested on the phone.
-v4 so far: share shopping list, cost/profit, sell by amount (all tested). Close the day works. **v4 done.** Next: v5 (▶). Graphify skipped ([[Skip Graphify for now]]).
+v4 so far: share shopping list, cost/profit, sell by amount (all tested). Close the day works. **v4 done.** v5 in progress while Mikkei is away: ⚠ = built but NOT tested on the phone. Graphify skipped ([[Skip Graphify for now]]).
 Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the background; dev-only).
 
 ## Code map (what exists right now)
@@ -29,7 +29,7 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/app/scan.tsx` | `/scan` find by barcode: known → name/price/stock + Open; unknown → "Add as new product" (`/add?barcode=...`); removed → message. Lookup runs in `useFocusEffect([scannedCode])` so it's fresh after adding. Blue Scan button on the list |
 | `src/app/sell.tsx` | `/sell` scan to sell: each scan sells 1, camera rests 2 s (`setTimeout` in `useEffect`), "This customer" list + total, Undo last (by sale id), Put on utang (Modal customer picker → `addUtangEntry` with `describeItems()` text + total), New customer, unknown code → Add product / Skip. Big green "Scan to sell" button on the list |
 | `src/app/customers.tsx` | `/customers` "Utang outside" total box, add a customer (name box, Done key adds), A–Z list with ₱ owed or "paid" → tap opens `/customer/[id]`. Purple Utang button on the list |
-| `src/app/customer/[id].tsx` | `/customer/3` name in header, "Still owes" box (utang − payments, rounded to centavos, green at 0), New utang (description + ₱ amount), Payment (Full / Paid, can't overpay), History (payments green; tap a row → delete a mistake) |
+| `src/app/customer/[id].tsx` | `/customer/3` name in header, "Still owes" box (utang − payments, rounded to centavos, green at 0), New utang (description + ₱ amount), Payment (Full / Paid, can't overpay), History (payments green; tap a row → delete a mistake). Share statement button |
 | `src/app/today.tsx` | `/today` "Sales Report": Today / 7 days switch (`days` state), date, Sales ₱ (items, sales), Profit (tubo) box, Close the day row + Modal (Today only), Cash expected in the drawer (with formula), ranked products sold today |
 | `src/app/removed.tsx` | `/removed` archived products with a Bring back button |
 | `src/app/low-stock.tsx` | `/low-stock` low items, emptiest first. "Share list (N)" → `Share.share({ message })` |
@@ -116,8 +116,8 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] **Close the day:** `drawer_counts` table; Today view → Close the day (Modal: starting change remembered, cash in drawer) → short/over/matches line. Tested 2026-10-18. Was: count the drawer at closing; the app saves counted vs. Cash expected (like Count shelf, but for money)
 
 ### v5 — helpers, money in/out, real app (planned 2026-10-18)
-- [ ] ▶ **Share an utang statement:** customer screen → "Share" sends what they owe + recent items as text (Messenger)
-- [ ] **Restock with new cost:** the restock box can also update the cost (puhunan), so profit stays right when the supplier changes prices
+- [ ] ⚠ **Share an utang statement:** customer screen → "Share statement" (RN `Share`, newest 10 lines). Built, **NOT TESTED yet**
+- [ ] ▶ **Restock with new cost:** the restock box can also update the cost (puhunan), so profit stays right when the supplier changes prices
 - [ ] **Closing history:** list of past closings (short/over per day), and in the Daily summary export
 - [ ] **Expenses:** record store expenses (kuryente, transport, ice) → net profit = profit − expenses
 - [ ] **Helper lock (PIN):** helpers can sell, but editing prices, deleting, restore need a PIN
