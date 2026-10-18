@@ -678,3 +678,17 @@ export async function getTodayByProduct(db: SQLiteDatabase): Promise<ProductSale
     };
   });
 }
+
+// Delete a wrong utang entry or payment (a typo, a mistake).
+// `kind` says which table: the same id can exist in both.
+export async function deleteHistoryItem(
+  db: SQLiteDatabase,
+  kind: "utang" | "payment",
+  id: number
+) {
+  if (kind === "utang") {
+    await db.runAsync("DELETE FROM utang_entries WHERE id = ?", id);
+  } else {
+    await db.runAsync("DELETE FROM utang_payments WHERE id = ?", id);
+  }
+}

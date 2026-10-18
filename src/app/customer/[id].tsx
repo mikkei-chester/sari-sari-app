@@ -15,6 +15,7 @@ import {
   addPayment,
   addUtangEntry,
   Customer,
+  deleteHistoryItem,
   getCustomerById,
   getUtangHistory,
   HistoryItem,
@@ -113,6 +114,28 @@ export default function CustomerScreen() {
     }
   }
 
+  // Tap a history row → ask first, then delete it
+  function confirmDelete(item: HistoryItem) {
+    const what = item.kind === "payment" ? "payment" : "utang";
+    Alert.alert(
+      `Delete this ${what}?`,
+      `₱${item.amount.toFixed(2)} on ${item.at.slice(0, 16)}. Only do this if it was a mistake.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => handleDelete(item) },
+      ]
+    );
+  }
+
+  async function handleDelete(item: HistoryItem) {
+    try {
+      await deleteHistoryItem(db, item.kind, item.id);
+      await loadAll(); // the balance is worked out again from the new history
+    } catch (error) {
+      Alert.alert("Couldn't delete", String(error));
+    }
+  }
+
   // Fills the payment box with the whole balance
   function fillFullPayment() {
     setPaymentText(balance.toFixed(2));
@@ -186,7 +209,7 @@ export default function CustomerScreen() {
         </>
       ) : null}
 
-      <Text style={styles.label}>History</Text>
+      <Text style={styles.label}>History (tap a row to delete a mistake)</Text>
       <FlatList
         data={history}
         // Utang 3 and payment 3 are different rows, so the key needs the kind too
@@ -201,7 +224,8 @@ export default function CustomerScreen() {
           }
 
           return (
-            <View style={styles.row}>
+            // Tap a row to delete it (asks first)
+            <Pressable style={styles.row} onPress={() => confirmDelete(item)}>
               <View style={styles.rowText}>
                 <Text style={isPayment ? styles.paymentText : styles.description}>
                   {text}
@@ -212,7 +236,7 @@ export default function CustomerScreen() {
               <Text style={isPayment ? styles.paymentAmount : styles.amount}>
                 {isPayment ? "−" : ""}₱{item.amount.toFixed(2)}
               </Text>
-            </View>
+            </Pressable>
           );
         }}
       />
