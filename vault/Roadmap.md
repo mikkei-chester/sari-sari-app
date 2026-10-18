@@ -10,7 +10,7 @@ last_commit: 2201f08 delete unused photo files; skip Graphify for now
 
 ## Where we are
 **v1, v1.5, v2 (utang) and v3 (reports, backup/restore with photos, CSV export, product photos) are done** and tested on the phone.
-v4 so far: share shopping list, cost/profit, sell by amount (all tested). Close the day works. **v4 done.** v5 in progress while Mikkei is away: ⚠ = built but NOT tested on the phone. Graphify skipped ([[Skip Graphify for now]]).
+v4 so far: share shopping list, cost/profit, sell by amount (all tested). Close the day works. **v4 done.** v5 built while Mikkei was away: ⚠ = built but NOT tested on the phone. Test all ⚠ first, then decide on the APK (▶). Graphify skipped ([[Skip Graphify for now]]).
 Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the background; dev-only).
 
 ## Code map (what exists right now)
@@ -125,5 +125,5 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [ ] ⚠ **Closing history:** `/closings` (newest count per day, short/over totals), "Closing history ›" link on Today; Daily summary export gets Drawer counted + Short/over columns. Built, **NOT TESTED yet**
 - [ ] ⚠ **Expenses:** `/expenses` (add what/amount + "Paid from the drawer" switch, tap row to delete); report shows − expenses = net profit; Cash expected subtracts drawer-paid expenses (Today, 7 days, Daily summary export). Built, **NOT TESTED yet**
 - [ ] ⚠ **Helper lock (PIN):** `settings` table + owner PIN (`/pin`: set/change/remove, "Owner PIN" footer link). `usePinGate()` hook asks for it before: Edit product, Remove product, Restore backup, delete utang/payment, delete expense. No PIN = nothing locked. Built, **NOT TESTED yet**
-- [ ] ▶ **Real Android app (APK):** build with EAS so the app runs without Expo Go and a computer (also ends [[Cannot connect to Expo CLI]]). Needs Mikkei's Expo account → decision note first
+- [ ] ▶ **Real Android app (APK):** planned, **needs Mikkei** (Expo account + permanent package name). Guide: [[Build the Android app]], decision: [[Build a real Android app with EAS]] (proposed). ⚠ Move data with backup → restore (separate database)
 
