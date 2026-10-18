@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-18
-last_commit: (set at wrap, see git log)
+last_commit: 2201f08 delete unused photo files; skip Graphify for now
 ---
 # Roadmap & Checkpoint
 
