@@ -1,9 +1,27 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  FlatList,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
-import { getSalesByProduct, getSalesTotals, ProductSales, SalesTotals } from "@/db";
+import {
+  DrawerCount,
+  getLastStartingChange,
+  getSalesByProduct,
+  getSalesTotals,
+  getTodayDrawerCount,
+  ProductSales,
+  saveDrawerCount,
+  SalesTotals,
+} from "@/db";
 
 // This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
@@ -12,6 +30,12 @@ export default function TodayScreen() {
   const [days, setDays] = useState(1);
   const [totals, setTotals] = useState<SalesTotals | null>(null);
   const [byProduct, setByProduct] = useState<ProductSales[]>([]);
+  // Close the day: today's last closing count (null = not closed yet),
+  // whether the form is open, and what's typed in it
+  const [closing, setClosing] = useState<DrawerCount | null>(null);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [startText, setStartText] = useState("");
+  const [drawerText, setDrawerText] = useState("");
 
   async function loadReport() {
     try {
@@ -19,6 +43,8 @@ export default function TodayScreen() {
       setTotals(loadedTotals);
       const loadedByProduct = await getSalesByProduct(db, days);
       setByProduct(loadedByProduct);
+      const loadedClosing = await getTodayDrawerCount(db);
+      setClosing(loadedClosing);
     } catch (error) {
       console.log("Couldn't load the report:", error);
     }
@@ -42,6 +68,58 @@ export default function TodayScreen() {
     day: "numeric",
   });
   const isToday = days === 1;
+
+  async function openClose() {
+    // Fill the starting change in with last time's (usually the same every day)
+    const lastStart = await getLastStartingChange(db);
+    setStartText(lastStart !== null ? String(lastStart) : "");
+    setDrawerText("");
+    setCloseOpen(true);
+  }
+
+  async function handleSaveClose() {
+    if (totals === null) {
+      return;
+    }
+    const startingChange = startText.trim() === "" ? 0 : parseFloat(startText);
+    const counted = parseFloat(drawerText);
+    if (isNaN(startingChange) || startingChange < 0) {
+      Alert.alert("Invalid starting change", "Type 0 or more (or leave it empty for 0).");
+      return;
+    }
+    if (isNaN(counted) || counted < 0) {
+      Alert.alert("Invalid amount", "Type how much cash is in the drawer now.");
+      return;
+    }
+
+    try {
+      const difference = await saveDrawerCount(db, totals.cashExpected, startingChange, counted);
+      setCloseOpen(false);
+      await loadReport();
+      if (difference < 0) {
+        Alert.alert("Day closed", `₱${(-difference).toFixed(2)} SHORT. Check for unrecorded sales or utang.`);
+      } else if (difference > 0) {
+        Alert.alert("Day closed", `₱${difference.toFixed(2)} over. Maybe a sale or payment wasn't recorded.`);
+      } else {
+        Alert.alert("Day closed", "The drawer matches exactly. 👍");
+      }
+    } catch (error) {
+      Alert.alert("Couldn't save", String(error));
+    }
+  }
+
+  // The result line, e.g. "Closed 20:05 · ₱15.00 short"
+  let closingText = "";
+  if (closing !== null) {
+    let result = "matches";
+    if (closing.difference < 0) {
+      result = `₱${(-closing.difference).toFixed(2)} short`;
+    } else if (closing.difference > 0) {
+      result = `₱${closing.difference.toFixed(2)} over`;
+    }
+    // characters 11–15 of "2026-10-18 20:05:00" = "20:05"
+    closingText = `Closed ${closing.countedAt.slice(11, 16)} · ${result}`;
+  }
 
   return (
     <View style={styles.screen}>
@@ -100,6 +178,24 @@ export default function TodayScreen() {
         ) : null}
       </View>
 
+      {/* Close the day: only on the Today view */}
+      {isToday ? (
+        <View style={styles.closeRow}>
+          {closing !== null ? (
+            <Text style={closing.difference < 0 ? styles.closeShort : styles.closeOk}>
+              {closingText}
+            </Text>
+          ) : (
+            <Text style={styles.closeHint}>Not closed yet today</Text>
+          )}
+          <Pressable style={styles.closeButton} onPress={openClose}>
+            <Text style={styles.closeButtonText}>
+              {closing !== null ? "Close again" : "Close the day"}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       <Text style={styles.label}>Best-sellers {isToday ? "today" : "in the last 7 days"}</Text>
       <FlatList
         data={byProduct}
@@ -115,6 +211,46 @@ export default function TodayScreen() {
           </View>
         )}
       />
+
+      {/* The closing form pops up over the report */}
+      <Modal
+        visible={closeOpen}
+        animationType="slide"
+        onRequestClose={() => setCloseOpen(false)}
+      >
+        <View style={styles.modal}>
+          <Text style={styles.modalTitle}>Close the day</Text>
+          <Text style={styles.modalText}>
+            Cash expected from today: ₱{totals.cashExpected.toFixed(2)}
+          </Text>
+
+          <Text style={styles.label}>Starting change (put in this morning)</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="₱ 0"
+            keyboardType="decimal-pad"
+            value={startText}
+            onChangeText={setStartText}
+          />
+
+          <Text style={styles.label}>Cash in the drawer now (count it all)</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="₱"
+            keyboardType="decimal-pad"
+            autoFocus
+            value={drawerText}
+            onChangeText={setDrawerText}
+          />
+
+          <Pressable style={styles.saveButton} onPress={handleSaveClose}>
+            <Text style={styles.closeButtonText}>Save</Text>
+          </Pressable>
+          <Pressable style={styles.cancelButton} onPress={() => setCloseOpen(false)}>
+            <Text style={styles.closeButtonText}>Cancel</Text>
+          </Pressable>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -221,6 +357,75 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#999",
     marginTop: 2,
+  },
+  closeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 8,
+  },
+  closeHint: {
+    flex: 1,
+    fontSize: 14,
+    color: "#777",
+  },
+  closeOk: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#2e7d32", // green
+  },
+  closeShort: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#d32f2f", // red
+  },
+  closeButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#e65100", // orange, like Cash expected
+  },
+  closeButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 16,
+  },
+  modal: {
+    flex: 1,
+    padding: 16,
+    paddingTop: 48,
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: "bold",
+  },
+  modalText: {
+    fontSize: 16,
+    color: "#555",
+    marginTop: 4,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: "#999",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    fontSize: 16,
+  },
+  saveButton: {
+    marginTop: 24,
+    paddingVertical: 14,
+    borderRadius: 8,
+    backgroundColor: "#e65100", // orange
+    alignItems: "center",
+  },
+  cancelButton: {
+    marginTop: 8,
+    paddingVertical: 14,
+    borderRadius: 8,
+    backgroundColor: "#777",
+    alignItems: "center",
   },
   label: {
     fontSize: 14,

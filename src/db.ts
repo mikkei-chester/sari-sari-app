@@ -111,6 +111,15 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       from_sale INTEGER NOT NULL DEFAULT 0
     );
 
+    -- v4: closing the day. The cash counted in the drawer vs. what the app expected.
+    CREATE TABLE IF NOT EXISTS drawer_counts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      expected REAL NOT NULL,         -- Cash expected from today's business
+      starting_change REAL NOT NULL,  -- coins/bills put in the drawer in the morning
+      counted REAL NOT NULL,          -- everything in the drawer at closing
+      counted_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS utang_payments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       customer_id INTEGER NOT NULL REFERENCES customers(id),
@@ -911,4 +920,68 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
       utangPaid: row.utang_paid,
     };
   });
+}
+
+// ─── v4: close the day ───────────────────────────────────────────────
+
+// One closing count
+export type DrawerCount = {
+  expected: number;
+  startingChange: number;
+  counted: number;
+  difference: number; // (counted - startingChange) - expected. Below 0 = short
+  countedAt: string; // local time, e.g. "2026-10-18 20:05:00"
+};
+
+// Save a closing count. Gives back the difference (below 0 = money short).
+export async function saveDrawerCount(
+  db: SQLiteDatabase,
+  expected: number,
+  startingChange: number,
+  counted: number
+): Promise<number> {
+  await db.runAsync(
+    "INSERT INTO drawer_counts (expected, starting_change, counted) VALUES (?, ?, ?)",
+    expected,
+    startingChange,
+    counted
+  );
+  return Math.round((counted - startingChange - expected) * 100) / 100;
+}
+
+// Today's newest closing count, or null if the day hasn't been closed yet
+export async function getTodayDrawerCount(db: SQLiteDatabase): Promise<DrawerCount | null> {
+  const row = await db.getFirstAsync<{
+    expected: number;
+    starting_change: number;
+    counted: number;
+    counted_at: string;
+  }>(
+    `SELECT expected, starting_change, counted,
+            datetime(counted_at, 'localtime') AS counted_at
+     FROM drawer_counts
+     WHERE date(counted_at, 'localtime') = date('now', 'localtime')
+     ORDER BY id DESC
+     LIMIT 1`
+  );
+
+  if (row === null) {
+    return null;
+  }
+  return {
+    expected: row.expected,
+    startingChange: row.starting_change,
+    counted: row.counted,
+    difference: Math.round((row.counted - row.starting_change - row.expected) * 100) / 100,
+    countedAt: row.counted_at,
+  };
+}
+
+// The starting change used last time, to fill the box in (usually the same every day).
+// null = never closed a day yet.
+export async function getLastStartingChange(db: SQLiteDatabase): Promise<number | null> {
+  const row = await db.getFirstAsync<{ starting_change: number }>(
+    "SELECT starting_change FROM drawer_counts ORDER BY id DESC LIMIT 1"
+  );
+  return row !== null ? row.starting_change : null;
 }

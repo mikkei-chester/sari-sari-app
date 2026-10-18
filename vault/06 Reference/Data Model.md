@@ -47,6 +47,18 @@ CREATE TABLE stock_counts (
 ```
 counted − expected < 0 = pieces gone without a recorded sale.
 
+### drawer_counts (v4)
+```sql
+CREATE TABLE drawer_counts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  expected REAL NOT NULL,         -- Cash expected from the day's business
+  starting_change REAL NOT NULL,  -- put in the drawer in the morning
+  counted REAL NOT NULL,          -- everything in the drawer at closing
+  counted_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+```
+difference = (counted − starting_change) − expected. Below 0 = short.
+
 ## v2 — utang
 ```sql
 CREATE TABLE customers (
