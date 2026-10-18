@@ -10,14 +10,15 @@ export default function RootLayout() {
   return (
     <SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>
       {/* Stack = screens pile on top of each other, with a back button.
-          screenOptions = settings for EVERY screen: white background,
-          header in the app's green with white text. */}
+          screenOptions = settings for EVERY screen: soft background, a clean
+          header in the same color (no line under it), green back arrow. */}
       <Stack
         screenOptions={{
           contentStyle: { backgroundColor: colors.background },
-          headerStyle: { backgroundColor: colors.green },
-          headerTintColor: colors.white, // the title and the back arrow
-          headerTitleStyle: { fontWeight: "bold" },
+          headerStyle: { backgroundColor: colors.background },
+          headerShadowVisible: false, // no line between header and screen
+          headerTintColor: colors.green, // the back arrow
+          headerTitleStyle: { fontWeight: "bold", color: colors.text },
         }}
       >
         <Stack.Screen name="index" options={{ title: "Sarry" }} />

@@ -1,6 +1,12 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
 
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
+
+// The name of any Ionicons icon, e.g. "cart-outline".
+// `keyof typeof Ionicons.glyphMap` = "one of the names in Ionicons' list",
+// so a typo in an icon name is a red TypeScript error.
+export type IconName = keyof typeof Ionicons.glyphMap;
 
 // The app's one button. Every screen uses it, so all buttons have the same
 // shape, size and touch area.
@@ -9,6 +15,7 @@ import { colors } from "@/theme";
 type ButtonProps = {
   title: string;
   onPress: () => void;
+  icon?: IconName; // optional icon in front of the title
   // Which color, by its job (see src/theme.ts). Default: blue
   color?: "green" | "blue" | "red" | "purple" | "orange" | "grey";
   size?: "big" | "normal" | "small"; // default: normal
@@ -52,6 +59,14 @@ export default function Button(props: ButtonProps) {
         props.style,
       ]}
     >
+      {props.icon !== undefined ? (
+        <Ionicons
+          name={props.icon}
+          size={size === "big" ? 22 : 18}
+          color={props.outline ? color : colors.white}
+          style={props.title !== "" ? styles.icon : null}
+        />
+      ) : null}
       <Text
         style={[
           styles.text,
@@ -70,8 +85,9 @@ const styles = StyleSheet.create({
   base: {
     minHeight: 44, // big enough for a thumb
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: radius.medium,
     borderWidth: 2,
+    flexDirection: "row", // icon and title side by side
     alignItems: "center",
     justifyContent: "center",
   },
@@ -82,6 +98,9 @@ const styles = StyleSheet.create({
   small: {
     minHeight: 36,
     paddingHorizontal: 10,
+  },
+  icon: {
+    marginRight: 6,
   },
   pressed: {
     opacity: 0.6,

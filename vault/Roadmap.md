@@ -20,11 +20,11 @@ Open bug: [[Cannot connect to Expo CLI]] (Android pauses Expo Go in the backgrou
 | `src/backup.ts` | `backUpDatabase(db)`: `serializeAsync` → file in `Paths.cache` → `Sharing.shareAsync`. Backup adds a `backup_photos (name, data BLOB)` table to a temporary copy. `pickBackupFile()` (expo-document-picker), `restoreDatabase(db, uri)`: bytes → `deserializeDatabaseAsync` → check `products` table → write `backup_photos` back to the photo folder → `backupDatabaseAsync` over the app db → `DROP TABLE backup_photos` → `setUpDatabase` (migrations). Footer links: Back up data, Restore backup (warning with Cancel / Back up first / Replace), Export to spreadsheet |
 | `src/photos.ts` | `takeProductPhoto()` (expo-image-picker camera, square, quality 0.5 → copy into `Paths.document/product-photos/<Date.now()>.jpg`, returns the file name), `photoUri(fileName)` for `<Image>`, `readPhotoBytes`, `savePhotoBytes` (for backups), `deletePhotoFile` (ProductForm drops unsaved retakes; edit screen deletes the replaced saved photo after Save) |
 | `src/export.ts` | `exportProductsCsv` (incl. removed, stock value, TOTAL row), `exportSalesCsv` (Date + Time columns), `exportDailySummaryCsv` (one row per day + cash expected): rows → `toCsv` (`csvCell` quotes commas/quotes) → `"﻿"` BOM + text → file in `Paths.cache` → share as `text/csv`. Export popup: 3 buttons, `cancelable: true` (Android max 3 buttons) |
-| `src/theme.ts` | `colors` (every color in the app, by job: green = selling, purple = utang, ...), `formatPeso(n)` → "₱1,234.50" |
+| `src/theme.ts` | `colors` (by job: green = selling, purple = utang, yellow = accent…; `background` soft grey, `card` white), `radius`, `cardShadow`, `formatPeso(n)` → "₱1,234.50" |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
-| `src/app/index.tsx` | `/` counter screen: Today card → `/today`; big Scan to sell + Utang; small + Add, Low (N), Scan, More; Undo bar; search; rows (photo/letter, name, stock, price, Sell 1, + restock box with optional cost) |
+| `src/app/index.tsx` | `/` counter screen (all in a FlatList header): search bar + scan circle → `/scan`; green Today card → `/today`; Undo bar; 2×2 `Tile`s (Scan to sell, Utang, Add product, Low stock); `Chip`s All/Low/Loose (`filter` state); product cards with `Pill`, + restock box, Sell. Header ⋯ → `/more` |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
-| `src/components/Button.tsx` | `<Button title color size outline disabled style onPress />`, the one button for the whole app |
+| `src/components/Button.tsx` | `<Button title icon color size outline disabled style onPress />`, the one button for the whole app; exports `IconName` |
 | `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; `useRef` holds the waiting action; no PIN set = runs right away |
 | `src/components/BarcodeScanner.tsx` | Camera permission + `CameraView`; reads ONE code and calls the `onScanned(code)` prop |
 | `src/app/add.tsx` | `/add` (optional `?barcode=` param → ProductForm `startBarcode`) uses ProductForm → `checkBarcodeIsFree` → `addProduct`, then `router.back()` |
@@ -59,7 +59,7 @@ Plus v2: `customers`, `utang_entries` (+ `from_sale`), `utang_payments`. Plus v4
 - `npx tsc --noEmit` shows errors in the leftover `example/` folder. Ignore them (git ignores the folder too). Filter with `| grep -v "^example/"`.
 - No linter set up. Don't run `npx expo lint` (it installs ESLint by itself).
 - **Changing a table that already exists on the phone:** add a migration in `setUpDatabase` (check `PRAGMA table_info`, then `ALTER TABLE`). Then do a full reload (shake → Reload)
-- Installed libraries: `expo-sqlite`, `expo-sharing`, `expo-camera`, `expo-file-system`, `expo-document-picker`, `expo-image-picker`
+- Installed libraries: `expo-sqlite`, `expo-sharing`, `expo-camera`, `expo-file-system`, `expo-document-picker`, `expo-image-picker`, `@expo/vector-icons`
 - `npx tsc` says a new route like `"/scan"` isn't allowed → the route list in `.expo/types` is made by the running dev server. Start the server and check again
 - Don't put `alignItems: "center"` on a box whose child should fill it (the camera went 0 px wide) → [[Camera is a black box but still scans]]
 - Stop the Expo server before installing libraries (Windows file locks → `EPERM`).
@@ -137,8 +137,11 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **Clear money report:** 3 sections (1 Sales, 2 Cash in the drawer, 3 Tubo) each with one plain sentence, receipt-style lines (`Line` component), whole screen scrolls (`ListHeaderComponent`), close form shows what the drawer should have. Explained in [[Money words in the app]]
   ⚠ Theme, peso format and report: **NOT TESTED yet**
 - [x] **Shared Button component** `src/components/Button.tsx` (color by job, big/normal/small, outline, disabled, fades when pressed, min 44 px). Used on the main screen so far
-- [ ] ▶ **Use Button on the other screens** (product, forms, utang, sell, …) after Mikkei likes the look
+- [ ] ▶ **Restyle the other screens** the same way (cards, Button, icons): product, forms, utang, sell, report, More…
+- [ ] Later: bottom tab bar (needs a tabs group), dark mode
 - [x] **Tidy main screen:** Today card, big Scan to sell + Utang, small + Add / Low (N) / Scan / More, rows with photo or first letter, price on the right. New `/more` screen (Sales report, Expenses, Closing history, Removed, Back up, Restore (PIN), Export, Owner PIN)
   ⚠ Button + main screen + More: **NOT TESTED yet**
-- [ ] **Icons** on buttons (`@expo/vector-icons`, needs a server stop)
+- [x] **Icons:** installed `@expo/vector-icons` (Ionicons); `Button` has an optional `icon` (type `IconName`)
+- [x] **Theme v2 + main screen from the reference pictures** ([[Look and feel from the reference pictures]]): soft background, white cards + shadow, clean header, search bar with scan button, green Today card (sales, items, cash in drawer), 2×2 action tiles, filter chips (All / Low / Loose), product cards with stock pills, ⋯ in the header → More
+  ⚠ Theme v2, icons, new main screen: **NOT TESTED yet**
 
