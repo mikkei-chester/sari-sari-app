@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-18
-last_commit: f733538 search box on the product list
+last_commit: cb1d923 loose items: track stock switch, ice sells without stock
 ---
 # Roadmap & Checkpoint
 
@@ -77,7 +77,7 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] **Barcode 3 — scan to sell:** `/sell` screen every scan sells 1 (Undo bar fixes mistakes). Unknown code → "Add this product?" with the code and starting stock filled in
 - [x] **Stock count:** "Count" on the detail screen. Type what's really on the shelf; the difference is saved in a new `stock_counts` table as unrecorded sales (when I'm not in the store)
 - [x] **Loose items** (ice, repacked dried fish): "Don't track stock" option. Sales still count for totals, no stock number, never low stock
-- [ ] ▶ Choose: optional extras below, or use v1.5 in the store first, then v2
+- [ ] ▶ **DECIDE (Mikkei asked to be reminded):** use v1.5 in the store first (recommended), or start v2 utang, or the optional extras below
 - [ ] Optional: **product photo** for items with labels I can't read
 - [ ] Optional: **restore** a backup file
 
