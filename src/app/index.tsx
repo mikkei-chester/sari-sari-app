@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 
-import { backUpDatabase } from "@/backup";
+import { backUpDatabase, pickBackupFile, restoreDatabase } from "@/backup";
 import {
   getAllProducts,
   getRecentSale,
@@ -58,6 +58,52 @@ export default function Index() {
       await backUpDatabase(db);
     } catch (error) {
       Alert.alert("Couldn't back up", String(error));
+    }
+  }
+
+  // Restore: pick a file → strong warning → replace everything
+  async function handleRestore() {
+    try {
+      const uri = await pickBackupFile();
+      if (uri === null) {
+        return; // cancelled the file picker
+      }
+      confirmRestore(uri);
+    } catch (error) {
+      Alert.alert("Couldn't open the file", String(error));
+    }
+  }
+
+  function confirmRestore(uri: string) {
+    Alert.alert(
+      "Replace ALL data?",
+      "This REPLACES every product, sale and utang in the app with the backup " +
+        "from that file. Anything added since that backup is lost. " +
+        "Back up the current data first?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Back up first",
+          // Make a backup, then show this same question again
+          onPress: async () => {
+            await handleBackup();
+            confirmRestore(uri);
+          },
+        },
+        { text: "Replace", style: "destructive", onPress: () => doRestore(uri) },
+      ]
+    );
+  }
+
+  async function doRestore(uri: string) {
+    try {
+      await restoreDatabase(db, uri);
+      await loadProducts(); // show the restored data
+      Alert.alert("Restored", "The app now has the data from the backup.");
+    } catch (error) {
+      // Show just the message (e.g. "This file isn't a Sari-Sari backup...")
+      const message = error instanceof Error ? error.message : String(error);
+      Alert.alert("Couldn't restore", message);
     }
   }
 
@@ -241,6 +287,9 @@ export default function Index() {
             <Pressable style={styles.footerLink} onPress={handleBackup}>
               <Text style={styles.footerLinkText}>Back up data</Text>
             </Pressable>
+            <Pressable style={styles.footerLink} onPress={handleRestore}>
+              <Text style={styles.footerLinkText}>Restore backup</Text>
+            </Pressable>
           </View>
         }
         renderItem={({ item }) => {
@@ -385,6 +434,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: "row",
+    flexWrap: "wrap", // go to a second line if the links don't fit
     justifyContent: "space-evenly",
   },
   footerLink: {
