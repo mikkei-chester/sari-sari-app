@@ -11,18 +11,18 @@ import {
   View,
 } from "react-native";
 
-import { addCustomer, Customer, getCustomers } from "@/db";
+import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
 
 // This file is the route "/customers": the people who can take utang.
 export default function CustomersScreen() {
   const db = useSQLiteContext();
-  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   // What's typed in the "new customer" box
   const [newName, setNewName] = useState("");
 
   async function loadCustomers() {
     try {
-      const loaded = await getCustomers(db);
+      const loaded = await getCustomersWithBalance(db);
       setCustomers(loaded);
     } catch (error) {
       console.log("Couldn't load customers:", error);
@@ -54,8 +54,25 @@ export default function CustomersScreen() {
     }
   }
 
+  // All utang still outside the store, and how many people owe
+  let totalOutside = 0;
+  let peopleOwing = 0;
+  for (const customer of customers) {
+    if (customer.balance > 0) {
+      totalOutside = totalOutside + customer.balance;
+      peopleOwing = peopleOwing + 1;
+    }
+  }
+
   return (
     <View style={styles.screen}>
+      <View style={styles.totalBox}>
+        <Text style={styles.totalLabel}>
+          Utang outside: {peopleOwing} {peopleOwing === 1 ? "person" : "people"}
+        </Text>
+        <Text style={styles.total}>₱{totalOutside.toFixed(2)}</Text>
+      </View>
+
       <View style={styles.addRow}>
         <TextInput
           style={styles.input}
@@ -87,6 +104,11 @@ export default function CustomersScreen() {
             }
           >
             <Text style={styles.name}>{item.name}</Text>
+            {item.balance > 0 ? (
+              <Text style={styles.owes}>₱{item.balance.toFixed(2)}</Text>
+            ) : (
+              <Text style={styles.paid}>paid</Text>
+            )}
           </Pressable>
         )}
       />
@@ -125,12 +147,41 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontSize: 16,
   },
+  totalBox: {
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: "#f3e5f5", // light purple
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  totalLabel: {
+    fontSize: 14,
+    color: "#555",
+  },
+  total: {
+    fontSize: 28,
+    fontWeight: "bold",
+    color: "#6a1b9a", // purple
+  },
+  owes: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#6a1b9a", // purple
+  },
+  paid: {
+    fontSize: 14,
+    color: "#2e7d32", // green
+  },
   row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: "#ddd",
   },
   name: {
+    flex: 1,
     fontSize: 18,
   },
   empty: {

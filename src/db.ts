@@ -482,11 +482,33 @@ export type Customer = {
   name: string;
 };
 
-// All customers, A to Z.
+// A customer plus how much they still owe, for the Customers list
+export type CustomerWithBalance = {
+  id: number;
+  name: string;
+  balance: number;
+};
+
+// Every customer with their balance (utang − payments), A to Z.
 // COLLATE NOCASE = sort without caring about capital letters ("ana" next to "Ana")
-export async function getCustomers(db: SQLiteDatabase): Promise<Customer[]> {
-  return await db.getAllAsync<Customer>(
-    "SELECT id, name FROM customers ORDER BY name COLLATE NOCASE"
+// The (SELECT SUM(...) ...) parts are SUBQUERIES: a small query that runs
+// once for each customer row, using that row's id (customers.id).
+// SUM of no rows is NULL, so COALESCE(x, 0) turns "nothing" into 0.
+// ROUND(..., 2) rounds to centavos.
+export async function getCustomersWithBalance(
+  db: SQLiteDatabase
+): Promise<CustomerWithBalance[]> {
+  return await db.getAllAsync<CustomerWithBalance>(
+    `SELECT customers.id, customers.name,
+            ROUND(
+              COALESCE((SELECT SUM(amount) FROM utang_entries
+                        WHERE utang_entries.customer_id = customers.id), 0)
+              -
+              COALESCE((SELECT SUM(amount) FROM utang_payments
+                        WHERE utang_payments.customer_id = customers.id), 0),
+            2) AS balance
+     FROM customers
+     ORDER BY customers.name COLLATE NOCASE`
   );
 }
 
