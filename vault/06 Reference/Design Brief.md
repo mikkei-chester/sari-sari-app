@@ -50,5 +50,8 @@ The rules every screen follows from the [[Week 2 Plan]] onward. If a screen brea
 - Enough contrast in light AND dark mode.
 - Everything usable at Extra large text.
 
+## How design work is done
+Claude owns the design decisions; Mikkei sends references and judges on the phone. Two directions before each screen redesign (Mikkei picks), a screenshot critique after each change, every choice in `02 Decisions/`. See [[Design ownership and process]] and [[Design References]].
+
 ## Related
-[[Week 2 Plan]] · [[Look and feel from the reference pictures]] · [[Money words in the app]]
+[[Week 2 Plan]] · [[Design References]] · [[Look and feel from the reference pictures]] · [[Money words in the app]]
