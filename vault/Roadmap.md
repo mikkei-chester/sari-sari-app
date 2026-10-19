@@ -10,7 +10,7 @@ last_commit: ce8f327 Home rebuilt from the Google Stitch design (filled Material
 
 ## Where we are
 **v1–v8 built; v9 Phases 0–4 built** (backup preview/undo, design system + dark mode + text size + i18n, Home, Utang, app lock + Counter Mode), all ⚠ not tested on the phone. Look = Direction A from Google Stitch mockups (`design/stitch/`); Home rebuilt from them. **Sarry is a real Android app** (EAS, `com.mikkei.sarry`).
-▶ **Next:** Mikkei tests + sends screenshots → critique → Utang / customer / Counter Mode from Stitch → Phase 5, 6.
+▶ **Next session = FIX THE UI FIRST.** Mikkei (2026-10-20): "the UI still looks quite awful". Mikkei has Google Stitch designs + references to use (Stitch MCP, `design/stitch/`, [[Design References]]). Follow [[Design ownership and process]]: 2 directions → pick → build → screenshot critique. Then the new [[Product Catalogue]] (all products showcased, maybe a grid). Then Phase 5, 6.
 **Next: v9, the Sarry upgrade for my parents** ([[Week 2 Plan]], [[Design Brief]]), ▶ Phase 0 backup/restore. Still open: **v8 is all built** (⚠ not tested): bottom bar + keyboard fixes, smaller-APK settings, utang product picker, payment methods, transaction history, GCash/Maya QR, essentials. ▶ test, then build APK v1.0.1. Earlier list: APK size, then utang product picker, payment methods + transaction history, GCash/Maya QR for utang, essentials catalog.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
