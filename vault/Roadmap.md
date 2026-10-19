@@ -9,9 +9,8 @@ last_commit: 5ebc525 Sarry built as a real Android app with EAS (project ID in a
 > **Update it after every finished step** (tick the box, move the ▶ marker, fix the code map).
 
 ## Where we are
-**v1–v5 done and tested.** v6 (look and feel) and v7 (categories, favorites, insights) are built; most v6/v7 items still ⚠ not tested one by one.
-**Sarry is a real Android app** now (EAS build, package `com.mikkei.sarry`), but the APK is **188 MB** → ▶ make it smaller.
-Then: fixes from real use, change calculator, bundle prices, sell-by-amount in Quick sell.
+**v1–v7 built** (v6/v7 mostly ⚠ not tested one by one). **Sarry is a real Android app** (EAS, `com.mikkei.sarry`).
+Now: **v8**, Mikkei's list after using the real app: ▶ bottom bar vs 3-button navigation, keyboard covering inputs, APK size, then utang product picker, payment methods + transaction history, GCash/Maya QR for utang, essentials catalog.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
 ## Code map (what exists right now)
@@ -154,7 +153,7 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **Logo "Sarry" (choice B):** the S is a green price tag (diamond point, punched hole, yellow string) + "arry". `src/components/Logo.tsx`, made of Views; shown in the Home header. ⚠ **NOT TESTED yet**. App icon PNG comes with the APK build
 - [ ] **Mikkei tests everything ⚠** (checklist in the dev log), then fixes (can test in the APK too)
 - [x] **Real Android app "Sarry"** built with EAS (2026-10-19) and installed on the phone → [[Build the Android app]]
-- [ ] ▶ **Make the APK smaller** (188 MB → aim 30–60 MB): arm64 only + R8 shrinking → [[APK is 188 MB]]
+- [ ] **Make the APK smaller** (188 MB → aim 30–60 MB): arm64 only + R8 shrinking → [[APK is 188 MB]] (see v8)
 - [ ] **Selling extras:** change calculator, bundle prices (3 for ₱25), sell-by-amount from Quick sell
 - [ ] Still open from v7: utang limit + overdue + reminder, monthly report, price history, profit per product, suppliers / purchase orders, expiry dates, daily goal, backup reminder, Tagalog option, dark mode
 - [ ] Later: dark mode
@@ -180,3 +179,14 @@ Running the app:
 - [ ] **Daily backup reminder** (a notification)
 - [ ] Later / big decision: **two phones share the same data** (needs a cloud server; see [[Local SQLite, no server]])
 
+### v8 — Mikkei's list after using the real app (2026-10-19)
+Fixes first:
+- [ ] ▶ **Bottom bar vs 3-button navigation:** the tab bar has a fixed height (64), so Android's ◁ ○ □ buttons cover it. Fix with `useSafeAreaInsets()` (height 64 + insets.bottom)
+- [ ] **Keyboard covers input fields** (restock, payment, close the day…): screens move up / scroll to the box (check what works on SDK 57 first)
+- [ ] **APK size** → [[APK is 188 MB]]
+Features:
+- [ ] **Utang: choose the products they took** (pick from the product list like Scan to sell; stock down, sales saved, total on their utang)
+- [ ] **Payment method per sale** (Cash / GCash / Maya at Done); reports split by method; Cash in the drawer counts only cash
+- [ ] **Transaction history** (every sale and payment: who, what, when, how; tap for details / void)
+- [ ] **Pay utang by GCash/Maya QR:** save my own QR picture in the app, show it when collecting; payment saved as GCash/Maya + reference number. No server ([[Local SQLite, no server]]); a real payment gateway (PayMongo/Xendit) was not chosen
+- [ ] **Essentials catalog:** common sari-sari products (names + categories) to add with one tap. **No made-up prices**; real reference prices only from a DTI SRP bulletin if Mikkei gets one
