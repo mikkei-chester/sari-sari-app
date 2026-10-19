@@ -24,6 +24,7 @@ import {
 } from "@/db";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import { cardShadow, colors, formatPeso, radius } from "@/theme";
 
@@ -194,7 +195,7 @@ export default function CustomerScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <KeyboardSafe style={styles.screen}>
       <Stack.Screen options={{ title: customer.name }} />
 
       <FlatList
@@ -304,7 +305,7 @@ export default function CustomerScreen() {
         }}
       />
       {pinModal}
-    </View>
+    </KeyboardSafe>
   );
 }
 

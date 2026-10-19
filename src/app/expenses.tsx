@@ -14,6 +14,7 @@ import {
 
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import { addExpense, deleteExpense, Expense, getExpenses } from "@/db";
 import { cardShadow, colors, formatPeso, radius } from "@/theme";
@@ -94,7 +95,7 @@ export default function ExpensesScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <KeyboardSafe style={styles.screen}>
       <Card>
         <Text style={styles.cardTitle}>New expense</Text>
         <TextInput
@@ -153,7 +154,7 @@ export default function ExpensesScreen() {
         )}
       />
       {pinModal}
-    </View>
+    </KeyboardSafe>
   );
 }
 

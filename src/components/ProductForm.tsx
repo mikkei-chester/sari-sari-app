@@ -17,6 +17,7 @@ import {
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { colors, radius } from "@/theme";
@@ -203,210 +204,212 @@ export default function ProductForm(props: ProductFormProps) {
 
   return (
     // ScrollView so the form can scroll when the keyboard covers it
-    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
-      {/* ── Product: name and money ── */}
-      <Card>
-        <Text style={styles.cardTitle}>Product</Text>
-        <Text style={styles.label}>Name</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="e.g. Piattos Cheese"
-          placeholderTextColor={colors.textMuted}
-          value={name}
-          onChangeText={setName}
-        />
-
-        <View style={styles.twoColumns}>
-          <View style={styles.flex1}>
-            <Text style={styles.label}>Price (₱)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g. 18"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="decimal-pad"
-              value={priceText}
-              onChangeText={setPriceText}
-            />
-          </View>
-          <View style={styles.flex1}>
-            <Text style={styles.label}>Puhunan (₱)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="optional"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="decimal-pad"
-              value={costText}
-              onChangeText={setCostText}
-            />
-          </View>
-        </View>
-        <Text style={styles.hint}>Puhunan = what you pay the supplier for one. Used for tubo.</Text>
-
-        <Text style={styles.label}>Category (optional)</Text>
-        {/* A sideways-scrolling row of chips */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {categoryChoices.map((name) => (
-            <Pressable
-              key={name}
-              style={[styles.chip, category === name ? styles.chipActive : null]}
-              onPress={() => chooseCategory(name)}
-            >
-              <Text style={[styles.chipText, category === name ? styles.chipTextActive : null]}>{name}</Text>
-            </Pressable>
-          ))}
-          {/* A category typed in that isn't in the list yet shows as chosen too */}
-          {category !== "" && !categoryChoices.includes(category) ? (
-            <View style={[styles.chip, styles.chipActive]}>
-              <Text style={[styles.chipText, styles.chipTextActive]}>{category}</Text>
-            </View>
-          ) : null}
-          <Pressable style={styles.chip} onPress={() => setCustomOpen(true)}>
-            <Text style={styles.chipText}>+ Other</Text>
-          </Pressable>
-        </ScrollView>
-        {customOpen ? (
+    <KeyboardSafe>
+      <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        {/* ── Product: name and money ── */}
+        <Card>
+          <Text style={styles.cardTitle}>Product</Text>
+          <Text style={styles.label}>Name</Text>
           <TextInput
-            style={[styles.input, styles.customInput]}
-            placeholder="New category, e.g. Frozen"
+            style={styles.input}
+            placeholder="e.g. Piattos Cheese"
             placeholderTextColor={colors.textMuted}
-            autoFocus
-            value={categoryChoices.includes(category) ? "" : category}
-            onChangeText={setCategory}
+            value={name}
+            onChangeText={setName}
           />
-        ) : null}
-      </Card>
 
-      {/* ── Stock ── */}
-      <Card>
-        {/* A Switch is an on/off toggle. value = on or off,
-            onValueChange gets the new true/false when tapped. */}
-        <View style={styles.switchRow}>
-          <View style={styles.switchText}>
-            <Text style={styles.cardTitle}>Track stock</Text>
-            <Text style={styles.hint}>
-              Turn off for loose items like ice: sales are saved, but no stock count.
-            </Text>
-          </View>
-          <Switch
-            value={trackStock}
-            onValueChange={setTrackStock}
-            trackColor={{ true: colors.green, false: colors.disabled }}
-            thumbColor={colors.white}
-          />
-        </View>
-
-        {trackStock ? (
           <View style={styles.twoColumns}>
-            {/* Only show the stock box when the screen asks for it (Add, not Edit) */}
-            {props.showStock ? (
-              <View style={styles.flex1}>
-                <Text style={styles.label}>Starting stock</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="0"
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="number-pad"
-                  value={stockText}
-                  onChangeText={setStockText}
-                />
-              </View>
-            ) : null}
             <View style={styles.flex1}>
-              <Text style={styles.label}>Low-stock alert at</Text>
+              <Text style={styles.label}>Price (₱)</Text>
               <TextInput
                 style={styles.input}
-                keyboardType="number-pad"
-                value={lowStockText}
-                onChangeText={setLowStockText}
+                placeholder="e.g. 18"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="decimal-pad"
+                value={priceText}
+                onChangeText={setPriceText}
+              />
+            </View>
+            <View style={styles.flex1}>
+              <Text style={styles.label}>Puhunan (₱)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="optional"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="decimal-pad"
+                value={costText}
+                onChangeText={setCostText}
               />
             </View>
           </View>
-        ) : null}
-      </Card>
+          <Text style={styles.hint}>Puhunan = what you pay the supplier for one. Used for tubo.</Text>
 
-      {/* ── Barcode and photo ── */}
-      <Card>
-        <Text style={styles.cardTitle}>Barcode and photo</Text>
-        <Text style={styles.label}>Barcode (optional)</Text>
-        <View style={styles.row}>
-          <TextInput
-            style={[styles.input, styles.flex1]}
-            placeholder="Scan or type"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="number-pad"
-            value={barcode}
-            onChangeText={setBarcode}
-          />
-          <Button
-            title="Scan"
-            icon="barcode-outline"
-            color="blue"
-            style={styles.gapLeft}
-            onPress={() => setScannerOpen(true)}
-          />
-        </View>
-
-        <Text style={styles.label}>Photo (optional)</Text>
-        <View style={styles.row}>
-          {/* <Image> shows a picture. `source={{ uri }}` = where the picture file is */}
-          {photo !== null ? (
-            <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
-          ) : (
-            <View style={styles.noPhoto}>
-              <Ionicons name="image-outline" size={28} color={colors.textMuted} />
-            </View>
-          )}
-          <Button
-            title={photo !== null ? "Retake" : "Take photo"}
-            icon="camera-outline"
-            color="blue"
-            outline
-            style={styles.gapLeft}
-            onPress={handleTakePhoto}
-          />
-          {photo !== null ? (
-            <Button
-              title=""
-              icon="trash-outline"
-              color="red"
-              outline
-              style={styles.gapLeft}
-              onPress={() => {
-                forgetUnsavedPhoto();
-                setPhoto(null);
-              }}
+          <Text style={styles.label}>Category (optional)</Text>
+          {/* A sideways-scrolling row of chips */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+            {categoryChoices.map((name) => (
+              <Pressable
+                key={name}
+                style={[styles.chip, category === name ? styles.chipActive : null]}
+                onPress={() => chooseCategory(name)}
+              >
+                <Text style={[styles.chipText, category === name ? styles.chipTextActive : null]}>{name}</Text>
+              </Pressable>
+            ))}
+            {/* A category typed in that isn't in the list yet shows as chosen too */}
+            {category !== "" && !categoryChoices.includes(category) ? (
+              <View style={[styles.chip, styles.chipActive]}>
+                <Text style={[styles.chipText, styles.chipTextActive]}>{category}</Text>
+              </View>
+            ) : null}
+            <Pressable style={styles.chip} onPress={() => setCustomOpen(true)}>
+              <Text style={styles.chipText}>+ Other</Text>
+            </Pressable>
+          </ScrollView>
+          {customOpen ? (
+            <TextInput
+              style={[styles.input, styles.customInput]}
+              placeholder="New category, e.g. Frozen"
+              placeholderTextColor={colors.textMuted}
+              autoFocus
+              value={categoryChoices.includes(category) ? "" : category}
+              onChangeText={setCategory}
             />
           ) : null}
-        </View>
-      </Card>
+        </Card>
 
-      <Button
-        title={props.saveLabel}
-        icon="checkmark-circle-outline"
-        color="green"
-        size="big"
-        onPress={handleSave}
-      />
+        {/* ── Stock ── */}
+        <Card>
+          {/* A Switch is an on/off toggle. value = on or off,
+              onValueChange gets the new true/false when tapped. */}
+          <View style={styles.switchRow}>
+            <View style={styles.switchText}>
+              <Text style={styles.cardTitle}>Track stock</Text>
+              <Text style={styles.hint}>
+                Turn off for loose items like ice: sales are saved, but no stock count.
+              </Text>
+            </View>
+            <Switch
+              value={trackStock}
+              onValueChange={setTrackStock}
+              trackColor={{ true: colors.green, false: colors.disabled }}
+              thumbColor={colors.white}
+            />
+          </View>
 
-      {/* A Modal pops up over the whole screen while `visible` is true.
-          onRequestClose = the phone's back button closes it. */}
-      <Modal
-        visible={scannerOpen}
-        animationType="slide"
-        onRequestClose={() => setScannerOpen(false)}
-      >
-        <View style={styles.modal}>
-          <BarcodeScanner onScanned={handleScanned} />
-          <Button
-            title="Cancel"
-            color="grey"
-            size="big"
-            style={styles.cancelButton}
-            onPress={() => setScannerOpen(false)}
-          />
-        </View>
-      </Modal>
-    </ScrollView>
+          {trackStock ? (
+            <View style={styles.twoColumns}>
+              {/* Only show the stock box when the screen asks for it (Add, not Edit) */}
+              {props.showStock ? (
+                <View style={styles.flex1}>
+                  <Text style={styles.label}>Starting stock</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="0"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="number-pad"
+                    value={stockText}
+                    onChangeText={setStockText}
+                  />
+                </View>
+              ) : null}
+              <View style={styles.flex1}>
+                <Text style={styles.label}>Low-stock alert at</Text>
+                <TextInput
+                  style={styles.input}
+                  keyboardType="number-pad"
+                  value={lowStockText}
+                  onChangeText={setLowStockText}
+                />
+              </View>
+            </View>
+          ) : null}
+        </Card>
+
+        {/* ── Barcode and photo ── */}
+        <Card>
+          <Text style={styles.cardTitle}>Barcode and photo</Text>
+          <Text style={styles.label}>Barcode (optional)</Text>
+          <View style={styles.row}>
+            <TextInput
+              style={[styles.input, styles.flex1]}
+              placeholder="Scan or type"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
+              value={barcode}
+              onChangeText={setBarcode}
+            />
+            <Button
+              title="Scan"
+              icon="barcode-outline"
+              color="blue"
+              style={styles.gapLeft}
+              onPress={() => setScannerOpen(true)}
+            />
+          </View>
+
+          <Text style={styles.label}>Photo (optional)</Text>
+          <View style={styles.row}>
+            {/* <Image> shows a picture. `source={{ uri }}` = where the picture file is */}
+            {photo !== null ? (
+              <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
+            ) : (
+              <View style={styles.noPhoto}>
+                <Ionicons name="image-outline" size={28} color={colors.textMuted} />
+              </View>
+            )}
+            <Button
+              title={photo !== null ? "Retake" : "Take photo"}
+              icon="camera-outline"
+              color="blue"
+              outline
+              style={styles.gapLeft}
+              onPress={handleTakePhoto}
+            />
+            {photo !== null ? (
+              <Button
+                title=""
+                icon="trash-outline"
+                color="red"
+                outline
+                style={styles.gapLeft}
+                onPress={() => {
+                  forgetUnsavedPhoto();
+                  setPhoto(null);
+                }}
+              />
+            ) : null}
+          </View>
+        </Card>
+
+        <Button
+          title={props.saveLabel}
+          icon="checkmark-circle-outline"
+          color="green"
+          size="big"
+          onPress={handleSave}
+        />
+
+        {/* A Modal pops up over the whole screen while `visible` is true.
+            onRequestClose = the phone's back button closes it. */}
+        <Modal
+          visible={scannerOpen}
+          animationType="slide"
+          onRequestClose={() => setScannerOpen(false)}
+        >
+          <View style={styles.modal}>
+            <BarcodeScanner onScanned={handleScanned} />
+            <Button
+              title="Cancel"
+              color="grey"
+              size="big"
+              style={styles.cancelButton}
+              onPress={() => setScannerOpen(false)}
+            />
+          </View>
+        </Modal>
+      </ScrollView>
+    </KeyboardSafe>
   );
 }
 

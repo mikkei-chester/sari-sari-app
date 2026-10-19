@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import { getOwnerPin, setOwnerPin } from "@/db";
 import { colors } from "@/theme";
 
@@ -83,7 +84,7 @@ export default function PinScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <KeyboardSafe style={styles.screen}>
       <Text style={styles.info}>
         With a PIN, helpers can still sell, restock, add products, take utang and payments,
         count the shelf and close the day. Editing or removing products, restoring a backup
@@ -139,7 +140,7 @@ export default function PinScreen() {
           onPress={handleRemove}
         />
       ) : null}
-    </View>
+    </KeyboardSafe>
   );
 }
 

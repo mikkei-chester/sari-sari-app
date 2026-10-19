@@ -7,6 +7,7 @@ import {
   FlatList,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -26,6 +27,7 @@ import {
 } from "@/db";
 import BarChart, { Bar } from "@/components/BarChart";
 import Button from "@/components/Button";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import { localDateText } from "@/dates";
 import { colors, formatPeso, radius } from "@/theme";
 
@@ -341,53 +343,55 @@ export default function TodayScreen() {
         animationType="slide"
         onRequestClose={() => setCloseOpen(false)}
       >
-        <View style={styles.modal}>
-          <Text style={styles.modalTitle}>Close the day</Text>
-          <Text style={styles.explain}>
-            Count ALL the cash in the drawer. The app compares it with what should be there.
-          </Text>
+        <KeyboardSafe>
+          <ScrollView contentContainerStyle={styles.modal} keyboardShouldPersistTaps="handled">
+            <Text style={styles.modalTitle}>Close the day</Text>
+            <Text style={styles.explain}>
+              Count ALL the cash in the drawer. The app compares it with what should be there.
+            </Text>
 
-          <Text style={styles.label}>Starting change (put in this morning)</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="₱ 0"
-            keyboardType="decimal-pad"
-            value={startText}
-            onChangeText={setStartText}
-          />
+            <Text style={styles.label}>Starting change (put in this morning)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="₱ 0"
+              keyboardType="decimal-pad"
+              value={startText}
+              onChangeText={setStartText}
+            />
 
-          <View style={styles.expectBox}>
-            <Line label="Starting change" amount={isNaN(startingChangeTyped) ? 0 : startingChangeTyped} />
-            <Line label="Cash from today" amount={totals.cashExpected} sign="+" />
-            <Line label="The drawer should have" amount={drawerShouldHave} total />
-          </View>
+            <View style={styles.expectBox}>
+              <Line label="Starting change" amount={isNaN(startingChangeTyped) ? 0 : startingChangeTyped} />
+              <Line label="Cash from today" amount={totals.cashExpected} sign="+" />
+              <Line label="The drawer should have" amount={drawerShouldHave} total />
+            </View>
 
-          <Text style={styles.label}>Cash in the drawer now (count it all)</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="₱"
-            keyboardType="decimal-pad"
-            autoFocus
-            value={drawerText}
-            onChangeText={setDrawerText}
-          />
+            <Text style={styles.label}>Cash in the drawer now (count it all)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="₱"
+              keyboardType="decimal-pad"
+              autoFocus
+              value={drawerText}
+              onChangeText={setDrawerText}
+            />
 
-          <Button
-            title="Save"
-            icon="checkmark-circle-outline"
-            color="orange"
-            size="big"
-            style={styles.saveButton}
-            onPress={handleSaveClose}
-          />
-          <Button
-            title="Cancel"
-            color="grey"
-            outline
-            style={styles.cancelButton}
-            onPress={() => setCloseOpen(false)}
-          />
-        </View>
+            <Button
+              title="Save"
+              icon="checkmark-circle-outline"
+              color="orange"
+              size="big"
+              style={styles.saveButton}
+              onPress={handleSaveClose}
+            />
+            <Button
+              title="Cancel"
+              color="grey"
+              outline
+              style={styles.cancelButton}
+              onPress={() => setCloseOpen(false)}
+            />
+          </ScrollView>
+        </KeyboardSafe>
       </Modal>
     </View>
   );
@@ -608,7 +612,7 @@ const styles = StyleSheet.create({
     color: colors.textSoft,
   },
   modal: {
-    flex: 1,
+    flexGrow: 1, // in a ScrollView: at least full height, can grow longer
     padding: 16,
     paddingTop: 48,
   },

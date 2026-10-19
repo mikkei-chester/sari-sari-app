@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -15,6 +15,7 @@ import {
 } from "react-native";
 
 import Button, { IconName } from "@/components/Button";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import {
   getAllProducts,
   getRecentSale,
@@ -154,10 +155,19 @@ export default function Index() {
   // Optional new cost (puhunan) typed in the restock box
   const [restockCostText, setRestockCostText] = useState("");
 
-  function openRestock(id: number) {
+  // A "ref" to the product list, so code can tell it to scroll
+  const listRef = useRef<FlatList<Product>>(null);
+
+  // index = the row's position in the list. The row is scrolled near the top,
+  // so the keyboard (which opens at the bottom) can't cover the restock box.
+  function openRestock(id: number, index: number) {
     setRestockingId(id);
     setRestockText("");
     setRestockCostText("");
+    // Wait a moment so the box exists and the keyboard starts opening, then scroll
+    setTimeout(() => {
+      listRef.current?.scrollToIndex({ index: index, viewPosition: 0.1, animated: true });
+    }, 250);
   }
 
   function closeRestock() {
@@ -417,9 +427,18 @@ export default function Index() {
   );
 
   return (
-    <View style={styles.screen}>
+    <KeyboardSafe style={styles.screen}>
       <FlatList
+        ref={listRef}
         data={shownProducts}
+        // scrollToIndex can fail if that row isn't drawn yet: then scroll
+        // close to it first and try again a moment later
+        onScrollToIndexFailed={(info) => {
+          listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
+          setTimeout(() => {
+            listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.1, animated: true });
+          }, 300);
+        }}
         keyExtractor={(item) => item.id.toString()}
         ListHeaderComponent={header}
         contentContainerStyle={styles.content}
@@ -434,7 +453,7 @@ export default function Index() {
                 : "Nothing here."}
           </Text>
         }
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           // Loose items (trackStock false) are never low or sold out
           const isLow = item.trackStock && item.stock <= item.lowStockLevel;
           const isSoldOut = item.trackStock && item.stock === 0;
@@ -485,7 +504,7 @@ export default function Index() {
                     outline
                     size="small"
                     style={styles.plusButton}
-                    onPress={() => openRestock(item.id)}
+                    onPress={() => openRestock(item.id, index)}
                   />
                 ) : null}
                 <Button
@@ -526,7 +545,7 @@ export default function Index() {
           );
         }}
       />
-    </View>
+    </KeyboardSafe>
   );
 }
 

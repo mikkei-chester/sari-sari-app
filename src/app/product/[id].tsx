@@ -16,6 +16,7 @@ import {
 } from "@/db";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import { photoUri } from "@/photos";
 import { colors, formatPeso, radius } from "@/theme";
@@ -213,195 +214,197 @@ export default function ProductDetailScreen() {
 
   return (
     // ScrollView: the screen is long, and the boxes need room for the keyboard
-    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
-      {/* Puts the product's name in the header at the top */}
-      {/* The ☆ at the top right: tap to put the product in "Quick sell" on Home */}
-      <Stack.Screen
-        options={{
-          title: product.name,
-          headerRight: () => (
-            <Pressable onPress={toggleFavorite} hitSlop={10}>
-              <Ionicons
-                name={product.favorite ? "star" : "star-outline"}
-                size={26}
-                color={product.favorite ? colors.yellow : colors.textMuted}
-              />
-            </Pressable>
-          ),
-        }}
-      />
-
-      {/* ── Top card: photo, name, price, pills ── */}
-      <Card style={styles.topCard}>
-        {product.photo !== null ? (
-          <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} />
-        ) : (
-          <View style={styles.photoEmpty}>
-            <Text style={styles.photoLetter}>{product.name.charAt(0).toUpperCase()}</Text>
-          </View>
-        )}
-        <Text style={styles.name}>{product.name}</Text>
-        <Text style={styles.price}>{formatPeso(product.price)}</Text>
-        <View style={styles.pillRow}>
-          {!product.trackStock ? (
-            <Text style={[styles.pill, styles.pillGrey]}>loose item</Text>
-          ) : isSoldOut ? (
-            <Text style={[styles.pill, styles.pillRed]}>out of stock</Text>
-          ) : isLow ? (
-            <Text style={[styles.pill, styles.pillRed]}>{product.stock} left · low</Text>
-          ) : (
-            <Text style={[styles.pill, styles.pillGreen]}>{product.stock} in stock</Text>
-          )}
-          {product.category !== null ? (
-            <Text style={[styles.pill, styles.pillGrey]}>{product.category}</Text>
-          ) : null}
-          {product.barcode !== null ? (
-            <View style={styles.barcodePill}>
-              <Ionicons name="barcode-outline" size={14} color={colors.textSoft} />
-              <Text style={styles.barcodeText}>{product.barcode}</Text>
-            </View>
-          ) : null}
-        </View>
-      </Card>
-
-      {/* ── Sell card ── */}
-      <Card>
-        <Text style={styles.cardTitle}>Sell</Text>
-
-        {/* Quantity picker: –  3  + */}
-        <View style={styles.quantityRow}>
-          <Pressable style={styles.quantityButton} onPress={decreaseQuantity}>
-            <Ionicons name="remove" size={28} color={colors.text} />
-          </Pressable>
-          <Text style={styles.quantity}>{quantity}</Text>
-          <Pressable style={styles.quantityButton} onPress={increaseQuantity}>
-            <Ionicons name="add" size={28} color={colors.text} />
-          </Pressable>
-        </View>
-
-        <Button
-          title={isSoldOut ? "Out of stock" : `Sell ${quantity} · ${formatPeso(total)}`}
-          icon="cart-outline"
-          color="green"
-          size="big"
-          disabled={isSoldOut}
-          onPress={handleSell}
+    <KeyboardSafe>
+      <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        {/* Puts the product's name in the header at the top */}
+        {/* The ☆ at the top right: tap to put the product in "Quick sell" on Home */}
+        <Stack.Screen
+          options={{
+            title: product.name,
+            headerRight: () => (
+              <Pressable onPress={toggleFavorite} hitSlop={10}>
+                <Ionicons
+                  name={product.favorite ? "star" : "star-outline"}
+                  size={26}
+                  color={product.favorite ? colors.yellow : colors.textMuted}
+                />
+              </Pressable>
+            ),
+          }}
         />
 
-        {/* Loose items can also be sold by peso amount */}
-        {!product.trackStock ? (
-          <>
-            <Text style={styles.label}>Or sell by amount (e.g. ice ₱10)</Text>
-            <View style={styles.inputRow}>
-              <TextInput
-                style={styles.input}
-                placeholder="₱ the customer pays"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="decimal-pad"
-                value={amountText}
-                onChangeText={setAmountText}
-              />
-              <Button title="Sell" color="green" style={styles.gapLeft} onPress={handleSellAmount} />
+        {/* ── Top card: photo, name, price, pills ── */}
+        <Card style={styles.topCard}>
+          {product.photo !== null ? (
+            <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} />
+          ) : (
+            <View style={styles.photoEmpty}>
+              <Text style={styles.photoLetter}>{product.name.charAt(0).toUpperCase()}</Text>
             </View>
-          </>
-        ) : null}
-      </Card>
-
-      {/* ── Stock and money card: number tiles ── */}
-      <Card>
-        <Text style={styles.cardTitle}>{product.trackStock ? "Stock and money" : "Money"}</Text>
-        <View style={styles.statRow}>
-          {product.trackStock ? (
-            <View style={styles.stat}>
-              <Text style={styles.statLabel}>In stock</Text>
-              <Text style={[styles.statValue, isLow ? { color: colors.red } : null]}>
-                {product.stock}
-              </Text>
-            </View>
-          ) : null}
-          {product.trackStock ? (
-            <View style={styles.stat}>
-              <Text style={styles.statLabel}>Alert at</Text>
-              <Text style={styles.statValue}>{product.lowStockLevel}</Text>
-            </View>
-          ) : null}
-          <View style={styles.stat}>
-            <Text style={styles.statLabel}>Tubo each</Text>
-            <Text style={[styles.statValue, { color: colors.blue }]}>
-              {product.cost !== null ? formatPeso(product.price - product.cost) : "—"}
-            </Text>
+          )}
+          <Text style={styles.name}>{product.name}</Text>
+          <Text style={styles.price}>{formatPeso(product.price)}</Text>
+          <View style={styles.pillRow}>
+            {!product.trackStock ? (
+              <Text style={[styles.pill, styles.pillGrey]}>loose item</Text>
+            ) : isSoldOut ? (
+              <Text style={[styles.pill, styles.pillRed]}>out of stock</Text>
+            ) : isLow ? (
+              <Text style={[styles.pill, styles.pillRed]}>{product.stock} left · low</Text>
+            ) : (
+              <Text style={[styles.pill, styles.pillGreen]}>{product.stock} in stock</Text>
+            )}
+            {product.category !== null ? (
+              <Text style={[styles.pill, styles.pillGrey]}>{product.category}</Text>
+            ) : null}
+            {product.barcode !== null ? (
+              <View style={styles.barcodePill}>
+                <Ionicons name="barcode-outline" size={14} color={colors.textSoft} />
+                <Text style={styles.barcodeText}>{product.barcode}</Text>
+              </View>
+            ) : null}
           </View>
-        </View>
-        <Text style={styles.small}>
-          {product.cost !== null
-            ? `Puhunan ${formatPeso(product.cost)} each.`
-            : "No puhunan entered yet (Edit to add it)."}
-          {product.trackStock ? "" : " Loose item: sales are saved, stock is not counted."}
-        </Text>
+        </Card>
 
-        {/* Count the shelf: open box → type the real number → Save */}
-        {product.trackStock ? (
-          <>
-            <Text style={styles.small}>Last shelf count: {lastCountText}</Text>
-            {counting ? (
+        {/* ── Sell card ── */}
+        <Card>
+          <Text style={styles.cardTitle}>Sell</Text>
+
+          {/* Quantity picker: –  3  + */}
+          <View style={styles.quantityRow}>
+            <Pressable style={styles.quantityButton} onPress={decreaseQuantity}>
+              <Ionicons name="remove" size={28} color={colors.text} />
+            </Pressable>
+            <Text style={styles.quantity}>{quantity}</Text>
+            <Pressable style={styles.quantityButton} onPress={increaseQuantity}>
+              <Ionicons name="add" size={28} color={colors.text} />
+            </Pressable>
+          </View>
+
+          <Button
+            title={isSoldOut ? "Out of stock" : `Sell ${quantity} · ${formatPeso(total)}`}
+            icon="cart-outline"
+            color="green"
+            size="big"
+            disabled={isSoldOut}
+            onPress={handleSell}
+          />
+
+          {/* Loose items can also be sold by peso amount */}
+          {!product.trackStock ? (
+            <>
+              <Text style={styles.label}>Or sell by amount (e.g. ice ₱10)</Text>
               <View style={styles.inputRow}>
                 <TextInput
                   style={styles.input}
-                  placeholder="How many on the shelf?"
+                  placeholder="₱ the customer pays"
                   placeholderTextColor={colors.textMuted}
-                  keyboardType="number-pad"
-                  autoFocus
-                  value={countText}
-                  onChangeText={setCountText}
+                  keyboardType="decimal-pad"
+                  value={amountText}
+                  onChangeText={setAmountText}
                 />
-                <Button title="Save" color="blue" style={styles.gapLeft} onPress={handleSaveCount} />
-                <Button
-                  title=""
-                  icon="close"
-                  color="grey"
-                  outline
-                  style={styles.gapLeft}
-                  onPress={() => setCounting(false)}
-                />
+                <Button title="Sell" color="green" style={styles.gapLeft} onPress={handleSellAmount} />
               </View>
-            ) : (
-              <Button
-                title="Count shelf"
-                icon="clipboard-outline"
-                color="blue"
-                outline
-                size="small"
-                style={styles.countButton}
-                onPress={() => setCounting(true)}
-              />
-            )}
-          </>
-        ) : null}
-      </Card>
+            </>
+          ) : null}
+        </Card>
 
-      {/* ── Edit / Remove (need the owner PIN if one is set) ── */}
-      <View style={styles.actionRow}>
-        <Button
-          title="Edit"
-          icon="create-outline"
-          color="blue"
-          outline
-          style={styles.flex1}
-          onPress={() =>
-            askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))
-          }
-        />
-        <Button
-          title="Remove"
-          icon="trash-outline"
-          color="red"
-          outline
-          style={styles.flex1}
-          onPress={() => askPin(confirmRemove)}
-        />
-      </View>
-      {pinModal}
-    </ScrollView>
+        {/* ── Stock and money card: number tiles ── */}
+        <Card>
+          <Text style={styles.cardTitle}>{product.trackStock ? "Stock and money" : "Money"}</Text>
+          <View style={styles.statRow}>
+            {product.trackStock ? (
+              <View style={styles.stat}>
+                <Text style={styles.statLabel}>In stock</Text>
+                <Text style={[styles.statValue, isLow ? { color: colors.red } : null]}>
+                  {product.stock}
+                </Text>
+              </View>
+            ) : null}
+            {product.trackStock ? (
+              <View style={styles.stat}>
+                <Text style={styles.statLabel}>Alert at</Text>
+                <Text style={styles.statValue}>{product.lowStockLevel}</Text>
+              </View>
+            ) : null}
+            <View style={styles.stat}>
+              <Text style={styles.statLabel}>Tubo each</Text>
+              <Text style={[styles.statValue, { color: colors.blue }]}>
+                {product.cost !== null ? formatPeso(product.price - product.cost) : "—"}
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.small}>
+            {product.cost !== null
+              ? `Puhunan ${formatPeso(product.cost)} each.`
+              : "No puhunan entered yet (Edit to add it)."}
+            {product.trackStock ? "" : " Loose item: sales are saved, stock is not counted."}
+          </Text>
+
+          {/* Count the shelf: open box → type the real number → Save */}
+          {product.trackStock ? (
+            <>
+              <Text style={styles.small}>Last shelf count: {lastCountText}</Text>
+              {counting ? (
+                <View style={styles.inputRow}>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="How many on the shelf?"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="number-pad"
+                    autoFocus
+                    value={countText}
+                    onChangeText={setCountText}
+                  />
+                  <Button title="Save" color="blue" style={styles.gapLeft} onPress={handleSaveCount} />
+                  <Button
+                    title=""
+                    icon="close"
+                    color="grey"
+                    outline
+                    style={styles.gapLeft}
+                    onPress={() => setCounting(false)}
+                  />
+                </View>
+              ) : (
+                <Button
+                  title="Count shelf"
+                  icon="clipboard-outline"
+                  color="blue"
+                  outline
+                  size="small"
+                  style={styles.countButton}
+                  onPress={() => setCounting(true)}
+                />
+              )}
+            </>
+          ) : null}
+        </Card>
+
+        {/* ── Edit / Remove (need the owner PIN if one is set) ── */}
+        <View style={styles.actionRow}>
+          <Button
+            title="Edit"
+            icon="create-outline"
+            color="blue"
+            outline
+            style={styles.flex1}
+            onPress={() =>
+              askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))
+            }
+          />
+          <Button
+            title="Remove"
+            icon="trash-outline"
+            color="red"
+            outline
+            style={styles.flex1}
+            onPress={() => askPin(confirmRemove)}
+          />
+        </View>
+        {pinModal}
+      </ScrollView>
+    </KeyboardSafe>
   );
 }
 

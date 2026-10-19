@@ -10,7 +10,7 @@ last_commit: 5ebc525 Sarry built as a real Android app with EAS (project ID in a
 
 ## Where we are
 **v1–v7 built** (v6/v7 mostly ⚠ not tested one by one). **Sarry is a real Android app** (EAS, `com.mikkei.sarry`).
-Now: **v8**, Mikkei's list after using the real app: bottom bar fixed (⚠ test), ▶ keyboard covering inputs, APK size, then utang product picker, payment methods + transaction history, GCash/Maya QR for utang, essentials catalog.
+Now: **v8**, Mikkei's list after using the real app: bottom bar + keyboard fixed (⚠ test), ▶ APK size, APK size, then utang product picker, payment methods + transaction history, GCash/Maya QR for utang, essentials catalog.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
 ## Code map (what exists right now)
@@ -30,6 +30,7 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
 | `src/components/Card.tsx` | `<Card style>children</Card>`: white rounded box with shadow (`children: ReactNode`) |
 | `src/components/Logo.tsx` | `<Logo size />`: price-tag S + "arry", only Views/Text |
+| `src/components/KeyboardSafe.tsx` | `<KeyboardSafe style>`: `KeyboardAvoidingView` (padding) so the keyboard doesn't cover text boxes |
 | `src/components/BarChart.tsx` | `<BarChart bars={[{ label, value, highlight }]} />` made of plain Views |
 | `src/components/Button.tsx` | `<Button title icon color size outline disabled style onPress />`, the one button for the whole app; exports `IconName` |
 | `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; `useRef` holds the waiting action; no PIN set = runs right away |
@@ -182,9 +183,8 @@ Running the app:
 ### v8 — Mikkei's list after using the real app (2026-10-19)
 Fixes first:
 - [x] **Bottom bar vs 3-button navigation:** tab bar height = 64 + `insets.bottom` ([[Safe area]]); Scan to sell's bottom buttons too. ⚠ **NOT TESTED yet**
-- [ ] ▶ **Keyboard covers input fields**
-  (restock, payment, close the day…): screens move up / scroll to the box (check what works on SDK 57 first)
-- [ ] **APK size** → [[APK is 188 MB]]
+- [x] **Keyboard covers input fields:** `KeyboardSafe` (built-in `KeyboardAvoidingView`) around the screens with text boxes; restock scrolls its row to the top ([[Keyboard handling without a library]]). ⚠ **NOT TESTED yet**
+- [ ] ▶ **APK size** → [[APK is 188 MB]]
 Features:
 - [ ] **Utang: choose the products they took** (pick from the product list like Scan to sell; stock down, sales saved, total on their utang)
 - [ ] **Payment method per sale** (Cash / GCash / Maya at Done); reports split by method; Cash in the drawer counts only cash
