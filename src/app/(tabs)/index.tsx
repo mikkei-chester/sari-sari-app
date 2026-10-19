@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   FlatList,
@@ -73,6 +74,7 @@ type Filter = "all" | "low" | "loose";
 export default function Index() {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   // The database opened by SQLiteProvider in _layout.tsx
   const db = useSQLiteContext();
 
@@ -133,9 +135,9 @@ export default function Index() {
 
   // Ask first, so the Undo button itself can't be a wrong tap
   function confirmUndo(sale: RecentSale) {
-    Alert.alert("Undo sale?", `${sale.quantity} × ${sale.productName} goes back into stock.`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Undo", style: "destructive", onPress: () => handleUndo(sale) },
+    Alert.alert(t("home.undoTitle"), t("home.undoMessage", { quantity: sale.quantity, name: sale.productName }), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("home.undo"), style: "destructive", onPress: () => handleUndo(sale) },
     ]);
   }
 
@@ -144,7 +146,7 @@ export default function Index() {
       await undoSale(db, sale);
       await loadProducts(); // the bar now shows the sale before it, or disappears
     } catch (error) {
-      Alert.alert("Couldn't undo", String(error));
+      Alert.alert(t("home.couldntUndo"), String(error));
     }
   }
 
@@ -153,7 +155,7 @@ export default function Index() {
       await sell(db, product, 1); // save to the database first...
       await loadProducts(); // ...then refresh the screen from it
     } catch (error) {
-      Alert.alert("Couldn't sell", String(error));
+      Alert.alert(t("home.couldntSell"), String(error));
     }
   }
 
@@ -201,11 +203,11 @@ export default function Index() {
         pieces = pieces + item.quantity;
       }
       Alert.alert(
-        "Added to stock",
-        `${pieces} pcs for ${items.length} product${items.length === 1 ? "" : "s"}.`
+        t("home.addedToStock"),
+        t("home.addedToStockMessage", { pieces: pieces, count: items.length })
       );
     } catch (error) {
-      Alert.alert("Couldn't restock", String(error));
+      Alert.alert(t("home.couldntRestock"), String(error));
     }
   }
 
@@ -213,7 +215,7 @@ export default function Index() {
     // Turn the typed text into a whole number. "12" -> 12, "abc" -> NaN
     const quantity = parseInt(restockText, 10);
     if (isNaN(quantity) || quantity <= 0) {
-      Alert.alert("Invalid quantity", "Type a number bigger than 0.");
+      Alert.alert(t("home.invalidQuantity"), t("home.invalidQuantityMessage"));
       return;
     }
 
@@ -222,7 +224,7 @@ export default function Index() {
     if (restockCostText.trim() !== "") {
       newCost = parseFloat(restockCostText);
       if (isNaN(newCost) || newCost < 0) {
-        Alert.alert("Invalid cost", "Type the new cost (0 or more), or leave it empty.");
+        Alert.alert(t("home.invalidCost"), t("home.invalidCostMessage"));
         return;
       }
     }
@@ -232,7 +234,7 @@ export default function Index() {
       await loadProducts();
       closeRestock();
     } catch (error) {
-      Alert.alert("Couldn't restock", String(error));
+      Alert.alert(t("home.couldntRestock"), String(error));
     }
   }
 
@@ -286,27 +288,27 @@ export default function Index() {
           {today !== null ? (
             <View style={styles.todayCard}>
               <View style={styles.todayLabelRow}>
-                <Text style={styles.todayLabel}>Today · {todayText}</Text>
+                <Text style={styles.todayLabel}>{t("home.today", { date: todayText })}</Text>
                 <Pressable
                   onPress={toggleHideMoney}
                   hitSlop={12}
                   style={styles.eyeButton}
                   accessibilityRole="button"
-                  accessibilityLabel={hideMoney ? "Show money" : "Hide money"}
+                  accessibilityLabel={hideMoney ? t("home.showMoney") : t("home.hideMoney")}
                 >
                   <Ionicons name={hideMoney ? "eye-off-outline" : "eye-outline"} size={font(18)} color={colors.white} />
-                  <Text style={styles.eyeText}>{hideMoney ? "Show" : "Hide"}</Text>
+                  <Text style={styles.eyeText}>{hideMoney ? t("home.show") : t("home.hide")}</Text>
                 </Pressable>
               </View>
-              <Text style={styles.todaySmallLabel}>Cash in the drawer</Text>
+              <Text style={styles.todaySmallLabel}>{t("home.cashInDrawer")}</Text>
               <Money value={today.cashExpected} size={34} color={colors.white} countUp hidden={hideMoney} />
               <View style={styles.todayStats}>
                 <View style={styles.flex1}>
-                  <Text style={styles.todaySmallLabel}>Sales</Text>
+                  <Text style={styles.todaySmallLabel}>{t("home.sales")}</Text>
                   <Money value={today.pesos} size={17} color={colors.yellow} hidden={hideMoney} />
                 </View>
                 <View style={styles.flex1}>
-                  <Text style={styles.todaySmallLabel}>Items sold</Text>
+                  <Text style={styles.todaySmallLabel}>{t("home.itemsSold")}</Text>
                   <Text style={styles.todayStatText}>{today.items}</Text>
                 </View>
               </View>
@@ -315,7 +317,7 @@ export default function Index() {
 
           {/* THE main action: one big button */}
           <Button
-            title="Scan to sell"
+            title={t("home.scanToSell")}
             icon="scan"
             color="green"
             size="big"
@@ -328,9 +330,9 @@ export default function Index() {
             <View style={styles.undoBar}>
               <Ionicons name="time-outline" size={font(18)} color={colors.orange} />
               <Text style={styles.undoText} numberOfLines={1}>
-                Last sale: {recentSale.quantity} × {recentSale.productName}
+                {t("home.lastSale", { quantity: recentSale.quantity, name: recentSale.productName })}
               </Text>
-              <Button title="Undo" color="orange" outline size="small" onPress={() => confirmUndo(recentSale)} />
+              <Button title={t("home.undo")} color="orange" outline size="small" onPress={() => confirmUndo(recentSale)} />
             </View>
           ) : null}
 
@@ -338,42 +340,46 @@ export default function Index() {
           <View style={styles.tileGrid}>
             <Tile
               icon="add-circle-outline"
-              title="Add"
+              title={t("home.tileAdd")}
               color={colors.blue}
               background={colors.blueBg}
               onPress={() => router.push("/add")}
             />
             <Tile
               icon="cube-outline"
-              title="Restock"
+              title={t("home.tileRestock")}
               color={colors.blue}
               background={colors.blueBg}
               onPress={() => setRestockPickerOpen(true)}
             />
             <Tile
               icon="people-outline"
-              title="Utang"
+              title={t("home.tileUtang")}
               color={colors.purple}
               background={colors.purpleBg}
               onPress={() => router.push("/customers")}
             />
             <Tile
               icon="receipt-outline"
-              title="Expenses"
+              title={t("home.tileExpenses")}
               color={colors.darkRed}
               background={colors.redBg}
               onPress={() => router.push("/expenses")}
             />
             <Tile
               icon="alert-circle-outline"
-              title={lowProducts.length === 0 ? "Low stock" : `Low stock (${lowProducts.length})`}
+              title={
+                lowProducts.length === 0
+                  ? t("home.tileLowStock")
+                  : t("home.tileLowStockCount", { count: lowProducts.length })
+              }
               color={lowProducts.length === 0 ? colors.green : colors.red}
               background={lowProducts.length === 0 ? colors.greenBg : colors.redBg}
               onPress={() => router.push("/low-stock")}
             />
             <Tile
               icon="stats-chart-outline"
-              title="Report"
+              title={t("home.tileReport")}
               color={colors.green}
               background={colors.greenBg}
               onPress={() => router.push("/today")}
@@ -383,7 +389,7 @@ export default function Index() {
           {/* Quick sell: the starred products, one tap = sell 1 (long press = open it) */}
           {favorites.length > 0 ? (
             <>
-              <Header title="Quick sell" />
+              <Header title={t("home.quickSell")} />
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -400,7 +406,7 @@ export default function Index() {
                       onLongPress={() =>
                         router.push({ pathname: "/product/[id]", params: { id: item.id } })
                       }
-                      accessibilityLabel={`Sell 1 ${item.name}, ${formatPeso(item.price)}`}
+                      accessibilityLabel={t("home.quickSellLabel", { name: item.name, price: formatPeso(item.price) })}
                     >
                       {item.photo !== null ? (
                         <Image source={{ uri: photoUri(item.photo) }} style={styles.quickThumb} />
@@ -412,7 +418,7 @@ export default function Index() {
                       <Text style={styles.quickName} numberOfLines={1}>
                         {item.name}
                       </Text>
-                      <Text style={styles.quickPrice}>{soldOut ? "out" : formatPeso(item.price)}</Text>
+                      <Text style={styles.quickPrice}>{soldOut ? t("home.out") : formatPeso(item.price)}</Text>
                     </PressableScale>
                   );
                 })}
@@ -420,7 +426,7 @@ export default function Index() {
             </>
           ) : null}
 
-          <Header title="Products" />
+          <Header title={t("home.products")} />
         </>
       )}
 
@@ -429,19 +435,19 @@ export default function Index() {
         <Ionicons name="search-outline" size={font(20)} color={colors.textMuted} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search products…"
+          placeholder={t("home.searchPlaceholder")}
           placeholderTextColor={colors.textMuted}
           value={search}
           onChangeText={setSearch}
           autoCorrect={false}
-          accessibilityLabel="Search products"
+          accessibilityLabel={t("home.searchPlaceholder")}
         />
         {search !== "" ? (
           <Pressable
             style={styles.clearButton}
             onPress={() => setSearch("")}
             accessibilityRole="button"
-            accessibilityLabel="Clear search"
+            accessibilityLabel={t("home.clearSearch")}
           >
             <Ionicons name="close-circle" size={font(22)} color={colors.textMuted} />
           </Pressable>
@@ -450,7 +456,7 @@ export default function Index() {
           style={styles.scanCircle}
           onPress={() => router.push("/scan")}
           accessibilityRole="button"
-          accessibilityLabel="Find by barcode"
+          accessibilityLabel={t("home.findByBarcode")}
         >
           <Ionicons name="barcode-outline" size={font(20)} color={colors.white} />
         </Pressable>
@@ -458,16 +464,18 @@ export default function Index() {
 
       {isSearching ? (
         <Text style={styles.resultsTitle}>
-          {shownProducts.length} result{shownProducts.length === 1 ? "" : "s"}
+          {shownProducts.length === 1
+            ? t("home.resultsOne")
+            : t("home.resultsMany", { count: shownProducts.length })}
         </Text>
       ) : (
         <>
           {/* Filter chips */}
           <View style={styles.chipRow}>
-            <Chip label={`All ${products.length}`} active={filter === "all"} onPress={() => setFilter("all")} />
-            <Chip label={`Low ${lowProducts.length}`} active={filter === "low"} onPress={() => setFilter("low")} />
+            <Chip label={t("home.chipAll", { count: products.length })} active={filter === "all"} onPress={() => setFilter("all")} />
+            <Chip label={t("home.chipLow", { count: lowProducts.length })} active={filter === "low"} onPress={() => setFilter("low")} />
             <Chip
-              label={`Loose ${looseProducts.length}`}
+              label={t("home.chipLoose", { count: looseProducts.length })}
               active={filter === "loose"}
               onPress={() => setFilter("loose")}
             />
@@ -517,10 +525,10 @@ export default function Index() {
         ListEmptyComponent={
           <Text style={styles.empty}>
             {products.length === 0
-              ? "No products yet. Tap Add product."
+              ? t("home.noProducts")
               : search !== ""
-                ? `No product matches "${search}".`
-                : "Nothing here."}
+                ? t("home.noMatch", { search: search })
+                : t("home.nothingHere")}
           </Text>
         }
         renderItem={({ item, index }) => {
@@ -553,13 +561,13 @@ export default function Index() {
                       <Text style={styles.price}>{formatPeso(item.price)}</Text>
                       {/* A colored pill for the stock, like "Low Stock" in the references */}
                       {!item.trackStock ? (
-                        <Badge text="loose" tone="grey" />
+                        <Badge text={t("home.loose")} tone="grey" />
                       ) : isSoldOut ? (
-                        <Badge text="out" tone="red" />
+                        <Badge text={t("home.out")} tone="red" />
                       ) : isLow ? (
-                        <Badge text={`${item.stock} left`} tone="red" />
+                        <Badge text={t("home.left", { count: item.stock })} tone="red" />
                       ) : (
-                        <Badge text={`${item.stock} left`} tone="green" />
+                        <Badge text={t("home.left", { count: item.stock })} tone="green" />
                       )}
                     </View>
                   </View>
@@ -568,18 +576,18 @@ export default function Index() {
                 {/* No restock for loose items: there's no stock number */}
                 {item.trackStock ? (
                   <Button
-                    title="Stock"
+                    title={t("home.stock")}
                     icon="add"
                     color="blue"
                     outline
                     size="small"
                     style={styles.plusButton}
-                    accessibilityLabel={`Restock ${item.name}`}
+                    accessibilityLabel={t("home.restockLabel", { name: item.name })}
                     onPress={() => openRestock(item.id, index)}
                   />
                 ) : null}
                 <Button
-                  title={isSoldOut ? "Out" : "Sell"}
+                  title={isSoldOut ? t("home.out") : t("home.sell")}
                   color="green"
                   size="small"
                   disabled={isSoldOut}
@@ -594,7 +602,7 @@ export default function Index() {
                   <TextInput
                     placeholderTextColor={colors.textMuted}
                     style={styles.restockInput}
-                    placeholder="How many?"
+                    placeholder={t("home.howMany")}
                     keyboardType="number-pad"
                     autoFocus
                     value={restockText}
@@ -605,13 +613,13 @@ export default function Index() {
                     placeholderTextColor={colors.textMuted}
                     style={[styles.restockInput, styles.gapLeft]}
                     // Shows the current cost as a hint; type only if it changed
-                    placeholder={item.cost !== null ? `cost ${item.cost}` : "cost ₱"}
+                    placeholder={item.cost !== null ? t("home.costHint", { cost: item.cost }) : t("home.costEmpty")}
                     keyboardType="decimal-pad"
                     value={restockCostText}
                     onChangeText={setRestockCostText}
                   />
-                  <Button title="Add" color="blue" size="small" style={styles.gapLeft} onPress={() => handleAddStock(item.id)} />
-                  <Button title="Close" color="grey" outline size="small" style={styles.gapLeft} onPress={closeRestock} />
+                  <Button title={t("home.addStock")} color="blue" size="small" style={styles.gapLeft} onPress={() => handleAddStock(item.id)} />
+                  <Button title={t("common.close")} color="grey" outline size="small" style={styles.gapLeft} onPress={closeRestock} />
                 </View>
               ) : null}
             </View>
@@ -623,8 +631,8 @@ export default function Index() {
       <ProductPicker
         visible={restockPickerOpen}
         mode="restock"
-        title="What arrived? (+ adds to stock)"
-        confirmLabel="Add to stock"
+        title={t("home.restockPickerTitle")}
+        confirmLabel={t("home.restockPickerConfirm")}
         onCancel={() => setRestockPickerOpen(false)}
         onConfirm={handleRestockPicked}
       />

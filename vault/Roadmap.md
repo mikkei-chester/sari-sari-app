@@ -25,7 +25,8 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/essentials.ts` | `ESSENTIALS`: common product names + categories (+ `loose`), no prices |
 | `src/dates.ts` | `localDateText(date)` → "2026-10-18", `daysAgo(n)`, `daysSince("2026-10-01")` |
 | `src/theme.ts` | `lightColors` + `darkColors` (same keys, type `Colors`; by job: green = selling, purple = utang…; light `background` warm, dark = dark grey), `radius`, `spacing`, `minTap` (48), `cardShadow`, `TextSize` + `textScales`, `formatPeso(n)` → "₱1,234.50" |
-| `src/useTheme.tsx` | `ThemeProvider` (reads/saves `settings.theme` + `text_size`, `Appearance.setColorScheme`), `useTheme()` → `{ mode, colors, font(n), themeSetting, textSize, setThemeSetting, setTextSize }`, `useStyles(makeStyles)`; types `Theme`, `ThemeSetting` |
+| `src/i18n/` | `en.ts` (ALL words by screen; type `Translations`), `tl.ts` + `ceb.ts` (TODO, `PartialTranslations` from `types.ts`), `index.ts` (i18next init, `fallbackLng: "en"`, `LanguageSetting`, `LANGUAGES`, `resolveLanguage`; imported once in `_layout.tsx`), `i18next.d.ts` (typed keys). Screens: `const { t } = useTranslation()` |
+| `src/useTheme.tsx` | `ThemeProvider` (reads/saves `settings.theme` + `text_size` + `language`, `Appearance.setColorScheme`, `i18n.changeLanguage`), `useTheme()` → `{ mode, colors, font(n), themeSetting, textSize, setThemeSetting, setTextSize, languageSetting, setLanguageSetting }`, `useStyles(makeStyles)`; types `Theme`, `ThemeSetting` |
 | `src/components/` (v9) | `PressableScale` (Reanimated shrink), `Input` (label, prefix ₱, error, right), `Badge` (tone), `ListRow` (icon, tone, title, subtitle, right, onPress, last), `Sheet` (visible, title, onClose; slides up), `Header` (section title + action), `EmptyState`, `Money` (value, size, color, countUp, hidden) |
 | `src/app/settings.tsx` | `/settings`: Theme (System/Light/Dark), Text size (Normal/Large/Extra large), preview |
 | `src/app/(tabs)/_layout.tsx` | Bottom tab bar (`Tabs` from `expo-router/js-tabs`): Home (index), Utang (customers), ⬤ Scan (custom `tabBarButton` → `/sell`), Report (today), More. `(tabs)/scan-tab.tsx` just redirects to `/sell` |
@@ -71,6 +72,7 @@ Plus v2: `customers`, `utang_entries` (+ `from_sale`), `utang_payments`. Plus v4
 - **Two or more changes that belong together** → `db.withTransactionAsync`.
 - **Form checks:** `trim()` text, `parseInt`/`parseFloat` + `isNaN`, `Alert.alert` and `return` on the first problem.
 - **Errors:** `try/catch` around every database call; `Alert` on button actions, `console.log` on loads.
+- **Words from the translation file:** `const { t } = useTranslation()` + `t("group.key", { blank: value })`; add new words to `src/i18n/en.ts`. Never glue sentences together in code.
 - **Styles from the theme:** `const styles = useStyles(makeStyles)` + `function makeStyles({ colors, font }: Theme) { return StyleSheet.create({...}) }` below the component; every `fontSize` is `font(n)`. Inline colors: `const { colors } = useTheme()`.
 - New screen = new file in `src/app/` + a `<Stack.Screen name=... options={{ title }} />` in `_layout.tsx`. A new TAB = file in `src/app/(tabs)/` + a `<Tabs.Screen>` in `(tabs)/_layout.tsx`.
 
@@ -79,7 +81,7 @@ Plus v2: `customers`, `utang_entries` (+ `from_sale`), `utang_payments`. Plus v4
 - `npx tsc --noEmit` shows errors in the leftover `example/` folder. Ignore them (git ignores the folder too). Filter with `| grep -v "^example/"`.
 - No linter set up. Don't run `npx expo lint` (it installs ESLint by itself).
 - **Changing a table that already exists on the phone:** add a migration in `setUpDatabase` (check `PRAGMA table_info`, then `ALTER TABLE`). Then do a full reload (shake → Reload)
-- Installed libraries: `expo-sqlite`, `expo-sharing`, `expo-camera`, `expo-file-system`, `expo-document-picker`, `expo-image-picker`, `@expo/vector-icons`, `expo-build-properties`
+- Installed libraries: `expo-sqlite`, `expo-sharing`, `expo-camera`, `expo-file-system`, `expo-document-picker`, `expo-image-picker`, `@expo/vector-icons`, `expo-build-properties`, (v9) `i18next`, `react-i18next`, `expo-localization`, `expo-local-authentication`, `expo-secure-store`, `expo-crypto`
 - `npx tsc` says a new route like `"/scan"` isn't allowed → the route list in `.expo/types` is made by the running dev server. Start the server and check again
 - Don't put `alignItems: "center"` on a box whose child should fill it (the camera went 0 px wide) → [[Camera is a black box but still scans]]
 - Stop the Expo server before installing libraries (Windows file locks → `EPERM`).
@@ -206,12 +208,12 @@ Features (in this order):
 - [ ] **Mikkei tests all of v8 in Expo Go** (start the server once → the route errors for `/transactions`, `/payment-qr`, `/essentials` go away), then **build APK v1.0.1** (has the size settings) and check the size
 
 ### v9 — the Sarry upgrade for my parents (planned 2026-10-19) · see [[Week 2 Plan]]
-**Resume here (2026-10-20):** Phases 0–3 built, ⚠ none tested. Blocked on installs (server was running): ▶ Mikkei stops the server → `npx expo install i18next react-i18next expo-localization expo-local-authentication expo-secure-store expo-crypto` → finish Phase 1 (i18n + Language setting) → Phase 4. Then Mikkei tests 0–4.
+**Resume here (2026-10-20):** Phases 0–3 built + i18n done, ⚠ none tested. Libraries installed (i18next, react-i18next, expo-localization, expo-local-authentication, expo-secure-store, expo-crypto). ▶ Phase 4 next, then Mikkei tests 0–4.
 Rules for every screen: [[Design Brief]]. One phase at a time, tested on the phone after each.
 - [x] **Phase 0: backup and restore** → [[Phase 0 - Backup and Restore]] — all built (0a label + time in the file name, 0b preview + safety copy + undo, 0c `/backup` screen), ⚠ NOT TESTED. Mikkei tests Phase 0 on the phone (+ v8 if there's time)
-- [ ] ▶ **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]] — done: tokens (light/dark), `useTheme`, 10 components, `/settings` (theme + text size), every screen + component follows the theme and text size (⚠ not tested; the fixed `colors` export is gone). Next: i18next after Mikkei stops the server, then move screens onto the new components (Input, Sheet, EmptyState…) during Phases 2–3
+- [x] **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]] — done: tokens (light/dark), `useTheme`, 10 components, `/settings` (theme + text size), every screen + component follows the theme and text size (⚠ not tested; the fixed `colors` export is gone). i18n: `src/i18n/` + Language setting; translated: tabs, titles, Settings, More, Home, Utang, customer (rest in Phase 5)
 - [ ] **Phase 2: Home redesign** → [[Phase 2 - Home Redesign]] — built (⚠ not tested): money card (cash in drawer, count-up), big Scan to sell, 6 tiles (Add, Restock, Utang, Expenses, Low stock, Report), Quick sell, Products + search; More trimmed
 - [ ] **Phase 3: Utang redesign** → [[Phase 3 - Utang Redesign]] — built (⚠ not tested): sorted by amount owed, 30+ days highlighted, Bayad + Add utang sheets, timeline history
-- [ ] **Phase 4: PIN lock + Counter Mode** → [[Phase 4 - PIN Lock and Counter Mode]]
+- [ ] ▶ **Phase 4: PIN lock + Counter Mode** → [[Phase 4 - PIN Lock and Counter Mode]]
 - [ ] **Phase 5: translations + accessibility** → [[Phase 5 - Translations and Accessibility]]
 - [ ] **Phase 6: APK size trim** → [[Phase 6 - APK Size Trim]]

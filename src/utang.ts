@@ -42,14 +42,3 @@ export function daysOld(at: string): number {
   // "2026-10-02 09:15:00" → "2026-10-02"; daysSince counts today as 1
   return daysSince(at.slice(0, 10)) - 1;
 }
-
-// "today", "yesterday", "5 days"
-export function daysText(days: number): string {
-  if (days <= 0) {
-    return "today";
-  }
-  if (days === 1) {
-    return "yesterday";
-  }
-  return `${days} days`;
-}

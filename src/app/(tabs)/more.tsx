@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet } from "react-native";
 
 import Card from "@/components/Card";
@@ -12,92 +13,93 @@ import { useStyles } from "@/useTheme";
 // Each row = ListRow (icon circle + title + small line + ›), grouped in Cards.
 export default function MoreScreen() {
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
-      <Header title="App" />
+      <Header title={t("more.groupApp")} />
       <Card style={styles.groupCard}>
         <ListRow
           icon="settings-outline"
           tone="grey"
-          title="Settings"
-          subtitle="Theme (light / dark), text size"
+          title={t("more.settings")}
+          subtitle={t("more.settingsHint")}
           onPress={() => router.push("/settings")}
           last
         />
       </Card>
 
-      <Header title="Data" />
+      <Header title={t("more.groupData")} />
       <Card style={styles.groupCard}>
         <ListRow
           icon="cloud-upload-outline"
           tone="blue"
-          title="Backup & restore"
-          subtitle="Save everything to a file, restore it, export to a spreadsheet"
+          title={t("more.backup")}
+          subtitle={t("more.backupHint")}
           onPress={() => router.push("/backup")}
           last
         />
       </Card>
 
-      <Header title="Records" />
+      <Header title={t("more.groupRecords")} />
       <Card style={styles.groupCard}>
         <ListRow
           icon="list-outline"
           tone="green"
-          title="Transactions"
-          subtitle="Every sale and utang payment: Cash / GCash / Maya, void a sale"
+          title={t("more.transactions")}
+          subtitle={t("more.transactionsHint")}
           onPress={() => router.push("/transactions")}
         />
         <ListRow
           icon="bulb-outline"
           tone="blue"
-          title="Insights & forecast"
-          subtitle="Next 7 days, best days, busy hours, what to order"
+          title={t("more.insights")}
+          subtitle={t("more.insightsHint")}
           onPress={() => router.push("/insights")}
         />
         <ListRow
           icon="wallet-outline"
           tone="orange"
-          title="Closing history"
-          subtitle="Short / over for each closed day"
+          title={t("more.closings")}
+          subtitle={t("more.closingsHint")}
           onPress={() => router.push("/closings")}
           last
         />
       </Card>
 
-      <Header title="Products" />
+      <Header title={t("more.groupProducts")} />
       <Card style={styles.groupCard}>
         <ListRow
           icon="basket-outline"
           tone="green"
-          title="Essentials"
-          subtitle="Common sari-sari products: tap one to add it"
+          title={t("more.essentials")}
+          subtitle={t("more.essentialsHint")}
           onPress={() => router.push("/essentials")}
         />
         <ListRow
           icon="archive-outline"
           tone="grey"
-          title="Removed products"
-          subtitle="Bring back a product you removed"
+          title={t("more.removed")}
+          subtitle={t("more.removedHint")}
           onPress={() => router.push("/removed")}
           last
         />
       </Card>
 
-      <Header title="Helpers" />
+      <Header title={t("more.groupHelpers")} />
       <Card style={styles.groupCard}>
         <ListRow
           icon="qr-code-outline"
           tone="blue"
-          title="GCash / Maya QR"
-          subtitle="Your QR pictures, shown when a customer pays utang"
+          title={t("more.qr")}
+          subtitle={t("more.qrHint")}
           onPress={() => router.push("/payment-qr")}
         />
         <ListRow
           icon="lock-closed-outline"
           tone="purple"
-          title="Owner PIN"
-          subtitle="Lock editing, removing, restoring and deleting"
+          title={t("more.pin")}
+          subtitle={t("more.pinHint")}
           onPress={() => router.push("/pin")}
           last
         />

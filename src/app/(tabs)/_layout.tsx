@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
+import { useTranslation } from "react-i18next";
 import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,6 +29,7 @@ function tabIcon(name: IconName, outline: IconName) {
 // it opens Scan to sell on top of everything, from any screen.
 function ScanButton() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   return (
     <View style={styles.scanWrap}>
@@ -35,11 +37,11 @@ function ScanButton() {
         style={({ pressed }) => [styles.scanButton, pressed ? styles.pressed : null]}
         onPress={() => router.push("/sell")}
         accessibilityRole="button"
-        accessibilityLabel="Scan to sell"
+        accessibilityLabel={t("tabs.scanToSell")}
       >
         <Ionicons name="scan" size={30} color={colors.white} />
       </Pressable>
-      <Text style={styles.scanLabel}>Scan</Text>
+      <Text style={styles.scanLabel}>{t("tabs.scan")}</Text>
     </View>
   );
 }
@@ -51,6 +53,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
 
   return (
     <Tabs
@@ -77,30 +80,30 @@ export default function TabsLayout() {
         options={{
           title: "Sarry",
           headerTitle: () => <Logo size={22} />, // the price-tag logo instead of plain text
-          tabBarLabel: "Home",
+          tabBarLabel: t("tabs.home"),
           tabBarIcon: tabIcon("home", "home-outline"),
         }}
       />
       <Tabs.Screen
         name="customers"
-        options={{ title: "Utang", tabBarIcon: tabIcon("people", "people-outline") }}
+        options={{ title: t("tabs.utang"), tabBarIcon: tabIcon("people", "people-outline") }}
       />
       {/* The middle: our own button instead of a normal tab */}
       <Tabs.Screen
         name="scan-tab"
-        options={{ title: "Scan", tabBarButton: () => <ScanButton /> }}
+        options={{ title: t("tabs.scan"), tabBarButton: () => <ScanButton /> }}
       />
       <Tabs.Screen
         name="today"
         options={{
-          title: "Sales Report",
-          tabBarLabel: "Report",
+          title: t("tabs.salesReport"),
+          tabBarLabel: t("tabs.report"),
           tabBarIcon: tabIcon("stats-chart", "stats-chart-outline"),
         }}
       />
       <Tabs.Screen
         name="more"
-        options={{ title: "More", tabBarIcon: tabIcon("grid", "grid-outline") }}
+        options={{ title: t("tabs.more"), tabBarIcon: tabIcon("grid", "grid-outline") }}
       />
     </Tabs>
   );

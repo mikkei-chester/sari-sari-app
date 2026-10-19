@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { IconName } from "@/components/Button";
@@ -6,27 +7,47 @@ import Card from "@/components/Card";
 import Header from "@/components/Header";
 import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
+import { LanguageSetting, LANGUAGES } from "@/i18n";
 import { TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
 
-// The choices, as lists, so the screen can draw one row per choice
-const THEME_CHOICES: { value: ThemeSetting; title: string; subtitle: string; icon: IconName }[] = [
-  { value: "system", title: "System", subtitle: "Same as the phone", icon: "phone-portrait-outline" },
-  { value: "light", title: "Light", subtitle: "Light background", icon: "sunny-outline" },
-  { value: "dark", title: "Dark", subtitle: "Dark grey, easier on the eyes at night", icon: "moon-outline" },
+// The choices, as lists, so the screen can draw one row per choice.
+// The words are translation KEYS (the screen turns them into words with t()).
+const THEME_CHOICES: {
+  value: ThemeSetting;
+  title: "settings.themeSystem" | "settings.themeLight" | "settings.themeDark";
+  subtitle: "settings.themeSystemHint" | "settings.themeLightHint" | "settings.themeDarkHint";
+  icon: IconName;
+}[] = [
+  { value: "system", title: "settings.themeSystem", subtitle: "settings.themeSystemHint", icon: "phone-portrait-outline" },
+  { value: "light", title: "settings.themeLight", subtitle: "settings.themeLightHint", icon: "sunny-outline" },
+  { value: "dark", title: "settings.themeDark", subtitle: "settings.themeDarkHint", icon: "moon-outline" },
 ];
 
-const TEXT_SIZE_CHOICES: { value: TextSize; title: string }[] = [
-  { value: "normal", title: "Normal" },
-  { value: "large", title: "Large" },
-  { value: "xlarge", title: "Extra large" },
+const TEXT_SIZE_CHOICES: {
+  value: TextSize;
+  title: "settings.sizeNormal" | "settings.sizeLarge" | "settings.sizeXlarge";
+}[] = [
+  { value: "normal", title: "settings.sizeNormal" },
+  { value: "large", title: "settings.sizeLarge" },
+  { value: "xlarge", title: "settings.sizeXlarge" },
 ];
 
-// This file is the route "/settings": how the app looks.
-// Changes show right away (useTheme() redraws every screen) and are saved.
+// This file is the route "/settings": how the app looks and which language.
+// Changes show right away (every screen redraws) and are saved.
 export default function SettingsScreen() {
-  const { colors, font, themeSetting, setThemeSetting, textSize, setTextSize } = useTheme();
+  const {
+    colors,
+    font,
+    themeSetting,
+    setThemeSetting,
+    textSize,
+    setTextSize,
+    languageSetting,
+    setLanguageSetting,
+  } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
 
   // A ✓ on the chosen row
   function check(chosen: boolean) {
@@ -37,17 +58,25 @@ export default function SettingsScreen() {
     );
   }
 
+  // "Same as the phone" + the 3 languages
+  const languageChoices: { value: LanguageSetting; title: string }[] = [
+    { value: "system", title: t("settings.languageSystem") },
+  ];
+  for (const language of LANGUAGES) {
+    languageChoices.push({ value: language.value, title: language.name });
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.screen}>
-      <Header title="Theme" />
+      <Header title={t("settings.theme")} />
       <Card>
         {THEME_CHOICES.map((choice, index) => (
           <ListRow
             key={choice.value}
             icon={choice.icon}
             tone="green"
-            title={choice.title}
-            subtitle={choice.subtitle}
+            title={t(choice.title)}
+            subtitle={t(choice.subtitle)}
             right={check(themeSetting === choice.value)}
             onPress={() => setThemeSetting(choice.value)}
             last={index === THEME_CHOICES.length - 1}
@@ -55,14 +84,14 @@ export default function SettingsScreen() {
         ))}
       </Card>
 
-      <Header title="Text size" />
+      <Header title={t("settings.textSize")} />
       <Card>
         {TEXT_SIZE_CHOICES.map((choice, index) => (
           <ListRow
             key={choice.value}
             icon="text-outline"
             tone="blue"
-            title={choice.title}
+            title={t(choice.title)}
             right={check(textSize === choice.value)}
             onPress={() => setTextSize(choice.value)}
             last={index === TEXT_SIZE_CHOICES.length - 1}
@@ -70,18 +99,31 @@ export default function SettingsScreen() {
         ))}
       </Card>
 
-      {/* A sample, so you can see the size before leaving this screen */}
-      <Header title="Preview" />
+      <Header title={t("settings.language")} />
       <Card>
-        <Text style={styles.sampleLabel}>Sales today</Text>
+        {languageChoices.map((choice, index) => (
+          <ListRow
+            key={choice.value}
+            icon="language-outline"
+            tone="purple"
+            title={choice.title}
+            right={check(languageSetting === choice.value)}
+            onPress={() => setLanguageSetting(choice.value)}
+            last={index === languageChoices.length - 1}
+          />
+        ))}
+      </Card>
+      <View style={styles.noteRow}>
+        <Ionicons name="information-circle-outline" size={font(16)} color={colors.textMuted} />
+        <Text style={styles.note}>{t("settings.translationNote")}</Text>
+      </View>
+
+      {/* A sample, so you can see the size before leaving this screen */}
+      <Header title={t("settings.preview")} />
+      <Card>
+        <Text style={styles.sampleLabel}>{t("settings.previewLabel")}</Text>
         <Money value={1250.5} size={30} color={colors.green} />
-        <Text style={styles.sampleText}>Coke Mismo ×2, SkyFlakes, Lucky Me! Pancit Canton</Text>
-        <View style={styles.sampleHintRow}>
-          <Ionicons name="information-circle-outline" size={font(16)} color={colors.textMuted} />
-          <Text style={styles.sampleHint}>
-            Screens are moving to the new look one by one; some still use the old size and colors.
-          </Text>
-        </View>
+        <Text style={styles.sampleText}>{t("settings.previewText")}</Text>
       </Card>
     </ScrollView>
   );
@@ -102,12 +144,13 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.text,
       marginTop: 6,
     },
-    sampleHintRow: {
+    noteRow: {
       flexDirection: "row",
       gap: 6,
-      marginTop: 12,
+      marginHorizontal: 4,
+      marginBottom: 4,
     },
-    sampleHint: {
+    note: {
       flex: 1,
       fontSize: font(13),
       color: colors.textMuted,

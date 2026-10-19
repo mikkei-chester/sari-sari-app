@@ -1,14 +1,19 @@
 import { Stack } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
+import { useTranslation } from "react-i18next";
 
 import { setUpDatabase } from "@/db";
+// Importing this file starts i18next (the translations) once, for the whole app
+import "@/i18n";
 import { ThemeProvider, useTheme } from "@/useTheme";
 
 // All the screens, with headers in the theme's colors. It's its own component
 // because useTheme() only works INSIDE <ThemeProvider> (see RootLayout below).
 function AppStack() {
   const { colors, font, mode } = useTheme();
+  // t("titles.settings") → the title in the chosen language
+  const { t } = useTranslation();
 
   return (
     <>
@@ -29,25 +34,25 @@ function AppStack() {
         {/* The 4 tab screens + the Scan button live in (tabs)/; the tab bar
             has its own headers, so the Stack doesn't show one for them */}
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="add" options={{ title: "Add Product" }} />
-        <Stack.Screen name="low-stock" options={{ title: "Low Stock" }} />
+        <Stack.Screen name="add" options={{ title: t("titles.addProduct") }} />
+        <Stack.Screen name="low-stock" options={{ title: t("titles.lowStock") }} />
         {/* The product screen sets its own title to the product's name */}
-        <Stack.Screen name="product/[id]" options={{ title: "Product" }} />
-        <Stack.Screen name="edit/[id]" options={{ title: "Edit Product" }} />
-        <Stack.Screen name="removed" options={{ title: "Removed Products" }} />
-        <Stack.Screen name="scan" options={{ title: "Scan" }} />
-        <Stack.Screen name="sell" options={{ title: "Scan to Sell" }} />
+        <Stack.Screen name="product/[id]" options={{ title: t("titles.product") }} />
+        <Stack.Screen name="edit/[id]" options={{ title: t("titles.editProduct") }} />
+        <Stack.Screen name="removed" options={{ title: t("titles.removed") }} />
+        <Stack.Screen name="scan" options={{ title: t("titles.scan") }} />
+        <Stack.Screen name="sell" options={{ title: t("titles.scanToSell") }} />
         {/* The customer screen sets its own title to the customer's name */}
-        <Stack.Screen name="customer/[id]" options={{ title: "Customer" }} />
-        <Stack.Screen name="closings" options={{ title: "Closing History" }} />
-        <Stack.Screen name="expenses" options={{ title: "Expenses" }} />
-        <Stack.Screen name="pin" options={{ title: "Owner PIN" }} />
-        <Stack.Screen name="insights" options={{ title: "Insights" }} />
-        <Stack.Screen name="transactions" options={{ title: "Transactions" }} />
-        <Stack.Screen name="payment-qr" options={{ title: "GCash / Maya QR" }} />
-        <Stack.Screen name="essentials" options={{ title: "Essentials" }} />
-        <Stack.Screen name="backup" options={{ title: "Backup & Restore" }} />
-        <Stack.Screen name="settings" options={{ title: "Settings" }} />
+        <Stack.Screen name="customer/[id]" options={{ title: t("titles.customer") }} />
+        <Stack.Screen name="closings" options={{ title: t("titles.closings") }} />
+        <Stack.Screen name="expenses" options={{ title: t("titles.expenses") }} />
+        <Stack.Screen name="pin" options={{ title: t("titles.ownerPin") }} />
+        <Stack.Screen name="insights" options={{ title: t("titles.insights") }} />
+        <Stack.Screen name="transactions" options={{ title: t("titles.transactions") }} />
+        <Stack.Screen name="payment-qr" options={{ title: t("titles.paymentQr") }} />
+        <Stack.Screen name="essentials" options={{ title: t("titles.essentials") }} />
+        <Stack.Screen name="backup" options={{ title: t("titles.backup") }} />
+        <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />
       </Stack>
     </>
   );

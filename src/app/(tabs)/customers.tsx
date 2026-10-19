@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
 
 import Badge from "@/components/Badge";
@@ -13,15 +14,16 @@ import Money from "@/components/Money";
 import PressableScale from "@/components/PressableScale";
 import Sheet from "@/components/Sheet";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
-import { cardShadow, radius } from "@/theme";
+import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { daysOld, daysText, OLD_UTANG_DAYS } from "@/utang";
+import { daysOld, OLD_UTANG_DAYS } from "@/utang";
 
 // This file is the route "/customers" (the Utang tab): everyone who owes the
 // store, the biggest amount first, with the total on top.
 export default function CustomersScreen() {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   const [search, setSearch] = useState("");
@@ -48,7 +50,7 @@ export default function CustomersScreen() {
   async function handleAdd() {
     const cleanName = newName.trim();
     if (cleanName === "") {
-      Alert.alert("Missing name", "Type the customer's name.");
+      Alert.alert(t("utang.missingName"), t("utang.missingNameMessage"));
       return;
     }
 
@@ -60,8 +62,19 @@ export default function CustomersScreen() {
     } catch (error) {
       // Show just the message ("... is already on the list.")
       const message = error instanceof Error ? error.message : String(error);
-      Alert.alert("Couldn't add", message);
+      Alert.alert(t("utang.couldntAdd"), message);
     }
+  }
+
+  // "today" / "yesterday" / "5 days", in the chosen language
+  function daysWords(days: number): string {
+    if (days <= 0) {
+      return t("common.today");
+    }
+    if (days === 1) {
+      return t("common.yesterday");
+    }
+    return t("common.daysCount", { count: days });
   }
 
   // All utang still outside the store, how many people owe, and how many
@@ -104,20 +117,22 @@ export default function CustomersScreen() {
           <View>
             {/* Purple total card, like the green money card on Home */}
             <View style={styles.totalCard}>
-              <Text style={styles.totalLabel}>Utang outside</Text>
+              <Text style={styles.totalLabel}>{t("utang.outside")}</Text>
               <Money value={totalOutside} size={34} color={colors.white} countUp />
               <Text style={styles.totalSub}>
-                {peopleOwing} {peopleOwing === 1 ? "person owes" : "people owe"} the store
+                {peopleOwing === 1 ? t("utang.peopleOweOne") : t("utang.peopleOweMany", { count: peopleOwing })}
               </Text>
               {peopleOld > 0 ? (
                 <Text style={styles.totalOld}>
-                  ⚠ {peopleOld} {peopleOld === 1 ? "has" : "have"} owed for more than {OLD_UTANG_DAYS} days
+                  {peopleOld === 1
+                    ? t("utang.oldOne", { days: OLD_UTANG_DAYS })
+                    : t("utang.oldMany", { count: peopleOld, days: OLD_UTANG_DAYS })}
                 </Text>
               ) : null}
             </View>
 
             <Button
-              title="New customer"
+              title={t("utang.newCustomer")}
               icon="person-add-outline"
               color="purple"
               outline
@@ -126,12 +141,12 @@ export default function CustomersScreen() {
 
             {customers.length > 0 ? (
               <>
-                <Header title="Customers" />
+                <Header title={t("utang.customers")} />
                 <Input
-                  placeholder="Search a name…"
+                  placeholder={t("utang.searchPlaceholder")}
                   value={search}
                   onChangeText={setSearch}
-                  accessibilityLabel="Search customers"
+                  accessibilityLabel={t("utang.searchPlaceholder")}
                   containerStyle={styles.search}
                 />
               </>
@@ -142,13 +157,13 @@ export default function CustomersScreen() {
           customers.length === 0 ? (
             <EmptyState
               icon="people-outline"
-              title="No customers yet"
-              message="Add the people who take utang, then record what they take and pay."
-              actionLabel="New customer"
+              title={t("utang.noCustomers")}
+              message={t("utang.noCustomersMessage")}
+              actionLabel={t("utang.newCustomer")}
               onAction={() => setAddOpen(true)}
             />
           ) : (
-            <EmptyState icon="search-outline" title="Nobody with that name" />
+            <EmptyState icon="search-outline" title={t("utang.nobodyFound")} />
           )
         }
         renderItem={({ item }) => {
@@ -161,7 +176,9 @@ export default function CustomersScreen() {
               style={[styles.row, isOld ? styles.rowOld : null]}
               onPress={() => router.push({ pathname: "/customer/[id]", params: { id: item.id } })}
               accessibilityLabel={
-                owes ? `${item.name}, owes ${item.balance} pesos` : `${item.name}, paid`
+                owes
+                  ? t("utang.owesLabel", { name: item.name, amount: formatPeso(item.balance) })
+                  : t("utang.paidLabel", { name: item.name })
               }
             >
               {/* A round "avatar" with the first letter of the name */}
@@ -174,17 +191,17 @@ export default function CustomersScreen() {
                 </Text>
                 {owes && item.unpaidSince !== null ? (
                   <Text style={[styles.since, isOld ? styles.sinceOld : null]}>
-                    owing since {item.unpaidSince.slice(5, 10)} · {daysText(days)}
+                    {t("utang.owingSince", { date: item.unpaidSince.slice(5, 10), days: daysWords(days) })}
                   </Text>
                 ) : null}
               </View>
               {owes ? (
                 <View style={styles.right}>
                   <Money value={item.balance} size={17} color={colors.purple} />
-                  {isOld ? <Badge text={`${OLD_UTANG_DAYS}+ days`} tone="red" /> : null}
+                  {isOld ? <Badge text={t("utang.oldBadge", { days: OLD_UTANG_DAYS })} tone="red" /> : null}
                 </View>
               ) : (
-                <Badge text="paid" tone="green" />
+                <Badge text={t("utang.paid")} tone="green" />
               )}
             </PressableScale>
           );
@@ -192,10 +209,10 @@ export default function CustomersScreen() {
       />
 
       {/* New customer: a sheet that slides up */}
-      <Sheet visible={addOpen} title="New customer" onClose={() => setAddOpen(false)}>
+      <Sheet visible={addOpen} title={t("utang.newCustomer")} onClose={() => setAddOpen(false)}>
         <Input
-          label="Name"
-          placeholder="e.g. Aling Nena"
+          label={t("utang.name")}
+          placeholder={t("utang.namePlaceholder")}
           value={newName}
           onChangeText={setNewName}
           autoFocus
@@ -204,7 +221,7 @@ export default function CustomersScreen() {
           returnKeyType="done"
           containerStyle={styles.sheetInput}
         />
-        <Button title="Add customer" icon="person-add-outline" color="purple" size="big" onPress={handleAdd} />
+        <Button title={t("utang.addCustomer")} icon="person-add-outline" color="purple" size="big" onPress={handleAdd} />
       </Sheet>
     </View>
   );

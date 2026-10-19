@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import {
@@ -29,7 +30,7 @@ import Sheet from "@/components/Sheet";
 import { photoUri } from "@/photos";
 import { cardShadow, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { daysOld, daysText, findUnpaidEntries, OLD_UTANG_DAYS } from "@/utang";
+import { daysOld, findUnpaidEntries, OLD_UTANG_DAYS } from "@/utang";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -52,6 +53,7 @@ function methodLabel(method: PaymentMethod): string {
 export default function CustomerScreen() {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   // Owner PIN: askPin(action) asks for the PIN first, if one is set
   const { askPin, pinModal } = usePinGate();
@@ -116,6 +118,17 @@ export default function CustomerScreen() {
   const unpaidSince = unpaid.length > 0 && balance > 0 ? unpaid[0].at : null;
   const owedDays = unpaidSince !== null ? daysOld(unpaidSince) : 0;
 
+  // "today" / "yesterday" / "5 days", in the chosen language
+  function daysWords(days: number): string {
+    if (days <= 0) {
+      return t("common.today");
+    }
+    if (days === 1) {
+      return t("common.yesterday");
+    }
+    return t("common.daysCount", { count: days });
+  }
+
   // ─── Utang ──────────────────────────────────────────────────────────
 
   // Products chosen in the popup: sell each one (stock down, sale saved),
@@ -146,10 +159,10 @@ export default function CustomerScreen() {
       await loadAll();
 
       if (failed.length > 0) {
-        Alert.alert("Some items were not added", `Not enough stock: ${failed.join(", ")}.`);
+        Alert.alert(t("customer.someNotAdded"), t("customer.notEnoughStock", { names: failed.join(", ") }));
       }
     } catch (error) {
-      Alert.alert("Couldn't save the utang", String(error));
+      Alert.alert(t("customer.couldntSave"), String(error));
     }
   }
 
@@ -158,7 +171,7 @@ export default function CustomerScreen() {
     const amount = parseFloat(amountText);
 
     if (isNaN(amount) || amount <= 0) {
-      Alert.alert("Invalid amount", "Type how much, bigger than 0.");
+      Alert.alert(t("customer.invalidAmount"), t("customer.invalidAmountMessage"));
       return;
     }
 
@@ -169,7 +182,7 @@ export default function CustomerScreen() {
       setSheet(null);
       await loadAll();
     } catch (error) {
-      Alert.alert("Couldn't save", String(error));
+      Alert.alert(t("customer.couldntSave"), String(error));
     }
   }
 
@@ -186,14 +199,11 @@ export default function CustomerScreen() {
     const amount = parseFloat(paymentText);
 
     if (isNaN(amount) || amount <= 0) {
-      Alert.alert("Invalid payment", "Type how much they paid, bigger than 0.");
+      Alert.alert(t("customer.invalidPayment"), t("customer.invalidPaymentMessage"));
       return;
     }
     if (amount > balance + 0.005) {
-      Alert.alert(
-        "Too much",
-        `They only owe ${formatPeso(balance)}. Give change instead of recording more.`
-      );
+      Alert.alert(t("customer.tooMuch"), t("customer.tooMuchMessage", { amount: formatPeso(balance) }));
       return;
     }
 
@@ -203,10 +213,10 @@ export default function CustomerScreen() {
       setSheet(null);
       await loadAll();
       if (Math.abs(amount - balance) < 0.005) {
-        Alert.alert("Fully paid! 🎉", "This customer owes nothing now.");
+        Alert.alert(t("customer.fullyPaid"), t("customer.fullyPaidMessage"));
       }
     } catch (error) {
-      Alert.alert("Couldn't save the payment", String(error));
+      Alert.alert(t("customer.couldntSave"), String(error));
     }
   }
 
@@ -215,7 +225,7 @@ export default function CustomerScreen() {
     try {
       const file = await getSetting(db, payMethod === "maya" ? "qr_maya" : "qr_gcash");
       if (file === null) {
-        Alert.alert("No QR yet", "Add your QR picture first: More → GCash / Maya QR.");
+        Alert.alert(t("customer.noQr"), t("customer.noQrMessage"));
         return;
       }
       setQrFile(file);
@@ -228,13 +238,12 @@ export default function CustomerScreen() {
 
   // Tap a history row → ask first, then delete it
   function confirmDelete(item: HistoryItem) {
-    const what = item.kind === "payment" ? "bayad" : "utang";
     Alert.alert(
-      `Delete this ${what}?`,
-      `${formatPeso(item.amount)} on ${item.at.slice(0, 16)}. Only do this if it was a mistake.`,
+      item.kind === "payment" ? t("customer.deleteTitleBayad") : t("customer.deleteTitleUtang"),
+      t("customer.deleteMessage", { amount: formatPeso(item.amount), date: item.at.slice(0, 16) }),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => handleDelete(item) },
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("common.delete"), style: "destructive", onPress: () => handleDelete(item) },
       ]
     );
   }
@@ -287,7 +296,7 @@ export default function CustomerScreen() {
   if (customer === null) {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="person-outline" title="Customer not found" />
+        <EmptyState icon="person-outline" title={t("customer.notFound")} />
       </View>
     );
   }
@@ -310,14 +319,15 @@ export default function CustomerScreen() {
           <View>
             {/* Balance card: purple while they owe, green when all paid */}
             <View style={[styles.balanceCard, balance > 0 ? null : styles.balanceCardPaid]}>
-              <Text style={styles.balanceLabel}>{balance > 0 ? "Still owes" : "All paid"}</Text>
+              <Text style={styles.balanceLabel}>{balance > 0 ? t("customer.stillOwes") : t("customer.allPaid")}</Text>
               <Money value={balance} size={36} color={colors.white} countUp />
               <Text style={styles.balanceSub}>
-                took {formatPeso(totalTaken)} · paid {formatPeso(totalPaid)}
+                {t("customer.tookPaid", { took: formatPeso(totalTaken), paid: formatPeso(totalPaid) })}
               </Text>
               {unpaidSince !== null ? (
                 <Text style={[styles.balanceSince, owedDays > OLD_UTANG_DAYS ? styles.balanceSinceOld : null]}>
-                  {owedDays > OLD_UTANG_DAYS ? "⚠ " : ""}Owing since {dayTitle(unpaidSince)} ({daysText(owedDays)})
+                  {owedDays > OLD_UTANG_DAYS ? "⚠ " : ""}
+                  {t("customer.owingSince", { date: dayTitle(unpaidSince), days: daysWords(owedDays) })}
                 </Text>
               ) : null}
               {history.length > 0 ? (
@@ -325,20 +335,20 @@ export default function CustomerScreen() {
                   style={styles.shareButton}
                   onPress={handleShareStatement}
                   accessibilityRole="button"
-                  accessibilityLabel="Share statement"
+                  accessibilityLabel={t("customer.shareStatement")}
                 >
                   <Ionicons name="share-social-outline" size={font(16)} color={colors.white} />
-                  <Text style={styles.shareButtonText}>Share statement</Text>
+                  <Text style={styles.shareButtonText}>{t("customer.shareStatement")}</Text>
                 </Pressable>
               ) : null}
             </View>
 
             {/* THE main action: Bayad (only when they owe something) */}
             {balance > 0 ? (
-              <Button title="Bayad (payment)" icon="cash-outline" color="green" size="big" onPress={openBayad} />
+              <Button title={t("customer.bayadButton")} icon="cash-outline" color="green" size="big" onPress={openBayad} />
             ) : null}
             <Button
-              title="Add utang"
+              title={t("customer.addUtang")}
               icon="add"
               color="purple"
               outline={balance > 0}
@@ -347,14 +357,14 @@ export default function CustomerScreen() {
               onPress={() => setSheet("utang")}
             />
 
-            <Header title="History" />
+            <Header title={t("customer.history")} />
             {history.length > 0 ? (
-              <Text style={styles.hint}>Tap a line to delete a mistake.</Text>
+              <Text style={styles.hint}>{t("customer.tapToDelete")}</Text>
             ) : null}
           </View>
         }
         ListEmptyComponent={
-          <EmptyState icon="time-outline" title="No utang yet" message="What they take and pay shows up here." />
+          <EmptyState icon="time-outline" title={t("customer.noUtang")} message={t("customer.noUtangMessage")} />
         }
         renderItem={({ item, index }) => {
           const isPayment = item.kind === "payment";
@@ -366,9 +376,9 @@ export default function CustomerScreen() {
           const isUnpaid = !isPayment && unpaidIds.includes(item.id) && balance > 0;
           const isOld = isUnpaid && daysOld(item.at) > OLD_UTANG_DAYS;
 
-          let text = "Bayad";
+          let text = t("customer.bayad");
           if (!isPayment) {
-            text = item.description !== "" ? item.description : "Utang";
+            text = item.description !== "" ? item.description : t("customer.utang");
           }
 
           return (
@@ -411,9 +421,9 @@ export default function CustomerScreen() {
                       <Badge text={methodLabel(item.method)} tone={item.method === "cash" ? "green" : "blue"} />
                     ) : null}
                     {isPayment && item.reference !== null ? (
-                      <Text style={styles.time}>Ref. {item.reference}</Text>
+                      <Text style={styles.time}>{t("customer.ref", { reference: item.reference })}</Text>
                     ) : null}
-                    {isOld ? <Badge text={`${OLD_UTANG_DAYS}+ days, unpaid`} tone="red" /> : null}
+                    {isOld ? <Badge text={t("customer.oldUnpaid", { days: OLD_UTANG_DAYS })} tone="red" /> : null}
                   </View>
                 </View>
               </Pressable>
@@ -423,8 +433,8 @@ export default function CustomerScreen() {
       />
 
       {/* Bayad: how much and how */}
-      <Sheet visible={sheet === "bayad"} title="Bayad (payment)" onClose={() => setSheet(null)}>
-        <Text style={styles.sheetOwes}>Owes {formatPeso(balance)}</Text>
+      <Sheet visible={sheet === "bayad"} title={t("customer.bayadButton")} onClose={() => setSheet(null)}>
+        <Text style={styles.sheetOwes}>{t("customer.owes", { amount: formatPeso(balance) })}</Text>
         {/* How are they paying? */}
         <View style={styles.methodRow}>
           {PAYMENT_METHODS.map((m) => (
@@ -443,7 +453,7 @@ export default function CustomerScreen() {
         </View>
         <View style={styles.amountRow}>
           <Input
-            label="Amount paid (part is OK)"
+            label={t("customer.amountPaid")}
             prefix="₱"
             placeholder="0.00"
             keyboardType="decimal-pad"
@@ -452,30 +462,30 @@ export default function CustomerScreen() {
             containerStyle={styles.flex1}
           />
           <Button
-            title="All"
+            title={t("customer.all")}
             color="green"
             outline
             style={styles.allButton}
-            accessibilityLabel="Pay the whole balance"
+            accessibilityLabel={t("customer.payWhole")}
             onPress={() => setPaymentText(balance.toFixed(2))}
           />
         </View>
         {/* GCash / Maya: show my QR, then write down their reference number */}
         {payMethod !== "cash" ? (
           <View style={styles.qrRow}>
-            <Button title="Show QR" icon="qr-code-outline" color="blue" outline onPress={showQr} />
+            <Button title={t("customer.showQr")} icon="qr-code-outline" color="blue" outline onPress={showQr} />
             <Input
-              placeholder="Reference no."
+              placeholder={t("customer.referenceNo")}
               keyboardType="number-pad"
               value={referenceText}
               onChangeText={setReferenceText}
-              accessibilityLabel="Reference number"
+              accessibilityLabel={t("customer.referenceNo")}
               containerStyle={[styles.flex1, styles.gapLeft]}
             />
           </View>
         ) : null}
         <Button
-          title="Save bayad"
+          title={t("customer.saveBayad")}
           icon="checkmark"
           color="green"
           size="big"
@@ -485,24 +495,24 @@ export default function CustomerScreen() {
       </Sheet>
 
       {/* Add utang: choose products, or type it in */}
-      <Sheet visible={sheet === "utang"} title="Add utang" onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "utang"} title={t("customer.addUtang")} onClose={() => setSheet(null)}>
         <Button
-          title="Choose products"
+          title={t("customer.chooseProducts")}
           icon="cart-outline"
           color="purple"
           size="big"
           onPress={() => setPickerOpen(true)}
         />
-        <Text style={styles.orText}>or type it in:</Text>
+        <Text style={styles.orText}>{t("customer.orTypeIt")}</Text>
         <Input
-          label="What did they take?"
-          placeholder="e.g. 2 eggs, 1 Coke"
+          label={t("customer.whatDidTheyTake")}
+          placeholder={t("customer.whatPlaceholder")}
           value={description}
           onChangeText={setDescription}
           containerStyle={styles.gapBottom}
         />
         <Input
-          label="Amount"
+          label={t("customer.amount")}
           prefix="₱"
           placeholder="0.00"
           keyboardType="decimal-pad"
@@ -510,26 +520,26 @@ export default function CustomerScreen() {
           onChangeText={setAmountText}
           containerStyle={styles.gapBottom}
         />
-        <Button title="Save utang" icon="add" color="purple" outline onPress={handleAddUtang} />
+        <Button title={t("customer.saveUtang")} icon="add" color="purple" outline onPress={handleAddUtang} />
       </Sheet>
 
       {/* My QR, big, for the customer to scan */}
       <Modal visible={qrFile !== null} animationType="fade" onRequestClose={() => setQrFile(null)}>
         <View style={styles.qrScreen}>
-          <Text style={styles.qrTitle}>Scan to pay · {payMethod === "maya" ? "Maya" : "GCash"}</Text>
+          <Text style={styles.qrTitle}>{t("customer.scanToPay", { wallet: payMethod === "maya" ? "Maya" : "GCash" })}</Text>
           <Text style={styles.qrAmount}>{formatPeso(qrAmount)}</Text>
           {qrFile !== null ? (
             <Image source={{ uri: photoUri(qrFile) }} style={styles.qrImage} resizeMode="contain" />
           ) : null}
-          <Text style={styles.qrHint}>After they pay, type the reference number from their receipt.</Text>
-          <Button title="Done" color="green" size="big" style={styles.qrDone} onPress={() => setQrFile(null)} />
+          <Text style={styles.qrHint}>{t("customer.qrHint")}</Text>
+          <Button title={t("common.done")} color="green" size="big" style={styles.qrDone} onPress={() => setQrFile(null)} />
         </View>
       </Modal>
 
       <ProductPicker
         visible={pickerOpen}
-        title={`What did ${customer.name} take?`}
-        confirmLabel="Put on utang"
+        title={t("customer.whatDidTake", { name: customer.name })}
+        confirmLabel={t("customer.putOnUtang")}
         onCancel={() => setPickerOpen(false)}
         onConfirm={handlePicked}
       />

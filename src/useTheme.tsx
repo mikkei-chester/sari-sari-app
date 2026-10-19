@@ -1,4 +1,5 @@
-// The theme for the whole app: light or dark colors + the text size.
+// The theme for the whole app: light or dark colors + the text size
+// (+ the language setting, saved the same way).
 //
 // A React CONTEXT shares one value with every screen inside it, without
 // passing props through every component:
@@ -12,6 +13,7 @@ import { createContext, ReactNode, useContext, useEffect, useMemo, useState } fr
 import { Appearance, useColorScheme } from "react-native";
 
 import { getSetting, setSetting } from "@/db";
+import i18n, { LanguageSetting, resolveLanguage } from "@/i18n";
 import { Colors, darkColors, lightColors, textScales, TextSize } from "@/theme";
 
 // What the owner picked in Settings
@@ -27,6 +29,9 @@ export type Theme = {
   textSize: TextSize;
   setThemeSetting: (setting: ThemeSetting) => void;
   setTextSize: (size: TextSize) => void;
+  // The language is kept here too (same idea: an app-wide setting)
+  languageSetting: LanguageSetting;
+  setLanguageSetting: (setting: LanguageSetting) => void;
 };
 
 // The context itself. `null` until a ThemeProvider gives it a value.
@@ -36,6 +41,7 @@ export function ThemeProvider(props: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [themeSetting, setThemeSettingState] = useState<ThemeSetting>("system");
   const [textSize, setTextSizeState] = useState<TextSize>("normal");
+  const [languageSetting, setLanguageState] = useState<LanguageSetting>("system");
 
   // The phone's own light/dark choice. It's also changed by
   // Appearance.setColorScheme below, so it always matches what we show.
@@ -52,6 +58,11 @@ export function ThemeProvider(props: { children: ReactNode }) {
         const savedSize = await getSetting(db, "text_size");
         if (savedSize === "normal" || savedSize === "large" || savedSize === "xlarge") {
           setTextSizeState(savedSize);
+        }
+        const savedLanguage = await getSetting(db, "language");
+        if (savedLanguage === "en" || savedLanguage === "tl" || savedLanguage === "ceb") {
+          setLanguageState(savedLanguage);
+          i18n.changeLanguage(savedLanguage);
         }
       } catch (error) {
         console.log("Couldn't load the theme settings:", error);
@@ -81,6 +92,13 @@ export function ThemeProvider(props: { children: ReactNode }) {
     setSetting(db, "text_size", size).catch((error) => console.log("Couldn't save text size:", error));
   }
 
+  function setLanguageSetting(setting: LanguageSetting) {
+    setLanguageState(setting);
+    // changeLanguage redraws every screen that uses t()
+    i18n.changeLanguage(resolveLanguage(setting));
+    setSetting(db, "language", setting).catch((error) => console.log("Couldn't save language:", error));
+  }
+
   // Work out the mode: the owner's choice, or the phone's for "System"
   let mode: "light" | "dark" = "light";
   if (themeSetting === "dark") {
@@ -102,8 +120,10 @@ export function ThemeProvider(props: { children: ReactNode }) {
       textSize,
       setThemeSetting,
       setTextSize,
+      languageSetting,
+      setLanguageSetting,
     }),
-    [mode, scale, themeSetting, textSize]
+    [mode, scale, themeSetting, textSize, languageSetting]
   );
 
   return <ThemeContext.Provider value={theme}>{props.children}</ThemeContext.Provider>;
