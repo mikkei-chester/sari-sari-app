@@ -1,0 +1,322 @@
+import { useSQLiteContext } from "expo-sqlite";
+import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, AppState, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+
+import Button from "@/components/Button";
+import Logo from "@/components/Logo";
+import {
+  askBiometrics,
+  canUseBiometrics,
+  checkPin,
+  getBiometricsOn,
+  getCounterMode,
+  getRelockMinutes,
+  isAskingBiometrics,
+  isLockEnabled,
+  moveOldPin,
+  redeemRecoveryCode,
+  setCounterMode,
+} from "@/lock";
+import { minTap, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
+
+// What any screen can read with useAppLock()
+type AppLockValue = {
+  counterMode: boolean;
+  startCounterMode: () => Promise<void>;
+  exitCounterMode: () => Promise<void>;
+};
+
+const AppLockContext = createContext<AppLockValue | null>(null);
+
+// Wraps the whole app (in _layout.tsx). It:
+// 1. moves an old plain-text PIN into secure-store (once),
+// 2. shows the lock screen when the app opens, and again when it comes back
+//    after being in the background longer than the relock time,
+// 3. remembers Counter Mode (the app shows only the counter while it's on).
+// Counter Mode is never locked: a helper at the counter has no PIN.
+export function AppLockProvider(props: { children: ReactNode }) {
+  const db = useSQLiteContext();
+  const [ready, setReady] = useState(false); // false until the lock check is done
+  const [locked, setLocked] = useState(false);
+  const [counterMode, setCounterModeState] = useState(false);
+
+  // When the app went to the background (null = it's in front)
+  const backgroundAt = useRef<number | null>(null);
+  // The AppState listener below is made once, so it reads Counter Mode from a ref
+  const counterModeRef = useRef(false);
+
+  // At start: move the old PIN, read Counter Mode, lock if the lock is on
+  useEffect(() => {
+    async function start() {
+      try {
+        await moveOldPin(db);
+        const counter = await getCounterMode(db);
+        counterModeRef.current = counter;
+        setCounterModeState(counter);
+        if (!counter && (await isLockEnabled())) {
+          setLocked(true);
+        }
+      } catch (error) {
+        console.log("Couldn't check the lock:", error);
+      }
+      setReady(true);
+    }
+    start();
+  }, []);
+
+  // AppState tells us when the app goes to the background and comes back
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "background") {
+        if (!isAskingBiometrics()) {
+          backgroundAt.current = Date.now();
+        }
+        return;
+      }
+      if (state !== "active") {
+        return;
+      }
+      const since = backgroundAt.current;
+      backgroundAt.current = null;
+      if (since === null || counterModeRef.current) {
+        return;
+      }
+      checkRelock(since);
+    });
+    // Cleanup: stop listening if this ever goes away
+    return () => subscription.remove();
+  }, []);
+
+  async function checkRelock(since: number) {
+    try {
+      if (!(await isLockEnabled())) {
+        return;
+      }
+      const minutes = await getRelockMinutes(db);
+      if (Date.now() - since >= minutes * 60 * 1000) {
+        setLocked(true);
+      }
+    } catch (error) {
+      console.log("Couldn't check the lock:", error);
+    }
+  }
+
+  async function startCounterMode() {
+    await setCounterMode(db, true);
+    counterModeRef.current = true;
+    setCounterModeState(true);
+  }
+
+  async function exitCounterMode() {
+    await setCounterMode(db, false);
+    counterModeRef.current = false;
+    setCounterModeState(false);
+  }
+
+  if (!ready) {
+    return null; // a split second at start, so nothing shows before the lock
+  }
+
+  return (
+    <AppLockContext.Provider value={{ counterMode, startCounterMode, exitCounterMode }}>
+      {props.children}
+      <LockScreen visible={locked} onUnlock={() => setLocked(false)} />
+    </AppLockContext.Provider>
+  );
+}
+
+export function useAppLock(): AppLockValue {
+  const value = useContext(AppLockContext);
+  if (value === null) {
+    throw new Error("useAppLock() must be used inside <AppLockProvider>.");
+  }
+  return value;
+}
+
+// ─── The lock screen ──────────────────────────────────────────────────
+
+function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
+  const db = useSQLiteContext();
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const [pinText, setPinText] = useState("");
+  const [fingerprint, setFingerprint] = useState(false);
+  // "Forgot the PIN?" shows the recovery code box instead
+  const [recovering, setRecovering] = useState(false);
+  const [codeText, setCodeText] = useState("");
+
+  // Each time the lock screen shows: start fresh, and offer the fingerprint
+  useEffect(() => {
+    if (!props.visible) {
+      return;
+    }
+    setPinText("");
+    setCodeText("");
+    setRecovering(false);
+    async function offerFingerprint() {
+      const useFinger = (await getBiometricsOn(db)) && (await canUseBiometrics());
+      setFingerprint(useFinger);
+      if (useFinger) {
+        tryFingerprint();
+      }
+    }
+    offerFingerprint();
+  }, [props.visible]);
+
+  async function tryFingerprint() {
+    if (await askBiometrics(t("lock.fingerprintPrompt"), t("lock.usePin"))) {
+      props.onUnlock();
+    }
+  }
+
+  async function handleUnlock() {
+    try {
+      if (await checkPin(pinText)) {
+        props.onUnlock();
+        return;
+      }
+      Alert.alert(t("lock.wrongPin"));
+      setPinText("");
+    } catch (error) {
+      Alert.alert(t("lock.couldntCheck"), String(error));
+    }
+  }
+
+  async function handleRecovery() {
+    try {
+      if (await redeemRecoveryCode(codeText)) {
+        props.onUnlock();
+        Alert.alert(t("lock.recoveryDone"), t("lock.recoveryDoneMessage"));
+        return;
+      }
+      Alert.alert(t("lock.recoveryWrong"));
+    } catch (error) {
+      Alert.alert(t("lock.couldntCheck"), String(error));
+    }
+  }
+
+  return (
+    // onRequestClose does nothing: Android's back button can't skip the lock
+    <Modal visible={props.visible} animationType="fade" onRequestClose={() => {}} statusBarTranslucent>
+      <View style={styles.screen}>
+        <Logo size={34} />
+        <Text style={styles.title}>{t("lock.locked")}</Text>
+
+        {recovering ? (
+          <>
+            <Text style={styles.hint}>{t("lock.recoveryHint")}</Text>
+            <TextInput
+              style={styles.input}
+              placeholder={t("lock.recoveryPlaceholder")}
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              value={codeText}
+              onChangeText={setCodeText}
+              accessibilityLabel={t("lock.recoveryTitle")}
+            />
+            <Button title={t("lock.recoveryUse")} color="red" size="big" style={styles.wide} onPress={handleRecovery} />
+            <Button title={t("lock.back")} color="grey" outline style={styles.wide} onPress={() => setRecovering(false)} />
+          </>
+        ) : (
+          <>
+            <Text style={styles.hint}>{t("lock.lockedHint")}</Text>
+            {fingerprint ? (
+              <Button
+                title={t("lock.useFingerprint")}
+                icon="finger-print"
+                color="green"
+                size="big"
+                style={styles.wide}
+                onPress={tryFingerprint}
+              />
+            ) : null}
+            <TextInput
+              style={styles.input}
+              placeholder={t("lock.pinPlaceholder")}
+              placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
+              secureTextEntry
+              autoFocus={!fingerprint}
+              value={pinText}
+              onChangeText={setPinText}
+              onSubmitEditing={handleUnlock}
+              accessibilityLabel={t("lock.pinPlaceholder")}
+            />
+            <Button
+              title={t("lock.unlock")}
+              icon="lock-open-outline"
+              color="blue"
+              size="big"
+              style={styles.wide}
+              onPress={handleUnlock}
+            />
+            <Pressable
+              style={styles.link}
+              onPress={() => setRecovering(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t("lock.forgotPin")}
+            >
+              <Text style={styles.linkText}>{t("lock.forgotPin")}</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
+    </Modal>
+  );
+}
+
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 24,
+      backgroundColor: colors.background,
+    },
+    title: {
+      fontSize: font(22),
+      fontWeight: "bold",
+      color: colors.text,
+      marginTop: 18,
+    },
+    hint: {
+      fontSize: font(15),
+      color: colors.textSoft,
+      textAlign: "center",
+      marginTop: 6,
+      marginBottom: 18,
+    },
+    input: {
+      alignSelf: "stretch",
+      minHeight: minTap + 8,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      color: colors.text,
+      fontSize: font(22),
+      letterSpacing: 6,
+      textAlign: "center",
+      marginTop: 12,
+    },
+    wide: {
+      alignSelf: "stretch",
+      marginTop: 12,
+    },
+    link: {
+      minHeight: minTap,
+      justifyContent: "center",
+      marginTop: 8,
+    },
+    linkText: {
+      fontSize: font(15),
+      fontWeight: "bold",
+      color: colors.blue,
+    },
+  });
+}

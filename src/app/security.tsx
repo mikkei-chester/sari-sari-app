@@ -1,0 +1,482 @@
+import { useFocusEffect } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+
+import { useAppLock } from "@/components/AppLock";
+import Button from "@/components/Button";
+import Card from "@/components/Card";
+import Header from "@/components/Header";
+import Input from "@/components/Input";
+import { usePinGate } from "@/components/PinGate";
+import Sheet from "@/components/Sheet";
+import {
+  canUseBiometrics,
+  checkPin,
+  getBiometricsOn,
+  getRelockMinutes,
+  hasPin,
+  hasRecoveryCode,
+  isLockEnabled,
+  makeRecoveryCode,
+  RELOCK_CHOICES,
+  removePin,
+  setBiometricsOn,
+  setLockEnabled,
+  setPin,
+  setRelockMinutes,
+} from "@/lock";
+import { minTap, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
+
+// This file is the route "/security" (More → Lock & PIN, Settings → Lock & PIN):
+// the owner PIN, the recovery code, the app lock and Counter Mode.
+// Everything here that makes things LESS safe asks for the PIN first.
+export default function SecurityScreen() {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const db = useSQLiteContext();
+  const { askPin, pinModal } = usePinGate();
+  const { startCounterMode } = useAppLock();
+
+  // What's saved now
+  const [pinIsSet, setPinIsSet] = useState(false);
+  const [recoveryIsSet, setRecoveryIsSet] = useState(false);
+  const [lockOn, setLockOn] = useState(false);
+  const [fingerprintAvailable, setFingerprintAvailable] = useState(false);
+  const [fingerprintOn, setFingerprintOn] = useState(true);
+  const [relockMinutes, setRelockMinutesState] = useState(5);
+
+  // The "set / change PIN" sheet
+  const [pinSheet, setPinSheet] = useState<"set" | "change" | null>(null);
+  const [currentText, setCurrentText] = useState("");
+  const [newText, setNewText] = useState("");
+  const [againText, setAgainText] = useState("");
+  // A new recovery code to show ONCE (null = popup closed)
+  const [shownCode, setShownCode] = useState<string | null>(null);
+
+  async function load() {
+    try {
+      setPinIsSet(await hasPin());
+      setRecoveryIsSet(await hasRecoveryCode());
+      setLockOn(await isLockEnabled());
+      setFingerprintAvailable(await canUseBiometrics());
+      setFingerprintOn(await getBiometricsOn(db));
+      setRelockMinutesState(await getRelockMinutes(db));
+    } catch (error) {
+      console.log("Couldn't load the lock settings:", error);
+    }
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [])
+  );
+
+  // ─── PIN ────────────────────────────────────────────────────────────
+
+  function openPinSheet(kind: "set" | "change") {
+    setCurrentText("");
+    setNewText("");
+    setAgainText("");
+    setPinSheet(kind);
+  }
+
+  async function handleSavePin() {
+    // Only numbers, 4 to 8 of them. /^[0-9]{4,8}$/ is a "regular expression":
+    // ^ start, [0-9] a digit, {4,8} 4 to 8 times, $ end.
+    if (!/^[0-9]{4,8}$/.test(newText)) {
+      Alert.alert(t("security.pinTooShort"));
+      return;
+    }
+    if (newText !== againText) {
+      Alert.alert(t("security.pinsDontMatch"));
+      return;
+    }
+    try {
+      if (pinSheet === "change" && !(await checkPin(currentText))) {
+        Alert.alert(t("security.wrongCurrent"));
+        return;
+      }
+      const code = await setPin(newText); // a new PIN comes with a new recovery code
+      setPinSheet(null);
+      await load();
+      setShownCode(code);
+    } catch (error) {
+      Alert.alert(t("security.couldntSave"), String(error));
+    }
+  }
+
+  function confirmRemovePin() {
+    Alert.alert(t("security.removeTitle"), t("security.removeMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("security.removePin"),
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await removePin();
+            await load();
+          } catch (error) {
+            Alert.alert(t("security.couldntSave"), String(error));
+          }
+        },
+      },
+    ]);
+  }
+
+  async function handleNewRecovery() {
+    try {
+      const code = await makeRecoveryCode();
+      await load();
+      setShownCode(code);
+    } catch (error) {
+      Alert.alert(t("security.couldntSave"), String(error));
+    }
+  }
+
+  // ─── App lock ───────────────────────────────────────────────────────
+
+  async function saveLock(on: boolean) {
+    try {
+      await setLockEnabled(on);
+      setLockOn(on);
+    } catch (error) {
+      Alert.alert(t("security.couldntSave"), String(error));
+    }
+  }
+
+  function toggleLock(on: boolean) {
+    if (on) {
+      if (!pinIsSet) {
+        Alert.alert(t("security.needPinFirst"), t("security.needPinFirstMessage"));
+        return;
+      }
+      saveLock(true);
+    } else {
+      askPin(() => saveLock(false)); // turning it OFF needs the PIN
+    }
+  }
+
+  async function toggleFingerprint(on: boolean) {
+    try {
+      await setBiometricsOn(db, on);
+      setFingerprintOn(on);
+    } catch (error) {
+      Alert.alert(t("security.couldntSave"), String(error));
+    }
+  }
+
+  async function chooseRelock(minutes: number) {
+    try {
+      await setRelockMinutes(db, minutes);
+      setRelockMinutesState(minutes);
+    } catch (error) {
+      Alert.alert(t("security.couldntSave"), String(error));
+    }
+  }
+
+  // ─── Counter Mode ───────────────────────────────────────────────────
+
+  function handleStartCounter() {
+    if (!pinIsSet) {
+      Alert.alert(t("security.needPinFirst"), t("security.needPinFirstMessage"));
+      return;
+    }
+    startCounterMode().catch((error) => Alert.alert(t("security.couldntSave"), String(error)));
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+      {/* Owner PIN */}
+      <Header title={t("security.pinGroup")} />
+      <Card>
+        <Text style={[styles.status, { color: pinIsSet ? colors.green : colors.textSoft }]}>
+          {pinIsSet ? `✓ ${t("security.pinSet")}` : t("security.pinNotSet")}
+        </Text>
+        <Text style={styles.hint}>{t("security.pinHint")}</Text>
+        {pinIsSet ? (
+          <>
+            <Button
+              title={t("security.changePin")}
+              icon="key-outline"
+              color="blue"
+              outline
+              onPress={() => openPinSheet("change")}
+            />
+            <Button
+              title={t("security.removePin")}
+              icon="trash-outline"
+              color="red"
+              outline
+              style={styles.gapTop}
+              onPress={() => askPin(confirmRemovePin)}
+            />
+            {!recoveryIsSet ? <Text style={styles.warning}>⚠ {t("security.noRecovery")}</Text> : null}
+            <Button
+              title={t("security.newRecovery")}
+              icon="document-lock-outline"
+              color="grey"
+              outline
+              style={styles.gapTop}
+              onPress={() => askPin(handleNewRecovery)}
+            />
+            <Text style={styles.small}>{t("security.newRecoveryHint")}</Text>
+          </>
+        ) : (
+          <Button
+            title={t("security.setPin")}
+            icon="key-outline"
+            color="green"
+            size="big"
+            onPress={() => openPinSheet("set")}
+          />
+        )}
+      </Card>
+
+      {/* App lock */}
+      <Header title={t("security.lockGroup")} />
+      <Card>
+        <View style={styles.switchRow}>
+          <View style={styles.flex1}>
+            <Text style={styles.switchTitle}>{t("security.lockApp")}</Text>
+            <Text style={styles.small}>{t("security.lockAppHint")}</Text>
+          </View>
+          <Switch
+            value={lockOn}
+            onValueChange={toggleLock}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel={t("security.lockApp")}
+          />
+        </View>
+
+        {lockOn ? (
+          <>
+            {fingerprintAvailable ? (
+              <View style={styles.switchRow}>
+                <View style={styles.flex1}>
+                  <Text style={styles.switchTitle}>{t("security.fingerprint")}</Text>
+                  <Text style={styles.small}>{t("security.fingerprintHint")}</Text>
+                </View>
+                <Switch
+                  value={fingerprintOn}
+                  onValueChange={toggleFingerprint}
+                  trackColor={{ false: colors.border, true: colors.green }}
+                  thumbColor={colors.white}
+                  accessibilityLabel={t("security.fingerprint")}
+                />
+              </View>
+            ) : (
+              <Text style={styles.small}>{t("security.noFingerprint")}</Text>
+            )}
+
+            <Text style={styles.relockTitle}>{t("security.relockAfter")}</Text>
+            <View style={styles.chipRow}>
+              {RELOCK_CHOICES.map((minutes) => {
+                const chosen = relockMinutes === minutes;
+                return (
+                  <Pressable
+                    key={minutes}
+                    style={[styles.chip, chosen ? styles.chipOn : null]}
+                    onPress={() => chooseRelock(minutes)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: chosen }}
+                  >
+                    <Text style={[styles.chipText, chosen ? styles.chipTextOn : null]}>
+                      {minutes === 0 ? t("security.relockNow") : t("security.relockMinutes", { count: minutes })}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+      </Card>
+
+      {/* Counter Mode */}
+      <Header title={t("security.counterGroup")} />
+      <Card>
+        <Text style={styles.hint}>{t("security.counterHint")}</Text>
+        <Button
+          title={t("security.startCounter")}
+          icon="storefront-outline"
+          color="green"
+          outline
+          onPress={handleStartCounter}
+        />
+      </Card>
+
+      {/* Set / change PIN */}
+      <Sheet
+        visible={pinSheet !== null}
+        title={pinSheet === "change" ? t("security.changePin") : t("security.setPin")}
+        onClose={() => setPinSheet(null)}
+      >
+        {pinSheet === "change" ? (
+          <Input
+            label={t("security.currentPin")}
+            keyboardType="number-pad"
+            secureTextEntry
+            value={currentText}
+            onChangeText={setCurrentText}
+            containerStyle={styles.gapBottom}
+          />
+        ) : null}
+        <Input
+          label={t("security.newPin")}
+          keyboardType="number-pad"
+          secureTextEntry
+          maxLength={8}
+          value={newText}
+          onChangeText={setNewText}
+          containerStyle={styles.gapBottom}
+        />
+        <Input
+          label={t("security.newPinAgain")}
+          keyboardType="number-pad"
+          secureTextEntry
+          maxLength={8}
+          value={againText}
+          onChangeText={setAgainText}
+          containerStyle={styles.gapBottom}
+        />
+        <Button title={t("security.savePin")} icon="checkmark" color="green" size="big" onPress={handleSavePin} />
+      </Sheet>
+
+      {/* The new recovery code, shown ONCE. No tapping outside to close:
+          only "I wrote it down", so it isn't lost by accident. */}
+      <Modal visible={shownCode !== null} transparent animationType="fade" onRequestClose={() => {}}>
+        <View style={styles.backdrop}>
+          <View style={styles.codeBox}>
+            <Text style={styles.codeTitle}>{t("security.recoveryShowTitle")}</Text>
+            <Text style={styles.code} selectable>
+              {shownCode}
+            </Text>
+            <Text style={styles.hint}>{t("security.recoveryShowMessage", { code: shownCode ?? "" })}</Text>
+            <Button
+              title={t("security.recoveryWroteIt")}
+              color="green"
+              size="big"
+              onPress={() => setShownCode(null)}
+            />
+          </View>
+        </View>
+      </Modal>
+
+      {pinModal}
+    </ScrollView>
+  );
+}
+
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      padding: 16,
+      paddingBottom: 40,
+    },
+    flex1: {
+      flex: 1,
+    },
+    gapTop: {
+      marginTop: 10,
+    },
+    gapBottom: {
+      marginBottom: 10,
+    },
+    status: {
+      fontSize: font(18),
+      fontWeight: "bold",
+    },
+    hint: {
+      fontSize: font(15),
+      color: colors.textSoft,
+      marginTop: 4,
+      marginBottom: 12,
+    },
+    small: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      marginTop: 4,
+    },
+    warning: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.orange,
+      marginTop: 12,
+    },
+    switchRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      minHeight: 56,
+      paddingVertical: 6,
+    },
+    switchTitle: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    relockTitle: {
+      fontSize: font(14),
+      color: colors.textSoft,
+      marginTop: 12,
+      marginBottom: 8,
+    },
+    chipRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    chip: {
+      minHeight: minTap,
+      minWidth: 64,
+      paddingHorizontal: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: radius.medium,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    chipOn: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    chipText: {
+      fontSize: font(15),
+      fontWeight: "bold",
+      color: colors.textSoft,
+    },
+    chipTextOn: {
+      color: colors.white,
+    },
+    backdrop: {
+      flex: 1,
+      justifyContent: "center",
+      padding: 24,
+      backgroundColor: "rgba(0, 0, 0, 0.55)",
+    },
+    codeBox: {
+      padding: 20,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+    },
+    codeTitle: {
+      fontSize: font(20),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    code: {
+      fontSize: font(34),
+      fontWeight: "bold",
+      letterSpacing: 4,
+      color: colors.green,
+      textAlign: "center",
+      marginVertical: 16,
+    },
+  });
+}

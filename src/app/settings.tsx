@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -117,6 +118,18 @@ export default function SettingsScreen() {
         <Ionicons name="information-circle-outline" size={font(16)} color={colors.textMuted} />
         <Text style={styles.note}>{t("settings.translationNote")}</Text>
       </View>
+
+      <Header title={t("settings.security")} />
+      <Card>
+        <ListRow
+          icon="lock-closed-outline"
+          tone="purple"
+          title={t("settings.security")}
+          subtitle={t("settings.securityHint")}
+          onPress={() => router.push("/security")}
+          last
+        />
+      </Card>
 
       {/* A sample, so you can see the size before leaving this screen */}
       <Header title={t("settings.preview")} />

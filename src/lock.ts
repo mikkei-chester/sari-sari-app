@@ -1,0 +1,229 @@
+// The owner PIN, the recovery code, fingerprint unlock, and the lock settings.
+//
+// WHERE THINGS ARE KEPT
+// - The PIN and the recovery code are never saved as they are. We save a
+//   HASH: a scrambled fingerprint of the text. Checking a PIN = hash what was
+//   typed and compare the two hashes. Nobody can turn a hash back into the PIN.
+// - They live in expo-secure-store (the phone's locked keychain), NOT in the
+//   database. So they're not inside backup files either: after restoring on
+//   another phone, set the PIN again.
+// - "Lock the app" on/off is in secure-store too (it belongs to THIS phone;
+//   a restored backup must never lock you out of a phone with no PIN).
+// - Relock time, fingerprint on/off and Counter Mode are normal settings (db).
+import * as Crypto from "expo-crypto";
+import * as LocalAuthentication from "expo-local-authentication";
+import * as SecureStore from "expo-secure-store";
+import { SQLiteDatabase } from "expo-sqlite";
+
+import { getOwnerPin, getSetting, setOwnerPin, setSetting } from "@/db";
+
+const PIN_HASH = "pin_hash";
+const PIN_SALT = "pin_salt";
+const RECOVERY_HASH = "recovery_hash";
+const LOCK_ENABLED = "lock_enabled";
+
+// Relock choices (minutes in the background before asking again). 0 = immediately.
+export const RELOCK_CHOICES = [0, 1, 5, 15];
+export const DEFAULT_RELOCK_MINUTES = 5;
+
+// Bytes → hex text, e.g. [255, 1] → "ff01"
+function toHex(bytes: Uint8Array): string {
+  let text = "";
+  for (const byte of bytes) {
+    text = text + byte.toString(16).padStart(2, "0");
+  }
+  return text;
+}
+
+// The hash of a secret. The SALT is random text made once per phone and
+// mixed in, so the same PIN gives a different hash on every phone.
+async function hashOf(secret: string, salt: string): Promise<string> {
+  return await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, salt + ":" + secret);
+}
+
+async function getSalt(): Promise<string> {
+  let salt = await SecureStore.getItemAsync(PIN_SALT);
+  if (salt === null) {
+    salt = toHex(Crypto.getRandomBytes(16));
+    await SecureStore.setItemAsync(PIN_SALT, salt);
+  }
+  return salt;
+}
+
+// ─── PIN ──────────────────────────────────────────────────────────────
+
+export async function hasPin(): Promise<boolean> {
+  return (await SecureStore.getItemAsync(PIN_HASH)) !== null;
+}
+
+// Is this the right PIN?
+export async function checkPin(pin: string): Promise<boolean> {
+  const saved = await SecureStore.getItemAsync(PIN_HASH);
+  if (saved === null) {
+    return false;
+  }
+  return (await hashOf(pin, await getSalt())) === saved;
+}
+
+// Save a new PIN. Gives back a NEW recovery code to show ONCE.
+export async function setPin(pin: string): Promise<string> {
+  await SecureStore.setItemAsync(PIN_HASH, await hashOf(pin, await getSalt()));
+  return await makeRecoveryCode();
+}
+
+// Remove the PIN: also turns the app lock off (nothing to unlock with)
+export async function removePin() {
+  await SecureStore.deleteItemAsync(PIN_HASH);
+  await SecureStore.deleteItemAsync(RECOVERY_HASH);
+  await SecureStore.deleteItemAsync(LOCK_ENABLED);
+}
+
+// ─── Recovery code ────────────────────────────────────────────────────
+
+// Letters and numbers that can't be mixed up (no 0/O, 1/I/L)
+const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+// A new recovery code like "K7QM-3XPA". Only its hash is saved: the owner
+// writes the code down. Making a new one replaces the old one.
+export async function makeRecoveryCode(): Promise<string> {
+  const bytes = Crypto.getRandomBytes(8);
+  let code = "";
+  for (let i = 0; i < bytes.length; i++) {
+    if (i === 4) {
+      code = code + "-";
+    }
+    code = code + CODE_LETTERS[bytes[i] % CODE_LETTERS.length];
+  }
+  await SecureStore.setItemAsync(RECOVERY_HASH, await hashOf(code, await getSalt()));
+  return code;
+}
+
+export async function hasRecoveryCode(): Promise<boolean> {
+  return (await SecureStore.getItemAsync(RECOVERY_HASH)) !== null;
+}
+
+// (Not called "useRecoveryCode": names starting with "use" are for React hooks.)
+// Forgot the PIN: the right recovery code removes the PIN (it works ONCE,
+// because the PIN and the code are both gone afterwards).
+// Spaces, dashes and small letters don't matter: "k7qm 3xpa" works too.
+export async function redeemRecoveryCode(typed: string): Promise<boolean> {
+  const saved = await SecureStore.getItemAsync(RECOVERY_HASH);
+  if (saved === null) {
+    return false;
+  }
+  const clean = typed.toUpperCase().replace(/[^A-Z0-9]/g, ""); // keep only letters and numbers
+  if (clean.length !== 8) {
+    return false;
+  }
+  const code = clean.slice(0, 4) + "-" + clean.slice(4);
+  if ((await hashOf(code, await getSalt())) !== saved) {
+    return false;
+  }
+  await removePin();
+  return true;
+}
+
+// ─── App lock ─────────────────────────────────────────────────────────
+
+export async function isLockEnabled(): Promise<boolean> {
+  // Only locked if there's also a PIN (never lock with no way in)
+  return (await SecureStore.getItemAsync(LOCK_ENABLED)) === "1" && (await hasPin());
+}
+
+export async function setLockEnabled(enabled: boolean) {
+  if (enabled) {
+    await SecureStore.setItemAsync(LOCK_ENABLED, "1");
+  } else {
+    await SecureStore.deleteItemAsync(LOCK_ENABLED);
+  }
+}
+
+export async function getRelockMinutes(db: SQLiteDatabase): Promise<number> {
+  const saved = await getSetting(db, "relock_minutes");
+  const minutes = saved !== null ? parseInt(saved, 10) : NaN;
+  return RELOCK_CHOICES.includes(minutes) ? minutes : DEFAULT_RELOCK_MINUTES;
+}
+
+export async function setRelockMinutes(db: SQLiteDatabase, minutes: number) {
+  await setSetting(db, "relock_minutes", String(minutes));
+}
+
+// ─── Fingerprint / face ───────────────────────────────────────────────
+
+// Can this phone unlock with a fingerprint (or face), and is one set up?
+export async function canUseBiometrics(): Promise<boolean> {
+  try {
+    return (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
+  } catch {
+    return false;
+  }
+}
+
+// Fingerprint on/off (default on, when the phone has it)
+export async function getBiometricsOn(db: SQLiteDatabase): Promise<boolean> {
+  return (await getSetting(db, "lock_biometrics")) !== "0";
+}
+
+export async function setBiometricsOn(db: SQLiteDatabase, on: boolean) {
+  await setSetting(db, "lock_biometrics", on ? "1" : "0");
+}
+
+// While the fingerprint popup is open, some phones say the app went to the
+// background. The app lock must not count that as "left the app".
+// A plain variable in this file (not state): nothing needs to redraw for it.
+let biometricsOpen = false;
+
+export function isAskingBiometrics(): boolean {
+  return biometricsOpen;
+}
+
+// Show the phone's fingerprint popup. true = it was the owner.
+// disableDeviceFallback: no "use the phone's own PIN" option; our PIN is the fallback.
+export async function askBiometrics(promptMessage: string, cancelLabel: string): Promise<boolean> {
+  biometricsOpen = true;
+  try {
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: promptMessage,
+      cancelLabel: cancelLabel,
+      disableDeviceFallback: true,
+    });
+    return result.success;
+  } catch {
+    return false;
+  } finally {
+    // The "back to the app" news can come a moment AFTER the popup closes
+    setTimeout(() => {
+      biometricsOpen = false;
+    }, 1000);
+  }
+}
+
+// ─── Counter Mode ─────────────────────────────────────────────────────
+
+export async function getCounterMode(db: SQLiteDatabase): Promise<boolean> {
+  return (await getSetting(db, "counter_mode")) === "1";
+}
+
+export async function setCounterMode(db: SQLiteDatabase, on: boolean) {
+  await setSetting(db, "counter_mode", on ? "1" : null);
+}
+
+// ─── The old plain PIN (v5) ───────────────────────────────────────────
+
+// Before v9 the owner PIN was saved as plain text in settings.owner_pin.
+// Move it into secure-store as a hash, then delete the plain one.
+// Runs at every start (an old backup can bring the plain PIN back).
+// Gives back true if a PIN was moved (it has no recovery code yet).
+export async function moveOldPin(db: SQLiteDatabase): Promise<boolean> {
+  const oldPin = await getOwnerPin(db);
+  if (oldPin === null) {
+    return false;
+  }
+  let moved = false;
+  if (!(await hasPin())) {
+    await SecureStore.setItemAsync(PIN_HASH, await hashOf(oldPin, await getSalt()));
+    moved = true;
+  }
+  await setOwnerPin(db, null); // the plain text PIN is gone either way
+  return moved;
+}

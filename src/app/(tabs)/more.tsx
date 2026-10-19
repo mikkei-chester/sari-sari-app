@@ -96,11 +96,18 @@ export default function MoreScreen() {
           onPress={() => router.push("/payment-qr")}
         />
         <ListRow
+          icon="storefront-outline"
+          tone="green"
+          title={t("more.counter")}
+          subtitle={t("more.counterHint")}
+          onPress={() => router.push("/security")}
+        />
+        <ListRow
           icon="lock-closed-outline"
           tone="purple"
           title={t("more.pin")}
           subtitle={t("more.pinHint")}
-          onPress={() => router.push("/pin")}
+          onPress={() => router.push("/security")}
           last
         />
       </Card>

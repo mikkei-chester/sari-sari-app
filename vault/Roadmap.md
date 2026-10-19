@@ -41,7 +41,7 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/components/ProductPicker.tsx` | `<ProductPicker visible title confirmLabel onCancel onConfirm(items) mode? />` (`mode="restock"`: no stock cap, no loose items, footer shows +pcs): popup cart (search, – / +, total); returns `PickedItem[]` ({ product, quantity }), saves nothing itself |
 | `src/components/BarChart.tsx` | `<BarChart bars={[{ label, value, highlight }]} />` made of plain Views |
 | `src/components/Button.tsx` | `<Button title icon color size outline disabled style onPress />`, the one button for the whole app; exports `IconName` |
-| `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; `useRef` holds the waiting action; no PIN set = runs right away |
+| `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; checks the hashed PIN (`src/lock.ts`), offers the fingerprint first; `useRef` holds the waiting action; no PIN set = runs right away |
 | `src/components/BarcodeScanner.tsx` | Camera permission + `CameraView`; reads ONE code and calls the `onScanned(code)` prop |
 | `src/app/add.tsx` | `/add` (optional `?barcode=` param → ProductForm `startBarcode`) uses ProductForm → `checkBarcodeIsFree` → `addProduct`, then `router.back()` |
 | `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `checkBarcodeIsFree` → `updateProduct`, then back |
@@ -51,7 +51,10 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/app/customer/[id].tsx` | `/customer/3` (v9): balance card (count-up, took/paid, "Owing since … (N days)", Share statement); big **Bayad** → `Sheet` (Cash/GCash/Maya, amount with All, Show QR + reference, Save bayad); Add utang → `Sheet` (Choose products → ProductPicker, or description + amount); timeline history (day titles, dot + line, method badge, Ref., 30+ days unpaid in red; tap → delete with PIN); QR full-screen Modal |
 | `src/app/(tabs)/today.tsx` | `/today` Sales Report: Today / 7 days switch + ⓘ (explanations); 3 stat tiles (Sales, Cash, Net tubo); 7-day `BarChart`; Close the day row (+ History); no-puhunan warning; "Show details" → receipt `Line`s; best-sellers; Close the day Modal shows what the drawer should have |
 | `src/app/expenses.tsx` | `/expenses` add expense (description, ₱, Paid from the drawer `Switch`), newest 100, tap → delete. "Expenses ›" link in the report's profit box |
-| `src/app/pin.tsx` | `/pin` set / change (needs current) / remove the owner PIN (4+ digits, typed twice) |
+| `src/app/security.tsx` | `/security` Lock & PIN (More, Settings): owner PIN (Set / Change in a `Sheet` / Remove with PIN), new recovery code (shown once in a Modal), App lock `Switch` (off needs PIN), fingerprint `Switch`, relock chips, Start Counter Mode |
+| `src/lock.ts` | PIN / recovery code as salted SHA-256 hashes in expo-secure-store (`hasPin`, `checkPin`, `setPin` → new recovery code, `removePin`, `makeRecoveryCode`, `hasRecoveryCode`, `redeemRecoveryCode`), `isLockEnabled` / `setLockEnabled` (secure-store), `RELOCK_CHOICES`, `get/setRelockMinutes`, `canUseBiometrics`, `get/setBiometricsOn`, `askBiometrics` + `isAskingBiometrics`, `get/setCounterMode`, `moveOldPin(db)` |
+| `src/components/AppLock.tsx` | `AppLockProvider` (in `_layout.tsx`: moves the old PIN, locks at start / after background time via `AppState`, holds Counter Mode) + `useAppLock()` → `{ counterMode, startCounterMode, exitCounterMode }`; `LockScreen` Modal (fingerprint, PIN, Forgot → recovery code) |
+| `src/components/CounterMode.tsx` | The whole app in Counter Mode: scanner, message, big total, list, Pick product, Undo last, Cash/GCash/Maya, Next customer, Exit (PIN) |
 | `src/app/(tabs)/more.tsx` | `/more` (More tab): icon `MenuRow`s in cards: App (Settings), Data (Backup & restore → `/backup`), Records (Transactions, Insights, Closing history), Products (Essentials, Removed), Helpers (GCash/Maya QR, Owner PIN) |
 | `src/app/insights.tsx` | `/insights`: forecast card, Running out soon (order N), Best days + Busy hours (`BarChart`), Sales by category bars, Slow movers |
 | `src/app/transactions.tsx` | `/transactions`: sales + utang payments list, method pills, change payment / void sale / delete payment (askPin) |
@@ -208,12 +211,12 @@ Features (in this order):
 - [ ] **Mikkei tests all of v8 in Expo Go** (start the server once → the route errors for `/transactions`, `/payment-qr`, `/essentials` go away), then **build APK v1.0.1** (has the size settings) and check the size
 
 ### v9 — the Sarry upgrade for my parents (planned 2026-10-19) · see [[Week 2 Plan]]
-**Resume here (2026-10-20):** Phases 0–3 built + i18n done, ⚠ none tested. Libraries installed (i18next, react-i18next, expo-localization, expo-local-authentication, expo-secure-store, expo-crypto). ▶ Phase 4 next, then Mikkei tests 0–4.
+**Resume here (2026-10-20):** Phases 0–3 built + i18n done, ⚠ none tested. Libraries installed (i18next, react-i18next, expo-localization, expo-local-authentication, expo-secure-store, expo-crypto). Phase 4 built too. ▶ **Mikkei tests Phases 0–4** (start the server once: `/security` route errors go away), then Phase 5 (translations + accessibility) and Phase 6 (APK size).
 Rules for every screen: [[Design Brief]]. One phase at a time, tested on the phone after each.
 - [x] **Phase 0: backup and restore** → [[Phase 0 - Backup and Restore]] — all built (0a label + time in the file name, 0b preview + safety copy + undo, 0c `/backup` screen), ⚠ NOT TESTED. Mikkei tests Phase 0 on the phone (+ v8 if there's time)
 - [x] **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]] — done: tokens (light/dark), `useTheme`, 10 components, `/settings` (theme + text size), every screen + component follows the theme and text size (⚠ not tested; the fixed `colors` export is gone). i18n: `src/i18n/` + Language setting; translated: tabs, titles, Settings, More, Home, Utang, customer (rest in Phase 5)
 - [ ] **Phase 2: Home redesign** → [[Phase 2 - Home Redesign]] — built (⚠ not tested): money card (cash in drawer, count-up), big Scan to sell, 6 tiles (Add, Restock, Utang, Expenses, Low stock, Report), Quick sell, Products + search; More trimmed
 - [ ] **Phase 3: Utang redesign** → [[Phase 3 - Utang Redesign]] — built (⚠ not tested): sorted by amount owed, 30+ days highlighted, Bayad + Add utang sheets, timeline history
-- [ ] ▶ **Phase 4: PIN lock + Counter Mode** → [[Phase 4 - PIN Lock and Counter Mode]]
+- [ ] **Phase 4: PIN lock + Counter Mode** → [[Phase 4 - PIN Lock and Counter Mode]] — built (⚠ not tested): hashed PIN in secure-store, recovery code, app lock with fingerprint + relock time, Counter Mode ([[PIN in secure-store, not in backups]])
 - [ ] **Phase 5: translations + accessibility** → [[Phase 5 - Translations and Accessibility]]
 - [ ] **Phase 6: APK size trim** → [[Phase 6 - APK Size Trim]]

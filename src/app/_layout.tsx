@@ -3,6 +3,8 @@ import { SQLiteProvider } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
 
+import { AppLockProvider, useAppLock } from "@/components/AppLock";
+import CounterMode from "@/components/CounterMode";
 import { setUpDatabase } from "@/db";
 // Importing this file starts i18next (the translations) once, for the whole app
 import "@/i18n";
@@ -14,6 +16,17 @@ function AppStack() {
   const { colors, font, mode } = useTheme();
   // t("titles.settings") → the title in the chosen language
   const { t } = useTranslation();
+  const { counterMode } = useAppLock();
+
+  // Counter Mode: the app is ONLY the counter screen (no tabs, no menus)
+  if (counterMode) {
+    return (
+      <>
+        <StatusBar style={mode === "dark" ? "light" : "dark"} />
+        <CounterMode />
+      </>
+    );
+  }
 
   return (
     <>
@@ -46,13 +59,13 @@ function AppStack() {
         <Stack.Screen name="customer/[id]" options={{ title: t("titles.customer") }} />
         <Stack.Screen name="closings" options={{ title: t("titles.closings") }} />
         <Stack.Screen name="expenses" options={{ title: t("titles.expenses") }} />
-        <Stack.Screen name="pin" options={{ title: t("titles.ownerPin") }} />
         <Stack.Screen name="insights" options={{ title: t("titles.insights") }} />
         <Stack.Screen name="transactions" options={{ title: t("titles.transactions") }} />
         <Stack.Screen name="payment-qr" options={{ title: t("titles.paymentQr") }} />
         <Stack.Screen name="essentials" options={{ title: t("titles.essentials") }} />
         <Stack.Screen name="backup" options={{ title: t("titles.backup") }} />
         <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />
+        <Stack.Screen name="security" options={{ title: t("titles.security") }} />
       </Stack>
     </>
   );
@@ -63,10 +76,14 @@ export default function RootLayout() {
   // and then lets every screen inside it use the database.
   // ThemeProvider (inside it, because it reads the saved theme from the
   // database) gives every screen the colors and text size.
+  // AppLockProvider shows the lock screen and knows about Counter Mode.
   return (
     <SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>
       <ThemeProvider>
-        <AppStack />
+        {/* The app lock + Counter Mode (needs the theme for its own screen) */}
+        <AppLockProvider>
+          <AppStack />
+        </AppLockProvider>
       </ThemeProvider>
     </SQLiteProvider>
   );

@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: v9
 phase: 4
 ---
@@ -28,11 +28,11 @@ There's one shared phone: anyone at the counter can sell, but only the owner see
 - `settings`: lock on/off, relock time, Counter Mode on/off.
 
 ## Done when
-- [ ] The lock is off by default; Settings turns it on (set the PIN + show the recovery code)
-- [ ] Fingerprint unlock works, with the PIN as the fallback; the recovery code works once
-- [ ] Relocks after the chosen background time
-- [ ] Counter Mode shows only the scanner + cart + total; leaving it needs the PIN
-- [ ] The old owner PIN (`settings.owner_pin`, plain text) is moved to the new hashed PIN
+- [x] The lock is off by default; Settings → Lock & PIN (`/security`) turns it on (set the PIN + the recovery code is shown once). ⚠ NOT TESTED
+- [x] Fingerprint unlock (lock screen + PIN popup), with the PIN as the fallback; "Forgot the PIN?" → recovery code removes the PIN (works once). ⚠ NOT TESTED
+- [x] Relocks after the chosen background time (Right away / 1 / 5 / 15 min, default 5; `AppState` in `AppLock.tsx`). ⚠ NOT TESTED
+- [x] Counter Mode shows only the scanner + list + big total (+ Pick product, Undo last, Cash/GCash/Maya, Next customer); Exit needs the PIN. Needs a PIN to start. Never locked by the app lock. ⚠ NOT TESTED
+- [x] The old owner PIN (`settings.owner_pin`, plain text) is moved to the new hashed PIN at start (`moveOldPin`); it has no recovery code yet → the Lock & PIN screen says so. ⚠ NOT TESTED
 
 ## Notes / links
 - ⚠ Today's owner PIN (`usePinGate`, [[Custom hooks and useRef]]) is stored as plain text in `settings`. This phase replaces it.
