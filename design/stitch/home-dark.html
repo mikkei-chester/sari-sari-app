@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "surface-variant": "#dfe4e0", "outline": "#6f7a70", "tertiary-container": "#916800", "surface-container-high": "#e5e9e5", "on-primary-fixed": "#00210f", "secondary-container": "#bf82fe", "tertiary-fixed-dim": "#fabc3e", "secondary-fixed": "#f0dbff", "on-background": "#181d1a", "surface-tint": "#006d3d", "on-tertiary-fixed": "#271900", "on-tertiary-container": "#fff2e1", "surface-container-highest": "#dfe4e0", "secondary": "#7b3fb8", "on-secondary-fixed": "#2c0051", "on-primary": "#ffffff", "surface-bright": "#f6faf6", "surface": "#f6faf6", "error-container": "#ffdad6", "surface-container-lowest": "#ffffff", "tertiary-fixed": "#ffdea7", "on-surface-variant": "#3f4940", "on-secondary-fixed-variant": "#62229e", "surface-dim": "#d7dbd7", "on-tertiary": "#ffffff", "on-surface": "#181d1a", "primary-fixed-dim": "#7dda9c", "on-primary-container": "#d1ffdb", "inverse-primary": "#7dda9c", "on-error": "#ffffff", "surface-container": "#ebefeb", "error": "#ba1a1a", "tertiary": "#725100", "primary-fixed": "#98f6b7", "secondary-fixed-dim": "#dcb8ff", "outline-variant": "#becabe", "inverse-on-surface": "#edf2ee", "on-tertiary-fixed-variant": "#5e4200", "inverse-surface": "#2d312f", "on-primary-fixed-variant": "#00522c", "on-secondary": "#ffffff", "primary-container": "#1b7f4b", "background": "#f6faf6", "primary": "#006437", "on-secondary-container": "#4f018c", "on-error-container": "#93000a", "surface-container-low": "#f0f5f1" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "margin-sm": "0.75rem", "space-xs": "0.25rem", "margin": "1rem", "space-xl": "2rem", "space-sm": "0.5rem", "space-lg": "1.5rem", "gutter-sm": "0.5rem", "space-xxs": "0.125rem", "space-md": "1rem", "gutter": "0.75rem" }, fontFamily: { "currency-display": ["Plus Jakarta Sans"], "label-sm": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "label-md": ["Plus Jakarta Sans"], "label-lg": ["Plus Jakarta Sans"], "body-md": ["Inter"], "currency-tile": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "body-lg": ["Inter"] }, fontSize: { "currency-display": ["32px", { lineHeight: "38px", letterSpacing: "-0.03em", fontWeight: "700" }], "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.02em", fontWeight: "600" }], "headline-md": ["20px", { lineHeight: "26px", letterSpacing: "-0.01em", fontWeight: "700" }], "label-md": ["13px", { lineHeight: "16px", fontWeight: "600" }], "label-lg": ["15px", { lineHeight: "20px", fontWeight: "600" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "currency-tile": ["20px", { lineHeight: "24px", letterSpacing: "-0.02em", fontWeight: "700" }], "headline-lg-mobile": ["24px", { lineHeight: "30px", letterSpacing: "-0.02em", fontWeight: "700" }], "headline-lg": ["28px", { lineHeight: "34px", letterSpacing: "-0.02em", fontWeight: "700" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }] } } } };</script><style>@layer base{html,body{min-height:100%;margin:0;padding:0;}body{overscroll-behavior-y:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased flex flex-col min-h-screen selection:bg-primary-fixed selection:text-on-primary-fixed"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><img alt="Sarry Price Tag Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCIniq2-FO3HVTLoGU7wzGSsI8jD9RlmrofMvpqKPDA-Lo-et8ODH8CeOQIzTXwhyew4BJvJkaSpblcByzrGpZ4vCz46QVY2uHNlqEcTPNOV6qDxA5TH-hV4luFCQros54vrObPPeuL0IJLQx_BoplR7XclHVS4sJtf8iBTCxrRky7Kqyf0MR_2Wn__UVMoXdfHARVVMNPLldI7Vsi20FtceREdp10gQo2c8nTuZxxrm5P56FthHddiuw"/><div class="flex flex-col"><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-surface">Sarry</span><span class="w-2 h-2 rounded-full bg-primary-container inline-block animate-pulse"></span></div><span class="font-body-sm text-body-sm text-on-surface-variant truncate max-w-[170px]">Nanay Tessie's Store</span></div></div><div class="flex items-center gap-space-xs"><span class="sr-only">Home Dark</span><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-[88px] bg-surface min-h-screen"><div class="flex flex-col w-full text-on-surface select-none pb-6">
+<!-- Subtle dark theme ambient overlay style override for consistent dark contrast -->
+<div class="px-margin pt-space-xs flex flex-col gap-space-md">
+<!-- 1. Search Bar with nested Scan trigger -->
+<div class="w-full relative flex items-center bg-surface-container-low rounded-xl shadow-sm p-1.5 transition-all focus-within:shadow-md">
+<div class="flex items-center flex-1 pl-3 gap-2">
+<span class="material-symbols-outlined text-outline text-[22px]">search</span>
+<input class="w-full bg-transparent text-on-surface placeholder:text-outline font-body-md text-body-md outline-none border-none py-1.5 pr-2" placeholder="Search products…" type="text"/>
+</div>
+<button aria-label="Quick Scan Barcode" class="h-10 w-10 min-h-[40px] min-w-[40px] rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-md active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px]">barcode_scanner</span>
+</button>
+</div>
+<!-- 2. GCash-style Balance / POS Register Card -->
+<div class="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary via-primary-container to-primary-container text-on-primary p-4 shadow-lg">
+<div class="absolute -right-10 -bottom-10 w-36 h-36 rounded-full bg-on-primary/10 blur-2xl pointer-events-none"></div>
+<div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-white/10 to-transparent pointer-events-none"></div>
+<!-- Header row inside card -->
+<div class="flex items-center justify-between relative z-10">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary-fixed">calendar_today</span>
+<span class="font-label-md text-label-md text-on-primary-container/90">Today · Tuesday, Oct 20</span>
+</div>
+<button aria-label="Hide cash in drawer" class="flex items-center gap-1 py-1 px-2.5 rounded-full bg-black/20 text-on-primary active:bg-black/30 transition-colors" id="toggle-balance-btn" type="button">
+<span class="material-symbols-outlined text-[16px]" id="eye-icon">visibility</span>
+<span class="font-label-sm text-label-sm" id="eye-label">Hide</span>
+</button>
+</div>
+<!-- Main Drawer Balance Value -->
+<div class="mt-3 relative z-10">
+<span class="font-body-sm text-body-sm text-on-primary-container font-medium block">Cash in the drawer</span>
+<div class="flex items-baseline gap-1 mt-0.5">
+<span class="font-currency-display text-currency-display tracking-tight text-white drop-shadow-sm" id="balance-amount">₱1,250.00</span>
+<span class="inline-flex items-center gap-0.5 text-primary-fixed font-label-sm text-label-sm bg-black/20 px-1.5 py-0.5 rounded">
+<span class="material-symbols-outlined text-[12px]">trending_up</span> +8.4%
+          </span>
+</div>
+</div>
+<!-- Metrics Row (Tubo & Units) -->
+<div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between relative z-10">
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-primary-container/80">Sales Today</span>
+<span class="font-headline-sm text-headline-sm text-white font-bold">₱1,480.00</span>
+</div>
+<div class="h-8 w-px bg-white/20"></div>
+<div class="flex flex-col items-end">
+<span class="font-body-sm text-body-sm text-on-primary-container/80">Items Sold</span>
+<div class="flex items-center gap-1">
+<span class="font-headline-sm text-headline-sm text-white font-bold">37</span>
+<span class="font-label-sm text-label-sm text-primary-fixed">pcs</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 3. Primary Full-Width Action: Scan To Sell -->
+<button class="w-full h-[52px] min-h-[52px] rounded-xl bg-primary-container text-on-primary font-headline-sm text-headline-sm flex items-center justify-center gap-2.5 shadow-md active:scale-[0.98] transition-transform hover:brightness-105" type="button">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">qr_code_scanner</span>
+<span>Scan to Sell</span>
+</button>
+<!-- 4. Quick Actions (Tactile 3x2 Grid) -->
+<div class="bg-surface-container rounded-xl p-3 shadow-sm">
+<div class="flex items-center justify-between mb-2.5 px-1">
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold uppercase tracking-wider">Quick Actions</span>
+<span class="font-label-sm text-label-sm text-primary-container font-semibold">Tindahan Mode</span>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<!-- Add Item -->
+<button class="flex flex-col items-center justify-center p-2.5 min-h-[72px] rounded-lg bg-surface-container-high active:bg-surface-container-highest transition-all group" type="button">
+<div class="w-10 h-10 rounded-full bg-primary-container/20 text-primary-container flex items-center justify-center mb-1 group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">add</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Add</span>
+</button>
+<!-- Restock -->
+<button class="flex flex-col items-center justify-center p-2.5 min-h-[72px] rounded-lg bg-surface-container-high active:bg-surface-container-highest transition-all group" type="button">
+<div class="w-10 h-10 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center mb-1 group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[22px]">inventory_2</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Restock</span>
+</button>
+<!-- Utang Ledger with Badge -->
+<button class="relative flex flex-col items-center justify-center p-2.5 min-h-[72px] rounded-lg bg-surface-container-high active:bg-surface-container-highest transition-all group" type="button">
+<div class="relative w-10 h-10 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center mb-1 group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[22px]">menu_book</span>
+<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-on-secondary font-label-sm text-[10px] flex items-center justify-center">6</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Utang</span>
+</button>
+<!-- Expenses -->
+<button class="flex flex-col items-center justify-center p-2.5 min-h-[72px] rounded-lg bg-surface-container-high active:bg-surface-container-highest transition-all group" type="button">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center mb-1 group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[22px]">receipt_long</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Expenses</span>
+</button>
+<!-- Low Stock Alert -->
+<button class="relative flex flex-col items-center justify-center p-2.5 min-h-[72px] rounded-lg bg-surface-container-high active:bg-surface-container-highest transition-all group" type="button">
+<div class="relative w-10 h-10 rounded-full bg-error-container text-error flex items-center justify-center mb-1 group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[22px]">notification_important</span>
+<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error font-label-sm text-[10px] flex items-center justify-center">4</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Low stock</span>
+</button>
+<!-- Report -->
+<button class="flex flex-col items-center justify-center p-2.5 min-h-[72px] rounded-lg bg-surface-container-high active:bg-surface-container-highest transition-all group" type="button">
+<div class="w-10 h-10 rounded-full bg-primary-container/20 text-primary-container flex items-center justify-center mb-1 group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[22px]">insights</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Report</span>
+</button>
+</div>
+</div>
+<!-- 5. "Quick Sell" One-Tap Row -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary-container text-[18px]">bolt</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Quick Sell (Tingi &amp; Staples)</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">Tap to ring</span>
+</div>
+<div class="flex gap-2.5 overflow-x-auto pb-1 -mx-margin px-margin no-scrollbar">
+<!-- Quick item 1: Yelo -->
+<button class="flex-shrink-0 w-24 p-2.5 rounded-xl bg-surface-container text-left active:scale-95 transition-all flex flex-col justify-between shadow-sm" type="button">
+<div class="w-8 h-8 rounded-lg bg-primary-container/15 text-primary-container flex items-center justify-center mb-2">
+<span class="material-symbols-outlined text-[20px]">ac_unit</span>
+</div>
+<div>
+<span class="font-label-md text-label-md text-on-surface block truncate font-medium">Yelo (Ice)</span>
+<span class="font-currency-tile text-currency-tile text-primary-container font-bold">₱5.00</span>
+</div>
+</button>
+<!-- Quick item 2: Coke Mismo -->
+<button class="flex-shrink-0 w-24 p-2.5 rounded-xl bg-surface-container text-left active:scale-95 transition-all flex flex-col justify-between shadow-sm" type="button">
+<div class="w-8 h-8 rounded-lg bg-error-container text-error flex items-center justify-center mb-2">
+<span class="material-symbols-outlined text-[20px]">local_drink</span>
+</div>
+<div>
+<span class="font-label-md text-label-md text-on-surface block truncate font-medium">Coke Mismo</span>
+<span class="font-currency-tile text-currency-tile text-primary-container font-bold">₱20.00</span>
+</div>
+</button>
+<!-- Quick item 3: SkyFlakes -->
+<button class="flex-shrink-0 w-24 p-2.5 rounded-xl bg-surface-container text-left active:scale-95 transition-all flex flex-col justify-between shadow-sm" type="button">
+<div class="w-8 h-8 rounded-lg bg-tertiary-fixed text-tertiary flex items-center justify-center mb-2">
+<span class="material-symbols-outlined text-[20px]">cookie</span>
+</div>
+<div>
+<span class="font-label-md text-label-md text-on-surface block truncate font-medium">SkyFlakes</span>
+<span class="font-currency-tile text-currency-tile text-primary-container font-bold">₱8.00</span>
+</div>
+</button>
+<!-- Quick item 4: Lucky Me -->
+<button class="flex-shrink-0 w-24 p-2.5 rounded-xl bg-surface-container text-left active:scale-95 transition-all flex flex-col justify-between shadow-sm" type="button">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center mb-2">
+<span class="material-symbols-outlined text-[20px]">ramen_dining</span>
+</div>
+<div>
+<span class="font-label-md text-label-md text-on-surface block truncate font-medium">Lucky Me!</span>
+<span class="font-currency-tile text-currency-tile text-primary-container font-bold">₱16.00</span>
+</div>
+</button>
+<!-- Quick item 5: Itlog -->
+<button class="flex-shrink-0 w-24 p-2.5 rounded-xl bg-surface-container text-left active:scale-95 transition-all flex flex-col justify-between shadow-sm" type="button">
+<div class="w-8 h-8 rounded-lg bg-surface-variant text-on-surface-variant flex items-center justify-center mb-2">
+<span class="material-symbols-outlined text-[20px]">egg</span>
+</div>
+<div>
+<span class="font-label-md text-label-md text-on-surface block truncate font-medium">Itlog (Pcs)</span>
+<span class="font-currency-tile text-currency-tile text-primary-container font-bold">₱9.00</span>
+</div>
+</button>
+</div>
+</div>
+<!-- 6. Products Catalog Section -->
+<div class="flex flex-col gap-2.5 mt-1">
+<!-- Section header & Filter chips -->
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Products</span>
+<div class="flex items-center gap-1.5" id="filter-container">
+<button class="filter-chip active-filter px-2.5 py-1 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm min-h-[32px] flex items-center justify-center" type="button">
+            All 11
+          </button>
+<button class="filter-chip px-2.5 py-1 rounded-full bg-error-container text-error font-label-sm text-label-sm min-h-[32px] flex items-center justify-center" type="button">
+            Low 4
+          </button>
+<button class="filter-chip px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm min-h-[32px] flex items-center justify-center" type="button">
+            Loose 1
+          </button>
+</div>
+</div>
+<!-- Product List Card Container -->
+<div class="bg-surface-container rounded-xl overflow-hidden shadow-sm flex flex-col">
+<!-- Product 1: Coke Mismo -->
+<div class="p-3 flex items-center justify-between gap-2.5 bg-surface-container active:bg-surface-container-high transition-colors">
+<div class="w-12 h-12 rounded-lg bg-surface-container-high flex-shrink-0 flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[24px]">local_drink</span>
+</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-md text-label-md text-on-surface truncate block">Coke Mismo 290ml</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-currency-tile text-currency-tile text-on-surface font-bold">₱20.00</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-container/20 text-primary-container font-label-sm text-label-sm font-semibold">14 left</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Increment Coke Mismo" class="h-10 w-10 min-h-[44px] min-w-[44px] rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+<button class="h-10 px-3 min-h-[44px] rounded-lg bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center shadow-sm active:scale-95 transition-transform" type="button">
+              Sell
+            </button>
+</div>
+</div>
+<div class="h-px bg-outline-variant/30 mx-3"></div>
+<!-- Product 2: Lucky Me! Pancit Canton -->
+<div class="p-3 flex items-center justify-between gap-2.5 bg-surface-container active:bg-surface-container-high transition-colors">
+<div class="w-12 h-12 rounded-lg bg-surface-container-high flex-shrink-0 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[24px]">ramen_dining</span>
+</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-md text-label-md text-on-surface truncate block">Lucky Me! Pancit Canton</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-currency-tile text-currency-tile text-on-surface font-bold">₱16.00</span>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-error font-label-sm text-label-sm font-semibold">2 left</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Increment Lucky Me" class="h-10 w-10 min-h-[44px] min-w-[44px] rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+<button class="h-10 px-3 min-h-[44px] rounded-lg bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center shadow-sm active:scale-95 transition-transform" type="button">
+              Sell
+            </button>
+</div>
+</div>
+<div class="h-px bg-outline-variant/30 mx-3"></div>
+<!-- Product 3: Bear Brand 33g -->
+<div class="p-3 flex items-center justify-between gap-2.5 bg-surface-container active:bg-surface-container-high transition-colors">
+<div class="w-12 h-12 rounded-lg bg-surface-container-high flex-shrink-0 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[24px]">nutrition</span>
+</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-md text-label-md text-on-surface truncate block">Bear Brand 33g</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-currency-tile text-currency-tile text-on-surface font-bold">₱15.00</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-container/20 text-primary-container font-label-sm text-label-sm font-semibold">8 left</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Increment Bear Brand" class="h-10 w-10 min-h-[44px] min-w-[44px] rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+<button class="h-10 px-3 min-h-[44px] rounded-lg bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center shadow-sm active:scale-95 transition-transform" type="button">
+              Sell
+            </button>
+</div>
+</div>
+<div class="h-px bg-outline-variant/30 mx-3"></div>
+<!-- Product 4: SkyFlakes -->
+<div class="p-3 flex items-center justify-between gap-2.5 bg-surface-container active:bg-surface-container-high transition-colors">
+<div class="w-12 h-12 rounded-lg bg-surface-container-high flex-shrink-0 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[24px]">lunch_dining</span>
+</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-md text-label-md text-on-surface truncate block">SkyFlakes Crackers</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-currency-tile text-currency-tile text-on-surface font-bold">₱8.00</span>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-error font-label-sm text-label-sm font-semibold">1 left</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Increment SkyFlakes" class="h-10 w-10 min-h-[44px] min-w-[44px] rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+<button class="h-10 px-3 min-h-[44px] rounded-lg bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center shadow-sm active:scale-95 transition-transform" type="button">
+              Sell
+            </button>
+</div>
+</div>
+<div class="h-px bg-outline-variant/30 mx-3"></div>
+<!-- Product 5: Asukal Puti (Loose / Tingi) -->
+<div class="p-3 flex items-center justify-between gap-2.5 bg-surface-container active:bg-surface-container-high transition-colors">
+<div class="w-12 h-12 rounded-lg bg-surface-container-high flex-shrink-0 flex items-center justify-center text-outline">
+<span class="material-symbols-outlined text-[24px]">grain</span>
+</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-md text-label-md text-on-surface truncate block">Asukal Puti (1/4 kg)</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-currency-tile text-currency-tile text-on-surface font-bold">₱18.00</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-variant text-on-surface-variant font-label-sm text-label-sm font-medium">loose / tingi</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Increment Asukal Puti" class="h-10 w-10 min-h-[44px] min-w-[44px] rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+<button class="h-10 px-3 min-h-[44px] rounded-lg bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center shadow-sm active:scale-95 transition-transform" type="button">
+              Sell
+            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Micro-Retail Tip Footer Prompt -->
+<div class="mt-1 p-3 rounded-xl bg-surface-container-low flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">tips_and_updates</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Tessie's Sari-Sari Note</span>
+<span class="font-body-sm text-body-sm text-outline truncate">Deliveries from San Miguel arriving around 3 PM.</span>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Quick eye toggle for privacy in sari-sari counter crowd
+  const toggleBtn = document.getElementById('toggle-balance-btn');
+  const balanceText = document.getElementById('balance-amount');
+  const eyeIcon = document.getElementById('eye-icon');
+  const eyeLabel = document.getElementById('eye-label');
+
+  let isHidden = false;
+  const originalBalance = '₱1,250.00';
+
+  if (toggleBtn && balanceText) {
+    toggleBtn.addEventListener('click', () => {
+      isHidden = !isHidden;
+      if (isHidden) {
+        balanceText.textContent = '₱ • • • • •';
+        eyeIcon.textContent = 'visibility_off';
+        eyeLabel.textContent = 'Show';
+      } else {
+        balanceText.textContent = originalBalance;
+        eyeIcon.textContent = 'visibility';
+        eyeLabel.textContent = 'Hide';
+      }
+    });
+  }
+
+  // Filter chips interaction
+  const filterChips = document.querySelectorAll('.filter-chip');
+  filterChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      filterChips.forEach(c => {
+        c.classList.remove('bg-primary-container', 'text-on-primary');
+        if (!c.classList.contains('bg-error-container') && !c.classList.contains('bg-surface-container-high')) {
+          c.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+        }
+      });
+      chip.classList.remove('bg-surface-container-high', 'text-on-surface-variant');
+      chip.classList.add('bg-primary-container', 'text-on-primary');
+    });
+  });
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/95 backdrop-blur-xl shadow-[0_-4px_16px_rgba(24,29,26,0.06)]" data-active-classes="text-primary-container font-semibold"><div class="relative flex items-center justify-between h-[68px] px-margin-sm"><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] py-space-xxs px-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="home" href="#"><span class="material-symbols-outlined text-[24px]">home</span><span class="font-label-sm text-label-sm mt-0.5">Home</span></a><a class="relative flex flex-col items-center justify-center min-w-[48px] min-h-[48px] py-space-xxs px-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="utang" href="#"><span class="material-symbols-outlined text-[24px]">menu_book</span><span class="absolute top-1.5 right-2 px-1.5 py-0.2 rounded-full bg-secondary text-on-secondary font-label-sm text-[10px] leading-tight">6</span><span class="font-label-sm text-label-sm mt-0.5">Utang</span></a><div class="relative -top-5 flex flex-col items-center"><a class="w-14 h-14 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-[0_6px_16px_rgba(27,127,75,0.35)] active:scale-95 transition-transform hover:brightness-105" data-path="counter-mode" href="#"><span class="material-symbols-outlined text-[28px]">qr_code_scanner</span></a><span class="font-label-sm text-label-sm text-on-surface-variant mt-1">Scan</span></div><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] py-space-xxs px-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="report" href="#"><span class="material-symbols-outlined text-[24px]">bar_chart</span><span class="font-label-sm text-label-sm mt-0.5">Report</span></a><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] py-space-xxs px-space-xs text-on-surface-variant transition-colors hover:text-on-surface" data-path="more" href="#"><span class="material-symbols-outlined text-[24px]">grid_view</span><span class="font-label-sm text-label-sm mt-0.5">More</span></a></div></nav></body></html>

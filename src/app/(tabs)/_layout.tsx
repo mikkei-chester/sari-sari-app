@@ -1,11 +1,10 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { useTranslation } from "react-i18next";
 import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { IconName } from "@/components/Button";
+import Icon, { MIconName } from "@/components/Icon";
 import Logo from "@/components/Logo";
 import { cardShadow } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -16,13 +15,12 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 //   Home · Utang · ⬤ Scan · Report · More
 // like GCash's bar with the big QR button in the middle.
 
-// The icon for a normal tab: filled when chosen, outline when not
-function tabIcon(name: IconName, outline: IconName) {
+// The icon for a normal tab: a filled Material icon (Stitch design).
+// The chosen tab is green, the others grey (Tabs gives the right color).
+function tabIcon(name: MIconName) {
   // Tabs calls this with `focused` (is this tab open?) and the color to use.
   // ColorValue = React Native's type for "any color" (not only text like "#fff")
-  return (props: { focused: boolean; color: ColorValue }) => (
-    <Ionicons name={props.focused ? name : outline} size={24} color={props.color} />
-  );
+  return (props: { focused: boolean; color: ColorValue }) => <Icon name={name} size={26} color={props.color} />;
 }
 
 // The big round button in the middle. It doesn't open a tab:
@@ -39,7 +37,7 @@ function ScanButton() {
         accessibilityRole="button"
         accessibilityLabel={t("tabs.scanToSell")}
       >
-        <Ionicons name="scan" size={30} color={colors.white} />
+        <Icon name="qr-code-scanner" size={30} color={colors.white} />
       </Pressable>
       <Text style={styles.scanLabel}>{t("tabs.scan")}</Text>
     </View>
@@ -61,7 +59,7 @@ export default function TabsLayout() {
         // The header at the top of each tab: same look as the other screens
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
-        headerTitleStyle: { fontWeight: "bold", color: colors.text, fontSize: font(18) },
+        headerTitleStyle: { fontWeight: "600", color: colors.text, fontSize: font(18) },
         sceneStyle: { backgroundColor: colors.background },
         // The bar itself
         tabBarActiveTintColor: colors.green,
@@ -81,12 +79,12 @@ export default function TabsLayout() {
           title: "Sarry",
           headerTitle: () => <Logo size={22} />, // the price-tag logo instead of plain text
           tabBarLabel: t("tabs.home"),
-          tabBarIcon: tabIcon("home", "home-outline"),
+          tabBarIcon: tabIcon("home"),
         }}
       />
       <Tabs.Screen
         name="customers"
-        options={{ title: t("tabs.utang"), tabBarIcon: tabIcon("people", "people-outline") }}
+        options={{ title: t("tabs.utang"), tabBarIcon: tabIcon("menu-book") }}
       />
       {/* The middle: our own button instead of a normal tab */}
       <Tabs.Screen
@@ -98,12 +96,12 @@ export default function TabsLayout() {
         options={{
           title: t("tabs.salesReport"),
           tabBarLabel: t("tabs.report"),
-          tabBarIcon: tabIcon("stats-chart", "stats-chart-outline"),
+          tabBarIcon: tabIcon("bar-chart"),
         }}
       />
       <Tabs.Screen
         name="more"
-        options={{ title: t("tabs.more"), tabBarIcon: tabIcon("grid", "grid-outline") }}
+        options={{ title: t("tabs.more"), tabBarIcon: tabIcon("grid-view") }}
       />
     </Tabs>
   );
@@ -120,7 +118,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     tabLabel: {
       fontSize: font(11),
-      fontWeight: "bold",
+      fontWeight: "600",
     },
     scanWrap: {
       flex: 1,
@@ -143,7 +141,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     scanLabel: {
       fontSize: font(11),
-      fontWeight: "bold",
+      fontWeight: "600",
       color: colors.green,
       marginTop: 2,
     },

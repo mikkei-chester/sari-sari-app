@@ -211,7 +211,7 @@ Features (in this order):
 - [ ] **Mikkei tests all of v8 in Expo Go** (start the server once → the route errors for `/transactions`, `/payment-qr`, `/essentials` go away), then **build APK v1.0.1** (has the size settings) and check the size
 
 ### v9 — the Sarry upgrade for my parents (planned 2026-10-19) · see [[Week 2 Plan]]
-**Design (2026-10-20):** look = Direction A "Clean & light" ([[Look - Direction A Clean and light]]). Waiting for Mikkei's Google Stitch mockups ([[Stitch prompt]]) → then rebuild Home first → screenshot → other screens.
+**Design (2026-10-20):** look = Direction A "Clean & light" ([[Look - Direction A Clean and light]]). Stitch mockups in `design/stitch/` (Stitch MCP). ▶ Home rebuilt from them ([[Home from the Stitch design]], ⚠ not tested) → Mikkei's screenshot → then Utang, customer + Bayad sheet, Counter Mode the same way. Icons: new `Icon` (MaterialIcons, filled); move screens off Ionicons one by one.
 **Resume here (2026-10-20):** Phases 0–3 built + i18n done, ⚠ none tested. Libraries installed (i18next, react-i18next, expo-localization, expo-local-authentication, expo-secure-store, expo-crypto). Phase 4 built too. ▶ **Mikkei tests Phases 0–4** (start the server once: `/security` route errors go away), then Phase 5 (translations + accessibility) and Phase 6 (APK size).
 Rules for every screen: [[Design Brief]]. One phase at a time, tested on the phone after each.
 - [x] **Phase 0: backup and restore** → [[Phase 0 - Backup and Restore]] — all built (0a label + time in the file name, 0b preview + safety copy + undo, 0c `/backup` screen), ⚠ NOT TESTED. Mikkei tests Phase 0 on the phone (+ v8 if there's time)

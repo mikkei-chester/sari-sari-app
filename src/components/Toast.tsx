@@ -1,0 +1,106 @@
+import { useEffect, useRef } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import Icon from "@/components/Icon";
+import { radius, weight } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
+
+// A small message that slides down from the top for 2.5 seconds, e.g.
+// "✓ Sold 1 × Coke Mismo · ₱20.00". Idea from rnui.dev's Toast and
+// gluestack's Toast (success color, auto-hide); built with Reanimated only.
+//
+// The screen keeps the text in state and clears it when the toast is done:
+//   const [toast, setToast] = useState<string | null>(null);
+//   <Toast message={toast} onHide={() => setToast(null)} />
+type ToastProps = {
+  message: string | null; // null = no toast
+  onHide: () => void;
+  tone?: "success" | "error"; // default success (green)
+};
+
+const SHOW_MS = 2500;
+
+export default function Toast(props: ToastProps) {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const insets = useSafeAreaInsets();
+  // onHide can change on every redraw; a ref always has the newest one
+  const onHideRef = useRef(props.onHide);
+  onHideRef.current = props.onHide;
+
+  // Hide after a while. A NEW message restarts the timer.
+  useEffect(() => {
+    if (props.message === null) {
+      return;
+    }
+    const timer = setTimeout(() => onHideRef.current(), SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [props.message]);
+
+  if (props.message === null) {
+    return null;
+  }
+
+  const isError = props.tone === "error";
+  return (
+    // key = the message: a new message makes a new toast, so it slides in again
+    <Animated.View
+      key={props.message}
+      entering={SlideInUp.duration(220)}
+      exiting={SlideOutUp.duration(180)}
+      style={[styles.wrap, { top: insets.top + 8 }]}
+      pointerEvents="none" // taps go through to the screen
+      accessibilityLiveRegion="polite" // Android screen readers read it out
+    >
+      <View style={[styles.toast, { backgroundColor: isError ? colors.red : colors.green }]}>
+        <View style={styles.checkCircle}>
+          <Icon name={isError ? "close" : "check"} size={font(18)} color={isError ? colors.red : colors.green} />
+        </View>
+        <Text style={styles.text} numberOfLines={2}>
+          {props.message}
+        </Text>
+      </View>
+    </Animated.View>
+  );
+}
+
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    wrap: {
+      position: "absolute",
+      left: 16,
+      right: 16,
+      zIndex: 10,
+    },
+    toast: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 52,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+      borderRadius: radius.large,
+      shadowColor: "#000",
+      shadowOpacity: 0.15,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 6,
+    },
+    checkCircle: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: colors.white,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    text: {
+      flex: 1,
+      fontSize: font(15),
+      fontWeight: weight.semibold,
+      color: colors.white,
+    },
+  });
+}

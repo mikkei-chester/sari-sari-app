@@ -1,8 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
+import Icon, { MIconName } from "@/components/Icon";
 import PressableScale from "@/components/PressableScale";
-import { minTap, radius } from "@/theme";
+import { minTap, radius, weight } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The name of any Ionicons icon, e.g. "cart-outline".
@@ -20,6 +21,7 @@ type ButtonProps = {
   title: string;
   onPress: () => void;
   icon?: IconName; // optional icon in front of the title (the title is always shown too)
+  mIcon?: MIconName; // OR a filled Material icon (the new look); use one or the other
   // Which color, by its job (see src/theme.ts). Default: blue
   color?: "green" | "blue" | "red" | "purple" | "orange" | "grey";
   size?: "big" | "normal" | "small"; // default: normal
@@ -66,6 +68,11 @@ export default function Button(props: ButtonProps) {
         props.style,
       ]}
     >
+      {props.mIcon !== undefined ? (
+        <View style={props.title !== "" ? styles.icon : null}>
+          <Icon name={props.mIcon} size={font(size === "big" ? 22 : size === "small" ? 16 : 19)} color={textColor} />
+        </View>
+      ) : null}
       {props.icon !== undefined ? (
         <Ionicons
           name={props.icon}
@@ -113,7 +120,7 @@ function makeStyles({ font }: Theme) {
     },
     text: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontWeight: weight.semibold, // semibold, not bold (Stitch design)
       textAlign: "center",
     },
     bigText: {

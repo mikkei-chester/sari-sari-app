@@ -19,22 +19,22 @@ export const lightColors = {
   yellow: "#f6b93b", // warm accent (highlights, the Today card's numbers)
 
   // Light backgrounds for boxes and icon circles, matching the main colors
-  greenBg: "#e6f4ec",
-  blueBg: "#e7f0fc",
-  redBg: "#fdecec",
-  purpleBg: "#f2eafa",
-  yellowBg: "#fff6e0",
-  greyBg: "#f1eee8",
+  greenBg: "#e8f5ee",
+  blueBg: "#ebf3fd",
+  redBg: "#fdebeb",
+  purpleBg: "#f3eafd",
+  yellowBg: "#fef8ec",
+  greyBg: "#eef0ef",
 
   // Text
-  text: "#1d2421", // normal text (almost black, a bit green)
-  textSoft: "#4f5a55", // less important text
-  textMuted: "#7d8782", // small hints, labels
+  text: "#191c1b", // normal text (almost black)
+  textSoft: "#5e6360", // less important text
+  textMuted: "#7d8380", // small hints, labels
 
   // Lines, borders, the rest
-  border: "#d9d5cc", // text box borders
-  divider: "#e7e3da", // lines between list rows
-  dividerLight: "#f0ece4",
+  border: "#e8e5dd", // card outlines, text box borders
+  divider: "#ece9e2", // lines between list rows
+  dividerLight: "#f1eee8",
   disabled: "#b9c0bc", // grey buttons that can't be pressed
   white: "#fff", // text and icons ON a colored button (stays white in dark mode)
   black: "#000",
@@ -51,12 +51,12 @@ export type Colors = typeof lightColors;
 // colors a little brighter so they're readable on dark backgrounds.
 export const darkColors: Colors = {
   green: "#2fa067",
-  blue: "#4a8ff0",
-  red: "#f06060",
+  blue: "#478df2",
+  red: "#e55b5b",
   darkRed: "#e2675a",
-  purple: "#a77ce0",
+  purple: "#a86ce4",
   orange: "#f39243",
-  yellow: "#f6c25b",
+  yellow: "#f8c863",
 
   greenBg: "#1d3a2b",
   blueBg: "#1d2e45",
@@ -65,11 +65,11 @@ export const darkColors: Colors = {
   yellowBg: "#3d3320",
   greyBg: "#2c302e",
 
-  text: "#eef2f0",
+  text: "#f0f4f1",
   textSoft: "#c3ccc7",
-  textMuted: "#939d98",
+  textMuted: "#9ea5a1",
 
-  border: "#454b48",
+  border: "#343a37",
   divider: "#363b39",
   dividerLight: "#2f3432",
   disabled: "#5a615d",
@@ -93,14 +93,23 @@ export const spacing = {
   large: 16,
 };
 
-// A soft shadow for cards. Android uses `elevation`, iPhone uses the shadow* values.
+// A soft shadow for cards (Stitch design: very light, plus a 1px outline on
+// the card itself). Android uses `elevation`, iPhone uses the shadow* values.
 export const cardShadow = {
-  shadowColor: "#000",
-  shadowOpacity: 0.06,
+  shadowColor: "#191c1b",
+  shadowOpacity: 0.05,
   shadowRadius: 8,
   shadowOffset: { width: 0, height: 2 },
-  elevation: 2,
+  elevation: 1,
 };
+
+// Text weights (Stitch design): regular for most text, semibold for labels
+// and buttons, bold ONLY for screen titles and money.
+export const weight = {
+  regular: "400",
+  semibold: "600",
+  bold: "700",
+} as const; // `as const` = these exact texts, which React Native's fontWeight accepts
 
 // The smallest tap area for anything you can press (Design Brief: 48 px)
 export const minTap = 48;
