@@ -6,6 +6,7 @@
 ## Where we are
 → [[Roadmap]] (checkpoint + next steps)
 → [[Week 1 Plan]]
+→ [[Week 2 Plan]] (the Sarry upgrade, v9) · [[Design Brief]]
 
 ## Features
 ```dataview

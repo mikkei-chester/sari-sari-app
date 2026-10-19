@@ -10,7 +10,7 @@ last_commit: 5ebc525 Sarry built as a real Android app with EAS (project ID in a
 
 ## Where we are
 **v1–v7 built** (v6/v7 mostly ⚠ not tested one by one). **Sarry is a real Android app** (EAS, `com.mikkei.sarry`).
-Now: **v8 is all built** (⚠ not tested): bottom bar + keyboard fixes, smaller-APK settings, utang product picker, payment methods, transaction history, GCash/Maya QR, essentials. ▶ test, then build APK v1.0.1. Earlier list: APK size, then utang product picker, payment methods + transaction history, GCash/Maya QR for utang, essentials catalog.
+**Next: v9, the Sarry upgrade for my parents** ([[Week 2 Plan]], [[Design Brief]]), ▶ Phase 0 backup/restore. Still open: **v8 is all built** (⚠ not tested): bottom bar + keyboard fixes, smaller-APK settings, utang product picker, payment methods, transaction history, GCash/Maya QR, essentials. ▶ test, then build APK v1.0.1. Earlier list: APK size, then utang product picker, payment methods + transaction history, GCash/Maya QR for utang, essentials catalog.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
 ## Code map (what exists right now)
@@ -197,4 +197,14 @@ Features (in this order):
 - [x] **Transaction history:** `/transactions` (More → Transactions, Report details → All transactions): sales + utang payments newest first, day headers, chips Today/7/30 days + All/Sales/Utang payments, totals per method; tap a sale → change payment / void (PIN), tap a payment → delete (PIN). `getTransactions` ([[UNION ALL]]). ⚠ **NOT TESTED yet**; tsc shows 2 `/transactions` route errors until the Expo server runs once (route list refresh)
 - [x] **Pay utang by GCash/Maya QR:** `/payment-qr` (More → GCash / Maya QR, PIN): pick my QR screenshot from the gallery (`pickImageFromGallery`, saved in `settings` as `qr_gcash` / `qr_maya`, included in backups). Customer Payment card: Cash/GCash/Maya chips, Show QR (full screen with the amount), reference no. → `addPayment(…, method, reference)`. No server / gateway ([[Local SQLite, no server]]). ⚠ **NOT TESTED yet**; tsc: route errors for `/transactions`, `/payment-qr` until the server runs once
 - [x] **Essentials catalog:** `/essentials` (More → Essentials): ~55 well-known sari-sari products in `src/essentials.ts` (names + categories, loose flag), grouped with [[SectionList]], search, "✓ added". Tap → `/add?name=…&category=…&loose=1` (ProductForm `startName`, `startCategory`, `startLoose`). **No prices** on purpose. ⚠ **NOT TESTED yet**
-- [ ] ▶ **Mikkei tests all of v8 in Expo Go** (start the server once → the route errors for `/transactions`, `/payment-qr`, `/essentials` go away), then **build APK v1.0.1** (has the size settings) and check the size
+- [ ] **Mikkei tests all of v8 in Expo Go** (start the server once → the route errors for `/transactions`, `/payment-qr`, `/essentials` go away), then **build APK v1.0.1** (has the size settings) and check the size
+
+### v9 — the Sarry upgrade for my parents (planned 2026-10-19) · see [[Week 2 Plan]]
+Rules for every screen: [[Design Brief]]. One phase at a time, tested on the phone after each.
+- [ ] ▶ **Phase 0: backup and restore** → [[Phase 0 - Backup and Restore]] (plan shown, waiting for Mikkei's go)
+- [ ] **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]]
+- [ ] **Phase 2: Home redesign** → [[Phase 2 - Home Redesign]]
+- [ ] **Phase 3: Utang redesign** → [[Phase 3 - Utang Redesign]]
+- [ ] **Phase 4: PIN lock + Counter Mode** → [[Phase 4 - PIN Lock and Counter Mode]]
+- [ ] **Phase 5: translations + accessibility** → [[Phase 5 - Translations and Accessibility]]
+- [ ] **Phase 6: APK size trim** → [[Phase 6 - APK Size Trim]]
