@@ -31,7 +31,8 @@ import {
   undoSale,
 } from "@/db";
 import { photoUri } from "@/photos";
-import { cardShadow, colors, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One of the 4 action tiles: an icon in a colored circle and a short title
 type TileProps = {
@@ -43,6 +44,7 @@ type TileProps = {
 };
 
 function Tile(props: TileProps) {
+  const styles = useStyles(makeStyles);
   return (
     <Pressable
       style={({ pressed }) => [styles.tile, pressed ? styles.pressed : null]}
@@ -64,6 +66,8 @@ type Filter = "all" | "low" | "loose";
 // The main screen ("/"): what's used at the counter all day.
 // Sell (the round Scan button), Utang, Report and More are in the tab bar.
 export default function Index() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   // The database opened by SQLiteProvider in _layout.tsx
   const db = useSQLiteContext();
 
@@ -521,6 +525,7 @@ export default function Index() {
               {isRestocking ? (
                 <View style={styles.restockBox}>
                   <TextInput
+                    placeholderTextColor={colors.textMuted}
                     style={styles.restockInput}
                     placeholder="How many?"
                     keyboardType="number-pad"
@@ -530,6 +535,7 @@ export default function Index() {
                   />
                   {/* Optional: only if the supplier's price changed */}
                   <TextInput
+                    placeholderTextColor={colors.textMuted}
                     style={[styles.restockInput, styles.gapLeft]}
                     // Shows the current cost as a hint; type only if it changed
                     placeholder={item.cost !== null ? `cost ${item.cost}` : "cost ₱"}
@@ -557,6 +563,7 @@ type ChipProps = {
 };
 
 function Chip(props: ChipProps) {
+  const styles = useStyles(makeStyles);
   return (
     <Pressable style={[styles.chip, props.active ? styles.chipActive : null]} onPress={props.onPress}>
       <Text style={[styles.chipText, props.active ? styles.chipTextActive : null]}>{props.label}</Text>
@@ -572,6 +579,7 @@ type PillProps = {
 };
 
 function Pill(props: PillProps) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={[styles.pill, { backgroundColor: props.background }]}>
       <Text style={[styles.pillText, { color: props.color }]}>{props.text}</Text>
@@ -579,311 +587,314 @@ function Pill(props: PillProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  content: {
-    padding: 12,
-    paddingTop: 2,
-    paddingBottom: 32,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingLeft: 12,
-    paddingRight: 4,
-    borderRadius: radius.large,
-    backgroundColor: colors.card,
-    marginBottom: 10,
-    ...cardShadow, // `...` copies all the shadow settings in here
-  },
-  searchInput: {
-    flex: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 9,
-    fontSize: 15,
-    color: colors.text,
-  },
-  clearButton: {
-    padding: 6,
-  },
-  scanCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18, // half the width = a circle
-    backgroundColor: colors.green,
-    alignItems: "center",
-    justifyContent: "center",
-    marginVertical: 4,
-  },
-  todayCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: radius.large,
-    backgroundColor: colors.green,
-    marginBottom: 10,
-  },
-  todayLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  reportPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: colors.white,
-  },
-  reportPillText: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.green,
-  },
-  todayLabel: {
-    fontSize: 11,
-    fontWeight: "bold",
-    letterSpacing: 1,
-    color: colors.white,
-    opacity: 0.9,
-  },
-  todayPesos: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: colors.white,
-    marginTop: 2,
-  },
-  todaySmall: {
-    fontSize: 12,
-    color: colors.white,
-    opacity: 0.9,
-  },
-  todayCash: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.yellow,
-  },
-  flex1: {
-    flex: 1,
-  },
-  resultsTitle: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginBottom: 6,
-    marginLeft: 4,
-  },
-  undoBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: radius.medium,
-    backgroundColor: colors.yellowBg,
-    marginBottom: 10,
-  },
-  undoText: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.text,
-  },
-  tileRow: {
-    flexDirection: "row",
-    paddingVertical: 10,
-    borderRadius: radius.large,
-    backgroundColor: colors.card,
-    marginBottom: 10,
-    ...cardShadow,
-  },
-  tile: {
-    flex: 1,
-    alignItems: "center",
-  },
-  tileIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 4,
-  },
-  tileTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-  },
-  rowTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textMuted,
-    marginBottom: 6,
-    marginLeft: 2,
-  },
-  quickRow: {
-    gap: 8,
-    paddingBottom: 10,
-    paddingHorizontal: 2, // room for the card shadows
-  },
-  quickCard: {
-    width: 84,
-    padding: 8,
-    alignItems: "center",
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    ...cardShadow,
-  },
-  quickSoldOut: {
-    opacity: 0.45,
-  },
-  quickThumb: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.small,
-    marginRight: 0, // (thumbEmpty has a right margin for the list; not here)
-    marginBottom: 4,
-  },
-  quickName: {
-    fontSize: 12,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  quickPrice: {
-    fontSize: 12,
-    color: colors.green,
-    fontWeight: "bold",
-  },
-  categoryRow: {
-    gap: 6,
-    marginBottom: 8,
-  },
-  chipRow: {
-    flexDirection: "row",
-    gap: 6,
-    marginBottom: 8,
-  },
-  chip: {
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderRadius: 999, // very round = pill shape
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  chipActive: {
-    backgroundColor: colors.green,
-    borderColor: colors.green,
-  },
-  chipText: {
-    fontSize: 13,
-    color: colors.textSoft,
-    fontWeight: "bold",
-  },
-  chipTextActive: {
-    color: colors.white,
-  },
-  empty: {
-    fontSize: 16,
-    textAlign: "center",
-    marginTop: 30,
-    color: colors.textSoft,
-  },
-  card: {
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 6,
-    ...cardShadow,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  details: {
-    flex: 1, // take all the space the buttons don't use
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  thumb: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.small,
-    marginRight: 10,
-  },
-  thumbEmpty: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.small,
-    marginRight: 10,
-    backgroundColor: colors.greenBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  thumbLetter: {
-    fontSize: 17,
-    fontWeight: "bold",
-    color: colors.green,
-  },
-  nameBox: {
-    flex: 1,
-  },
-  name: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  infoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 2,
-  },
-  price: {
-    fontSize: 14,
-    color: colors.textSoft,
-  },
-  pill: {
-    paddingVertical: 2,
-    paddingHorizontal: 8,
-    borderRadius: 999,
-  },
-  pillText: {
-    fontSize: 12,
-    fontWeight: "bold",
-  },
-  plusButton: {
-    marginLeft: 6,
-    width: 36,
-    paddingHorizontal: 0,
-  },
-  sellButton: {
-    marginLeft: 6,
-    minWidth: 58,
-  },
-  restockBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 10,
-  },
-  restockInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.small,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 16,
-    backgroundColor: colors.white,
-  },
-  gapLeft: {
-    marginLeft: 8,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
+    content: {
+      padding: 12,
+      paddingTop: 2,
+      paddingBottom: 32,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    searchBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingLeft: 12,
+      paddingRight: 4,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      marginBottom: 10,
+      ...cardShadow, // `...` copies all the shadow settings in here
+    },
+    searchInput: {
+      flex: 1,
+      paddingHorizontal: 8,
+      paddingVertical: 9,
+      fontSize: font(15),
+      color: colors.text,
+    },
+    clearButton: {
+      padding: 6,
+    },
+    scanCircle: {
+      width: 36,
+      height: 36,
+      borderRadius: 18, // half the width = a circle
+      backgroundColor: colors.green,
+      alignItems: "center",
+      justifyContent: "center",
+      marginVertical: 4,
+    },
+    todayCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      borderRadius: radius.large,
+      backgroundColor: colors.green,
+      marginBottom: 10,
+    },
+    todayLabelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    reportPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      backgroundColor: colors.white,
+    },
+    reportPillText: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    todayLabel: {
+      fontSize: font(11),
+      fontWeight: "bold",
+      letterSpacing: 1,
+      color: colors.white,
+      opacity: 0.9,
+    },
+    todayPesos: {
+      fontSize: font(28),
+      fontWeight: "bold",
+      color: colors.white,
+      marginTop: 2,
+    },
+    todaySmall: {
+      fontSize: font(12),
+      color: colors.white,
+      opacity: 0.9,
+    },
+    todayCash: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.yellow,
+    },
+    flex1: {
+      flex: 1,
+    },
+    resultsTitle: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      marginBottom: 6,
+      marginLeft: 4,
+    },
+    undoBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: radius.medium,
+      backgroundColor: colors.yellowBg,
+      marginBottom: 10,
+    },
+    undoText: {
+      flex: 1,
+      fontSize: font(14),
+      color: colors.text,
+    },
+    tileRow: {
+      flexDirection: "row",
+      paddingVertical: 10,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      marginBottom: 10,
+      ...cardShadow,
+    },
+    tile: {
+      flex: 1,
+      alignItems: "center",
+    },
+    tileIcon: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 4,
+    },
+    tileTitle: {
+      fontSize: font(13),
+      fontWeight: "bold",
+    },
+    rowTitle: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.textMuted,
+      marginBottom: 6,
+      marginLeft: 2,
+    },
+    quickRow: {
+      gap: 8,
+      paddingBottom: 10,
+      paddingHorizontal: 2, // room for the card shadows
+    },
+    quickCard: {
+      width: 84,
+      padding: 8,
+      alignItems: "center",
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    quickSoldOut: {
+      opacity: 0.45,
+    },
+    quickThumb: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.small,
+      marginRight: 0, // (thumbEmpty has a right margin for the list; not here)
+      marginBottom: 4,
+    },
+    quickName: {
+      fontSize: font(12),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    quickPrice: {
+      fontSize: font(12),
+      color: colors.green,
+      fontWeight: "bold",
+    },
+    categoryRow: {
+      gap: 6,
+      marginBottom: 8,
+    },
+    chipRow: {
+      flexDirection: "row",
+      gap: 6,
+      marginBottom: 8,
+    },
+    chip: {
+      paddingVertical: 5,
+      paddingHorizontal: 12,
+      borderRadius: 999, // very round = pill shape
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    chipActive: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    chipText: {
+      fontSize: font(13),
+      color: colors.textSoft,
+      fontWeight: "bold",
+    },
+    chipTextActive: {
+      color: colors.white,
+    },
+    empty: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginTop: 30,
+      color: colors.textSoft,
+    },
+    card: {
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 6,
+      ...cardShadow,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    details: {
+      flex: 1, // take all the space the buttons don't use
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    thumb: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.small,
+      marginRight: 10,
+    },
+    thumbEmpty: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.small,
+      marginRight: 10,
+      backgroundColor: colors.greenBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    thumbLetter: {
+      fontSize: font(17),
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    nameBox: {
+      flex: 1,
+    },
+    name: {
+      fontSize: font(15),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    infoRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 2,
+    },
+    price: {
+      fontSize: font(14),
+      color: colors.textSoft,
+    },
+    pill: {
+      paddingVertical: 2,
+      paddingHorizontal: 8,
+      borderRadius: 999,
+    },
+    pillText: {
+      fontSize: font(12),
+      fontWeight: "bold",
+    },
+    plusButton: {
+      marginLeft: 6,
+      width: 36,
+      paddingHorizontal: 0,
+    },
+    sellButton: {
+      marginLeft: 6,
+      minWidth: 58,
+    },
+    restockBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 10,
+    },
+    restockInput: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.small,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      fontSize: font(16),
+      color: colors.text,
+      backgroundColor: colors.card,
+    },
+    gapLeft: {
+      marginLeft: 8,
+    },
+  });
+}

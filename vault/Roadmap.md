@@ -23,7 +23,7 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/export.ts` | `exportProductsCsv` (incl. removed, stock value, TOTAL row), `exportSalesCsv` (Date + Time columns), `exportDailySummaryCsv` (one row per day + cash expected): rows → `toCsv` (`csvCell` quotes commas/quotes) → `"﻿"` BOM + text → file in `Paths.cache` → share as `text/csv`. Export popup: 3 buttons, `cancelable: true` (Android max 3 buttons) |
 | `src/essentials.ts` | `ESSENTIALS`: common product names + categories (+ `loose`), no prices |
 | `src/dates.ts` | `localDateText(date)` → "2026-10-18", `daysAgo(n)`, `daysSince("2026-10-01")` |
-| `src/theme.ts` | `lightColors` + `darkColors` (same keys, type `Colors`; by job: green = selling, purple = utang…; light `background` warm, dark = dark grey), `colors` = light (only for screens not converted yet), `radius`, `spacing`, `minTap` (48), `cardShadow`, `TextSize` + `textScales`, `formatPeso(n)` → "₱1,234.50" |
+| `src/theme.ts` | `lightColors` + `darkColors` (same keys, type `Colors`; by job: green = selling, purple = utang…; light `background` warm, dark = dark grey), `radius`, `spacing`, `minTap` (48), `cardShadow`, `TextSize` + `textScales`, `formatPeso(n)` → "₱1,234.50" |
 | `src/useTheme.tsx` | `ThemeProvider` (reads/saves `settings.theme` + `text_size`, `Appearance.setColorScheme`), `useTheme()` → `{ mode, colors, font(n), themeSetting, textSize, setThemeSetting, setTextSize }`, `useStyles(makeStyles)`; types `Theme`, `ThemeSetting` |
 | `src/components/` (v9) | `PressableScale` (Reanimated shrink), `Input` (label, prefix ₱, error, right), `Badge` (tone), `ListRow` (icon, tone, title, subtitle, right, onPress, last), `Sheet` (visible, title, onClose; slides up), `Header` (section title + action), `EmptyState`, `Money` (value, size, color, countUp, hidden) |
 | `src/app/settings.tsx` | `/settings`: Theme (System/Light/Dark), Text size (Normal/Large/Extra large), preview |
@@ -207,7 +207,7 @@ Features (in this order):
 ### v9 — the Sarry upgrade for my parents (planned 2026-10-19) · see [[Week 2 Plan]]
 Rules for every screen: [[Design Brief]]. One phase at a time, tested on the phone after each.
 - [x] **Phase 0: backup and restore** → [[Phase 0 - Backup and Restore]] — all built (0a label + time in the file name, 0b preview + safety copy + undo, 0c `/backup` screen), ⚠ NOT TESTED. Mikkei tests Phase 0 on the phone (+ v8 if there's time)
-- [ ] ▶ **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]] — done: tokens (light/dark), `useTheme`, 10 components, `/settings` (theme + text size), themed: tab bar, headers, More, Backup, Settings, Logo (⚠ not tested). Next: convert the other screens one by one (pattern: `useStyles(makeStyles)`, see [[Own design system, no UI library]]); i18next after Mikkei stops the server
+- [ ] ▶ **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]] — done: tokens (light/dark), `useTheme`, 10 components, `/settings` (theme + text size), every screen + component follows the theme and text size (⚠ not tested; the fixed `colors` export is gone). Next: i18next after Mikkei stops the server, then move screens onto the new components (Input, Sheet, EmptyState…) during Phases 2–3
 - [ ] **Phase 2: Home redesign** → [[Phase 2 - Home Redesign]]
 - [ ] **Phase 3: Utang redesign** → [[Phase 3 - Utang Redesign]]
 - [ ] **Phase 4: PIN lock + Counter Mode** → [[Phase 4 - PIN Lock and Counter Mode]]

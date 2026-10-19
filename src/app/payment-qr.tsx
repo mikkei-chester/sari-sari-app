@@ -8,12 +8,14 @@ import Card from "@/components/Card";
 import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
 import { deletePhotoFile, photoUri, pickImageFromGallery } from "@/photos";
-import { colors, radius } from "@/theme";
+import { radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
-// The two wallets, and the settings key where each QR picture's file name is saved
-const WALLETS = [
-  { key: "qr_gcash", label: "GCash", color: colors.blue },
-  { key: "qr_maya", label: "Maya", color: colors.purple },
+// The two wallets, and the settings key where each QR picture's file name is saved.
+// `color` is the NAME of a theme color; the screen looks up the real one.
+const WALLETS: { key: string; label: string; color: "blue" | "purple" }[] = [
+  { key: "qr_gcash", label: "GCash", color: "blue" },
+  { key: "qr_maya", label: "Maya", color: "purple" },
 ];
 
 // This file is the route "/payment-qr": my own GCash / Maya QR codes.
@@ -21,6 +23,8 @@ const WALLETS = [
 // No online payment system: the money goes straight to my wallet, and I
 // write down the reference number in the app.
 export default function PaymentQrScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   const { askPin, pinModal } = usePinGate();
   // { qr_gcash: "file.jpg" or null, qr_maya: ... }
@@ -87,7 +91,7 @@ export default function PaymentQrScreen() {
         const file = files[wallet.key] ?? null;
         return (
           <Card key={wallet.key}>
-            <Text style={[styles.title, { color: wallet.color }]}>{wallet.label}</Text>
+            <Text style={[styles.title, { color: colors[wallet.color] }]}>{wallet.label}</Text>
             {file !== null ? (
               <Image source={{ uri: photoUri(file) }} style={styles.qr} resizeMode="contain" />
             ) : (
@@ -120,38 +124,40 @@ export default function PaymentQrScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    padding: 12,
-    paddingBottom: 32,
-  },
-  intro: {
-    fontSize: 14,
-    color: colors.textSoft,
-    marginBottom: 10,
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: "bold",
-    marginBottom: 8,
-  },
-  qr: {
-    width: "100%",
-    height: 260,
-    borderRadius: radius.medium,
-    backgroundColor: colors.greyBg,
-  },
-  none: {
-    fontSize: 14,
-    color: colors.textMuted,
-    marginBottom: 4,
-  },
-  buttons: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 10,
-  },
-  flex1: {
-    flex: 1,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      padding: 12,
+      paddingBottom: 32,
+    },
+    intro: {
+      fontSize: font(14),
+      color: colors.textSoft,
+      marginBottom: 10,
+    },
+    title: {
+      fontSize: font(17),
+      fontWeight: "bold",
+      marginBottom: 8,
+    },
+    qr: {
+      width: "100%",
+      height: 260,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
+    },
+    none: {
+      fontSize: font(14),
+      color: colors.textMuted,
+      marginBottom: 4,
+    },
+    buttons: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 10,
+    },
+    flex1: {
+      flex: 1,
+    },
+  });
+}

@@ -16,7 +16,8 @@ import {
   getSalesPerDay,
   ProductMovement,
 } from "@/db";
-import { colors, formatPeso, radius } from "@/theme";
+import { formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // A product that will run out soon, with how many to order
 type RunningOut = {
@@ -39,6 +40,8 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 // This file is the route "/insights": analytics and simple forecasting.
 // Every number comes from the sales already saved; nothing is guessed by hand.
 export default function InsightsScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   const [loaded, setLoaded] = useState(false);
   const [historyDays, setHistoryDays] = useState(0); // days since the first sale
@@ -318,130 +321,132 @@ function findSlowMovers(movement: ProductMovement[]): SlowMover[] {
   return list;
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    padding: 12,
-    paddingBottom: 32,
-  },
-  forecastCard: {
-    padding: 16,
-    borderRadius: radius.large,
-    backgroundColor: colors.blue,
-    marginBottom: 10,
-  },
-  forecastLabel: {
-    fontSize: 11,
-    fontWeight: "bold",
-    letterSpacing: 1,
-    color: colors.white,
-    opacity: 0.9,
-  },
-  forecast: {
-    fontSize: 30,
-    fontWeight: "bold",
-    color: colors.white,
-    marginTop: 2,
-  },
-  forecastSub: {
-    fontSize: 12,
-    color: colors.white,
-    opacity: 0.85,
-    marginTop: 2,
-  },
-  trendPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 4,
-    marginTop: 8,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-  },
-  trendText: {
-    fontSize: 12,
-    fontWeight: "bold",
-    color: colors.white,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  hint: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginBottom: 8,
-  },
-  empty: {
-    fontSize: 14,
-    color: colors.textSoft,
-  },
-  chart: {
-    marginTop: 4,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 8,
-    borderTopWidth: 1,
-    borderTopColor: colors.dividerLight,
-  },
-  rowName: {
-    flex: 1,
-    fontSize: 15,
-    color: colors.text,
-  },
-  pill: {
-    fontSize: 12,
-    fontWeight: "bold",
-    paddingVertical: 2,
-    paddingHorizontal: 8,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  pillRed: {
-    color: colors.red,
-    backgroundColor: colors.redBg,
-  },
-  pillOrange: {
-    color: colors.orange,
-    backgroundColor: colors.yellowBg,
-  },
-  order: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.blue,
-    minWidth: 70,
-    textAlign: "right",
-  },
-  small: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  categoryRow: {
-    marginBottom: 8,
-  },
-  categoryTop: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  categoryPesos: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  track: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.greyBg,
-    marginTop: 4,
-  },
-  fill: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.green,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      padding: 12,
+      paddingBottom: 32,
+    },
+    forecastCard: {
+      padding: 16,
+      borderRadius: radius.large,
+      backgroundColor: colors.blue,
+      marginBottom: 10,
+    },
+    forecastLabel: {
+      fontSize: font(11),
+      fontWeight: "bold",
+      letterSpacing: 1,
+      color: colors.white,
+      opacity: 0.9,
+    },
+    forecast: {
+      fontSize: font(30),
+      fontWeight: "bold",
+      color: colors.white,
+      marginTop: 2,
+    },
+    forecastSub: {
+      fontSize: font(12),
+      color: colors.white,
+      opacity: 0.85,
+      marginTop: 2,
+    },
+    trendPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 4,
+      marginTop: 8,
+      paddingVertical: 4,
+      paddingHorizontal: 10,
+      borderRadius: 999,
+      backgroundColor: "rgba(255, 255, 255, 0.2)",
+    },
+    trendText: {
+      fontSize: font(12),
+      fontWeight: "bold",
+      color: colors.white,
+    },
+    cardTitle: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    hint: {
+      fontSize: font(12),
+      color: colors.textMuted,
+      marginBottom: 8,
+    },
+    empty: {
+      fontSize: font(14),
+      color: colors.textSoft,
+    },
+    chart: {
+      marginTop: 4,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingVertical: 8,
+      borderTopWidth: 1,
+      borderTopColor: colors.dividerLight,
+    },
+    rowName: {
+      flex: 1,
+      fontSize: font(15),
+      color: colors.text,
+    },
+    pill: {
+      fontSize: font(12),
+      fontWeight: "bold",
+      paddingVertical: 2,
+      paddingHorizontal: 8,
+      borderRadius: 999,
+      overflow: "hidden",
+    },
+    pillRed: {
+      color: colors.red,
+      backgroundColor: colors.redBg,
+    },
+    pillOrange: {
+      color: colors.orange,
+      backgroundColor: colors.yellowBg,
+    },
+    order: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.blue,
+      minWidth: 70,
+      textAlign: "right",
+    },
+    small: {
+      fontSize: font(13),
+      color: colors.textMuted,
+    },
+    categoryRow: {
+      marginBottom: 8,
+    },
+    categoryTop: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    categoryPesos: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    track: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.greyBg,
+      marginTop: 4,
+    },
+    fill: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.green,
+    },
+  });
+}

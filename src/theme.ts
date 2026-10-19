@@ -79,10 +79,6 @@ export const darkColors: Colors = {
   card: "#262a28",
 };
 
-// Kept so screens that don't use useTheme() yet still work (always light).
-// Phase 1 moves every screen to useTheme(); then this goes away.
-export const colors = lightColors;
-
 // Rounded corners, the same everywhere
 export const radius = {
   small: 8,

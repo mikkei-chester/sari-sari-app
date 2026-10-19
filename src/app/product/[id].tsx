@@ -19,11 +19,14 @@ import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import { photoUri } from "@/photos";
-import { colors, formatPeso, radius } from "@/theme";
+import { formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
 export default function ProductDetailScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // Owner PIN: askPin(action) asks for the PIN first, if one is set
   const { askPin, pinModal } = usePinGate();
@@ -408,173 +411,175 @@ export default function ProductDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  topCard: {
-    alignItems: "center",
-  },
-  photo: {
-    width: 150,
-    height: 150,
-    borderRadius: radius.large,
-    marginBottom: 12,
-  },
-  photoEmpty: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: colors.greenBg,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  photoLetter: {
-    fontSize: 40,
-    fontWeight: "bold",
-    color: colors.green,
-  },
-  name: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: colors.text,
-    textAlign: "center",
-  },
-  price: {
-    fontSize: 30,
-    fontWeight: "bold",
-    color: colors.green,
-    marginTop: 2,
-  },
-  pillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 8,
-    marginTop: 8,
-  },
-  pill: {
-    fontSize: 13,
-    fontWeight: "bold",
-    paddingVertical: 3,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    overflow: "hidden", // keeps the round corners on Text
-  },
-  pillGreen: {
-    color: colors.green,
-    backgroundColor: colors.greenBg,
-  },
-  pillRed: {
-    color: colors.red,
-    backgroundColor: colors.redBg,
-  },
-  pillGrey: {
-    color: colors.textSoft,
-    backgroundColor: colors.greyBg,
-  },
-  barcodePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: 3,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: colors.greyBg,
-  },
-  barcodeText: {
-    fontSize: 13,
-    color: colors.textSoft,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-    marginBottom: 8,
-  },
-  quantityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  quantityButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28, // half the width = a circle
-    backgroundColor: colors.greyBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  quantity: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: colors.text,
-    minWidth: 80,
-    textAlign: "center",
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textMuted,
-    marginTop: 14,
-    marginBottom: 6,
-  },
-  inputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 8,
-  },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.medium,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: colors.text,
-    backgroundColor: colors.white,
-  },
-  gapLeft: {
-    marginLeft: 8,
-  },
-  statRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 8,
-  },
-  stat: {
-    flex: 1,
-    padding: 10,
-    borderRadius: radius.medium,
-    backgroundColor: colors.background,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: colors.text,
-    marginTop: 2,
-  },
-  small: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 4,
-  },
-  countButton: {
-    alignSelf: "flex-start", // only as wide as its text
-    marginTop: 10,
-  },
-  actionRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  flex1: {
-    flex: 1,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      padding: 16,
+      paddingBottom: 40,
+    },
+    topCard: {
+      alignItems: "center",
+    },
+    photo: {
+      width: 150,
+      height: 150,
+      borderRadius: radius.large,
+      marginBottom: 12,
+    },
+    photoEmpty: {
+      width: 96,
+      height: 96,
+      borderRadius: 48,
+      backgroundColor: colors.greenBg,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 12,
+    },
+    photoLetter: {
+      fontSize: font(40),
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    name: {
+      fontSize: font(22),
+      fontWeight: "bold",
+      color: colors.text,
+      textAlign: "center",
+    },
+    price: {
+      fontSize: font(30),
+      fontWeight: "bold",
+      color: colors.green,
+      marginTop: 2,
+    },
+    pillRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "center",
+      gap: 8,
+      marginTop: 8,
+    },
+    pill: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      paddingVertical: 3,
+      paddingHorizontal: 10,
+      borderRadius: 999,
+      overflow: "hidden", // keeps the round corners on Text
+    },
+    pillGreen: {
+      color: colors.green,
+      backgroundColor: colors.greenBg,
+    },
+    pillRed: {
+      color: colors.red,
+      backgroundColor: colors.redBg,
+    },
+    pillGrey: {
+      color: colors.textSoft,
+      backgroundColor: colors.greyBg,
+    },
+    barcodePill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingVertical: 3,
+      paddingHorizontal: 10,
+      borderRadius: 999,
+      backgroundColor: colors.greyBg,
+    },
+    barcodeText: {
+      fontSize: font(13),
+      color: colors.textSoft,
+    },
+    cardTitle: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: 8,
+    },
+    quantityRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 12,
+    },
+    quantityButton: {
+      width: 56,
+      height: 56,
+      borderRadius: 28, // half the width = a circle
+      backgroundColor: colors.greyBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    quantity: {
+      fontSize: font(32),
+      fontWeight: "bold",
+      color: colors.text,
+      minWidth: 80,
+      textAlign: "center",
+    },
+    label: {
+      fontSize: font(14),
+      color: colors.textMuted,
+      marginTop: 14,
+      marginBottom: 6,
+    },
+    inputRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 8,
+    },
+    input: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.medium,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: font(16),
+      color: colors.text,
+      backgroundColor: colors.card,
+    },
+    gapLeft: {
+      marginLeft: 8,
+    },
+    statRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginBottom: 8,
+    },
+    stat: {
+      flex: 1,
+      padding: 10,
+      borderRadius: radius.medium,
+      backgroundColor: colors.background,
+    },
+    statLabel: {
+      fontSize: font(12),
+      color: colors.textMuted,
+    },
+    statValue: {
+      fontSize: font(20),
+      fontWeight: "bold",
+      color: colors.text,
+      marginTop: 2,
+    },
+    small: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      marginTop: 4,
+    },
+    countButton: {
+      alignSelf: "flex-start", // only as wide as its text
+      marginTop: 10,
+    },
+    actionRow: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    flex1: {
+      flex: 1,
+    },
+  });
+}

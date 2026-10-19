@@ -15,10 +15,13 @@ import {
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
-import { cardShadow, colors, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/customers": the people who can take utang.
 export default function CustomersScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   // What's typed in the "new customer" box
@@ -136,118 +139,120 @@ export default function CustomersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  totalCard: {
-    padding: 16,
-    borderRadius: radius.large,
-    backgroundColor: colors.purple,
-    marginBottom: 12,
-  },
-  totalLabel: {
-    fontSize: 14,
-    color: colors.white,
-    opacity: 0.9,
-  },
-  total: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: colors.white,
-    marginTop: 2,
-  },
-  totalSub: {
-    fontSize: 13,
-    color: colors.white,
-    opacity: 0.85,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-    marginBottom: 8,
-  },
-  addRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.medium,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: colors.text,
-    backgroundColor: colors.white,
-  },
-  gapLeft: {
-    marginLeft: 8,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: colors.text,
-    marginBottom: 8,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 8,
-    ...cardShadow,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.purpleBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarLetter: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: colors.purple,
-  },
-  name: {
-    flex: 1,
-    fontSize: 17,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  pill: {
-    fontSize: 13,
-    fontWeight: "bold",
-    paddingVertical: 3,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  pillOwes: {
-    color: colors.purple,
-    backgroundColor: colors.purpleBg,
-  },
-  pillPaid: {
-    color: colors.green,
-    backgroundColor: colors.greenBg,
-  },
-  empty: {
-    fontSize: 16,
-    textAlign: "center",
-    marginTop: 30,
-    color: colors.textSoft,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
+    content: {
+      padding: 16,
+      paddingBottom: 40,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    totalCard: {
+      padding: 16,
+      borderRadius: radius.large,
+      backgroundColor: colors.purple,
+      marginBottom: 12,
+    },
+    totalLabel: {
+      fontSize: font(14),
+      color: colors.white,
+      opacity: 0.9,
+    },
+    total: {
+      fontSize: font(32),
+      fontWeight: "bold",
+      color: colors.white,
+      marginTop: 2,
+    },
+    totalSub: {
+      fontSize: font(13),
+      color: colors.white,
+      opacity: 0.85,
+    },
+    cardTitle: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: 8,
+    },
+    addRow: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    input: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.medium,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: font(16),
+      color: colors.text,
+      backgroundColor: colors.card,
+    },
+    gapLeft: {
+      marginLeft: 8,
+    },
+    sectionTitle: {
+      fontSize: font(18),
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: 8,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 8,
+      ...cardShadow,
+    },
+    avatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.purpleBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarLetter: {
+      fontSize: font(18),
+      fontWeight: "bold",
+      color: colors.purple,
+    },
+    name: {
+      flex: 1,
+      fontSize: font(17),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    pill: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      paddingVertical: 3,
+      paddingHorizontal: 10,
+      borderRadius: 999,
+      overflow: "hidden",
+    },
+    pillOwes: {
+      color: colors.purple,
+      backgroundColor: colors.purpleBg,
+    },
+    pillPaid: {
+      color: colors.green,
+      backgroundColor: colors.greenBg,
+    },
+    empty: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginTop: 30,
+      color: colors.textSoft,
+    },
+  });
+}

@@ -34,10 +34,13 @@ import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import { photoUri } from "@/photos";
-import { cardShadow, colors, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/customer/[id]": one customer's utang.
 export default function CustomerScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // Owner PIN: askPin(action) asks for the PIN first, if one is set
   const { askPin, pinModal } = usePinGate();
@@ -437,198 +440,200 @@ export default function CustomerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  balanceCard: {
-    padding: 16,
-    borderRadius: radius.large,
-    backgroundColor: colors.purple,
-    marginBottom: 12,
-  },
-  balanceCardPaid: {
-    backgroundColor: colors.green,
-  },
-  balanceLabel: {
-    fontSize: 14,
-    color: colors.white,
-    opacity: 0.9,
-  },
-  balance: {
-    fontSize: 34,
-    fontWeight: "bold",
-    color: colors.white,
-    marginTop: 2,
-  },
-  balanceSub: {
-    fontSize: 13,
-    color: colors.white,
-    opacity: 0.85,
-  },
-  shareButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    alignSelf: "flex-start", // only as wide as its content
-    marginTop: 12,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    backgroundColor: "rgba(255, 255, 255, 0.2)", // white, mostly see-through
-  },
-  shareButtonText: {
-    color: colors.white,
-    fontWeight: "bold",
-  },
-  methodRow: {
-    flexDirection: "row",
-    gap: 6,
-    marginBottom: 8,
-  },
-  methodChip: {
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  methodChipOn: {
-    backgroundColor: colors.green,
-    borderColor: colors.green,
-  },
-  methodText: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textSoft,
-  },
-  methodTextOn: {
-    color: colors.white,
-  },
-  qrRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  qrScreen: {
-    flex: 1,
-    padding: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.white,
-  },
-  qrTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  qrAmount: {
-    fontSize: 34,
-    fontWeight: "bold",
-    color: colors.green,
-    marginVertical: 8,
-  },
-  qrImage: {
-    width: "100%",
-    height: 380,
-  },
-  qrHint: {
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginTop: 12,
-  },
-  qrDone: {
-    alignSelf: "stretch",
-    marginTop: 16,
-  },
-  orText: {
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginVertical: 8,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.medium,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: colors.text,
-    backgroundColor: colors.white,
-  },
-  inputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 8,
-  },
-  paymentRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  flex1: {
-    flex: 1,
-  },
-  gapLeft: {
-    marginLeft: 8,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  hint: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginBottom: 8,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 8,
-    ...cardShadow,
-  },
-  rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  description: {
-    fontSize: 16,
-    color: colors.text,
-  },
-  date: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  amount: {
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  empty: {
-    fontSize: 16,
-    textAlign: "center",
-    marginTop: 20,
-    color: colors.textSoft,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
+    content: {
+      padding: 16,
+      paddingBottom: 40,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    balanceCard: {
+      padding: 16,
+      borderRadius: radius.large,
+      backgroundColor: colors.purple,
+      marginBottom: 12,
+    },
+    balanceCardPaid: {
+      backgroundColor: colors.green,
+    },
+    balanceLabel: {
+      fontSize: font(14),
+      color: colors.white,
+      opacity: 0.9,
+    },
+    balance: {
+      fontSize: font(34),
+      fontWeight: "bold",
+      color: colors.white,
+      marginTop: 2,
+    },
+    balanceSub: {
+      fontSize: font(13),
+      color: colors.white,
+      opacity: 0.85,
+    },
+    shareButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      alignSelf: "flex-start", // only as wide as its content
+      marginTop: 12,
+      paddingVertical: 7,
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      backgroundColor: "rgba(255, 255, 255, 0.2)", // white, mostly see-through
+    },
+    shareButtonText: {
+      color: colors.white,
+      fontWeight: "bold",
+    },
+    methodRow: {
+      flexDirection: "row",
+      gap: 6,
+      marginBottom: 8,
+    },
+    methodChip: {
+      paddingVertical: 6,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    methodChipOn: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    methodText: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.textSoft,
+    },
+    methodTextOn: {
+      color: colors.white,
+    },
+    qrRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 8,
+    },
+    qrScreen: {
+      flex: 1,
+      padding: 20,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.card,
+    },
+    qrTitle: {
+      fontSize: font(18),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    qrAmount: {
+      fontSize: font(34),
+      fontWeight: "bold",
+      color: colors.green,
+      marginVertical: 8,
+    },
+    qrImage: {
+      width: "100%",
+      height: 380,
+    },
+    qrHint: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 12,
+    },
+    qrDone: {
+      alignSelf: "stretch",
+      marginTop: 16,
+    },
+    orText: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginVertical: 8,
+    },
+    cardTitle: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: 8,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.medium,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: font(16),
+      color: colors.text,
+      backgroundColor: colors.card,
+    },
+    inputRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 8,
+    },
+    paymentRow: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    flex1: {
+      flex: 1,
+    },
+    gapLeft: {
+      marginLeft: 8,
+    },
+    sectionTitle: {
+      fontSize: font(18),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    hint: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      marginBottom: 8,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 8,
+      ...cardShadow,
+    },
+    rowIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    description: {
+      fontSize: font(16),
+      color: colors.text,
+    },
+    date: {
+      fontSize: font(12),
+      color: colors.textMuted,
+    },
+    amount: {
+      fontSize: font(16),
+      fontWeight: "bold",
+    },
+    empty: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginTop: 20,
+      color: colors.textSoft,
+    },
+  });
+}

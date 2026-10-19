@@ -20,7 +20,8 @@ import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { colors, radius } from "@/theme";
+import { radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // Props = the settings a screen passes in, like attributes on an HTML tag:
 // <ProductForm saveLabel="Save Product" showStock={true} onSave={...} />
@@ -43,6 +44,8 @@ type ProductFormProps = {
 
 // One form used by both the Add and Edit screens, so the checks live in one place.
 export default function ProductForm(props: ProductFormProps) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   // Fill the boxes from `initial` if we got one, otherwise start empty.
   // TextInputs need text, so numbers become strings with String(...)
   const [name, setName] = useState(
@@ -324,6 +327,7 @@ export default function ProductForm(props: ProductFormProps) {
               <View style={styles.flex1}>
                 <Text style={styles.label}>Low-stock alert at</Text>
                 <TextInput
+                  placeholderTextColor={colors.textMuted}
                   style={styles.input}
                   keyboardType="number-pad"
                   value={lowStockText}
@@ -421,105 +425,107 @@ export default function ProductForm(props: ProductFormProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textSoft,
-    marginTop: 12,
-    marginBottom: 6,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.medium,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: colors.text,
-    backgroundColor: colors.white,
-  },
-  hint: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 6,
-  },
-  chipRow: {
-    gap: 6,
-    paddingVertical: 2,
-  },
-  chip: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  chipActive: {
-    backgroundColor: colors.green,
-    borderColor: colors.green,
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textSoft,
-  },
-  chipTextActive: {
-    color: colors.white,
-  },
-  customInput: {
-    marginTop: 8,
-  },
-  twoColumns: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  flex1: {
-    flex: 1,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  gapLeft: {
-    marginLeft: 8,
-  },
-  switchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  switchText: {
-    flex: 1,
-    marginRight: 8,
-  },
-  photo: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.medium,
-  },
-  noPhoto: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.medium,
-    backgroundColor: colors.greyBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modal: {
-    flex: 1,
-    backgroundColor: colors.black,
-  },
-  cancelButton: {
-    margin: 16,
-    marginBottom: 40,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      padding: 16,
+      paddingBottom: 40,
+    },
+    cardTitle: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    label: {
+      fontSize: font(14),
+      color: colors.textSoft,
+      marginTop: 12,
+      marginBottom: 6,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.medium,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: font(16),
+      color: colors.text,
+      backgroundColor: colors.card,
+    },
+    hint: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      marginTop: 6,
+    },
+    chipRow: {
+      gap: 6,
+      paddingVertical: 2,
+    },
+    chip: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    chipActive: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    chipText: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.textSoft,
+    },
+    chipTextActive: {
+      color: colors.white,
+    },
+    customInput: {
+      marginTop: 8,
+    },
+    twoColumns: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    flex1: {
+      flex: 1,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    gapLeft: {
+      marginLeft: 8,
+    },
+    switchRow: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    switchText: {
+      flex: 1,
+      marginRight: 8,
+    },
+    photo: {
+      width: 64,
+      height: 64,
+      borderRadius: radius.medium,
+    },
+    noPhoto: {
+      width: 64,
+      height: 64,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    modal: {
+      flex: 1,
+      backgroundColor: colors.black,
+    },
+    cancelButton: {
+      margin: 16,
+      marginBottom: 40,
+    },
+  });
+}

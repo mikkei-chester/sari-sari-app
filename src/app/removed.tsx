@@ -5,10 +5,12 @@ import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
 import { getArchivedProducts, Product, unarchiveProduct } from "@/db";
-import { cardShadow, colors, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/removed": products that were removed (archived).
 export default function RemovedProductsScreen() {
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   const [products, setProducts] = useState<Product[]>([]);
 
@@ -65,36 +67,38 @@ export default function RemovedProductsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: 16,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 8,
-    ...cardShadow,
-  },
-  details: {
-    flex: 1,
-  },
-  name: {
-    fontSize: 16,
-  },
-  info: {
-    fontSize: 14,
-    color: colors.textMuted,
-  },
-  empty: {
-    fontSize: 16,
-    textAlign: "center",
-    marginTop: 40,
-    color: colors.textSoft,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      padding: 16,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 8,
+      ...cardShadow,
+    },
+    details: {
+      flex: 1,
+    },
+    name: {
+      fontSize: font(16),
+    },
+    info: {
+      fontSize: font(14),
+      color: colors.textMuted,
+    },
+    empty: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginTop: 40,
+      color: colors.textSoft,
+    },
+  });
+}

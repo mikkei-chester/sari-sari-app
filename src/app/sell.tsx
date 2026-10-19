@@ -18,7 +18,8 @@ import {
   setSalesMethod,
   undoSale,
 } from "@/db";
-import { cardShadow, colors, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One line on the "This customer" list
 type SoldItem = {
@@ -40,6 +41,8 @@ const PAUSE_MS = 2000;
 
 // This file is the route "/sell": every scan sells 1.
 export default function SellScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // Room for the phone's own bottom bar (◁ ○ □ buttons), so our buttons stay visible
   const insets = useSafeAreaInsets();
@@ -456,265 +459,267 @@ export default function SellScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: 16,
-    // paddingBottom is set in the JSX, with the safe area added
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  cameraArea: {
-    height: 280,
-    borderRadius: radius.large,
-    overflow: "hidden", // keeps the camera inside the round corners
-    backgroundColor: colors.black,
-    // No alignItems here! "center" stops the camera from stretching,
-    // so it ended up 0 pixels wide (black box). See vault bug note.
-  },
-  pausedBox: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: colors.card,
-  },
-  messagePill: {
-    alignSelf: "center",
-    marginTop: 10,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-  },
-  messageOk: {
-    backgroundColor: colors.greenBg,
-  },
-  messageError: {
-    backgroundColor: colors.redBg,
-  },
-  messageText: {
-    fontSize: 15,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  buttons: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 10,
-  },
-  flex1: {
-    flex: 1,
-  },
-  sheet: {
-    flex: 1,
-    marginTop: 12,
-    padding: 14,
-    borderRadius: radius.large,
-    backgroundColor: colors.card,
-    ...cardShadow,
-  },
-  sheetTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.dividerLight,
-  },
-  sheetLabel: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  sheetCount: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  total: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: colors.green,
-  },
-  list: {
-    flex: 1,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.dividerLight,
-  },
-  itemName: {
-    flex: 1,
-    fontSize: 15,
-    color: colors.text,
-  },
-  itemPrice: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  empty: {
-    fontSize: 15,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginTop: 16,
-  },
-  receiptScreen: {
-    flex: 1,
-    justifyContent: "center",
-    padding: 20,
-    backgroundColor: colors.green, // green behind the white card, like GCash's blue
-  },
-  receiptCard: {
-    paddingTop: 44, // room for the ✓ circle
-    paddingHorizontal: 18,
-    paddingBottom: 18,
-    borderRadius: radius.large,
-    backgroundColor: colors.card,
-    marginBottom: 16,
-  },
-  checkCircle: {
-    position: "absolute",
-    top: -34, // half of it sticks out above the card
-    alignSelf: "center",
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 4,
-    borderColor: colors.green,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  receiptTitle: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: colors.text,
-    textAlign: "center",
-  },
-  receiptTime: {
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginBottom: 12,
-  },
-  receiptLines: {
-    paddingVertical: 8,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: colors.dividerLight,
-  },
-  receiptLine: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 4,
-  },
-  receiptItem: {
-    flex: 1,
-    fontSize: 15,
-    color: colors.text,
-  },
-  receiptAmount: {
-    fontSize: 15,
-    color: colors.text,
-  },
-  receiptTotalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 10,
-  },
-  receiptTotalLabel: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  receiptTotal: {
-    fontSize: 26,
-    fontWeight: "bold",
-    color: colors.green,
-  },
-  methodLabel: {
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginTop: 14,
-    marginBottom: 6,
-  },
-  methodRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-  },
-  methodChip: {
-    paddingVertical: 7,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  methodChipOn: {
-    backgroundColor: colors.green,
-    borderColor: colors.green,
-  },
-  methodText: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.textSoft,
-  },
-  methodTextOn: {
-    color: colors.white,
-  },
-  receiptRef: {
-    fontSize: 12,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginTop: 10,
-  },
-  picker: {
-    flex: 1,
-    padding: 16,
-    paddingTop: 48,
-    backgroundColor: colors.background,
-  },
-  pickerTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: colors.text,
-    marginBottom: 12,
-  },
-  pickerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 8,
-    ...cardShadow,
-  },
-  avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.purpleBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarLetter: {
-    fontSize: 17,
-    fontWeight: "bold",
-    color: colors.purple,
-  },
-  pickerName: {
-    flex: 1,
-    fontSize: 17,
-    color: colors.text,
-  },
-  pickerOwes: {
-    fontSize: 13,
-    color: colors.purple,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      padding: 16,
+      // paddingBottom is set in the JSX, with the safe area added
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    cameraArea: {
+      height: 280,
+      borderRadius: radius.large,
+      overflow: "hidden", // keeps the camera inside the round corners
+      backgroundColor: colors.black,
+      // No alignItems here! "center" stops the camera from stretching,
+      // so it ended up 0 pixels wide (black box). See vault bug note.
+    },
+    pausedBox: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: colors.card,
+    },
+    messagePill: {
+      alignSelf: "center",
+      marginTop: 10,
+      paddingVertical: 6,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+    },
+    messageOk: {
+      backgroundColor: colors.greenBg,
+    },
+    messageError: {
+      backgroundColor: colors.redBg,
+    },
+    messageText: {
+      fontSize: font(15),
+      fontWeight: "bold",
+      textAlign: "center",
+    },
+    buttons: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 10,
+    },
+    flex1: {
+      flex: 1,
+    },
+    sheet: {
+      flex: 1,
+      marginTop: 12,
+      padding: 14,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    sheetTop: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingBottom: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.dividerLight,
+    },
+    sheetLabel: {
+      fontSize: font(13),
+      color: colors.textMuted,
+    },
+    sheetCount: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    total: {
+      fontSize: font(28),
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    list: {
+      flex: 1,
+    },
+    row: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingVertical: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.dividerLight,
+    },
+    itemName: {
+      flex: 1,
+      fontSize: font(15),
+      color: colors.text,
+    },
+    itemPrice: {
+      fontSize: font(15),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    empty: {
+      fontSize: font(15),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 16,
+    },
+    receiptScreen: {
+      flex: 1,
+      justifyContent: "center",
+      padding: 20,
+      backgroundColor: colors.green, // green behind the white card, like GCash's blue
+    },
+    receiptCard: {
+      paddingTop: 44, // room for the ✓ circle
+      paddingHorizontal: 18,
+      paddingBottom: 18,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      marginBottom: 16,
+    },
+    checkCircle: {
+      position: "absolute",
+      top: -34, // half of it sticks out above the card
+      alignSelf: "center",
+      width: 68,
+      height: 68,
+      borderRadius: 34,
+      borderWidth: 4,
+      borderColor: colors.green,
+      backgroundColor: colors.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    receiptTitle: {
+      fontSize: font(22),
+      fontWeight: "bold",
+      color: colors.text,
+      textAlign: "center",
+    },
+    receiptTime: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginBottom: 12,
+    },
+    receiptLines: {
+      paddingVertical: 8,
+      borderTopWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: colors.dividerLight,
+    },
+    receiptLine: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingVertical: 4,
+    },
+    receiptItem: {
+      flex: 1,
+      fontSize: font(15),
+      color: colors.text,
+    },
+    receiptAmount: {
+      fontSize: font(15),
+      color: colors.text,
+    },
+    receiptTotalRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: 10,
+    },
+    receiptTotalLabel: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    receiptTotal: {
+      fontSize: font(26),
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    methodLabel: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 14,
+      marginBottom: 6,
+    },
+    methodRow: {
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 8,
+    },
+    methodChip: {
+      paddingVertical: 7,
+      paddingHorizontal: 16,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    methodChipOn: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    methodText: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.textSoft,
+    },
+    methodTextOn: {
+      color: colors.white,
+    },
+    receiptRef: {
+      fontSize: font(12),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 10,
+    },
+    picker: {
+      flex: 1,
+      padding: 16,
+      paddingTop: 48,
+      backgroundColor: colors.background,
+    },
+    pickerTitle: {
+      fontSize: font(20),
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: 12,
+    },
+    pickerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 8,
+      ...cardShadow,
+    },
+    avatar: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: colors.purpleBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarLetter: {
+      fontSize: font(17),
+      fontWeight: "bold",
+      color: colors.purple,
+    },
+    pickerName: {
+      flex: 1,
+      fontSize: font(17),
+      color: colors.text,
+    },
+    pickerOwes: {
+      fontSize: font(13),
+      color: colors.purple,
+    },
+  });
+}

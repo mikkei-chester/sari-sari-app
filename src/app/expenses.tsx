@@ -17,10 +17,13 @@ import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import { addExpense, deleteExpense, Expense, getExpenses } from "@/db";
-import { cardShadow, colors, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/expenses": what the store spends (kuryente, transport...).
 export default function ExpensesScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // Owner PIN: askPin(action) asks for the PIN first, if one is set
   const { askPin, pinModal } = usePinGate();
@@ -158,91 +161,94 @@ export default function ExpensesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: 16,
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textMuted,
-    marginTop: 8,
-    marginBottom: 6,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.medium,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    fontSize: 16,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 8,
-  },
-  amountInput: {
-    flex: 1,
-  },
-  switchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 8,
-  },
-  switchText: {
-    flex: 1,
-    fontSize: 15,
-  },
-  hint: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  listRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 8,
-    ...cardShadow,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-    marginBottom: 8,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  gapLeft: {
-    marginLeft: 8,
-  },
-  listText: {
-    flex: 1,
-  },
-  description: {
-    fontSize: 16,
-  },
-  date: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  amount: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.darkRed,
-  },
-  empty: {
-    fontSize: 16,
-    textAlign: "center",
-    marginTop: 20,
-    color: colors.textSoft,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      padding: 16,
+    },
+    label: {
+      fontSize: font(14),
+      color: colors.textMuted,
+      marginTop: 8,
+      marginBottom: 6,
+    },
+    input: {
+      color: colors.text,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.medium,
+      paddingHorizontal: 10,
+      paddingVertical: 10,
+      fontSize: font(16),
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 8,
+    },
+    amountInput: {
+      flex: 1,
+    },
+    switchRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 8,
+    },
+    switchText: {
+      flex: 1,
+      fontSize: font(15),
+    },
+    hint: {
+      fontSize: font(12),
+      color: colors.textMuted,
+    },
+    listRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 8,
+      ...cardShadow,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    cardTitle: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: 8,
+    },
+    sectionTitle: {
+      fontSize: font(18),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    gapLeft: {
+      marginLeft: 8,
+    },
+    listText: {
+      flex: 1,
+    },
+    description: {
+      fontSize: font(16),
+    },
+    date: {
+      fontSize: font(12),
+      color: colors.textMuted,
+    },
+    amount: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.darkRed,
+    },
+    empty: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginTop: 20,
+      color: colors.textSoft,
+    },
+  });
+}

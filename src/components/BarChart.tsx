@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, formatPeso } from "@/theme";
+import { formatPeso } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One bar: a short label under it ("Mon") and its value
 export type Bar = {
@@ -19,6 +20,8 @@ type BarChartProps = {
 // A simple bar chart made of plain Views: no chart library needed.
 // Each bar's height = its value ÷ the biggest value × the chart height.
 export default function BarChart(props: BarChartProps) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const height = props.height ?? 110;
   const showValues = props.showValues ?? true;
   const money = props.money ?? true;
@@ -60,32 +63,34 @@ export default function BarChart(props: BarChartProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  chart: {
-    flexDirection: "row",
-    alignItems: "flex-end", // bars stand on the bottom line
-    gap: 6,
-  },
-  column: {
-    flex: 1,
-    alignItems: "center",
-  },
-  value: {
-    fontSize: 9,
-    color: colors.textMuted,
-    marginBottom: 2,
-  },
-  bar: {
-    width: "100%",
-    borderRadius: 6,
-  },
-  label: {
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 4,
-  },
-  labelToday: {
-    color: colors.green,
-    fontWeight: "bold",
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    chart: {
+      flexDirection: "row",
+      alignItems: "flex-end", // bars stand on the bottom line
+      gap: 6,
+    },
+    column: {
+      flex: 1,
+      alignItems: "center",
+    },
+    value: {
+      fontSize: font(9),
+      color: colors.textMuted,
+      marginBottom: 2,
+    },
+    bar: {
+      width: "100%",
+      borderRadius: 6,
+    },
+    label: {
+      fontSize: font(11),
+      color: colors.textMuted,
+      marginTop: 4,
+    },
+    labelToday: {
+      color: colors.green,
+      fontWeight: "bold",
+    },
+  });
+}

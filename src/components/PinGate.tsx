@@ -4,7 +4,7 @@ import { Alert, Modal, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
 import { getOwnerPin } from "@/db";
-import { colors } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // A CUSTOM HOOK: a function whose name starts with "use" and that uses other
 // hooks (useState, useRef...) inside. Any screen can call it to get:
@@ -19,6 +19,8 @@ import { colors } from "@/theme";
 //   {pinModal}
 export function usePinGate() {
   const db = useSQLiteContext();
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const [visible, setVisible] = useState(false);
   const [pinText, setPinText] = useState("");
 
@@ -73,6 +75,7 @@ export function usePinGate() {
           <Text style={styles.title}>Owner PIN</Text>
           <Text style={styles.text}>This needs the owner's PIN.</Text>
           <TextInput
+            placeholderTextColor={colors.textMuted}
             style={styles.input}
             keyboardType="number-pad"
             secureTextEntry // shows dots instead of the numbers
@@ -93,44 +96,47 @@ export function usePinGate() {
   return { askPin, pinModal };
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)", // half-see-through black
-    justifyContent: "center",
-    padding: 24,
-  },
-  box: {
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    padding: 20,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-  },
-  text: {
-    fontSize: 15,
-    color: colors.textSoft,
-    marginTop: 4,
-    marginBottom: 12,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    fontSize: 22,
-    letterSpacing: 8,
-    textAlign: "center",
-  },
-  buttons: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 16,
-  },
-  flex1: {
-    flex: 1,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: "rgba(0, 0, 0, 0.5)", // half-see-through black
+      justifyContent: "center",
+      padding: 24,
+    },
+    box: {
+      backgroundColor: colors.card,
+      borderRadius: 12,
+      padding: 20,
+    },
+    title: {
+      fontSize: font(20),
+      fontWeight: "bold",
+    },
+    text: {
+      fontSize: font(15),
+      color: colors.textSoft,
+      marginTop: 4,
+      marginBottom: 12,
+    },
+    input: {
+      color: colors.text,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 10,
+      fontSize: font(22),
+      letterSpacing: 8,
+      textAlign: "center",
+    },
+    buttons: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 16,
+    },
+    flex1: {
+      flex: 1,
+    },
+  });
+}

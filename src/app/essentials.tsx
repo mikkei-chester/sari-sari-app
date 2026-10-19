@@ -6,12 +6,15 @@ import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react
 
 import { getAllProducts } from "@/db";
 import { Essential, ESSENTIALS } from "@/essentials";
-import { cardShadow, colors, radius } from "@/theme";
+import { cardShadow, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/essentials": a starter list of common sari-sari
 // products (src/essentials.ts). Tap one → the Add form opens with its name and
 // category filled in; you only type the price and stock.
 export default function EssentialsScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // Names (lowercase) of products already in the store, to show "✓ added"
   const [haveNames, setHaveNames] = useState<string[]>([]);
@@ -106,76 +109,78 @@ export default function EssentialsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: {
-    padding: 12,
-    paddingBottom: 32,
-  },
-  intro: {
-    fontSize: 13,
-    color: colors.textSoft,
-    marginBottom: 8,
-  },
-  searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    borderRadius: radius.large,
-    backgroundColor: colors.card,
-    marginBottom: 4,
-    ...cardShadow,
-  },
-  searchInput: {
-    flex: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 9,
-    fontSize: 15,
-    color: colors.text,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textMuted,
-    letterSpacing: 1,
-    marginTop: 12,
-    marginBottom: 6,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 6,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  name: {
-    flex: 1,
-    fontSize: 15,
-    color: colors.text,
-  },
-  loose: {
-    fontSize: 11,
-    fontWeight: "bold",
-    color: colors.textSoft,
-    backgroundColor: colors.greyBg,
-    paddingVertical: 1,
-    paddingHorizontal: 8,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  added: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.green,
-  },
-  empty: {
-    fontSize: 15,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginTop: 20,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    content: {
+      padding: 12,
+      paddingBottom: 32,
+    },
+    intro: {
+      fontSize: font(13),
+      color: colors.textSoft,
+      marginBottom: 8,
+    },
+    searchBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 12,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      marginBottom: 4,
+      ...cardShadow,
+    },
+    searchInput: {
+      flex: 1,
+      paddingHorizontal: 8,
+      paddingVertical: 9,
+      fontSize: font(15),
+      color: colors.text,
+    },
+    sectionTitle: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.textMuted,
+      letterSpacing: 1,
+      marginTop: 12,
+      marginBottom: 6,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 6,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    name: {
+      flex: 1,
+      fontSize: font(15),
+      color: colors.text,
+    },
+    loose: {
+      fontSize: font(11),
+      fontWeight: "bold",
+      color: colors.textSoft,
+      backgroundColor: colors.greyBg,
+      paddingVertical: 1,
+      paddingHorizontal: 8,
+      borderRadius: 999,
+      overflow: "hidden",
+    },
+    added: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    empty: {
+      fontSize: font(15),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 20,
+    },
+  });
+}

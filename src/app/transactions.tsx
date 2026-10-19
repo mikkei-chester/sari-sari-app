@@ -14,20 +14,27 @@ import {
   Transaction,
   undoSale,
 } from "@/db";
-import { cardShadow, colors, formatPeso, radius } from "@/theme";
+import { cardShadow, Colors, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 type KindFilter = "all" | "sale" | "payment";
 
-// The colors of each payment method's pill
-const METHOD_STYLE: Record<PaymentMethod, { label: string; color: string; background: string }> = {
-  cash: { label: "Cash", color: colors.green, background: colors.greenBg },
-  gcash: { label: "GCash", color: colors.blue, background: colors.blueBg },
-  maya: { label: "Maya", color: colors.purple, background: colors.purpleBg },
-};
+// The colors of each payment method's pill. A function of the theme's
+// colors, so the pills change in dark mode too.
+function methodStyles(colors: Colors): Record<PaymentMethod, { label: string; color: string; background: string }> {
+  return {
+    cash: { label: "Cash", color: colors.green, background: colors.greenBg },
+    gcash: { label: "GCash", color: colors.blue, background: colors.blueBg },
+    maya: { label: "Maya", color: colors.purple, background: colors.purpleBg },
+  };
+}
 
 // This file is the route "/transactions": every sale and utang payment,
 // newest first. Tap one to change how it was paid, or to void / delete it.
 export default function TransactionsScreen() {
+  const { colors } = useTheme();
+  const METHOD_STYLE = methodStyles(colors);
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // Owner PIN: voiding and deleting need it (if one is set)
   const { askPin, pinModal } = usePinGate();
@@ -238,6 +245,7 @@ export default function TransactionsScreen() {
 
 // A filter chip: filled green when chosen
 function Chip(props: { label: string; active: boolean; onPress: () => void }) {
+  const styles = useStyles(makeStyles);
   return (
     <Pressable style={[styles.chip, props.active ? styles.chipActive : null]} onPress={props.onPress}>
       <Text style={[styles.chipText, props.active ? styles.chipTextActive : null]}>{props.label}</Text>
@@ -245,123 +253,125 @@ function Chip(props: { label: string; active: boolean; onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  content: {
-    padding: 12,
-    paddingBottom: 32,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  chipRow: {
-    flexDirection: "row",
-    gap: 6,
-    marginBottom: 8,
-  },
-  chip: {
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  chipActive: {
-    backgroundColor: colors.green,
-    borderColor: colors.green,
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textSoft,
-  },
-  chipTextActive: {
-    color: colors.white,
-  },
-  totalsCard: {
-    flexDirection: "row",
-    padding: 10,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 6,
-    ...cardShadow,
-  },
-  totalBox: {
-    flex: 1,
-    alignItems: "center",
-  },
-  totalLabel: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  totalValue: {
-    fontSize: 15,
-    fontWeight: "bold",
-  },
-  hint: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginBottom: 4,
-  },
-  dayHeader: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textMuted,
-    marginTop: 10,
-    marginBottom: 4,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 10,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 6,
-    ...cardShadow,
-  },
-  icon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  flex1: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 15,
-    color: colors.text,
-  },
-  time: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  right: {
-    alignItems: "flex-end",
-    gap: 2,
-  },
-  amount: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  pill: {
-    fontSize: 11,
-    fontWeight: "bold",
-    paddingVertical: 1,
-    paddingHorizontal: 8,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  empty: {
-    fontSize: 15,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginTop: 20,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
+    content: {
+      padding: 12,
+      paddingBottom: 32,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    chipRow: {
+      flexDirection: "row",
+      gap: 6,
+      marginBottom: 8,
+    },
+    chip: {
+      paddingVertical: 5,
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    chipActive: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    chipText: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.textSoft,
+    },
+    chipTextActive: {
+      color: colors.white,
+    },
+    totalsCard: {
+      flexDirection: "row",
+      padding: 10,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 6,
+      ...cardShadow,
+    },
+    totalBox: {
+      flex: 1,
+      alignItems: "center",
+    },
+    totalLabel: {
+      fontSize: font(12),
+      color: colors.textMuted,
+    },
+    totalValue: {
+      fontSize: font(15),
+      fontWeight: "bold",
+    },
+    hint: {
+      fontSize: font(12),
+      color: colors.textMuted,
+      marginBottom: 4,
+    },
+    dayHeader: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.textMuted,
+      marginTop: 10,
+      marginBottom: 4,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 10,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 6,
+      ...cardShadow,
+    },
+    icon: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    flex1: {
+      flex: 1,
+    },
+    title: {
+      fontSize: font(15),
+      color: colors.text,
+    },
+    time: {
+      fontSize: font(12),
+      color: colors.textMuted,
+    },
+    right: {
+      alignItems: "flex-end",
+      gap: 2,
+    },
+    amount: {
+      fontSize: font(15),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    pill: {
+      fontSize: font(11),
+      fontWeight: "bold",
+      paddingVertical: 1,
+      paddingHorizontal: 8,
+      borderRadius: 999,
+      overflow: "hidden",
+    },
+    empty: {
+      fontSize: font(15),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 20,
+    },
+  });
+}

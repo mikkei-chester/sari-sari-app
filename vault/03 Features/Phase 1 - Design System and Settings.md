@@ -25,7 +25,7 @@ My parents need bigger text, a dark mode, and their own language. One design sys
 - [ ] The Settings screen saves theme / text size / language and applies them right away (`/settings`: theme + text size done ⚠ NOT TESTED; language waits for i18next)
 - [ ] i18next + expo-localization: English filled in, Tagalog and Bisaya files marked TODO
 - [ ] Store terms (utang, puhunan, tubo, bayad) are the same in all languages
-- [ ] Every screen uses `useTheme()` colors and translation keys (done screen by screen). Themed so far: tab bar, headers, More, Backup, Settings, Logo
+- [ ] Every screen uses `useTheme()` colors and translation keys (done screen by screen). **Colors + text size: ALL screens and components** (2026-10-20, ⚠ NOT TESTED). Translation keys: waiting for i18next
 
 ## Notes / links
 - ⚠ Big change: right now every screen reads fixed colors from `src/theme.ts` inside `StyleSheet.create`, and `app.json` locks the app to light mode (`userInterfaceStyle: "light"`). For dark mode, styles must come from the hook instead. Do it in small screen-by-screen steps.

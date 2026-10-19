@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
-import { colors } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 type BarcodeScannerProps = {
   // Called once with the code (as text) when a barcode is read.
@@ -20,6 +20,8 @@ const FOUND_DELAY_MS = 300;
 // It reads ONE code, shows a green frame for a moment, calls onScanned, then pauses.
 // Extras: a square frame to aim with, 2× zoom for small barcodes, a flashlight.
 export default function BarcodeScanner(props: BarcodeScannerProps) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   // `permission` = has the user allowed the camera? (null while still checking)
   // `requestPermission` = shows the phone's "Allow camera?" popup
   const [permission, requestPermission] = useCameraPermissions();
@@ -102,98 +104,100 @@ const FRAME_SIZE = 220; // the aiming square, in pixels
 const CORNER_SIZE = 34; // how long each bracket is
 const CORNER_WIDTH = 4; // how thick
 
-const styles = StyleSheet.create({
-  wrap: {
-    flex: 1,
-    backgroundColor: colors.black,
-  },
-  // Covers the camera exactly, and centers the frame in it
-  overlay: {
-    position: "absolute", // on top of the camera, from edge to edge
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  frame: {
-    width: FRAME_SIZE,
-    height: FRAME_SIZE * 0.7, // a bit wider than tall, like a barcode
-  },
-  corner: {
-    position: "absolute", // placed by top/left/right/bottom below
-    width: CORNER_SIZE,
-    height: CORNER_SIZE,
-  },
-  // Each corner only draws the two borders that make its "L"
-  topLeft: {
-    top: 0,
-    left: 0,
-    borderTopWidth: CORNER_WIDTH,
-    borderLeftWidth: CORNER_WIDTH,
-    borderTopLeftRadius: 12,
-  },
-  topRight: {
-    top: 0,
-    right: 0,
-    borderTopWidth: CORNER_WIDTH,
-    borderRightWidth: CORNER_WIDTH,
-    borderTopRightRadius: 12,
-  },
-  bottomLeft: {
-    bottom: 0,
-    left: 0,
-    borderBottomWidth: CORNER_WIDTH,
-    borderLeftWidth: CORNER_WIDTH,
-    borderBottomLeftRadius: 12,
-  },
-  bottomRight: {
-    bottom: 0,
-    right: 0,
-    borderBottomWidth: CORNER_WIDTH,
-    borderRightWidth: CORNER_WIDTH,
-    borderBottomRightRadius: 12,
-  },
-  aimText: {
-    marginTop: 14,
-    color: colors.white,
-    fontSize: 13,
-    fontWeight: "bold",
-    textShadowColor: "rgba(0, 0, 0, 0.6)", // readable on any background
-    textShadowRadius: 4,
-  },
-  controls: {
-    position: "absolute",
-    right: 12,
-    bottom: 12,
-    flexDirection: "row",
-    gap: 8,
-  },
-  control: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "rgba(0, 0, 0, 0.45)", // dark, see-through
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  controlText: {
-    color: colors.white,
-    fontWeight: "bold",
-    fontSize: 14,
-  },
-  center: {
-    flex: 1,
-    padding: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.card,
-  },
-  message: {
-    fontSize: 16,
-    textAlign: "center",
-    marginBottom: 12,
-    color: colors.text,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    wrap: {
+      flex: 1,
+      backgroundColor: colors.black,
+    },
+    // Covers the camera exactly, and centers the frame in it
+    overlay: {
+      position: "absolute", // on top of the camera, from edge to edge
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    frame: {
+      width: FRAME_SIZE,
+      height: FRAME_SIZE * 0.7, // a bit wider than tall, like a barcode
+    },
+    corner: {
+      position: "absolute", // placed by top/left/right/bottom below
+      width: CORNER_SIZE,
+      height: CORNER_SIZE,
+    },
+    // Each corner only draws the two borders that make its "L"
+    topLeft: {
+      top: 0,
+      left: 0,
+      borderTopWidth: CORNER_WIDTH,
+      borderLeftWidth: CORNER_WIDTH,
+      borderTopLeftRadius: 12,
+    },
+    topRight: {
+      top: 0,
+      right: 0,
+      borderTopWidth: CORNER_WIDTH,
+      borderRightWidth: CORNER_WIDTH,
+      borderTopRightRadius: 12,
+    },
+    bottomLeft: {
+      bottom: 0,
+      left: 0,
+      borderBottomWidth: CORNER_WIDTH,
+      borderLeftWidth: CORNER_WIDTH,
+      borderBottomLeftRadius: 12,
+    },
+    bottomRight: {
+      bottom: 0,
+      right: 0,
+      borderBottomWidth: CORNER_WIDTH,
+      borderRightWidth: CORNER_WIDTH,
+      borderBottomRightRadius: 12,
+    },
+    aimText: {
+      marginTop: 14,
+      color: colors.white,
+      fontSize: font(13),
+      fontWeight: "bold",
+      textShadowColor: "rgba(0, 0, 0, 0.6)", // readable on any background
+      textShadowRadius: 4,
+    },
+    controls: {
+      position: "absolute",
+      right: 12,
+      bottom: 12,
+      flexDirection: "row",
+      gap: 8,
+    },
+    control: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: "rgba(0, 0, 0, 0.45)", // dark, see-through
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    controlText: {
+      color: colors.white,
+      fontWeight: "bold",
+      fontSize: font(14),
+    },
+    center: {
+      flex: 1,
+      padding: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.card,
+    },
+    message: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginBottom: 12,
+      color: colors.text,
+    },
+  });
+}

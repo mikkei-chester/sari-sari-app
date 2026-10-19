@@ -5,10 +5,12 @@ import { Alert, FlatList, Share, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
 import { getLowStockProducts, Product } from "@/db";
-import { cardShadow, colors, radius } from "@/theme";
+import { cardShadow, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/low-stock".
 export default function LowStockScreen() {
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   const [products, setProducts] = useState<Product[]>([]);
 
@@ -83,45 +85,47 @@ export default function LowStockScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: 16,
-  },
-  shareButton: {
-    marginBottom: 12,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 8,
-    ...cardShadow,
-  },
-  name: {
-    fontSize: 16,
-    flex: 1,
-  },
-  right: {
-    alignItems: "flex-end",
-  },
-  stock: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.red,
-  },
-  level: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  empty: {
-    fontSize: 16,
-    textAlign: "center",
-    marginTop: 40,
-    color: colors.textSoft,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      padding: 16,
+    },
+    shareButton: {
+      marginBottom: 12,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 8,
+      ...cardShadow,
+    },
+    name: {
+      fontSize: font(16),
+      flex: 1,
+    },
+    right: {
+      alignItems: "flex-end",
+    },
+    stock: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.red,
+    },
+    level: {
+      fontSize: font(12),
+      color: colors.textMuted,
+    },
+    empty: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginTop: 40,
+      color: colors.textSoft,
+    },
+  });
+}

@@ -5,7 +5,8 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "r
 
 import Button from "@/components/Button";
 import { getAllProducts, Product } from "@/db";
-import { cardShadow, colors, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One chosen product and how many
 export type PickedItem = {
@@ -24,6 +25,8 @@ type ProductPickerProps = {
 // A popup to choose products and quantities, like a small shopping cart.
 // It doesn't save anything itself: it hands the chosen items to the screen.
 export default function ProductPicker(props: ProductPickerProps) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
@@ -154,112 +157,114 @@ export default function ProductPicker(props: ProductPickerProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: 16,
-    paddingTop: 40,
-    paddingBottom: 32,
-    backgroundColor: colors.background,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: colors.text,
-    marginBottom: 10,
-  },
-  searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    borderRadius: radius.large,
-    backgroundColor: colors.card,
-    marginBottom: 10,
-    ...cardShadow,
-  },
-  searchInput: {
-    flex: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 9,
-    fontSize: 15,
-    color: colors.text,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 10,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 6,
-  },
-  rowPicked: {
-    borderWidth: 2,
-    borderColor: colors.purple,
-  },
-  flex1: {
-    flex: 1,
-  },
-  name: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  info: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  out: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.red,
-  },
-  stepper: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  stepButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.greyBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  quantity: {
-    fontSize: 17,
-    fontWeight: "bold",
-    color: colors.text,
-    minWidth: 26,
-    textAlign: "center",
-  },
-  empty: {
-    fontSize: 15,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginTop: 20,
-  },
-  footer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-  },
-  footerText: {
-    fontSize: 14,
-    color: colors.textSoft,
-  },
-  total: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: colors.purple,
-  },
-  buttons: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 10,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      padding: 16,
+      paddingTop: 40,
+      paddingBottom: 32,
+      backgroundColor: colors.background,
+    },
+    title: {
+      fontSize: font(20),
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: 10,
+    },
+    searchBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 12,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      marginBottom: 10,
+      ...cardShadow,
+    },
+    searchInput: {
+      flex: 1,
+      paddingHorizontal: 8,
+      paddingVertical: 9,
+      fontSize: font(15),
+      color: colors.text,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      padding: 10,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 6,
+    },
+    rowPicked: {
+      borderWidth: 2,
+      borderColor: colors.purple,
+    },
+    flex1: {
+      flex: 1,
+    },
+    name: {
+      fontSize: font(15),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    info: {
+      fontSize: font(13),
+      color: colors.textMuted,
+    },
+    out: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.red,
+    },
+    stepper: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    stepButton: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: colors.greyBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    quantity: {
+      fontSize: font(17),
+      fontWeight: "bold",
+      color: colors.text,
+      minWidth: 26,
+      textAlign: "center",
+    },
+    empty: {
+      fontSize: font(15),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 20,
+    },
+    footer: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    footerText: {
+      fontSize: font(14),
+      color: colors.textSoft,
+    },
+    total: {
+      fontSize: font(24),
+      fontWeight: "bold",
+      color: colors.purple,
+    },
+    buttons: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 10,
+    },
+  });
+}

@@ -6,10 +6,12 @@ import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
 import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { getOwnerPin, setOwnerPin } from "@/db";
-import { colors } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/pin": set, change or remove the owner PIN.
 export default function PinScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // Is a PIN set right now? (null while checking)
   const [hasPin, setHasPin] = useState<boolean | null>(null);
@@ -95,6 +97,7 @@ export default function PinScreen() {
         <>
           <Text style={styles.label}>Current PIN</Text>
           <TextInput
+            placeholderTextColor={colors.textMuted}
             style={styles.input}
             keyboardType="number-pad"
             secureTextEntry
@@ -106,6 +109,7 @@ export default function PinScreen() {
 
       <Text style={styles.label}>{hasPin ? "New PIN" : "PIN (at least 4 numbers)"}</Text>
       <TextInput
+        placeholderTextColor={colors.textMuted}
         style={styles.input}
         keyboardType="number-pad"
         secureTextEntry
@@ -114,6 +118,7 @@ export default function PinScreen() {
       />
       <Text style={styles.label}>Type it again</Text>
       <TextInput
+        placeholderTextColor={colors.textMuted}
         style={styles.input}
         keyboardType="number-pad"
         secureTextEntry
@@ -144,36 +149,39 @@ export default function PinScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: 16,
-  },
-  info: {
-    fontSize: 14,
-    color: colors.textSoft,
-    marginBottom: 8,
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textMuted,
-    marginTop: 12,
-    marginBottom: 6,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    backgroundColor: colors.white,
-    paddingVertical: 10,
-    fontSize: 20,
-    letterSpacing: 6,
-  },
-  saveButton: {
-    marginTop: 24,
-  },
-  removeButton: {
-    marginTop: 12,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      padding: 16,
+    },
+    info: {
+      fontSize: font(14),
+      color: colors.textSoft,
+      marginBottom: 8,
+    },
+    label: {
+      fontSize: font(14),
+      color: colors.textMuted,
+      marginTop: 12,
+      marginBottom: 6,
+    },
+    input: {
+      color: colors.text,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+      paddingHorizontal: 10,
+      backgroundColor: colors.card,
+      paddingVertical: 10,
+      fontSize: font(20),
+      letterSpacing: 6,
+    },
+    saveButton: {
+      marginTop: 24,
+    },
+    removeButton: {
+      marginTop: 12,
+    },
+  });
+}

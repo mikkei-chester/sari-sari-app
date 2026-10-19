@@ -4,10 +4,12 @@ import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { DrawerCount, getClosingHistory } from "@/db";
-import { cardShadow, colors, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/closings": every closed day, short / over / matches.
 export default function ClosingsScreen() {
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   const [closings, setClosings] = useState<DrawerCount[]>([]);
 
@@ -81,62 +83,64 @@ export default function ClosingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: 16,
-  },
-  totals: {
-    padding: 14,
-    borderRadius: radius.large,
-    backgroundColor: colors.yellowBg,
-    marginBottom: 8,
-  },
-  totalShort: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.red,
-  },
-  totalOver: {
-    fontSize: 14,
-    color: colors.textSoft,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 8,
-    ...cardShadow,
-  },
-  rowText: {
-    flex: 1,
-  },
-  day: {
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  detail: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  ok: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: colors.green,
-  },
-  short: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: colors.red,
-  },
-  empty: {
-    fontSize: 16,
-    textAlign: "center",
-    marginTop: 40,
-    color: colors.textSoft,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      padding: 16,
+    },
+    totals: {
+      padding: 14,
+      borderRadius: radius.large,
+      backgroundColor: colors.yellowBg,
+      marginBottom: 8,
+    },
+    totalShort: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.red,
+    },
+    totalOver: {
+      fontSize: font(14),
+      color: colors.textSoft,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 8,
+      ...cardShadow,
+    },
+    rowText: {
+      flex: 1,
+    },
+    day: {
+      fontSize: font(16),
+      fontWeight: "bold",
+    },
+    detail: {
+      fontSize: font(12),
+      color: colors.textMuted,
+    },
+    ok: {
+      fontSize: font(15),
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    short: {
+      fontSize: font(15),
+      fontWeight: "bold",
+      color: colors.red,
+    },
+    empty: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginTop: 40,
+      color: colors.textSoft,
+    },
+  });
+}

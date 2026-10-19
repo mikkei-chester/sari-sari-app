@@ -29,7 +29,8 @@ import BarChart, { Bar } from "@/components/BarChart";
 import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { localDateText } from "@/dates";
-import { colors, formatPeso, radius } from "@/theme";
+import { formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One line of a receipt-style list: label on the left, amount on the right.
 // A small component used only on this screen.
@@ -41,6 +42,7 @@ type LineProps = {
 };
 
 function Line(props: LineProps) {
+  const styles = useStyles(makeStyles);
   const sign = props.sign !== undefined ? props.sign + " " : "";
   return (
     <View style={props.total ? styles.totalLine : styles.line}>
@@ -55,6 +57,8 @@ function Line(props: LineProps) {
 
 // This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // 1 = today, 7 = the last 7 days (today included)
   const [days, setDays] = useState(1);
@@ -358,6 +362,7 @@ export default function TodayScreen() {
 
             <Text style={styles.label}>Starting change (put in this morning)</Text>
             <TextInput
+              placeholderTextColor={colors.textMuted}
               style={styles.input}
               placeholder="₱ 0"
               keyboardType="decimal-pad"
@@ -373,6 +378,7 @@ export default function TodayScreen() {
 
             <Text style={styles.label}>Cash in the drawer now (count it all)</Text>
             <TextInput
+              placeholderTextColor={colors.textMuted}
               style={styles.input}
               placeholder="₱"
               keyboardType="decimal-pad"
@@ -403,258 +409,261 @@ export default function TodayScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  content: {
-    padding: 12,
-    paddingBottom: 32,
-  },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  flex1: {
-    flex: 1,
-  },
-  statRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 8,
-  },
-  stat: {
-    flex: 1,
-    padding: 10,
-    borderRadius: radius.medium,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: colors.textSoft,
-    marginTop: 2,
-  },
-  statValue: {
-    fontSize: 17,
-    fontWeight: "bold",
-  },
-  statSub: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  detailsToggle: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 4,
-    paddingVertical: 6,
-  },
-  detailsToggleText: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.green,
-  },
-  details: {
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 8,
-  },
-  detailsTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textMuted,
-    letterSpacing: 1,
-  },
-  gapTop: {
-    marginTop: 10,
-  },
-  switchRow: {
-    flex: 1,
-    flexDirection: "row",
-  },
-  switchOn: {
-    flex: 1,
-    paddingVertical: 7,
-    alignItems: "center",
-    backgroundColor: colors.green,
-    borderWidth: 1,
-    borderColor: colors.green,
-  },
-  switchOff: {
-    flex: 1,
-    paddingVertical: 7,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.green,
-    backgroundColor: colors.card,
-  },
-  switchOnText: {
-    color: colors.white,
-    fontWeight: "bold",
-  },
-  switchOffText: {
-    color: colors.green,
-    fontWeight: "bold",
-  },
-  date: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 6,
-    marginBottom: 8,
-  },
-  line: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 3,
-  },
-  totalLine: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingTop: 6,
-    marginTop: 4,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  lineLabel: {
-    flex: 1,
-    fontSize: 15,
-    color: colors.text,
-  },
-  lineAmount: {
-    fontSize: 15,
-    color: colors.text,
-  },
-  lineLabelTotal: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  lineAmountTotal: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  warning: {
-    fontSize: 12,
-    color: colors.textSoft,
-    marginBottom: 6,
-  },
-  link: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.orange,
-  },
-  chartCard: {
-    padding: 12,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 8,
-  },
-  closeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 10,
-    borderRadius: radius.medium,
-    backgroundColor: colors.card,
-    marginBottom: 8,
-  },
-  closeHint: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.textMuted,
-  },
-  closeOk: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.green,
-  },
-  closeShort: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.red,
-  },
-  listTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textSoft,
-    letterSpacing: 1,
-    marginTop: 6,
-    marginBottom: 4,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.dividerLight,
-  },
-  rank: {
-    width: 28,
-    color: colors.textMuted,
-  },
-  name: {
-    flex: 1,
-    fontSize: 16,
-  },
-  quantity: {
-    width: 48,
-    textAlign: "right",
-    color: colors.textSoft,
-  },
-  pesos: {
-    width: 100,
-    textAlign: "right",
-    fontWeight: "bold",
-  },
-  empty: {
-    fontSize: 16,
-    textAlign: "center",
-    marginTop: 20,
-    color: colors.textSoft,
-  },
-  modal: {
-    flexGrow: 1, // in a ScrollView: at least full height, can grow longer
-    padding: 16,
-    paddingTop: 48,
-  },
-  explain: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginBottom: 8,
-  },
-  modalTitle: {
-    fontSize: 22,
-    fontWeight: "bold",
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textMuted,
-    marginTop: 12,
-    marginBottom: 6,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    fontSize: 16,
-  },
-  expectBox: {
-    marginTop: 12,
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: colors.yellowBg,
-  },
-  saveButton: {
-    marginTop: 24,
-  },
-  cancelButton: {
-    marginTop: 8,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
+    content: {
+      padding: 12,
+      paddingBottom: 32,
+    },
+    topRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    flex1: {
+      flex: 1,
+    },
+    statRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginBottom: 8,
+    },
+    stat: {
+      flex: 1,
+      padding: 10,
+      borderRadius: radius.medium,
+    },
+    statLabel: {
+      fontSize: font(12),
+      color: colors.textSoft,
+      marginTop: 2,
+    },
+    statValue: {
+      fontSize: font(17),
+      fontWeight: "bold",
+    },
+    statSub: {
+      fontSize: font(11),
+      color: colors.textMuted,
+    },
+    detailsToggle: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 4,
+      paddingVertical: 6,
+    },
+    detailsToggleText: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    details: {
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 8,
+    },
+    detailsTitle: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.textMuted,
+      letterSpacing: 1,
+    },
+    gapTop: {
+      marginTop: 10,
+    },
+    switchRow: {
+      flex: 1,
+      flexDirection: "row",
+    },
+    switchOn: {
+      flex: 1,
+      paddingVertical: 7,
+      alignItems: "center",
+      backgroundColor: colors.green,
+      borderWidth: 1,
+      borderColor: colors.green,
+    },
+    switchOff: {
+      flex: 1,
+      paddingVertical: 7,
+      alignItems: "center",
+      borderWidth: 1,
+      borderColor: colors.green,
+      backgroundColor: colors.card,
+    },
+    switchOnText: {
+      color: colors.white,
+      fontWeight: "bold",
+    },
+    switchOffText: {
+      color: colors.green,
+      fontWeight: "bold",
+    },
+    date: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      marginTop: 6,
+      marginBottom: 8,
+    },
+    line: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingVertical: 3,
+    },
+    totalLine: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingTop: 6,
+      marginTop: 4,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    lineLabel: {
+      flex: 1,
+      fontSize: font(15),
+      color: colors.text,
+    },
+    lineAmount: {
+      fontSize: font(15),
+      color: colors.text,
+    },
+    lineLabelTotal: {
+      flex: 1,
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    lineAmountTotal: {
+      fontSize: font(18),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    warning: {
+      fontSize: font(12),
+      color: colors.textSoft,
+      marginBottom: 6,
+    },
+    link: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.orange,
+    },
+    chartCard: {
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 8,
+    },
+    closeRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      padding: 10,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      marginBottom: 8,
+    },
+    closeHint: {
+      flex: 1,
+      fontSize: font(14),
+      color: colors.textMuted,
+    },
+    closeOk: {
+      flex: 1,
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    closeShort: {
+      flex: 1,
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.red,
+    },
+    listTitle: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.textSoft,
+      letterSpacing: 1,
+      marginTop: 6,
+      marginBottom: 4,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.dividerLight,
+    },
+    rank: {
+      width: 28,
+      color: colors.textMuted,
+    },
+    name: {
+      flex: 1,
+      fontSize: font(16),
+    },
+    quantity: {
+      width: 48,
+      textAlign: "right",
+      color: colors.textSoft,
+    },
+    pesos: {
+      width: 100,
+      textAlign: "right",
+      fontWeight: "bold",
+    },
+    empty: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginTop: 20,
+      color: colors.textSoft,
+    },
+    modal: {
+      flexGrow: 1, // in a ScrollView: at least full height, can grow longer
+      padding: 16,
+      paddingTop: 48,
+    },
+    explain: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      marginBottom: 8,
+    },
+    modalTitle: {
+      fontSize: font(22),
+      fontWeight: "bold",
+    },
+    label: {
+      fontSize: font(14),
+      color: colors.textMuted,
+      marginTop: 12,
+      marginBottom: 6,
+    },
+    input: {
+      color: colors.text,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 10,
+      fontSize: font(16),
+    },
+    expectBox: {
+      marginTop: 12,
+      padding: 12,
+      borderRadius: 8,
+      backgroundColor: colors.yellowBg,
+    },
+    saveButton: {
+      marginTop: 24,
+    },
+    cancelButton: {
+      marginTop: 8,
+    },
+  });
+}

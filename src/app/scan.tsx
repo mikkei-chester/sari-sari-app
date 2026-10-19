@@ -6,11 +6,13 @@ import { StyleSheet, Text, View } from "react-native";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import { getActiveProductByBarcode, getProductByBarcode, Product } from "@/db";
-import { cardShadow, colors, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/scan".
 // Scan a barcode → see which product it is, or add it as a new product.
 export default function ScanScreen() {
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
 
   // The last code we read. null = still looking.
@@ -132,52 +134,54 @@ export default function ScanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: 16,
-  },
-  cameraArea: {
-    flex: 1, // the camera takes the top part of the screen
-    borderRadius: radius.large,
-    overflow: "hidden", // keeps the camera inside the round corners
-    backgroundColor: colors.black,
-  },
-  result: {
-    marginTop: 12,
-    padding: 16,
-    alignItems: "center",
-    minHeight: 170,
-    justifyContent: "center",
-    borderRadius: radius.large,
-    backgroundColor: colors.card,
-    ...cardShadow,
-  },
-  flex1: {
-    flex: 1,
-  },
-  message: {
-    fontSize: 16,
-    textAlign: "center",
-    marginBottom: 12,
-  },
-  name: {
-    fontSize: 22,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  info: {
-    fontSize: 16,
-    color: colors.textSoft,
-    marginBottom: 12,
-  },
-  low: {
-    color: colors.red,
-    fontWeight: "bold",
-  },
-  buttons: {
-    flexDirection: "row",
-    alignSelf: "stretch", // as wide as the card
-    gap: 8,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      padding: 16,
+    },
+    cameraArea: {
+      flex: 1, // the camera takes the top part of the screen
+      borderRadius: radius.large,
+      overflow: "hidden", // keeps the camera inside the round corners
+      backgroundColor: colors.black,
+    },
+    result: {
+      marginTop: 12,
+      padding: 16,
+      alignItems: "center",
+      minHeight: 170,
+      justifyContent: "center",
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    flex1: {
+      flex: 1,
+    },
+    message: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginBottom: 12,
+    },
+    name: {
+      fontSize: font(22),
+      fontWeight: "bold",
+      textAlign: "center",
+    },
+    info: {
+      fontSize: font(16),
+      color: colors.textSoft,
+      marginBottom: 12,
+    },
+    low: {
+      color: colors.red,
+      fontWeight: "bold",
+    },
+    buttons: {
+      flexDirection: "row",
+      alignSelf: "stretch", // as wide as the card
+      gap: 8,
+    },
+  });
+}
