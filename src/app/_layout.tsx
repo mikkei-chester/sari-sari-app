@@ -40,6 +40,7 @@ export default function RootLayout() {
         <Stack.Screen name="insights" options={{ title: "Insights" }} />
         <Stack.Screen name="transactions" options={{ title: "Transactions" }} />
         <Stack.Screen name="payment-qr" options={{ title: "GCash / Maya QR" }} />
+        <Stack.Screen name="essentials" options={{ title: "Essentials" }} />
       </Stack>
     </SQLiteProvider>
   );

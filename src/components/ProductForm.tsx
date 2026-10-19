@@ -29,6 +29,10 @@ type ProductFormProps = {
   initial?: NewProduct;
   // Optional: a barcode to start with (Add, when opened from the Scan screen)
   startBarcode?: string;
+  // Optional: starting values from the Essentials list (Add only)
+  startName?: string;
+  startCategory?: string;
+  startLoose?: boolean; // true = Track stock starts OFF
   // Edit hides stock: stock only changes through Sell and Restock, so history stays right
   showStock: boolean;
   saveLabel: string;
@@ -41,7 +45,9 @@ type ProductFormProps = {
 export default function ProductForm(props: ProductFormProps) {
   // Fill the boxes from `initial` if we got one, otherwise start empty.
   // TextInputs need text, so numbers become strings with String(...)
-  const [name, setName] = useState(props.initial ? props.initial.name : "");
+  const [name, setName] = useState(
+    props.initial ? props.initial.name : props.startName ?? ""
+  );
   const [priceText, setPriceText] = useState(
     props.initial ? String(props.initial.price) : ""
   );
@@ -51,7 +57,9 @@ export default function ProductForm(props: ProductFormProps) {
   );
   // The chosen category ("" = none)
   const [category, setCategory] = useState(
-    props.initial && props.initial.category !== null ? props.initial.category : ""
+    props.initial && props.initial.category !== null
+      ? props.initial.category
+      : props.startCategory ?? ""
   );
   // Is the "type a new category" box open?
   const [customOpen, setCustomOpen] = useState(false);
@@ -97,7 +105,7 @@ export default function ProductForm(props: ProductFormProps) {
   const [barcode, setBarcode] = useState(firstBarcode);
   // On = count the pieces (most products). Off = loose items like ice.
   const [trackStock, setTrackStock] = useState(
-    props.initial ? props.initial.trackStock : true
+    props.initial ? props.initial.trackStock : props.startLoose !== true
   );
   // The photo's file name (null = no photo)
   const [photo, setPhoto] = useState<string | null>(

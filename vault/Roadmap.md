@@ -10,7 +10,7 @@ last_commit: 5ebc525 Sarry built as a real Android app with EAS (project ID in a
 
 ## Where we are
 **v1–v7 built** (v6/v7 mostly ⚠ not tested one by one). **Sarry is a real Android app** (EAS, `com.mikkei.sarry`).
-Now: **v8**, Mikkei's list after using the real app: bottom bar + keyboard fixed (⚠ test), ▶ APK size, APK size, then utang product picker, payment methods + transaction history, GCash/Maya QR for utang, essentials catalog.
+Now: **v8 is all built** (⚠ not tested): bottom bar + keyboard fixes, smaller-APK settings, utang product picker, payment methods, transaction history, GCash/Maya QR, essentials. ▶ test, then build APK v1.0.1. Earlier list: APK size, then utang product picker, payment methods + transaction history, GCash/Maya QR for utang, essentials catalog.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
 ## Code map (what exists right now)
@@ -20,6 +20,7 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/backup.ts` | `backUpDatabase(db)`: `serializeAsync` → file in `Paths.cache` → `Sharing.shareAsync`. Backup adds a `backup_photos (name, data BLOB)` table to a temporary copy. `pickBackupFile()` (expo-document-picker), `restoreDatabase(db, uri)`: bytes → `deserializeDatabaseAsync` → check `products` table → write `backup_photos` back to the photo folder → `backupDatabaseAsync` over the app db → `DROP TABLE backup_photos` → `setUpDatabase` (migrations). Footer links: Back up data, Restore backup (warning with Cancel / Back up first / Replace), Export to spreadsheet |
 | `src/photos.ts` | `takeProductPhoto()` (expo-image-picker camera, square, quality 0.5 → copy into `Paths.document/product-photos/<Date.now()>.jpg`, returns the file name), `photoUri(fileName)` for `<Image>`, `readPhotoBytes`, `savePhotoBytes` (for backups; backups also carry the QR pictures), `pickImageFromGallery(prefix)`, `deletePhotoFile` (ProductForm drops unsaved retakes; edit screen deletes the replaced saved photo after Save) |
 | `src/export.ts` | `exportProductsCsv` (incl. removed, stock value, TOTAL row), `exportSalesCsv` (Date + Time columns), `exportDailySummaryCsv` (one row per day + cash expected): rows → `toCsv` (`csvCell` quotes commas/quotes) → `"﻿"` BOM + text → file in `Paths.cache` → share as `text/csv`. Export popup: 3 buttons, `cancelable: true` (Android max 3 buttons) |
+| `src/essentials.ts` | `ESSENTIALS`: common product names + categories (+ `loose`), no prices |
 | `src/dates.ts` | `localDateText(date)` → "2026-10-18", `daysAgo(n)`, `daysSince("2026-10-01")` |
 | `src/theme.ts` | `colors` (by job: green = selling, purple = utang, yellow = accent…; `background` soft grey, `card` white), `radius`, `cardShadow`, `formatPeso(n)` → "₱1,234.50" |
 | `src/app/(tabs)/_layout.tsx` | Bottom tab bar (`Tabs` from `expo-router/js-tabs`): Home (index), Utang (customers), ⬤ Scan (custom `tabBarButton` → `/sell`), Report (today), More. `(tabs)/scan-tab.tsx` just redirects to `/sell` |
@@ -49,6 +50,7 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/app/insights.tsx` | `/insights`: forecast card, Running out soon (order N), Best days + Busy hours (`BarChart`), Sales by category bars, Slow movers |
 | `src/app/transactions.tsx` | `/transactions`: sales + utang payments list, method pills, change payment / void sale / delete payment (askPin) |
 | `src/app/payment-qr.tsx` | `/payment-qr`: my GCash / Maya QR pictures (choose / replace / remove, PIN) |
+| `src/app/essentials.tsx` | `/essentials`: starter catalog (SectionList by category), tap → Add form prefilled |
 | `src/app/closings.tsx` | `/closings` closed days newest first, short/over each + totals |
 | `src/app/removed.tsx` | `/removed` archived products with a Bring back button |
 | `src/app/low-stock.tsx` | `/low-stock` low items, emptiest first. "Share list (N)" → `Share.share({ message })` |
@@ -194,4 +196,5 @@ Features (in this order):
 - [x] **Payment method per sale:** migration 7 (`sales.method`, `utang_payments.method` + `reference`; 'cash' | 'gcash' | 'maya'); Cash / GCash / Maya chips on the Scan to sell receipt (`setSalesMethod`); Cash in the drawer = sales − utang − GCash − Maya + utang paid IN CASH − drawer expenses (report, Close the day, daily export). Sell 1 / product screen sales stay cash. ⚠ **NOT TESTED yet**
 - [x] **Transaction history:** `/transactions` (More → Transactions, Report details → All transactions): sales + utang payments newest first, day headers, chips Today/7/30 days + All/Sales/Utang payments, totals per method; tap a sale → change payment / void (PIN), tap a payment → delete (PIN). `getTransactions` ([[UNION ALL]]). ⚠ **NOT TESTED yet**; tsc shows 2 `/transactions` route errors until the Expo server runs once (route list refresh)
 - [x] **Pay utang by GCash/Maya QR:** `/payment-qr` (More → GCash / Maya QR, PIN): pick my QR screenshot from the gallery (`pickImageFromGallery`, saved in `settings` as `qr_gcash` / `qr_maya`, included in backups). Customer Payment card: Cash/GCash/Maya chips, Show QR (full screen with the amount), reference no. → `addPayment(…, method, reference)`. No server / gateway ([[Local SQLite, no server]]). ⚠ **NOT TESTED yet**; tsc: route errors for `/transactions`, `/payment-qr` until the server runs once
-- [ ] ▶ **Essentials catalog:** common sari-sari products (names + categories) to add with one tap. **No made-up prices**; real reference prices only from a DTI SRP bulletin if Mikkei gets one
+- [x] **Essentials catalog:** `/essentials` (More → Essentials): ~55 well-known sari-sari products in `src/essentials.ts` (names + categories, loose flag), grouped with [[SectionList]], search, "✓ added". Tap → `/add?name=…&category=…&loose=1` (ProductForm `startName`, `startCategory`, `startLoose`). **No prices** on purpose. ⚠ **NOT TESTED yet**
+- [ ] ▶ **Mikkei tests all of v8 in Expo Go** (start the server once → the route errors for `/transactions`, `/payment-qr`, `/essentials` go away), then **build APK v1.0.1** (has the size settings) and check the size

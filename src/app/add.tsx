@@ -10,8 +10,14 @@ import { addProduct, checkBarcodeIsFree, NewProduct } from "@/db";
 export default function AddProductScreen() {
   const db = useSQLiteContext();
 
-  // `barcode?` = optional: only there when we came from the Scan screen
-  const params = useLocalSearchParams<{ barcode?: string }>();
+  // All optional: `barcode` comes from the Scan screen; `name`, `category`
+  // and `loose` from the Essentials list. Route params are always text.
+  const params = useLocalSearchParams<{
+    barcode?: string;
+    name?: string;
+    category?: string;
+    loose?: string;
+  }>();
 
   // The form calls this only after all its checks pass
   async function handleSave(product: NewProduct) {
@@ -27,6 +33,9 @@ export default function AddProductScreen() {
       showStock={true}
       saveLabel="Save Product"
       startBarcode={params.barcode}
+      startName={params.name}
+      startCategory={params.category}
+      startLoose={params.loose === "1"}
       onSave={handleSave}
     />
   );

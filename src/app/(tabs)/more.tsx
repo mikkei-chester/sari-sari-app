@@ -184,6 +184,14 @@ export default function MoreScreen() {
       <Text style={styles.group}>PRODUCTS</Text>
       <Card style={styles.groupCard}>
         <MenuRow
+          icon="basket-outline"
+          title="Essentials"
+          hint="Common sari-sari products: tap one to add it"
+          color={colors.green}
+          background={colors.greenBg}
+          onPress={() => router.push("/essentials")}
+        />
+        <MenuRow
           icon="archive-outline"
           title="Removed products"
           hint="Bring back a product you removed"
