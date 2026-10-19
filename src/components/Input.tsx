@@ -1,0 +1,87 @@
+import { ReactNode } from "react";
+import { StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from "react-native";
+
+import { minTap, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
+
+// A text box with a label above it, an optional "₱" in front, and an error
+// line under it. 48 px tall at least, big text.
+//   <Input label="Price" prefix="₱" keyboardType="decimal-pad"
+//          value={priceText} onChangeText={setPriceText} />
+//
+// `TextInputProps` = every prop a normal TextInput takes (value, onChangeText,
+// keyboardType, placeholder…). `&` adds our own props on top.
+type InputProps = TextInputProps & {
+  label?: string;
+  prefix?: string; // e.g. "₱"
+  error?: string | null; // shown in red under the box
+  right?: ReactNode; // something at the right end, e.g. a Scan button
+  containerStyle?: StyleProp<ViewStyle>; // layout from the screen, e.g. { flex: 1 }
+};
+
+export default function Input(props: InputProps) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+
+  // Take OUR props out; `...inputProps` = everything else, passed to the TextInput
+  const { label, prefix, error, right, containerStyle, style, ...inputProps } = props;
+  const hasError = error !== undefined && error !== null && error !== "";
+
+  return (
+    <View style={containerStyle}>
+      {label !== undefined ? <Text style={styles.label}>{label}</Text> : null}
+      <View style={[styles.box, hasError ? styles.boxError : null]}>
+        {prefix !== undefined ? <Text style={styles.prefix}>{prefix}</Text> : null}
+        <TextInput
+          placeholderTextColor={colors.textMuted}
+          accessibilityLabel={label}
+          {...inputProps}
+          style={[styles.input, style]}
+        />
+        {right}
+      </View>
+      {hasError ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
+  );
+}
+
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    label: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.textSoft,
+      marginBottom: 4,
+    },
+    box: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: minTap,
+      paddingHorizontal: 12,
+      borderRadius: radius.medium,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    boxError: {
+      borderColor: colors.red,
+    },
+    prefix: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.textSoft,
+      marginRight: 4,
+    },
+    input: {
+      flex: 1,
+      paddingVertical: 10,
+      fontSize: font(16),
+      color: colors.text,
+    },
+    error: {
+      fontSize: font(13),
+      color: colors.red,
+      marginTop: 4,
+    },
+  });
+}

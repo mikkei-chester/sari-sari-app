@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconName } from "@/components/Button";
 import Logo from "@/components/Logo";
-import { cardShadow, colors } from "@/theme";
+import { cardShadow } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The (tabs) folder: its brackets mean it's a GROUP. It doesn't change the
 // addresses: (tabs)/customers.tsx is still "/customers".
@@ -26,11 +27,15 @@ function tabIcon(name: IconName, outline: IconName) {
 // The big round button in the middle. It doesn't open a tab:
 // it opens Scan to sell on top of everything, from any screen.
 function ScanButton() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.scanWrap}>
       <Pressable
         style={({ pressed }) => [styles.scanButton, pressed ? styles.pressed : null]}
         onPress={() => router.push("/sell")}
+        accessibilityRole="button"
+        accessibilityLabel="Scan to sell"
       >
         <Ionicons name="scan" size={30} color={colors.white} />
       </Pressable>
@@ -44,6 +49,8 @@ export default function TabsLayout() {
   // insets.bottom = the height of Android's own bottom bar (◁ ○ □ buttons
   // or the gesture line). 0 on phones without one.
   const insets = useSafeAreaInsets();
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
 
   return (
     <Tabs
@@ -51,7 +58,7 @@ export default function TabsLayout() {
         // The header at the top of each tab: same look as the other screens
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
-        headerTitleStyle: { fontWeight: "bold", color: colors.text },
+        headerTitleStyle: { fontWeight: "bold", color: colors.text, fontSize: font(18) },
         sceneStyle: { backgroundColor: colors.background },
         // The bar itself
         tabBarActiveTintColor: colors.green,
@@ -99,41 +106,43 @@ export default function TabsLayout() {
   );
 }
 
-const styles = StyleSheet.create({
-  tabBar: {
-    // height and paddingBottom are set above, with the safe area added
-    paddingTop: 6,
-    borderTopWidth: 0,
-    backgroundColor: colors.card,
-    ...cardShadow,
-  },
-  tabLabel: {
-    fontSize: 11,
-    fontWeight: "bold",
-  },
-  scanWrap: {
-    flex: 1,
-    alignItems: "center",
-  },
-  scanButton: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    marginTop: -26, // sticks out above the bar, like GCash's QR button
-    borderWidth: 4,
-    borderColor: colors.background, // a ring that "cuts" it out of the bar
-    backgroundColor: colors.green,
-    alignItems: "center",
-    justifyContent: "center",
-    ...cardShadow,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  scanLabel: {
-    fontSize: 11,
-    fontWeight: "bold",
-    color: colors.green,
-    marginTop: 2,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    tabBar: {
+      // height and paddingBottom are set above, with the safe area added
+      paddingTop: 6,
+      borderTopWidth: 0,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    tabLabel: {
+      fontSize: font(11),
+      fontWeight: "bold",
+    },
+    scanWrap: {
+      flex: 1,
+      alignItems: "center",
+    },
+    scanButton: {
+      width: 62,
+      height: 62,
+      borderRadius: 31,
+      marginTop: -26, // sticks out above the bar, like GCash's QR button
+      borderWidth: 4,
+      borderColor: colors.background, // a ring that "cuts" it out of the bar
+      backgroundColor: colors.green,
+      alignItems: "center",
+      justifyContent: "center",
+      ...cardShadow,
+    },
+    pressed: {
+      opacity: 0.8,
+    },
+    scanLabel: {
+      fontSize: font(11),
+      fontWeight: "bold",
+      color: colors.green,
+      marginTop: 2,
+    },
+  });
+}

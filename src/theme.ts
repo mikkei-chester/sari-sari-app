@@ -1,10 +1,14 @@
 // All the app's colors and shared looks in ONE place. Screens use
 // `colors.green` instead of writing "#2e7d32" themselves, so every screen
 // matches, and changing a color here changes it everywhere.
-// Style direction: see the pictures in /reference (soft background,
-// white rounded cards, green + warm yellow).
+// Design rules: vault/06 Reference/Design Brief.md (green brand, warm light
+// background, soft cards, true dark mode in dark grey, bigger text).
+//
+// There are TWO color sets with the same names: light and dark. A screen gets
+// the one in use from the useTheme() hook (src/useTheme.tsx), so the same
+// `colors.card` is white in light mode and dark grey in dark mode.
 
-export const colors = {
+export const lightColors = {
   // Main colors, each with a job
   green: "#1b7f4b", // selling, money coming in, the app's main color
   blue: "#1e6fd9", // normal actions (open, scan, restock, save)
@@ -20,29 +24,77 @@ export const colors = {
   redBg: "#fdecec",
   purpleBg: "#f2eafa",
   yellowBg: "#fff6e0",
-  greyBg: "#f0f2f1",
+  greyBg: "#f1eee8",
 
   // Text
   text: "#1d2421", // normal text (almost black, a bit green)
   textSoft: "#4f5a55", // less important text
-  textMuted: "#87918c", // small hints, labels
+  textMuted: "#7d8782", // small hints, labels
 
   // Lines, borders, the rest
-  border: "#d5dbd8", // text box borders
-  divider: "#e3e8e5", // lines between list rows
-  dividerLight: "#eef1ef",
+  border: "#d9d5cc", // text box borders
+  divider: "#e7e3da", // lines between list rows
+  dividerLight: "#f0ece4",
   disabled: "#b9c0bc", // grey buttons that can't be pressed
-  white: "#fff",
+  white: "#fff", // text and icons ON a colored button (stays white in dark mode)
   black: "#000",
-  background: "#f5f7f6", // screen background: soft, not pure white
+  background: "#f8f5ef", // screen background: warm, not pure white
   card: "#fff", // cards sit on the background
 };
+
+// The type of a color set: "an object with exactly these keys".
+// `typeof lightColors` makes TypeScript copy the shape, so the dark set
+// below MUST have every key (a missing one is a red error).
+export type Colors = typeof lightColors;
+
+// Dark mode: dark GREY (not pure black, easier on the eyes), and the main
+// colors a little brighter so they're readable on dark backgrounds.
+export const darkColors: Colors = {
+  green: "#2fa067",
+  blue: "#4a8ff0",
+  red: "#f06060",
+  darkRed: "#e2675a",
+  purple: "#a77ce0",
+  orange: "#f39243",
+  yellow: "#f6c25b",
+
+  greenBg: "#1d3a2b",
+  blueBg: "#1d2e45",
+  redBg: "#432526",
+  purpleBg: "#33284a",
+  yellowBg: "#3d3320",
+  greyBg: "#2c302e",
+
+  text: "#eef2f0",
+  textSoft: "#c3ccc7",
+  textMuted: "#939d98",
+
+  border: "#454b48",
+  divider: "#363b39",
+  dividerLight: "#2f3432",
+  disabled: "#5a615d",
+  white: "#fff",
+  black: "#000",
+  background: "#1b1e1d",
+  card: "#262a28",
+};
+
+// Kept so screens that don't use useTheme() yet still work (always light).
+// Phase 1 moves every screen to useTheme(); then this goes away.
+export const colors = lightColors;
 
 // Rounded corners, the same everywhere
 export const radius = {
   small: 8,
   medium: 12,
   large: 18,
+};
+
+// Space between things (padding, margins, gaps)
+export const spacing = {
+  small: 6,
+  medium: 12,
+  large: 16,
 };
 
 // A soft shadow for cards. Android uses `elevation`, iPhone uses the shadow* values.
@@ -52,6 +104,21 @@ export const cardShadow = {
   shadowRadius: 8,
   shadowOffset: { width: 0, height: 2 },
   elevation: 2,
+};
+
+// The smallest tap area for anything you can press (Design Brief: 48 px)
+export const minTap = 48;
+
+// ─── Text size setting ────────────────────────────────────────────────
+
+export type TextSize = "normal" | "large" | "xlarge";
+
+// How much bigger every font is, per setting. "Normal" is already a bit
+// bigger than React Native's default (the Design Brief asks for big text).
+export const textScales: Record<TextSize, number> = {
+  normal: 1.1,
+  large: 1.25,
+  xlarge: 1.45,
 };
 
 // Money as text with the peso sign and commas: 1234.5 → "₱1,234.50", -20 → "-₱20.00".

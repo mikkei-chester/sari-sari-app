@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The "Sarry" logo (choice B): the S is a green PRICE TAG, then "arry".
 // Built only from Views (boxes) and Text, no picture files:
@@ -14,6 +14,8 @@ type LogoProps = {
 };
 
 export default function Logo(props: LogoProps) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const size = props.size ?? 24;
 
   // Every measurement follows `size`, so the logo looks the same at any size
@@ -92,29 +94,31 @@ export default function Logo(props: LogoProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  green: {
-    backgroundColor: colors.green,
-  },
-  body: {
-    position: "absolute",
-    top: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tagLetter: {
-    color: colors.white,
-    fontWeight: "900", // the boldest
-    includeFontPadding: false, // Android: no extra space above/below the letter
-  },
-  word: {
-    color: colors.green,
-    fontWeight: "900",
-    letterSpacing: -0.5,
-    includeFontPadding: false,
-  },
-});
+function makeStyles({ colors }: Theme) {
+  return StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    green: {
+      backgroundColor: colors.green,
+    },
+    body: {
+      position: "absolute",
+      top: 0,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    tagLetter: {
+      color: colors.white,
+      fontWeight: "900", // the boldest
+      includeFontPadding: false, // Android: no extra space above/below the letter
+    },
+    word: {
+      color: colors.green,
+      fontWeight: "900",
+      letterSpacing: -0.5,
+      includeFontPadding: false,
+    },
+  });
+}

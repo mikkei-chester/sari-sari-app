@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: v9
 phase: 1
 ---
@@ -19,13 +19,13 @@ My parents need bigger text, a dark mode, and their own language. One design sys
 - `settings`: `theme`, `text_size`, `language`.
 
 ## Done when
-- [ ] Theme tokens: light + dark colors (dark grey, not black), text sizes scaled by the setting, spacing, radius
-- [ ] Theme + text size available everywhere (a React context + a `useTheme()` hook)
-- [ ] The 8 shared components, with Reanimated press feedback and a sliding `Sheet`
-- [ ] The Settings screen saves theme / text size / language and applies them right away
+- [x] Theme tokens: light + dark colors (dark grey, not black), text sizes scaled by the setting, spacing, radius (`src/theme.ts`: `lightColors`, `darkColors`, `textScales`, `spacing`, `minTap`). ⚠ NOT TESTED
+- [x] Theme + text size available everywhere (`src/useTheme.tsx`: `ThemeProvider`, `useTheme()`, `useStyles(makeStyles)`; [[React context]]). ⚠ NOT TESTED
+- [x] The 8 shared components, with Reanimated press feedback and a sliding `Sheet` (+ `Money` count-up, `PressableScale`; [[Reanimated]]). ⚠ NOT TESTED
+- [ ] The Settings screen saves theme / text size / language and applies them right away (`/settings`: theme + text size done ⚠ NOT TESTED; language waits for i18next)
 - [ ] i18next + expo-localization: English filled in, Tagalog and Bisaya files marked TODO
 - [ ] Store terms (utang, puhunan, tubo, bayad) are the same in all languages
-- [ ] Every screen uses `useTheme()` colors and translation keys (done screen by screen)
+- [ ] Every screen uses `useTheme()` colors and translation keys (done screen by screen). Themed so far: tab bar, headers, More, Backup, Settings, Logo
 
 ## Notes / links
 - ⚠ Big change: right now every screen reads fixed colors from `src/theme.ts` inside `StyleSheet.create`, and `app.json` locks the app to light mode (`userInterfaceStyle: "light"`). For dark mode, styles must come from the hook instead. Do it in small screen-by-screen steps.

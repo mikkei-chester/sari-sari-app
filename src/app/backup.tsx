@@ -19,7 +19,7 @@ import { usePinGate } from "@/components/PinGate";
 import { getSetting } from "@/db";
 import { daysSince, localDateText } from "@/dates";
 import { exportDailySummaryCsv, exportProductsCsv, exportSalesCsv } from "@/export";
-import { colors } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -58,6 +58,8 @@ function describePreview(preview: BackupPreview): string {
 
 // This file is the route "/backup": everything about keeping the data safe.
 export default function BackupScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   const { askPin, pinModal } = usePinGate();
   // UTC time text of the last backup made on this phone (null = never)
@@ -270,51 +272,53 @@ export default function BackupScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  lastRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 10,
-  },
-  flex1: {
-    flex: 1,
-  },
-  label: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  lastText: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  oldText: {
-    color: colors.red,
-  },
-  hint: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  explain: {
-    fontSize: 15,
-    color: colors.textSoft,
-    marginBottom: 12,
-  },
-  group: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textMuted,
-    letterSpacing: 1,
-    marginTop: 16,
-    marginBottom: 6,
-    marginLeft: 4,
-  },
-  gapTop: {
-    marginTop: 8,
-  },
-});
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      padding: 16,
+      paddingBottom: 40,
+    },
+    lastRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      marginBottom: 10,
+    },
+    flex1: {
+      flex: 1,
+    },
+    label: {
+      fontSize: font(13),
+      color: colors.textMuted,
+    },
+    lastText: {
+      fontSize: font(22),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    oldText: {
+      color: colors.red,
+    },
+    hint: {
+      fontSize: font(13),
+      color: colors.textMuted,
+    },
+    explain: {
+      fontSize: font(15),
+      color: colors.textSoft,
+      marginBottom: 12,
+    },
+    group: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.textMuted,
+      letterSpacing: 1,
+      marginTop: 16,
+      marginBottom: 6,
+      marginLeft: 4,
+    },
+    gapTop: {
+      marginTop: 8,
+    },
+  });
+}

@@ -1,201 +1,133 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 
-import { IconName } from "@/components/Button";
 import Card from "@/components/Card";
-import { colors } from "@/theme";
-
-// One row of the menu: an icon in a colored circle, a title, a small
-// explanation, and what tapping does
-type MenuRowProps = {
-  icon: IconName;
-  title: string;
-  hint: string;
-  onPress: () => void;
-  color: string; // the icon's color
-  background: string; // the circle's color
-  last?: boolean; // the last row in a card has no line under it
-};
-
-function MenuRow(props: MenuRowProps) {
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.row,
-        props.last ? null : styles.rowLine,
-        pressed ? styles.rowPressed : null,
-      ]}
-      onPress={props.onPress}
-    >
-      <View style={[styles.icon, { backgroundColor: props.background }]}>
-        <Ionicons name={props.icon} size={20} color={props.color} />
-      </View>
-      <View style={styles.rowText}>
-        <Text style={styles.rowTitle}>{props.title}</Text>
-        <Text style={styles.rowHint}>{props.hint}</Text>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-    </Pressable>
-  );
-}
+import Header from "@/components/Header";
+import ListRow from "@/components/ListRow";
+import { useStyles } from "@/useTheme";
 
 // This file is the route "/more": everything that isn't needed at the counter.
+// Each row = ListRow (icon circle + title + small line + ›), grouped in Cards.
 export default function MoreScreen() {
+  const styles = useStyles(makeStyles);
+
   return (
     <ScrollView contentContainerStyle={styles.screen}>
-      <Text style={styles.group}>MONEY</Text>
+      <Header title="App" />
       <Card style={styles.groupCard}>
-        <MenuRow
+        <ListRow
+          icon="settings-outline"
+          tone="grey"
+          title="Settings"
+          subtitle="Theme (light / dark), text size"
+          onPress={() => router.push("/settings")}
+          last
+        />
+      </Card>
+
+      <Header title="Money" />
+      <Card style={styles.groupCard}>
+        <ListRow
           icon="stats-chart-outline"
+          tone="green"
           title="Sales report"
-          hint="Sales, cash in the drawer, tubo, best-sellers"
-          color={colors.green}
-          background={colors.greenBg}
+          subtitle="Sales, cash in the drawer, tubo, best-sellers"
           onPress={() => router.push("/today")}
         />
-        <MenuRow
+        <ListRow
           icon="list-outline"
+          tone="green"
           title="Transactions"
-          hint="Every sale and utang payment: Cash / GCash / Maya, void a sale"
-          color={colors.green}
-          background={colors.greenBg}
+          subtitle="Every sale and utang payment: Cash / GCash / Maya, void a sale"
           onPress={() => router.push("/transactions")}
         />
-        <MenuRow
+        <ListRow
           icon="bulb-outline"
+          tone="blue"
           title="Insights & forecast"
-          hint="Next 7 days, best days, busy hours, what to order"
-          color={colors.blue}
-          background={colors.blueBg}
+          subtitle="Next 7 days, best days, busy hours, what to order"
           onPress={() => router.push("/insights")}
         />
-        <MenuRow
+        <ListRow
           icon="receipt-outline"
+          tone="red"
           title="Expenses"
-          hint="Kuryente, transport, plastic…"
-          color={colors.darkRed}
-          background={colors.redBg}
+          subtitle="Kuryente, transport, plastic…"
           onPress={() => router.push("/expenses")}
         />
-        <MenuRow
+        <ListRow
           icon="wallet-outline"
+          tone="orange"
           title="Closing history"
-          hint="Short / over for each closed day"
-          color={colors.orange}
-          background={colors.yellowBg}
+          subtitle="Short / over for each closed day"
           onPress={() => router.push("/closings")}
           last
         />
       </Card>
 
-      <Text style={styles.group}>PRODUCTS</Text>
+      <Header title="Products" />
       <Card style={styles.groupCard}>
-        <MenuRow
+        <ListRow
           icon="basket-outline"
+          tone="green"
           title="Essentials"
-          hint="Common sari-sari products: tap one to add it"
-          color={colors.green}
-          background={colors.greenBg}
+          subtitle="Common sari-sari products: tap one to add it"
           onPress={() => router.push("/essentials")}
         />
-        <MenuRow
+        <ListRow
           icon="archive-outline"
+          tone="grey"
           title="Removed products"
-          hint="Bring back a product you removed"
-          color={colors.textSoft}
-          background={colors.greyBg}
+          subtitle="Bring back a product you removed"
           onPress={() => router.push("/removed")}
           last
         />
       </Card>
 
-      <Text style={styles.group}>DATA</Text>
+      <Header title="Data" />
       <Card style={styles.groupCard}>
-        <MenuRow
+        <ListRow
           icon="cloud-upload-outline"
+          tone="blue"
           title="Backup & restore"
-          hint="Save everything to a file, restore it, export to a spreadsheet"
-          color={colors.blue}
-          background={colors.blueBg}
+          subtitle="Save everything to a file, restore it, export to a spreadsheet"
           onPress={() => router.push("/backup")}
           last
         />
       </Card>
 
-      <Text style={styles.group}>HELPERS</Text>
+      <Header title="Helpers" />
       <Card style={styles.groupCard}>
-        <MenuRow
+        <ListRow
           icon="qr-code-outline"
+          tone="blue"
           title="GCash / Maya QR"
-          hint="Your QR pictures, shown when a customer pays utang"
-          color={colors.blue}
-          background={colors.blueBg}
+          subtitle="Your QR pictures, shown when a customer pays utang"
           onPress={() => router.push("/payment-qr")}
         />
-        <MenuRow
+        <ListRow
           icon="lock-closed-outline"
+          tone="purple"
           title="Owner PIN"
-          hint="Lock editing, removing, restoring and deleting"
-          color={colors.purple}
-          background={colors.purpleBg}
+          subtitle="Lock editing, removing, restoring and deleting"
           onPress={() => router.push("/pin")}
           last
         />
       </Card>
-
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  group: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: colors.textMuted,
-    letterSpacing: 1,
-    marginTop: 4,
-    marginBottom: 6,
-    marginLeft: 4,
-  },
-  groupCard: {
-    paddingVertical: 4,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-  },
-  rowLine: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.dividerLight,
-  },
-  rowPressed: {
-    opacity: 0.6,
-  },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowText: {
-    flex: 1,
-  },
-  rowTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.text,
-  },
-  rowHint: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-});
+// No theme values needed here (the components color themselves),
+// but the same pattern as every other screen
+function makeStyles() {
+  return StyleSheet.create({
+    screen: {
+      padding: 16,
+      paddingBottom: 40,
+    },
+    groupCard: {
+      paddingVertical: 4,
+    },
+  });
+}

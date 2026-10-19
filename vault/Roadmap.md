@@ -23,7 +23,10 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/export.ts` | `exportProductsCsv` (incl. removed, stock value, TOTAL row), `exportSalesCsv` (Date + Time columns), `exportDailySummaryCsv` (one row per day + cash expected): rows → `toCsv` (`csvCell` quotes commas/quotes) → `"﻿"` BOM + text → file in `Paths.cache` → share as `text/csv`. Export popup: 3 buttons, `cancelable: true` (Android max 3 buttons) |
 | `src/essentials.ts` | `ESSENTIALS`: common product names + categories (+ `loose`), no prices |
 | `src/dates.ts` | `localDateText(date)` → "2026-10-18", `daysAgo(n)`, `daysSince("2026-10-01")` |
-| `src/theme.ts` | `colors` (by job: green = selling, purple = utang, yellow = accent…; `background` soft grey, `card` white), `radius`, `cardShadow`, `formatPeso(n)` → "₱1,234.50" |
+| `src/theme.ts` | `lightColors` + `darkColors` (same keys, type `Colors`; by job: green = selling, purple = utang…; light `background` warm, dark = dark grey), `colors` = light (only for screens not converted yet), `radius`, `spacing`, `minTap` (48), `cardShadow`, `TextSize` + `textScales`, `formatPeso(n)` → "₱1,234.50" |
+| `src/useTheme.tsx` | `ThemeProvider` (reads/saves `settings.theme` + `text_size`, `Appearance.setColorScheme`), `useTheme()` → `{ mode, colors, font(n), themeSetting, textSize, setThemeSetting, setTextSize }`, `useStyles(makeStyles)`; types `Theme`, `ThemeSetting` |
+| `src/components/` (v9) | `PressableScale` (Reanimated shrink), `Input` (label, prefix ₱, error, right), `Badge` (tone), `ListRow` (icon, tone, title, subtitle, right, onPress, last), `Sheet` (visible, title, onClose; slides up), `Header` (section title + action), `EmptyState`, `Money` (value, size, color, countUp, hidden) |
+| `src/app/settings.tsx` | `/settings`: Theme (System/Light/Dark), Text size (Normal/Large/Extra large), preview |
 | `src/app/(tabs)/_layout.tsx` | Bottom tab bar (`Tabs` from `expo-router/js-tabs`): Home (index), Utang (customers), ⬤ Scan (custom `tabBarButton` → `/sell`), Report (today), More. `(tabs)/scan-tab.tsx` just redirects to `/sell` |
 | `eas.json` | EAS build profiles: `preview` = APK (internal), `production` = app bundle |
 | `scripts/make-icons.py`, `scripts/make-logo-files.py` | Draw the app icons (`assets/images/`) and the logo files (`design/logo/`) with Pillow |
@@ -67,6 +70,7 @@ Plus v2: `customers`, `utang_entries` (+ `from_sale`), `utang_payments`. Plus v4
 - **Two or more changes that belong together** → `db.withTransactionAsync`.
 - **Form checks:** `trim()` text, `parseInt`/`parseFloat` + `isNaN`, `Alert.alert` and `return` on the first problem.
 - **Errors:** `try/catch` around every database call; `Alert` on button actions, `console.log` on loads.
+- **Styles from the theme:** `const styles = useStyles(makeStyles)` + `function makeStyles({ colors, font }: Theme) { return StyleSheet.create({...}) }` below the component; every `fontSize` is `font(n)`. Inline colors: `const { colors } = useTheme()`.
 - New screen = new file in `src/app/` + a `<Stack.Screen name=... options={{ title }} />` in `_layout.tsx`. A new TAB = file in `src/app/(tabs)/` + a `<Tabs.Screen>` in `(tabs)/_layout.tsx`.
 
 ## Things to remember
@@ -202,8 +206,8 @@ Features (in this order):
 
 ### v9 — the Sarry upgrade for my parents (planned 2026-10-19) · see [[Week 2 Plan]]
 Rules for every screen: [[Design Brief]]. One phase at a time, tested on the phone after each.
-- [ ] ▶ **Phase 0: backup and restore** → [[Phase 0 - Backup and Restore]] — all built (0a label + time in the file name, 0b preview + safety copy + undo, 0c `/backup` screen), ⚠ NOT TESTED. ▶ Mikkei tests Phase 0 on the phone (+ v8 if there's time), then Phase 1
-- [ ] **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]]
+- [x] **Phase 0: backup and restore** → [[Phase 0 - Backup and Restore]] — all built (0a label + time in the file name, 0b preview + safety copy + undo, 0c `/backup` screen), ⚠ NOT TESTED. Mikkei tests Phase 0 on the phone (+ v8 if there's time)
+- [ ] ▶ **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]] — done: tokens (light/dark), `useTheme`, 10 components, `/settings` (theme + text size), themed: tab bar, headers, More, Backup, Settings, Logo (⚠ not tested). Next: convert the other screens one by one (pattern: `useStyles(makeStyles)`, see [[Own design system, no UI library]]); i18next after Mikkei stops the server
 - [ ] **Phase 2: Home redesign** → [[Phase 2 - Home Redesign]]
 - [ ] **Phase 3: Utang redesign** → [[Phase 3 - Utang Redesign]]
 - [ ] **Phase 4: PIN lock + Counter Mode** → [[Phase 4 - PIN Lock and Counter Mode]]

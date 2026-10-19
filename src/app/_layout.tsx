@@ -1,14 +1,19 @@
 import { Stack } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
+import { StatusBar } from "expo-status-bar";
 
 import { setUpDatabase } from "@/db";
-import { colors } from "@/theme";
+import { ThemeProvider, useTheme } from "@/useTheme";
 
-export default function RootLayout() {
-  // SQLiteProvider opens the database file once, runs setUpDatabase,
-  // and then lets every screen inside it use the database.
+// All the screens, with headers in the theme's colors. It's its own component
+// because useTheme() only works INSIDE <ThemeProvider> (see RootLayout below).
+function AppStack() {
+  const { colors, font, mode } = useTheme();
+
   return (
-    <SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>
+    <>
+      {/* The phone's top bar (clock, battery): dark icons on light, light on dark */}
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
       {/* Stack = screens pile on top of each other, with a back button.
           screenOptions = settings for EVERY screen: soft background, a clean
           header in the same color (no line under it), green back arrow. */}
@@ -18,7 +23,7 @@ export default function RootLayout() {
           headerStyle: { backgroundColor: colors.background },
           headerShadowVisible: false, // no line between header and screen
           headerTintColor: colors.green, // the back arrow
-          headerTitleStyle: { fontWeight: "bold", color: colors.text },
+          headerTitleStyle: { fontWeight: "bold", color: colors.text, fontSize: font(18) },
         }}
       >
         {/* The 4 tab screens + the Scan button live in (tabs)/; the tab bar
@@ -42,7 +47,22 @@ export default function RootLayout() {
         <Stack.Screen name="payment-qr" options={{ title: "GCash / Maya QR" }} />
         <Stack.Screen name="essentials" options={{ title: "Essentials" }} />
         <Stack.Screen name="backup" options={{ title: "Backup & Restore" }} />
+        <Stack.Screen name="settings" options={{ title: "Settings" }} />
       </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  // SQLiteProvider opens the database file once, runs setUpDatabase,
+  // and then lets every screen inside it use the database.
+  // ThemeProvider (inside it, because it reads the saved theme from the
+  // database) gives every screen the colors and text size.
+  return (
+    <SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>
+      <ThemeProvider>
+        <AppStack />
+      </ThemeProvider>
     </SQLiteProvider>
   );
 }

@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState } from "react";
+import { StyleProp, Text, TextStyle } from "react-native";
+
+import { formatPeso } from "@/theme";
+import { useTheme } from "@/useTheme";
+
+// A peso amount in bold (Design Brief: money is bold and easy to see).
+// With `countUp`, the number rolls up to its value when it shows or changes
+// (₱0 → ₱1,250.00 in half a second), so a new sale "feels" counted.
+//   <Money value={1250} size={32} countUp />
+type MoneyProps = {
+  value: number;
+  size?: number; // font size before the text-size setting (default 17)
+  color?: string; // default: the normal text color
+  countUp?: boolean;
+  hidden?: boolean; // show "₱ ••••" instead (the 👁 hide-money setting)
+  style?: StyleProp<TextStyle>;
+};
+
+const DURATION_MS = 500;
+
+export default function Money(props: MoneyProps) {
+  const { colors, font } = useTheme();
+
+  // The number on screen right now (it moves toward props.value)
+  const [shown, setShown] = useState(props.countUp ? 0 : props.value);
+  // useRef keeps the last shown number between redraws without causing one
+  const shownRef = useRef(props.countUp ? 0 : props.value);
+
+  useEffect(() => {
+    if (!props.countUp) {
+      shownRef.current = props.value;
+      setShown(props.value);
+      return;
+    }
+
+    const from = shownRef.current;
+    const to = props.value;
+    const startTime = Date.now();
+    let frame = 0;
+
+    // requestAnimationFrame(step) = "run step() right before the next screen
+    // refresh" (about 60 times a second). Each step moves the number a bit.
+    function step() {
+      const progress = Math.min(1, (Date.now() - startTime) / DURATION_MS); // 0 → 1
+      const eased = 1 - (1 - progress) * (1 - progress); // fast first, gentle at the end
+      const now = from + (to - from) * eased;
+      shownRef.current = now;
+      setShown(now);
+      if (progress < 1) {
+        frame = requestAnimationFrame(step);
+      }
+    }
+    frame = requestAnimationFrame(step);
+
+    // Cleanup: if the value changes again mid-way, stop this animation
+    return () => cancelAnimationFrame(frame);
+  }, [props.value, props.countUp]);
+
+  return (
+    <Text
+      style={[
+        { fontSize: font(props.size ?? 17), fontWeight: "bold", color: props.color ?? colors.text },
+        props.style,
+      ]}
+      // A screen reader reads the real amount, not the rolling one
+      accessibilityLabel={props.hidden ? "Amount hidden" : formatPeso(props.value)}
+    >
+      {props.hidden ? "₱ ••••" : formatPeso(shown)}
+    </Text>
+  );
+}
