@@ -314,6 +314,9 @@ export default function TodayScreen() {
           <Pressable onPress={() => router.push("/expenses")}>
             <Text style={[styles.link, styles.gapTop]}>Expenses ›</Text>
           </Pressable>
+          <Pressable onPress={() => router.push("/transactions")}>
+            <Text style={[styles.link, styles.gapTop]}>All transactions ›</Text>
+          </Pressable>
         </View>
       ) : null}
 

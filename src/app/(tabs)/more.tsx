@@ -147,6 +147,14 @@ export default function MoreScreen() {
           onPress={() => router.push("/today")}
         />
         <MenuRow
+          icon="list-outline"
+          title="Transactions"
+          hint="Every sale and utang payment: Cash / GCash / Maya, void a sale"
+          color={colors.green}
+          background={colors.greenBg}
+          onPress={() => router.push("/transactions")}
+        />
+        <MenuRow
           icon="bulb-outline"
           title="Insights & forecast"
           hint="Next 7 days, best days, busy hours, what to order"

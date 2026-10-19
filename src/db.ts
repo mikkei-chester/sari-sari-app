@@ -1431,3 +1431,76 @@ export async function setSalesMethod(db: SQLiteDatabase, saleIds: number[], meth
   // ...saleIds = "spread": the ids one by one as separate values after `method`
   await db.runAsync(`UPDATE sales SET method = ? WHERE id IN (${marks})`, method, ...saleIds);
 }
+
+// ─── v8: transaction history ─────────────────────────────────────────
+
+// One line in the history: a sale or an utang payment
+export type Transaction = {
+  kind: "sale" | "payment";
+  id: number; // the sale's id or the payment's id
+  title: string; // the product's name (sale) or the customer's name (payment)
+  quantity: number; // pieces sold (0 for payments)
+  amount: number; // pesos
+  method: PaymentMethod;
+  at: string; // local time, e.g. "2026-10-19 14:05:00"
+  otherId: number; // the product's id (sale) or the customer's id (payment)
+  reference: string | null; // GCash/Maya reference number (payments only)
+};
+
+// Text from the database → a PaymentMethod (anything unknown counts as cash)
+function toMethod(text: string): PaymentMethod {
+  if (text === "gcash" || text === "maya") {
+    return text;
+  }
+  return "cash";
+}
+
+// Sales and utang payments of the last `days` days, newest first (max 500).
+// UNION ALL glues the two lists; both SELECTs give the same columns.
+export async function getTransactions(db: SQLiteDatabase, days: number): Promise<Transaction[]> {
+  const rows = await db.getAllAsync<{
+    kind: string;
+    id: number;
+    title: string;
+    quantity: number;
+    amount: number;
+    method: string;
+    at: string;
+    other_id: number;
+    reference: string | null;
+  }>(
+    `SELECT 'sale' AS kind, sales.id, products.name AS title, sales.quantity,
+            sales.quantity * sales.price_each AS amount, sales.method,
+            datetime(sales.sold_at, 'localtime') AS at, sales.product_id AS other_id,
+            NULL AS reference
+     FROM sales
+     JOIN products ON products.id = sales.product_id
+     WHERE date(sales.sold_at, 'localtime') >= date('now', 'localtime', ?)
+     UNION ALL
+     SELECT 'payment', utang_payments.id, customers.name, 0,
+            utang_payments.amount, utang_payments.method,
+            datetime(utang_payments.paid_at, 'localtime'), utang_payments.customer_id,
+            utang_payments.reference
+     FROM utang_payments
+     JOIN customers ON customers.id = utang_payments.customer_id
+     WHERE date(utang_payments.paid_at, 'localtime') >= date('now', 'localtime', ?)
+     ORDER BY at DESC
+     LIMIT 500`,
+    periodStart(days),
+    periodStart(days)
+  );
+
+  return rows.map((row) => {
+    return {
+      kind: row.kind === "payment" ? "payment" : "sale",
+      id: row.id,
+      title: row.title,
+      quantity: row.quantity,
+      amount: Math.round(row.amount * 100) / 100,
+      method: toMethod(row.method),
+      at: row.at,
+      otherId: row.other_id,
+      reference: row.reference,
+    };
+  });
+}

@@ -1,0 +1,367 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useFocusEffect } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { usePinGate } from "@/components/PinGate";
+import {
+  deleteHistoryItem,
+  getTransactions,
+  PAYMENT_METHODS,
+  PaymentMethod,
+  setSalesMethod,
+  Transaction,
+  undoSale,
+} from "@/db";
+import { cardShadow, colors, formatPeso, radius } from "@/theme";
+
+type KindFilter = "all" | "sale" | "payment";
+
+// The colors of each payment method's pill
+const METHOD_STYLE: Record<PaymentMethod, { label: string; color: string; background: string }> = {
+  cash: { label: "Cash", color: colors.green, background: colors.greenBg },
+  gcash: { label: "GCash", color: colors.blue, background: colors.blueBg },
+  maya: { label: "Maya", color: colors.purple, background: colors.purpleBg },
+};
+
+// This file is the route "/transactions": every sale and utang payment,
+// newest first. Tap one to change how it was paid, or to void / delete it.
+export default function TransactionsScreen() {
+  const db = useSQLiteContext();
+  // Owner PIN: voiding and deleting need it (if one is set)
+  const { askPin, pinModal } = usePinGate();
+  const [list, setList] = useState<Transaction[]>([]);
+  const [days, setDays] = useState(1); // 1 = today, 7, 30
+  const [kind, setKind] = useState<KindFilter>("all");
+
+  async function load() {
+    try {
+      setList(await getTransactions(db, days));
+    } catch (error) {
+      console.log("Couldn't load transactions:", error);
+    }
+  }
+
+  // [days] = also reload when the Today / 7 / 30 chips change
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [days])
+  );
+
+  // ── Tapping a row ──
+  function openActions(item: Transaction) {
+    if (item.kind === "sale") {
+      Alert.alert(
+        `${item.quantity} × ${item.title}`,
+        `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label} · ${item.at.slice(0, 16)}`,
+        [
+          { text: "Change payment", onPress: () => chooseMethod(item) },
+          { text: "Void sale", style: "destructive", onPress: () => askPin(() => confirmVoid(item)) },
+        ],
+        { cancelable: true } // tap outside to close (Android shows max 3 buttons)
+      );
+    } else {
+      Alert.alert(
+        `Payment · ${item.title}`,
+        `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label}` +
+          (item.reference !== null ? ` · Ref ${item.reference}` : ""),
+        [
+          { text: "Close", style: "cancel" },
+          { text: "Delete payment", style: "destructive", onPress: () => askPin(() => confirmDeletePayment(item)) },
+        ]
+      );
+    }
+  }
+
+  // Change how a sale was paid (e.g. it was GCash, not cash)
+  function chooseMethod(item: Transaction) {
+    Alert.alert(
+      "How was it paid?",
+      `${item.quantity} × ${item.title}`,
+      PAYMENT_METHODS.map((m) => ({
+        text: m.label,
+        onPress: async () => {
+          try {
+            await setSalesMethod(db, [item.id], m.method);
+            await load();
+          } catch (error) {
+            Alert.alert("Couldn't save", String(error));
+          }
+        },
+      })),
+      { cancelable: true }
+    );
+  }
+
+  // Void = the sale didn't happen: stock goes back, the sale is removed
+  function confirmVoid(item: Transaction) {
+    Alert.alert(
+      "Void this sale?",
+      `${item.quantity} × ${item.title} goes back into stock and the sale is removed. ` +
+        "If it was put on someone's utang, also delete that utang on the customer's screen.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Void",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await undoSale(db, {
+                id: item.id,
+                productId: item.otherId,
+                productName: item.title,
+                quantity: item.quantity,
+              });
+              await load();
+            } catch (error) {
+              Alert.alert("Couldn't void", String(error));
+            }
+          },
+        },
+      ]
+    );
+  }
+
+  function confirmDeletePayment(item: Transaction) {
+    Alert.alert("Delete this payment?", `${item.title} · ${formatPeso(item.amount)}. They will owe this again.`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await deleteHistoryItem(db, "payment", item.id);
+            await load();
+          } catch (error) {
+            Alert.alert("Couldn't delete", String(error));
+          }
+        },
+      },
+    ]);
+  }
+
+  // The chips: sales only, payments only, or both
+  const shown = list.filter((item) => kind === "all" || item.kind === kind);
+
+  // Totals of what's shown, per payment method
+  const totals: Record<PaymentMethod, number> = { cash: 0, gcash: 0, maya: 0 };
+  for (const item of shown) {
+    totals[item.method] = totals[item.method] + item.amount;
+  }
+
+  return (
+    <View style={styles.screen}>
+      <FlatList
+        data={shown}
+        keyExtractor={(item) => `${item.kind}-${item.id}`}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <View>
+            <View style={styles.chipRow}>
+              {[1, 7, 30].map((d) => (
+                <Chip
+                  key={d}
+                  label={d === 1 ? "Today" : `${d} days`}
+                  active={days === d}
+                  onPress={() => setDays(d)}
+                />
+              ))}
+            </View>
+            <View style={styles.chipRow}>
+              <Chip label="All" active={kind === "all"} onPress={() => setKind("all")} />
+              <Chip label="Sales" active={kind === "sale"} onPress={() => setKind("sale")} />
+              <Chip label="Utang payments" active={kind === "payment"} onPress={() => setKind("payment")} />
+            </View>
+
+            {/* How much came in each way */}
+            <View style={styles.totalsCard}>
+              {PAYMENT_METHODS.map((m) => (
+                <View key={m.method} style={styles.totalBox}>
+                  <Text style={styles.totalLabel}>{m.label}</Text>
+                  <Text style={[styles.totalValue, { color: METHOD_STYLE[m.method].color }]}>
+                    {formatPeso(totals[m.method])}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <Text style={styles.hint}>Tap a line to change how it was paid, or to void it.</Text>
+          </View>
+        }
+        ListEmptyComponent={<Text style={styles.empty}>Nothing here yet.</Text>}
+        renderItem={({ item, index }) => {
+          // A date header when the day changes from the row above
+          const day = item.at.slice(0, 10);
+          const newDay = index === 0 || shown[index - 1].at.slice(0, 10) !== day;
+          const style = METHOD_STYLE[item.method];
+          const isSale = item.kind === "sale";
+
+          return (
+            <View>
+              {newDay ? <Text style={styles.dayHeader}>{day}</Text> : null}
+              <Pressable
+                style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+                onPress={() => openActions(item)}
+              >
+                <View style={[styles.icon, { backgroundColor: isSale ? colors.greenBg : colors.purpleBg }]}>
+                  <Ionicons
+                    name={isSale ? "cart-outline" : "arrow-down"}
+                    size={18}
+                    color={isSale ? colors.green : colors.purple}
+                  />
+                </View>
+                <View style={styles.flex1}>
+                  <Text style={styles.title} numberOfLines={1}>
+                    {isSale ? `${item.quantity} × ${item.title}` : `Utang paid · ${item.title}`}
+                  </Text>
+                  <Text style={styles.time}>
+                    {item.at.slice(11, 16)}
+                    {item.reference !== null ? ` · Ref ${item.reference}` : ""}
+                  </Text>
+                </View>
+                <View style={styles.right}>
+                  <Text style={styles.amount}>{formatPeso(item.amount)}</Text>
+                  <Text style={[styles.pill, { color: style.color, backgroundColor: style.background }]}>
+                    {style.label}
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
+          );
+        }}
+      />
+      {pinModal}
+    </View>
+  );
+}
+
+// A filter chip: filled green when chosen
+function Chip(props: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable style={[styles.chip, props.active ? styles.chipActive : null]} onPress={props.onPress}>
+      <Text style={[styles.chipText, props.active ? styles.chipTextActive : null]}>{props.label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    padding: 12,
+    paddingBottom: 32,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  chipRow: {
+    flexDirection: "row",
+    gap: 6,
+    marginBottom: 8,
+  },
+  chip: {
+    paddingVertical: 5,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  chipActive: {
+    backgroundColor: colors.green,
+    borderColor: colors.green,
+  },
+  chipText: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.textSoft,
+  },
+  chipTextActive: {
+    color: colors.white,
+  },
+  totalsCard: {
+    flexDirection: "row",
+    padding: 10,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 6,
+    ...cardShadow,
+  },
+  totalBox: {
+    flex: 1,
+    alignItems: "center",
+  },
+  totalLabel: {
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  totalValue: {
+    fontSize: 15,
+    fontWeight: "bold",
+  },
+  hint: {
+    fontSize: 12,
+    color: colors.textMuted,
+    marginBottom: 4,
+  },
+  dayHeader: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.textMuted,
+    marginTop: 10,
+    marginBottom: 4,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 10,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 6,
+    ...cardShadow,
+  },
+  icon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  flex1: {
+    flex: 1,
+  },
+  title: {
+    fontSize: 15,
+    color: colors.text,
+  },
+  time: {
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  right: {
+    alignItems: "flex-end",
+    gap: 2,
+  },
+  amount: {
+    fontSize: 15,
+    fontWeight: "bold",
+    color: colors.text,
+  },
+  pill: {
+    fontSize: 11,
+    fontWeight: "bold",
+    paddingVertical: 1,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    overflow: "hidden",
+  },
+  empty: {
+    fontSize: 15,
+    color: colors.textMuted,
+    textAlign: "center",
+    marginTop: 20,
+  },
+});
