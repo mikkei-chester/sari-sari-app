@@ -6,7 +6,7 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { backupDatabaseAsync, deserializeDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
 
-import { setSetting, setUpDatabase } from "@/db";
+import { getSetting, setSetting, setUpDatabase } from "@/db";
 import { readPhotoBytes, savePhotoBytes } from "@/photos";
 
 // Now as text for a file name, e.g. "2026-10-18-1430" (phone's own time zone).
@@ -128,6 +128,105 @@ export async function pickBackupFile(): Promise<string | null> {
   return result.assets[0].uri;
 }
 
+// Does this database have a table with this name?
+// sqlite_master is SQLite's own list of the tables in a database.
+async function hasTable(database: SQLiteDatabase, table: string): Promise<boolean> {
+  const row = await database.getFirstAsync<{ name: string }>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+    table
+  );
+  return row !== null;
+}
+
+// What's inside a backup file, shown before restoring it
+export type BackupPreview = {
+  createdAt: string | null; // UTC time text; null = an older backup without a label
+  appVersion: string | null;
+  products: number;
+  customers: number;
+  sales: number;
+};
+
+// Look inside a backup file WITHOUT changing anything in the app.
+// Throws if the file isn't one of our backups.
+export async function readBackupPreview(uri: string): Promise<BackupPreview> {
+  const bytes = await new File(uri).bytes();
+  const backup = await deserializeDatabaseAsync(bytes);
+  try {
+    if (!(await hasTable(backup, "products"))) {
+      throw new Error("This file isn't a Sarry backup. Nothing was changed.");
+    }
+
+    // New backups carry their own label (step 1c in backUpDatabase)
+    if (await hasTable(backup, "backup_info")) {
+      const info = await backup.getFirstAsync<{
+        created_at: string;
+        app_version: string;
+        products: number;
+        customers: number;
+        sales: number;
+      }>("SELECT * FROM backup_info");
+      if (info !== null) {
+        return {
+          createdAt: info.created_at,
+          appVersion: info.app_version,
+          products: info.products,
+          customers: info.customers,
+          sales: info.sales,
+        };
+      }
+    }
+
+    // Older backups: no label, so count the rows ourselves.
+    // (Very old backups may not have the utang tables or the `archived`
+    // column yet: so count ALL products, and 0 customers if there's no table.)
+    const products = await backup.getFirstAsync<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM products"
+    );
+    const sales = await backup.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM sales");
+    let customerCount = 0;
+    if (await hasTable(backup, "customers")) {
+      const customers = await backup.getFirstAsync<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM customers"
+      );
+      customerCount = customers !== null ? customers.n : 0;
+    }
+    return {
+      createdAt: null,
+      appVersion: null,
+      products: products !== null ? products.n : 0,
+      customers: customerCount,
+      sales: sales !== null ? sales.n : 0,
+    };
+  } finally {
+    await backup.closeAsync();
+  }
+}
+
+// ─── Safety copy (undo a restore) ─────────────────────────────────────
+
+// Right before a restore, the app's current data is saved here, inside the
+// app's own folder (Paths.document is kept; Paths.cache can be cleared).
+function safetyCopyFile(): File {
+  return new File(Paths.document, "before-restore.db");
+}
+
+// Is there a safety copy to go back to?
+export function hasUndoRestore(): boolean {
+  return safetyCopyFile().exists;
+}
+
+// Go back to the data from before the last restore.
+// This is itself a restore, so it saves a new safety copy first:
+// tapping Undo twice swaps back again.
+export async function undoLastRestore(db: SQLiteDatabase) {
+  const file = safetyCopyFile();
+  if (!file.exists) {
+    throw new Error("There's no earlier data to go back to.");
+  }
+  await restoreDatabase(db, file.uri);
+}
+
 // Replace EVERYTHING in the app's database with the backup file at `uri`.
 // Checks the file first: if it isn't one of our backups, nothing is changed.
 export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
@@ -138,22 +237,29 @@ export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
   //    If the file isn't a database at all, this throws and we stop here.
   const backup = await deserializeDatabaseAsync(bytes);
 
+  // "Last backup" belongs to this phone, not to the file: keep it
+  const lastBackupAt = await getSetting(db, "last_backup_at");
+
   try {
     // 3. Safety check: our backups always have a `products` table.
-    //    sqlite_master is SQLite's own list of the tables in a database.
-    const productsTable = await backup.getFirstAsync<{ name: string }>(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'products'"
-    );
-    if (productsTable === null) {
-      throw new Error("This file isn't a Sari-Sari backup. Nothing was changed.");
+    if (!(await hasTable(backup, "products"))) {
+      throw new Error("This file isn't a Sarry backup. Nothing was changed.");
     }
+
+    // 3a. Save the app's CURRENT data as the safety copy, so a wrong restore
+    //     can be undone. (The file's bytes were already read in step 1, so
+    //     this is safe even when undoing from this same file.)
+    const currentBytes = await db.serializeAsync();
+    const safety = safetyCopyFile();
+    if (safety.exists) {
+      safety.delete();
+    }
+    safety.create();
+    safety.write(currentBytes);
 
     // 3b. Put the photos back in the photo folder (older backups have no
     //     backup_photos table: then there's simply nothing to put back)
-    const photosTable = await backup.getFirstAsync<{ name: string }>(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'backup_photos'"
-    );
-    if (photosTable !== null) {
+    if (await hasTable(backup, "backup_photos")) {
       const photos = await backup.getAllAsync<{ name: string; data: Uint8Array }>(
         "SELECT name, data FROM backup_photos"
       );
@@ -179,4 +285,7 @@ export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
   // 6. An older backup may miss newer tables/columns. Running the setup again
   //    adds them (CREATE TABLE IF NOT EXISTS + the migrations).
   await setUpDatabase(db);
+
+  // 7. Put this phone's "last backup" time back (the copy brought the file's own)
+  await setSetting(db, "last_backup_at", lastBackupAt);
 }
