@@ -1,6 +1,6 @@
 ---
-updated: 2026-10-19
-last_commit: 5ebc525 Sarry built as a real Android app with EAS (project ID in app.json); note: APK is 188 MB
+updated: 2026-10-20
+last_commit: ce8f327 Home rebuilt from the Google Stitch design (filled Material icons, Stitch colors, Sold toast)
 ---
 # Roadmap & Checkpoint
 
@@ -9,7 +9,8 @@ last_commit: 5ebc525 Sarry built as a real Android app with EAS (project ID in a
 > **Update it after every finished step** (tick the box, move the ▶ marker, fix the code map).
 
 ## Where we are
-**v1–v7 built** (v6/v7 mostly ⚠ not tested one by one). **Sarry is a real Android app** (EAS, `com.mikkei.sarry`).
+**v1–v8 built; v9 Phases 0–4 built** (backup preview/undo, design system + dark mode + text size + i18n, Home, Utang, app lock + Counter Mode), all ⚠ not tested on the phone. Look = Direction A from Google Stitch mockups (`design/stitch/`); Home rebuilt from them. **Sarry is a real Android app** (EAS, `com.mikkei.sarry`).
+▶ **Next:** Mikkei tests + sends screenshots → critique → Utang / customer / Counter Mode from Stitch → Phase 5, 6.
 **Next: v9, the Sarry upgrade for my parents** ([[Week 2 Plan]], [[Design Brief]]), ▶ Phase 0 backup/restore. Still open: **v8 is all built** (⚠ not tested): bottom bar + keyboard fixes, smaller-APK settings, utang product picker, payment methods, transaction history, GCash/Maya QR, essentials. ▶ test, then build APK v1.0.1. Earlier list: APK size, then utang product picker, payment methods + transaction history, GCash/Maya QR for utang, essentials catalog.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
@@ -27,13 +28,14 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/theme.ts` | `lightColors` + `darkColors` (same keys, type `Colors`; by job: green = selling, purple = utang…; light `background` warm, dark = dark grey), `radius`, `spacing`, `minTap` (48), `cardShadow`, `TextSize` + `textScales`, `formatPeso(n)` → "₱1,234.50" |
 | `src/i18n/` | `en.ts` (ALL words by screen; type `Translations`), `tl.ts` + `ceb.ts` (TODO, `PartialTranslations` from `types.ts`), `index.ts` (i18next init, `fallbackLng: "en"`, `LanguageSetting`, `LANGUAGES`, `resolveLanguage`; imported once in `_layout.tsx`), `i18next.d.ts` (typed keys). Screens: `const { t } = useTranslation()` |
 | `src/useTheme.tsx` | `ThemeProvider` (reads/saves `settings.theme` + `text_size` + `language`, `Appearance.setColorScheme`, `i18n.changeLanguage`), `useTheme()` → `{ mode, colors, font(n), themeSetting, textSize, setThemeSetting, setTextSize, languageSetting, setLanguageSetting }`, `useStyles(makeStyles)`; types `Theme`, `ThemeSetting` |
+| `src/components/Icon.tsx`, `Toast.tsx` | `Icon` (filled MaterialIcons, type `MIconName`; use instead of Ionicons from now on), `Toast` (message, onHide, tone; slides down 2.5 s, Reanimated). `Button` has `mIcon` |
 | `src/components/` (v9) | `PressableScale` (Reanimated shrink), `Input` (label, prefix ₱, error, right), `Badge` (tone), `ListRow` (icon, tone, title, subtitle, right, onPress, last), `Sheet` (visible, title, onClose; slides up), `Header` (section title + action), `EmptyState`, `Money` (value, size, color, countUp, hidden) |
 | `src/app/settings.tsx` | `/settings`: Theme (System/Light/Dark), Text size (Normal/Large/Extra large), preview |
 | `src/app/(tabs)/_layout.tsx` | Bottom tab bar (`Tabs` from `expo-router/js-tabs`): Home (index), Utang (customers), ⬤ Scan (custom `tabBarButton` → `/sell`), Report (today), More. `(tabs)/scan-tab.tsx` just redirects to `/sell` |
 | `eas.json` | EAS build profiles: `preview` = APK (internal), `production` = app bundle |
 | `scripts/make-icons.py`, `scripts/make-logo-files.py` | Draw the app icons (`assets/images/`) and the logo files (`design/logo/`) with Pillow |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
-| `src/app/(tabs)/index.tsx` | `/` Home (v9, all in a FlatList header): green money card (Cash in the drawer as `Money countUp`, Sales + Items sold, Hide/Show = `hide_money` setting); big Scan to sell → `/sell`; Undo bar; 6 `Tile`s 3×2 (Add, Restock → `ProductPicker mode="restock"`, Utang, Expenses, Low stock (N), Report); Quick sell (★); `Header` Products; search bar + barcode circle → `/scan` (while typing the dashboard hides); `Chip`s All/Low/Loose + categories; product cards with `Badge`, Stock button → restock box (optional cost), Sell |
+| `src/app/(tabs)/index.tsx` | `/` Home (**Stitch version**, 2026-10-20): search pill + round scan → `/scan`; green money card (● TODAY · date, Hide pill, Cash in the drawer count-up, Sales, Items sold); Scan to sell (`mIcon`); Undo bar; `Tile`s with filled `Icon`s in 56px rounded squares + count bubbles (Utang = people owing, Low stock); Quick sell cards; Products (N items); `Chip`s with counts; rows as one card (`Thumb` = photo or initials tile colored by name, bold price + `Badge`, grey round +, Sell); `Toast` after a sale. OLDER NOTES: green money card (Cash in the drawer as `Money countUp`, Sales + Items sold, Hide/Show = `hide_money` setting); big Scan to sell → `/sell`; Undo bar; 6 `Tile`s 3×2 (Add, Restock → `ProductPicker mode="restock"`, Utang, Expenses, Low stock (N), Report); Quick sell (★); `Header` Products; search bar + barcode circle → `/scan` (while typing the dashboard hides); `Chip`s All/Low/Loose + categories; product cards with `Badge`, Stock button → restock box (optional cost), Sell |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
 | `src/components/Card.tsx` | `<Card style>children</Card>`: white rounded box with shadow (`children: ReactNode`) |
 | `src/components/Logo.tsx` | `<Logo size />`: price-tag S + "arry", only Views/Text |
