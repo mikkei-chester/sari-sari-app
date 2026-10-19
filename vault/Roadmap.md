@@ -206,6 +206,7 @@ Features (in this order):
 - [ ] **Mikkei tests all of v8 in Expo Go** (start the server once → the route errors for `/transactions`, `/payment-qr`, `/essentials` go away), then **build APK v1.0.1** (has the size settings) and check the size
 
 ### v9 — the Sarry upgrade for my parents (planned 2026-10-19) · see [[Week 2 Plan]]
+**Resume here (2026-10-20):** Phases 0–3 built, ⚠ none tested. Blocked on installs (server was running): ▶ Mikkei stops the server → `npx expo install i18next react-i18next expo-localization expo-local-authentication expo-secure-store expo-crypto` → finish Phase 1 (i18n + Language setting) → Phase 4. Then Mikkei tests 0–4.
 Rules for every screen: [[Design Brief]]. One phase at a time, tested on the phone after each.
 - [x] **Phase 0: backup and restore** → [[Phase 0 - Backup and Restore]] — all built (0a label + time in the file name, 0b preview + safety copy + undo, 0c `/backup` screen), ⚠ NOT TESTED. Mikkei tests Phase 0 on the phone (+ v8 if there's time)
 - [ ] ▶ **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]] — done: tokens (light/dark), `useTheme`, 10 components, `/settings` (theme + text size), every screen + component follows the theme and text size (⚠ not tested; the fixed `colors` export is gone). Next: i18next after Mikkei stops the server, then move screens onto the new components (Input, Sheet, EmptyState…) during Phases 2–3
