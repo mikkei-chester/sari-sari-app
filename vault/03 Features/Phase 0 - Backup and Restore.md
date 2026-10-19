@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: v9
 phase: 0
 ---
@@ -32,7 +32,7 @@ Before the big redesign and before my parents use the app, nothing may get lost.
 - A safety copy of the current data, saved right before a restore.
 
 ## Done when
-- [ ] Backup file name has the date AND time (`sarry-backup-2026-10-19-1430.db`) and carries `backup_info`
+- [x] Backup file name has the date AND time (`sarry-backup-2026-10-19-1430.db`) and carries `backup_info` (+ `last_backup_at` saved). ⚠ NOT TESTED yet
 - [ ] Restore shows the preview first; older backups (no `backup_info`) still restore
 - [ ] A safety copy is saved before every restore, and "Undo last restore" brings it back
 - [ ] `/backup` screen with the last backup date; More points to it

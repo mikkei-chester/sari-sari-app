@@ -1,22 +1,26 @@
 // Backup: copy the whole database into one file and open the phone's share menu,
 // so I can send it to Google Drive, Messenger or email.
+import Constants from "expo-constants";
 import * as DocumentPicker from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { backupDatabaseAsync, deserializeDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
 
-import { setUpDatabase } from "@/db";
+import { setSetting, setUpDatabase } from "@/db";
 import { readPhotoBytes, savePhotoBytes } from "@/photos";
 
-// Today's date as text, e.g. "2026-10-18" (phone's own time zone)
-function todayText(): string {
+// Now as text for a file name, e.g. "2026-10-18-1430" (phone's own time zone).
+// The time is in it so two backups on the same day don't replace each other.
+function nowText(): string {
   const now = new Date();
   const year = now.getFullYear();
   // getMonth() counts from 0 (January = 0), so add 1.
   // padStart(2, "0") turns "7" into "07".
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day}-${hours}${minutes}`;
 }
 
 export async function backUpDatabase(db: SQLiteDatabase) {
@@ -58,15 +62,40 @@ export async function backUpDatabase(db: SQLiteDatabase) {
         );
       }
     }
+
+    // 1c. A label inside the file: when it was made, by which app version,
+    //     and how much is in it. Restore shows this before replacing anything.
+    //     (One row only. Older backups don't have this table.)
+    await copy.execAsync(
+      `CREATE TABLE backup_info (
+        created_at TEXT NOT NULL,
+        app_version TEXT NOT NULL,
+        products INTEGER NOT NULL,
+        customers INTEGER NOT NULL,
+        sales INTEGER NOT NULL
+      )`
+    );
+    await copy.runAsync(
+      `INSERT INTO backup_info (created_at, app_version, products, customers, sales)
+       VALUES (
+         ?, ?,
+         (SELECT COUNT(*) FROM products WHERE archived = 0),
+         (SELECT COUNT(*) FROM customers),
+         (SELECT COUNT(*) FROM sales)
+       )`,
+      new Date().toISOString(), // UTC time, like the rest of the database
+      Constants.expoConfig?.version ?? "unknown" // "1.0.1" from app.json
+    );
+
     bytes = await copy.serializeAsync();
   } finally {
     await copy.closeAsync();
   }
 
   // 2. Save the bytes as a file in the app's cache folder (a temporary place).
-  const file = new File(Paths.cache, `sari-sari-backup-${todayText()}.db`);
+  const file = new File(Paths.cache, `sarry-backup-${nowText()}.db`);
   if (file.exists) {
-    file.delete(); // a backup from earlier today: replace it
+    file.delete(); // a backup from the same minute: replace it
   }
   file.create();
   file.write(bytes);
@@ -76,6 +105,11 @@ export async function backUpDatabase(db: SQLiteDatabase) {
     dialogTitle: "Save the backup somewhere safe",
     mimeType: "application/octet-stream", // "just a file", for Android
   });
+
+  // 4. Remember when, for "Last backup: 3 days ago".
+  //    (Android doesn't tell us if the share menu was cancelled, so this
+  //    means "the backup file was made and offered".)
+  await setSetting(db, "last_backup_at", new Date().toISOString());
 }
 
 // ─── Restore ──────────────────────────────────────────────────────────
@@ -137,8 +171,10 @@ export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
   }
 
   // 5. The photos are in their folder now, so the app doesn't need the
-  //    backup_photos table that came along with the copy
+  //    backup_photos table that came along with the copy. backup_info is
+  //    only the file's label, so it goes too.
   await db.execAsync("DROP TABLE IF EXISTS backup_photos");
+  await db.execAsync("DROP TABLE IF EXISTS backup_info");
 
   // 6. An older backup may miss newer tables/columns. Running the setup again
   //    adds them (CREATE TABLE IF NOT EXISTS + the migrations).
