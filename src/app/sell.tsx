@@ -12,7 +12,10 @@ import {
   CustomerWithBalance,
   getActiveProductByBarcode,
   getCustomersWithBalance,
+  PAYMENT_METHODS,
+  PaymentMethod,
   sell,
+  setSalesMethod,
   undoSale,
 } from "@/db";
 import { cardShadow, colors, formatPeso, radius } from "@/theme";
@@ -24,6 +27,12 @@ type SoldItem = {
   name: string;
   price: number;
 };
+
+// "gcash" → "GCash" (for the receipt text)
+function methodLabel(method: PaymentMethod): string {
+  const found = PAYMENT_METHODS.find((m) => m.method === method);
+  return found !== undefined ? found.label : method;
+}
 
 // How long the camera rests after each scan (milliseconds). 2000 = 2 seconds.
 // Long enough to move the item away so one scan doesn't sell twice.
@@ -50,6 +59,8 @@ export default function SellScreen() {
   // The receipt popup after "Done", and the time printed on it
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [receiptTime, setReceiptTime] = useState("");
+  // How this customer paid (chips on the receipt). Every sale starts as "cash".
+  const [receiptMethod, setReceiptMethod] = useState<PaymentMethod>("cash");
 
   // After a pause, turn the camera back on.
   // setTimeout(fn, ms) asks JavaScript to run fn later. The app keeps running
@@ -142,7 +153,18 @@ export default function SellScreen() {
     setReceiptTime(
       new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })
     );
+    setReceiptMethod("cash"); // new receipt: cash unless they tap GCash/Maya
     setReceiptOpen(true);
+  }
+
+  // Tap Cash / GCash / Maya on the receipt: save it on all of this customer's sales
+  async function chooseMethod(method: PaymentMethod) {
+    try {
+      await setSalesMethod(db, items.map((item) => item.saleId), method);
+      setReceiptMethod(method);
+    } catch (error) {
+      Alert.alert("Couldn't save the payment method", String(error));
+    }
   }
 
   function closeReceipt() {
@@ -159,6 +181,7 @@ export default function SellScreen() {
       `Sarry · Receipt\n${receiptTime}\n\n` +
       `${lines.join("\n")}\n\n` +
       `TOTAL: ${formatPeso(total)}\n` +
+      `Paid by: ${methodLabel(receiptMethod)}\n` +
       `Ref. ${receiptRef}\n\nSalamat po!`;
     try {
       await Share.share({ message: message });
@@ -363,6 +386,21 @@ export default function SellScreen() {
             <View style={styles.receiptTotalRow}>
               <Text style={styles.receiptTotalLabel}>Total</Text>
               <Text style={styles.receiptTotal}>{formatPeso(total)}</Text>
+            </View>
+            {/* How did they pay? Tap to change (saved right away) */}
+            <Text style={styles.methodLabel}>Paid by</Text>
+            <View style={styles.methodRow}>
+              {PAYMENT_METHODS.map((m) => (
+                <Pressable
+                  key={m.method}
+                  style={[styles.methodChip, receiptMethod === m.method ? styles.methodChipOn : null]}
+                  onPress={() => chooseMethod(m.method)}
+                >
+                  <Text style={[styles.methodText, receiptMethod === m.method ? styles.methodTextOn : null]}>
+                    {m.label}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
             <Text style={styles.receiptRef}>Ref. {receiptRef}</Text>
           </View>
@@ -597,6 +635,37 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: "bold",
     color: colors.green,
+  },
+  methodLabel: {
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: "center",
+    marginTop: 14,
+    marginBottom: 6,
+  },
+  methodRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 8,
+  },
+  methodChip: {
+    paddingVertical: 7,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  methodChipOn: {
+    backgroundColor: colors.green,
+    borderColor: colors.green,
+  },
+  methodText: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: colors.textSoft,
+  },
+  methodTextOn: {
+    color: colors.white,
   },
   receiptRef: {
     fontSize: 12,

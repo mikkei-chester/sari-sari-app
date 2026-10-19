@@ -171,9 +171,15 @@ export async function exportDailySummaryCsv(db: SQLiteDatabase) {
       money(day.putOnUtang),
       money(day.utangPaid),
       money(day.expenses),
-      // Same formula as the Today screen:
-      // sales − on utang + utang paid − expenses paid from the drawer
-      money(day.pesos - day.putOnUtang + day.utangPaid - day.expensesFromDrawer),
+      // Same formula as the Today screen: sales − on utang − paid by GCash/Maya
+      // + utang paid in cash − expenses paid from the drawer
+      money(
+        day.pesos -
+          day.putOnUtang -
+          day.digitalSales +
+          (day.utangPaid - day.digitalPaid) -
+          day.expensesFromDrawer
+      ),
       // Empty cells when the day wasn't closed
       closing !== undefined ? money(closing.counted - closing.startingChange) : "",
       closing !== undefined ? closing.difference : "",

@@ -26,7 +26,8 @@ CREATE TABLE sales (
   quantity INTEGER NOT NULL,
   price_each REAL NOT NULL,     -- price at the time of sale
   sold_at TEXT DEFAULT CURRENT_TIMESTAMP,
-  cost_each REAL                -- cost at the time of sale (NULL = unknown), for profit
+  cost_each REAL,               -- cost at the time of sale (NULL = unknown), for profit
+  method TEXT NOT NULL DEFAULT 'cash'  -- 'cash' | 'gcash' | 'maya' (v8)
 );
 
 CREATE TABLE restocks (
@@ -99,7 +100,9 @@ CREATE TABLE utang_payments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   customer_id INTEGER NOT NULL REFERENCES customers(id),
   amount REAL NOT NULL,
-  paid_at TEXT DEFAULT CURRENT_TIMESTAMP
+  paid_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  method TEXT NOT NULL DEFAULT 'cash',  -- 'cash' | 'gcash' | 'maya' (v8)
+  reference TEXT                        -- GCash/Maya reference number
 );
 ```
 Total owed = sum of `utang_entries.amount` − sum of `utang_payments.amount` for that customer.

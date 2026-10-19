@@ -192,7 +192,7 @@ export default function TodayScreen() {
     Alert.alert(
       "What the numbers mean",
       "SALES: everything customers bought, cash or utang.  " +
-        "CASH: the money that should be in the drawer (sales − utang + utang paid − drawer expenses), " +
+        "CASH: the money that should be in the drawer (sales − utang − GCash/Maya + utang paid in cash − drawer expenses), " +
         "not counting the starting change.  " +
         "NET TUBO: what the store really earned (price − puhunan − expenses)."
     );
@@ -300,7 +300,10 @@ export default function TodayScreen() {
           <Text style={styles.detailsTitle}>Cash</Text>
           <Line label="Sales" amount={totals.pesos} />
           <Line label="Put on utang" amount={totals.putOnUtang} sign="−" />
-          <Line label="Utang paid back" amount={totals.paymentsReceived} sign="+" />
+          {/* GCash/Maya money goes to the phone, not the drawer */}
+          <Line label="Paid by GCash" amount={totals.salesGcash} sign="−" />
+          <Line label="Paid by Maya" amount={totals.salesMaya} sign="−" />
+          <Line label="Utang paid back (cash)" amount={totals.paymentsCash} sign="+" />
           <Line label="Expenses from drawer" amount={totals.expensesFromDrawer} sign="−" />
           <Line label={isToday ? "In the drawer" : "Cash in"} amount={totals.cashExpected} total />
 

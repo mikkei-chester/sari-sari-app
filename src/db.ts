@@ -83,7 +83,8 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       quantity INTEGER NOT NULL,
       price_each REAL NOT NULL,
       sold_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      cost_each REAL
+      cost_each REAL,
+      method TEXT NOT NULL DEFAULT 'cash'
     );
 
     CREATE TABLE IF NOT EXISTS restocks (
@@ -147,7 +148,9 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       customer_id INTEGER NOT NULL REFERENCES customers(id),
       amount REAL NOT NULL,
-      paid_at TEXT DEFAULT CURRENT_TIMESTAMP
+      paid_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      method TEXT NOT NULL DEFAULT 'cash',
+      reference TEXT
     );
   `);
 
@@ -209,6 +212,21 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   const hasFavorite = columns.some((column) => column.name === "favorite");
   if (!hasFavorite) {
     await db.execAsync("ALTER TABLE products ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0");
+  }
+
+  // Migration 7 (v8): how money came in. sales.method and utang_payments.method
+  // = 'cash', 'gcash' or 'maya' (old rows: 'cash'); utang_payments.reference =
+  // the GCash/Maya reference number (NULL for cash)
+  const salesCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(sales)");
+  if (!salesCols.some((column) => column.name === "method")) {
+    await db.execAsync("ALTER TABLE sales ADD COLUMN method TEXT NOT NULL DEFAULT 'cash'");
+  }
+  const paymentCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(utang_payments)");
+  if (!paymentCols.some((column) => column.name === "method")) {
+    await db.execAsync("ALTER TABLE utang_payments ADD COLUMN method TEXT NOT NULL DEFAULT 'cash'");
+  }
+  if (!paymentCols.some((column) => column.name === "reference")) {
+    await db.execAsync("ALTER TABLE utang_payments ADD COLUMN reference TEXT");
   }
 
   // Count the products. If there are none yet, add the fake ones.
@@ -720,11 +738,20 @@ export async function addUtangEntry(
 }
 
 // Write down a payment (part or all of what they owe)
-export async function addPayment(db: SQLiteDatabase, customerId: number, amount: number) {
+// `method: PaymentMethod = "cash"` is a DEFAULT value: leave it out and it's "cash".
+export async function addPayment(
+  db: SQLiteDatabase,
+  customerId: number,
+  amount: number,
+  method: PaymentMethod = "cash",
+  reference: string | null = null
+) {
   await db.runAsync(
-    "INSERT INTO utang_payments (customer_id, amount) VALUES (?, ?)",
+    "INSERT INTO utang_payments (customer_id, amount, method, reference) VALUES (?, ?, ?, ?)",
     customerId,
-    amount
+    amount,
+    method,
+    reference
   );
 }
 
@@ -737,7 +764,10 @@ export type SalesTotals = {
   sales: number; // how many times Sell was used
   paymentsReceived: number; // utang payments received
   putOnUtang: number; // sales that went on utang (no cash yet)
-  cashExpected: number; // pesos - putOnUtang + paymentsReceived - expenses from the drawer
+  salesGcash: number; // sales paid by GCash (not in the drawer)
+  salesMaya: number; // sales paid by Maya (not in the drawer)
+  paymentsCash: number; // utang payments in cash (the only ones in the drawer)
+  cashExpected: number; // pesos - putOnUtang - gcash - maya + cash payments - expenses from the drawer
   profit: number; // (price - cost) × quantity, only for sales with a known cost
   pesosWithoutCost: number; // sales where the cost wasn't entered (not in profit)
   expenses: number; // all store expenses in the period
@@ -765,8 +795,12 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     sales: number;
     profit: number;
     without_cost: number;
+    gcash: number;
+    maya: number;
   }>(
     `SELECT COALESCE(SUM(quantity * price_each), 0) AS pesos,
+            COALESCE(SUM(CASE WHEN method = 'gcash' THEN quantity * price_each ELSE 0 END), 0) AS gcash,
+            COALESCE(SUM(CASE WHEN method = 'maya' THEN quantity * price_each ELSE 0 END), 0) AS maya,
             COALESCE(SUM(quantity), 0) AS items,
             COUNT(*) AS sales,
             COALESCE(SUM(CASE WHEN cost_each IS NOT NULL
@@ -777,8 +811,10 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
      WHERE date(sold_at, 'localtime') >= date('now', 'localtime', ?)`,
     start
   );
-  const paymentsRow = await db.getFirstAsync<{ paid: number }>(
-    `SELECT COALESCE(SUM(amount), 0) AS paid
+  // All utang payments, and the ones paid in cash (only those go in the drawer)
+  const paymentsRow = await db.getFirstAsync<{ paid: number; cash: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS paid,
+            COALESCE(SUM(CASE WHEN method = 'cash' THEN amount ELSE 0 END), 0) AS cash
      FROM utang_payments
      WHERE date(paid_at, 'localtime') >= date('now', 'localtime', ?)`,
     start
@@ -804,6 +840,9 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
 
   const pesos = salesRow !== null ? salesRow.pesos : 0;
   const paymentsReceived = paymentsRow !== null ? paymentsRow.paid : 0;
+  const paymentsCash = paymentsRow !== null ? paymentsRow.cash : 0;
+  const salesGcash = salesRow !== null ? salesRow.gcash : 0;
+  const salesMaya = salesRow !== null ? salesRow.maya : 0;
   const putOnUtang = utangRow !== null ? utangRow.total : 0;
   const expenses = expensesRow !== null ? expensesRow.total : 0;
   const expensesFromDrawer = expensesRow !== null ? expensesRow.from_drawer : 0;
@@ -815,11 +854,16 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     sales: salesRow !== null ? salesRow.sales : 0,
     paymentsReceived: paymentsReceived,
     putOnUtang: putOnUtang,
+    salesGcash: Math.round(salesGcash * 100) / 100,
+    salesMaya: Math.round(salesMaya * 100) / 100,
+    paymentsCash: Math.round(paymentsCash * 100) / 100,
     // Cash that should be in the drawer from the period:
-    // sold for cash (all sales minus the ones on utang) + utang paid back
-    // − expenses paid with drawer cash
+    // all sales − the ones on utang − the ones paid by GCash/Maya
+    // + utang paid back IN CASH − expenses paid with drawer cash
     cashExpected:
-      Math.round((pesos - putOnUtang + paymentsReceived - expensesFromDrawer) * 100) / 100,
+      Math.round(
+        (pesos - putOnUtang - salesGcash - salesMaya + paymentsCash - expensesFromDrawer) * 100
+      ) / 100,
     profit: profit,
     pesosWithoutCost: salesRow !== null ? Math.round(salesRow.without_cost * 100) / 100 : 0,
     expenses: Math.round(expenses * 100) / 100,
@@ -945,6 +989,8 @@ export type DaySummary = {
   sales: number;
   putOnUtang: number; // sales that went on utang
   utangPaid: number; // utang payments received
+  digitalSales: number; // sales paid by GCash or Maya
+  digitalPaid: number; // utang paid by GCash or Maya
   expenses: number; // all expenses that day
   expensesFromDrawer: number; // the ones paid with drawer cash
 };
@@ -963,6 +1009,8 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
     utang_paid: number;
     expenses: number;
     expenses_from_drawer: number;
+    digital_sales: number;
+    digital_paid: number;
   }>(
     `SELECT day,
             SUM(pesos) AS pesos,
@@ -971,21 +1019,26 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
             SUM(put_on_utang) AS put_on_utang,
             SUM(utang_paid) AS utang_paid,
             SUM(expenses) AS expenses,
-            SUM(expenses_from_drawer) AS expenses_from_drawer
+            SUM(expenses_from_drawer) AS expenses_from_drawer,
+            SUM(digital_sales) AS digital_sales,
+            SUM(digital_paid) AS digital_paid
      FROM (
        SELECT date(sold_at, 'localtime') AS day, quantity * price_each AS pesos,
               quantity AS items, 1 AS sales, 0 AS put_on_utang, 0 AS utang_paid,
-              0 AS expenses, 0 AS expenses_from_drawer
+              0 AS expenses, 0 AS expenses_from_drawer,
+              CASE WHEN method != 'cash' THEN quantity * price_each ELSE 0 END AS digital_sales,
+              0 AS digital_paid
        FROM sales
        UNION ALL
-       SELECT date(created_at, 'localtime'), 0, 0, 0, amount, 0, 0, 0
+       SELECT date(created_at, 'localtime'), 0, 0, 0, amount, 0, 0, 0, 0, 0
        FROM utang_entries WHERE from_sale = 1
        UNION ALL
-       SELECT date(paid_at, 'localtime'), 0, 0, 0, 0, amount, 0, 0
+       SELECT date(paid_at, 'localtime'), 0, 0, 0, 0, amount, 0, 0, 0,
+              CASE WHEN method != 'cash' THEN amount ELSE 0 END
        FROM utang_payments
        UNION ALL
        SELECT date(spent_at, 'localtime'), 0, 0, 0, 0, 0, amount,
-              CASE WHEN from_drawer = 1 THEN amount ELSE 0 END
+              CASE WHEN from_drawer = 1 THEN amount ELSE 0 END, 0, 0
        FROM expenses
      )
      GROUP BY day
@@ -1002,6 +1055,8 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
       utangPaid: row.utang_paid,
       expenses: row.expenses,
       expensesFromDrawer: row.expenses_from_drawer,
+      digitalSales: row.digital_sales,
+      digitalPaid: row.digital_paid,
     };
   });
 }
@@ -1352,4 +1407,27 @@ export async function getFirstSaleDate(db: SQLiteDatabase): Promise<string | nul
     "SELECT MIN(date(sold_at, 'localtime')) AS first FROM sales"
   );
   return row !== null ? row.first : null;
+}
+
+// ─── v8: payment methods ─────────────────────────────────────────────
+
+// How money came in. A union of exact texts: only these 3 are allowed.
+export type PaymentMethod = "cash" | "gcash" | "maya";
+
+// For buttons and lists: the method and how to show it
+export const PAYMENT_METHODS: { method: PaymentMethod; label: string }[] = [
+  { method: "cash", label: "Cash" },
+  { method: "gcash", label: "GCash" },
+  { method: "maya", label: "Maya" },
+];
+
+// Set how some sales were paid (e.g. one customer's sales in Scan to sell).
+// One ? per id: [12, 13, 14] becomes "?, ?, ?".
+export async function setSalesMethod(db: SQLiteDatabase, saleIds: number[], method: PaymentMethod) {
+  if (saleIds.length === 0) {
+    return;
+  }
+  const marks = saleIds.map(() => "?").join(", ");
+  // ...saleIds = "spread": the ids one by one as separate values after `method`
+  await db.runAsync(`UPDATE sales SET method = ? WHERE id IN (${marks})`, method, ...saleIds);
 }
