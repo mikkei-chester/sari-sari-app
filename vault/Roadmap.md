@@ -184,9 +184,10 @@ Running the app:
 Fixes first:
 - [x] **Bottom bar vs 3-button navigation:** tab bar height = 64 + `insets.bottom` ([[Safe area]]); Scan to sell's bottom buttons too. ⚠ **NOT TESTED yet**
 - [x] **Keyboard covers input fields:** `KeyboardSafe` (built-in `KeyboardAvoidingView`) around the screens with text boxes; restock scrolls its row to the top ([[Keyboard handling without a library]]). ⚠ **NOT TESTED yet**
-- [ ] ▶ **APK size**: settings done (`expo-build-properties`: ARM only, R8, shrink resources; v1.0.1). Mikkei builds + checks size → [[APK is 188 MB]]
-Features:
-- [ ] **Utang: choose the products they took** (pick from the product list like Scan to sell; stock down, sales saved, total on their utang)
+- [ ] **APK size**: settings done (`expo-build-properties`: ARM only, R8, shrink resources; v1.0.1). Mikkei builds + checks size → [[APK is 188 MB]]
+**Working mode (2026-10-19):** Mikkei asked Claude to keep building v8 features one by one, each committed + ⚠ NOT TESTED, Roadmap ▶ updated after each (to resume after a context compaction). No installs while the server runs.
+Features (in this order):
+- [ ] ▶ **Utang: choose the products they took** (pick from the product list like Scan to sell; stock down, sales saved, total on their utang)
 - [ ] **Payment method per sale** (Cash / GCash / Maya at Done); reports split by method; Cash in the drawer counts only cash
 - [ ] **Transaction history** (every sale and payment: who, what, when, how; tap for details / void)
 - [ ] **Pay utang by GCash/Maya QR:** save my own QR picture in the app, show it when collecting; payment saved as GCash/Maya + reference number. No server ([[Local SQLite, no server]]); a real payment gateway (PayMongo/Xendit) was not chosen
