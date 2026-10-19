@@ -74,3 +74,23 @@ export function deletePhotoFile(fileName: string) {
     file.delete();
   }
 }
+
+// Pick a picture from the phone's gallery (e.g. a screenshot of my GCash QR)
+// and keep a copy in the app's folder. Gives back the file name, or null if
+// the user cancelled. Android's photo picker needs no permission for this.
+export async function pickImageFromGallery(prefix: string): Promise<string | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    quality: 1, // a QR must stay sharp: no extra compression
+  });
+
+  if (result.canceled) {
+    return null;
+  }
+
+  const fileName = `${prefix}-${Date.now()}.jpg`;
+  const picked = new File(result.assets[0].uri);
+  const saved = new File(photoFolder(), fileName);
+  await picked.copy(saved);
+  return fileName;
+}

@@ -40,9 +40,13 @@ export async function backUpDatabase(db: SQLiteDatabase) {
     await copy.execAsync(
       "CREATE TABLE backup_photos (name TEXT PRIMARY KEY, data BLOB NOT NULL)"
     );
-    // Only photos that a product still uses
+    // Photos that a product still uses + my GCash/Maya QR pictures (settings).
+    // UNION (without ALL) also removes any name that appears twice.
     const rows = await copy.getAllAsync<{ photo: string }>(
-      "SELECT DISTINCT photo FROM products WHERE photo IS NOT NULL"
+      `SELECT photo FROM products WHERE photo IS NOT NULL
+       UNION
+       SELECT value AS photo FROM settings
+       WHERE key IN ('qr_gcash', 'qr_maya') AND value IS NOT NULL`
     );
     for (const row of rows) {
       const photoBytes = await readPhotoBytes(row.photo);

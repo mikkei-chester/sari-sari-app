@@ -226,6 +226,14 @@ export default function MoreScreen() {
       <Text style={styles.group}>HELPERS</Text>
       <Card style={styles.groupCard}>
         <MenuRow
+          icon="qr-code-outline"
+          title="GCash / Maya QR"
+          hint="Your QR pictures, shown when a customer pays utang"
+          color={colors.blue}
+          background={colors.blueBg}
+          onPress={() => router.push("/payment-qr")}
+        />
+        <MenuRow
           icon="lock-closed-outline"
           title="Owner PIN"
           hint="Lock editing, removing, restoring and deleting"

@@ -5,6 +5,8 @@ import { useCallback, useState } from "react";
 import {
   Alert,
   FlatList,
+  Image,
+  Modal,
   Pressable,
   Share,
   StyleSheet,
@@ -19,8 +21,11 @@ import {
   Customer,
   deleteHistoryItem,
   getCustomerById,
+  getSetting,
   getUtangHistory,
   HistoryItem,
+  PAYMENT_METHODS,
+  PaymentMethod,
   sell,
 } from "@/db";
 import Button from "@/components/Button";
@@ -28,6 +33,7 @@ import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import { photoUri } from "@/photos";
 import { cardShadow, colors, formatPeso, radius } from "@/theme";
 
 // This file is the route "/customer/[id]": one customer's utang.
@@ -49,6 +55,11 @@ export default function CustomerScreen() {
   const [paymentText, setPaymentText] = useState("");
   // The "choose products" popup
   const [pickerOpen, setPickerOpen] = useState(false);
+  // How they pay: cash, or GCash/Maya with a reference number
+  const [payMethod, setPayMethod] = useState<PaymentMethod>("cash");
+  const [referenceText, setReferenceText] = useState("");
+  // The QR popup: the picture's file name (null = closed)
+  const [qrFile, setQrFile] = useState<string | null>(null);
 
   async function loadAll() {
     try {
@@ -150,14 +161,34 @@ export default function CustomerScreen() {
     }
 
     try {
-      await addPayment(db, id, amount);
+      const reference = referenceText.trim() === "" ? null : referenceText.trim();
+      await addPayment(db, id, amount, payMethod, reference);
       setPaymentText("");
+      setReferenceText("");
+      setPayMethod("cash");
       await loadAll();
       if (amount === balance) {
         Alert.alert("Fully paid! 🎉", "This customer owes nothing now.");
       }
     } catch (error) {
       Alert.alert("Couldn't save the payment", String(error));
+    }
+  }
+
+  // Show my GCash / Maya QR full screen, for the customer to scan
+  async function showQr() {
+    try {
+      const file = await getSetting(db, payMethod === "maya" ? "qr_maya" : "qr_gcash");
+      if (file === null) {
+        Alert.alert(
+          "No QR yet",
+          "Add your QR picture first: More → GCash / Maya QR."
+        );
+        return;
+      }
+      setQrFile(file);
+    } catch (error) {
+      Alert.alert("Couldn't open the QR", String(error));
     }
   }
 
@@ -295,6 +326,34 @@ export default function CustomerScreen() {
             {balance > 0 ? (
               <Card>
                 <Text style={styles.cardTitle}>Payment</Text>
+                {/* How are they paying? */}
+                <View style={styles.methodRow}>
+                  {PAYMENT_METHODS.map((m) => (
+                    <Pressable
+                      key={m.method}
+                      style={[styles.methodChip, payMethod === m.method ? styles.methodChipOn : null]}
+                      onPress={() => setPayMethod(m.method)}
+                    >
+                      <Text style={[styles.methodText, payMethod === m.method ? styles.methodTextOn : null]}>
+                        {m.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {/* GCash / Maya: show my QR, then write down their reference number */}
+                {payMethod !== "cash" ? (
+                  <View style={styles.qrRow}>
+                    <Button title="Show QR" icon="qr-code-outline" color="blue" outline onPress={showQr} />
+                    <TextInput
+                      style={[styles.input, styles.flex1, styles.gapLeft]}
+                      placeholder="Reference no."
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="number-pad"
+                      value={referenceText}
+                      onChangeText={setReferenceText}
+                    />
+                  </View>
+                ) : null}
                 <View style={styles.paymentRow}>
                   <TextInput
                     style={[styles.input, styles.flex1]}
@@ -351,6 +410,21 @@ export default function CustomerScreen() {
           );
         }}
       />
+      {/* My QR, big, for the customer to scan */}
+      <Modal visible={qrFile !== null} animationType="fade" onRequestClose={() => setQrFile(null)}>
+        <View style={styles.qrScreen}>
+          <Text style={styles.qrTitle}>Scan to pay · {payMethod === "maya" ? "Maya" : "GCash"}</Text>
+          <Text style={styles.qrAmount}>
+            {formatPeso(paymentText.trim() !== "" && !isNaN(parseFloat(paymentText)) ? parseFloat(paymentText) : balance)}
+          </Text>
+          {qrFile !== null ? (
+            <Image source={{ uri: photoUri(qrFile) }} style={styles.qrImage} resizeMode="contain" />
+          ) : null}
+          <Text style={styles.qrHint}>After they pay, type the reference number from their receipt.</Text>
+          <Button title="Done" color="green" size="big" style={styles.qrDone} onPress={() => setQrFile(null)} />
+        </View>
+      </Modal>
+
       <ProductPicker
         visible={pickerOpen}
         title={`What did ${customer.name} take?`}
@@ -413,6 +487,67 @@ const styles = StyleSheet.create({
   shareButtonText: {
     color: colors.white,
     fontWeight: "bold",
+  },
+  methodRow: {
+    flexDirection: "row",
+    gap: 6,
+    marginBottom: 8,
+  },
+  methodChip: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  methodChipOn: {
+    backgroundColor: colors.green,
+    borderColor: colors.green,
+  },
+  methodText: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.textSoft,
+  },
+  methodTextOn: {
+    color: colors.white,
+  },
+  qrRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  qrScreen: {
+    flex: 1,
+    padding: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.white,
+  },
+  qrTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: colors.text,
+  },
+  qrAmount: {
+    fontSize: 34,
+    fontWeight: "bold",
+    color: colors.green,
+    marginVertical: 8,
+  },
+  qrImage: {
+    width: "100%",
+    height: 380,
+  },
+  qrHint: {
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: "center",
+    marginTop: 12,
+  },
+  qrDone: {
+    alignSelf: "stretch",
+    marginTop: 16,
   },
   orText: {
     fontSize: 13,
