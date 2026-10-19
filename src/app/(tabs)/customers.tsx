@@ -16,7 +16,7 @@ import Sheet from "@/components/Sheet";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { daysOld, OLD_UTANG_DAYS } from "@/utang";
+import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 
 // This file is the route "/customers" (the Utang tab): everyone who owes the
 // store, the biggest amount first, with the total on top.
@@ -190,8 +190,8 @@ export default function CustomersScreen() {
                   {item.name}
                 </Text>
                 {owes && item.unpaidSince !== null ? (
-                  <Text style={[styles.since, isOld ? styles.sinceOld : null]}>
-                    {t("utang.owingSince", { date: item.unpaidSince.slice(5, 10), days: daysWords(days) })}
+                  <Text style={[styles.since, isOld ? styles.sinceOld : null]} numberOfLines={1}>
+                    {t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
                   </Text>
                 ) : null}
               </View>

@@ -17,13 +17,13 @@ The rules every screen follows from the [[Week 2 Plan]] onward. If a screen brea
 - Theme setting: **System / Light / Dark**.
 
 ## Text
-- **Bigger than the default.** Body text never below 16.
+- **Normal = the default size** (1×; 1.1× looked too heavy on the phone). Large 1.15×, Extra large 1.3×.
 - **Peso amounts are bold** and the biggest thing in their card.
 - Text size setting: **Normal / Large / Extra large**. Every screen must still work at Extra large: text wraps, nothing gets cut off.
 
 ## Tapping
 - **Tap targets at least 48 px** tall and wide (the current `Button` is 44, so it goes up).
-- **Every icon has a text label.** No icon-only buttons (the ⋯ and the 👁 get labels too).
+- **Every icon has a text label.** No icon-only buttons (the ⋯ and the 👁 get labels too). Exception: a few universal row actions ("+" restock, × clear, the scan circle in search) may be icon-only, with a screen reader label ([[Cleaner after the first screenshots]]).
 - **One obvious main action per screen:** one big filled button; everything else is smaller or outlined.
 
 ## Motion

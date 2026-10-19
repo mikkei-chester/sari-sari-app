@@ -54,6 +54,10 @@ export default function CounterMode() {
   const [items, setItems] = useState<CounterItem[]>([]);
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Which camera (kept here, because the scanner is made again after each scan)
+  const [facing, setFacing] = useState<"back" | "front">("back");
+  // The last product sold, for "Again +1" (many of the same item: no rescanning)
+  const [lastProduct, setLastProduct] = useState<Product | null>(null);
 
   // After a pause, turn the camera back on (same as Scan to sell)
   useEffect(() => {
@@ -96,6 +100,7 @@ export default function CounterMode() {
         return;
       }
       setItems(newList);
+      setLastProduct(product);
       setMessage(t("counter.sold", { name: product.name }));
       setMessageIsError(false);
     } catch (error) {
@@ -120,6 +125,27 @@ export default function CounterMode() {
       setItems(list);
     } catch (error) {
       Alert.alert(t("counter.couldntSell", { error: String(error) }));
+    }
+  }
+
+  // Sell one more of the last product, without scanning it again
+  async function handleAgain() {
+    if (lastProduct === null) {
+      return;
+    }
+    try {
+      const newList = await sellAndAdd(lastProduct, 1, items);
+      if (newList === null) {
+        setMessage(t("counter.outOfStock", { name: lastProduct.name }));
+        setMessageIsError(true);
+        return;
+      }
+      setItems(newList);
+      setMessage(t("counter.sold", { name: lastProduct.name }));
+      setMessageIsError(false);
+    } catch (error) {
+      setMessage(t("counter.couldntSell", { error: String(error) }));
+      setMessageIsError(true);
     }
   }
 
@@ -150,6 +176,7 @@ export default function CounterMode() {
         await setSalesMethod(db, items.map((item) => item.saleId), method);
       }
       setItems([]);
+      setLastProduct(null);
       setMethod("cash");
       setMessage(t("counter.scanHint"));
       setMessageIsError(false);
@@ -192,15 +219,26 @@ export default function CounterMode() {
       {/* Camera (rests 2 seconds after each scan) */}
       <View style={styles.cameraArea}>
         {scanning && !pickerOpen ? (
-          <BarcodeScanner onScanned={handleScanned} />
+          <BarcodeScanner
+            onScanned={handleScanned}
+            facing={facing}
+            onFlip={() => setFacing(facing === "back" ? "front" : "back")}
+          />
         ) : (
-          <View style={styles.pausedBox}>
+          // Resting 2 seconds after a scan. Tap to scan the next one right away.
+          <Pressable
+            style={styles.pausedBox}
+            onPress={() => setScanning(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t("counter.scanNow")}
+          >
             <Ionicons
               name={messageIsError ? "close-circle" : "checkmark-circle"}
-              size={64}
+              size={56}
               color={messageIsError ? colors.red : colors.green}
             />
-          </View>
+            <Text style={styles.scanNow}>{t("counter.scanNow")}</Text>
+          </Pressable>
         )}
       </View>
       <Text style={[styles.message, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={2}>
@@ -238,17 +276,32 @@ export default function CounterMode() {
       <View style={styles.buttonRow}>
         <Button
           title={t("counter.pick")}
-          icon="list-outline"
+          icon="list"
           color="blue"
           outline
+          size="small"
           style={styles.flex1}
           onPress={() => setPickerOpen(true)}
         />
         <Button
+          title={t("counter.again")}
+          icon="add-circle"
+          color="green"
+          outline
+          size="small"
+          disabled={lastProduct === null}
+          accessibilityLabel={
+            lastProduct !== null ? t("counter.againLabel", { name: lastProduct.name }) : t("counter.again")
+          }
+          style={styles.flex1}
+          onPress={handleAgain}
+        />
+        <Button
           title={t("counter.undoLast")}
-          icon="arrow-undo-outline"
+          icon="arrow-undo"
           color="orange"
           outline
+          size="small"
           disabled={items.length === 0}
           style={styles.flex1}
           onPress={handleUndo}
@@ -317,7 +370,13 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       alignItems: "center",
       justifyContent: "center",
+      gap: 6,
       backgroundColor: colors.card,
+    },
+    scanNow: {
+      fontSize: font(14),
+      fontWeight: "600",
+      color: colors.blue,
     },
     message: {
       fontSize: font(15),

@@ -65,6 +65,24 @@ function Tile(props: TileProps) {
   );
 }
 
+// A product's small picture. No photo, or the file is missing (e.g. a photo
+// from another phone) → a soft box with the first letter instead.
+function Thumb(props: { photo: string | null; name: string }) {
+  const styles = useStyles(makeStyles);
+  // true after the picture failed to load
+  const [broken, setBroken] = useState(false);
+  if (props.photo !== null && !broken) {
+    return (
+      <Image source={{ uri: photoUri(props.photo) }} style={styles.thumb} onError={() => setBroken(true)} />
+    );
+  }
+  return (
+    <View style={styles.thumbEmpty}>
+      <Text style={styles.thumbLetter}>{props.name.charAt(0).toUpperCase()}</Text>
+    </View>
+  );
+}
+
 // Which products the list shows (the chips above the list)
 type Filter = "all" | "low" | "loose";
 
@@ -278,6 +296,38 @@ export default function Index() {
   // ListHeaderComponent, so the whole screen scrolls together.
   const header = (
     <View>
+      {/* Search at the top, with the scan button inside (like the reference pictures) */}
+      <View style={styles.searchBar}>
+        <Ionicons name="search-outline" size={font(20)} color={colors.textMuted} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder={t("home.searchPlaceholder")}
+          placeholderTextColor={colors.textMuted}
+          value={search}
+          onChangeText={setSearch}
+          autoCorrect={false}
+          accessibilityLabel={t("home.searchPlaceholder")}
+        />
+        {search !== "" ? (
+          <Pressable
+            style={styles.clearButton}
+            onPress={() => setSearch("")}
+            accessibilityRole="button"
+            accessibilityLabel={t("home.clearSearch")}
+          >
+            <Ionicons name="close-circle" size={font(22)} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+        <Pressable
+          style={styles.scanCircle}
+          onPress={() => router.push("/scan")}
+          accessibilityRole="button"
+          accessibilityLabel={t("home.findByBarcode")}
+        >
+          <Ionicons name="scan" size={font(20)} color={colors.white} />
+        </Pressable>
+      </View>
+
       {/* While searching, the dashboard hides so the results sit right under
           the search bar. (`null` keeps its place, so the search box keeps
           the keyboard while the rest disappears.) */}
@@ -430,38 +480,6 @@ export default function Index() {
         </>
       )}
 
-      {/* Search, with a barcode button inside */}
-      <View style={styles.searchBar}>
-        <Ionicons name="search-outline" size={font(20)} color={colors.textMuted} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder={t("home.searchPlaceholder")}
-          placeholderTextColor={colors.textMuted}
-          value={search}
-          onChangeText={setSearch}
-          autoCorrect={false}
-          accessibilityLabel={t("home.searchPlaceholder")}
-        />
-        {search !== "" ? (
-          <Pressable
-            style={styles.clearButton}
-            onPress={() => setSearch("")}
-            accessibilityRole="button"
-            accessibilityLabel={t("home.clearSearch")}
-          >
-            <Ionicons name="close-circle" size={font(22)} color={colors.textMuted} />
-          </Pressable>
-        ) : null}
-        <Pressable
-          style={styles.scanCircle}
-          onPress={() => router.push("/scan")}
-          accessibilityRole="button"
-          accessibilityLabel={t("home.findByBarcode")}
-        >
-          <Ionicons name="barcode-outline" size={font(20)} color={colors.white} />
-        </Pressable>
-      </View>
-
       {isSearching ? (
         <Text style={styles.resultsTitle}>
           {shownProducts.length === 1
@@ -545,14 +563,7 @@ export default function Index() {
                   style={styles.details}
                   onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
                 >
-                  {item.photo !== null ? (
-                    <Image source={{ uri: photoUri(item.photo) }} style={styles.thumb} />
-                  ) : (
-                    // A soft box with the first letter, so every row lines up
-                    <View style={styles.thumbEmpty}>
-                      <Text style={styles.thumbLetter}>{item.name.charAt(0).toUpperCase()}</Text>
-                    </View>
-                  )}
+                  <Thumb photo={item.photo} name={item.name} />
                   <View style={styles.nameBox}>
                     <Text style={styles.name} numberOfLines={2}>
                       {item.name}
@@ -575,16 +586,15 @@ export default function Index() {
 
                 {/* No restock for loose items: there's no stock number */}
                 {item.trackStock ? (
-                  <Button
-                    title={t("home.stock")}
-                    icon="add"
-                    color="blue"
-                    outline
-                    size="small"
-                    style={styles.plusButton}
-                    accessibilityLabel={t("home.restockLabel", { name: item.name })}
+                  <Pressable
+                    style={({ pressed }) => [styles.plusButton, pressed ? styles.pressed : null]}
                     onPress={() => openRestock(item.id, index)}
-                  />
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.restockLabel", { name: item.name })}
+                  >
+                    <Ionicons name="add" size={font(22)} color={colors.blue} />
+                  </Pressable>
                 ) : null}
                 <Button
                   title={isSoldOut ? t("home.out") : t("home.sell")}
@@ -934,11 +944,18 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.textSoft,
     },
     plusButton: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      borderWidth: 1.5,
+      borderColor: colors.blue,
+      alignItems: "center",
+      justifyContent: "center",
       marginLeft: 6,
     },
     sellButton: {
-      marginLeft: 6,
-      minWidth: minTap + 16,
+      marginLeft: 8,
+      minWidth: minTap + 12,
     },
     restockBox: {
       flexDirection: "row",

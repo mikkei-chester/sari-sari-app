@@ -10,6 +10,12 @@ type BarcodeScannerProps = {
   // Called once with the code (as text) when a barcode is read.
   // The parent screen decides what to do with it.
   onScanned: (code: string) => void;
+  // Front or back camera (default back). The SCREEN keeps this choice,
+  // because the scanner is removed and made again after every scan.
+  facing?: "back" | "front";
+  // If given: a button to switch cameras (Counter Mode: the phone can lie on
+  // the counter facing up, and the customer holds the item over it)
+  onFlip?: () => void;
 };
 
 // How long the frame stays green before the result is handed over (ms),
@@ -33,6 +39,8 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   const [zoomed, setZoomed] = useState(false);
   // the phone's flashlight, for a dark store
   const [torchOn, setTorchOn] = useState(false);
+  // which camera: "back" (normal) or "front" (the selfie camera)
+  const facing = props.facing ?? "back";
 
   // The camera calls this many times per second while a barcode is in view.
   function handleScanned(result: BarcodeScanningResult) {
@@ -64,9 +72,9 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
     <View style={styles.wrap}>
       <CameraView
         style={StyleSheet.absoluteFill} // fill the whole box
-        facing="back"
+        facing={facing}
         zoom={zoomed ? 0.3 : 0} // 0 = normal … 1 = most zoom
-        enableTorch={torchOn}
+        enableTorch={torchOn && facing === "back"} // the front camera has no flashlight
         // The kinds of barcodes on store products (and QR codes)
         barcodeScannerSettings={{
           barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e", "code128", "code39", "qr"],
@@ -92,9 +100,26 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
         <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)}>
           <Text style={styles.controlText}>{zoomed ? "2×" : "1×"}</Text>
         </Pressable>
-        <Pressable style={styles.control} onPress={() => setTorchOn(!torchOn)}>
-          <Ionicons name={torchOn ? "flashlight" : "flashlight-outline"} size={20} color={colors.white} />
-        </Pressable>
+        {facing === "back" ? (
+          <Pressable
+            style={styles.control}
+            onPress={() => setTorchOn(!torchOn)}
+            accessibilityRole="button"
+            accessibilityLabel="Flashlight"
+          >
+            <Ionicons name={torchOn ? "flashlight" : "flashlight-outline"} size={20} color={colors.white} />
+          </Pressable>
+        ) : null}
+        {props.onFlip !== undefined ? (
+          <Pressable
+            style={styles.control}
+            onPress={props.onFlip}
+            accessibilityRole="button"
+            accessibilityLabel="Switch camera"
+          >
+            <Ionicons name="camera-reverse" size={22} color={colors.white} />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );

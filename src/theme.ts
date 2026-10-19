@@ -109,12 +109,13 @@ export const minTap = 48;
 
 export type TextSize = "normal" | "large" | "xlarge";
 
-// How much bigger every font is, per setting. "Normal" is already a bit
-// bigger than React Native's default (the Design Brief asks for big text).
+// How much bigger every font is, per setting. "Normal" = the sizes written
+// in the screens (Mikkei, 2026-10-20: 1.1× looked too heavy; the older,
+// smaller app looked cleaner). Large / Extra large are for reading glasses.
 export const textScales: Record<TextSize, number> = {
-  normal: 1.1,
-  large: 1.25,
-  xlarge: 1.45,
+  normal: 1,
+  large: 1.15,
+  xlarge: 1.3,
 };
 
 // Money as text with the peso sign and commas: 1234.5 → "₱1,234.50", -20 → "-₱20.00".

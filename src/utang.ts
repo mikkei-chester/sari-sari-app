@@ -42,3 +42,12 @@ export function daysOld(at: string): number {
   // "2026-10-02 09:15:00" → "2026-10-02"; daysSince counts today as 1
   return daysSince(at.slice(0, 10)) - 1;
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "2026-10-18 14:05:00" → "Oct 18" (short, fits on one line)
+export function shortDate(at: string): string {
+  const month = parseInt(at.slice(5, 7), 10); // "10" → 10
+  const day = parseInt(at.slice(8, 10), 10);
+  return `${MONTHS[month - 1]} ${day}`;
+}
