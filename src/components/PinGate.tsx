@@ -1,11 +1,11 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Modal, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
-import { askBiometrics, canUseBiometrics, checkPin, getBiometricsOn, hasPin } from "@/lock";
-import { radius } from "@/theme";
+import { askBiometrics, canUseBiometrics, checkPin, getBiometricsOn, hasPin, redeemRecoveryCode } from "@/lock";
+import { minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // A CUSTOM HOOK: a function whose name starts with "use" and that uses other
@@ -29,6 +29,10 @@ export function usePinGate() {
   const [pinText, setPinText] = useState("");
   // Show the "Use fingerprint" button?
   const [fingerprint, setFingerprint] = useState(false);
+  // "Forgot the PIN?": the recovery code box instead of the PIN box.
+  // (Needed in Counter Mode, where there's no lock screen to recover from.)
+  const [recovering, setRecovering] = useState(false);
+  const [codeText, setCodeText] = useState("");
 
   // useRef keeps a value between renders WITHOUT re-drawing the screen when
   // it changes. Here: the action waiting for the right PIN.
@@ -58,6 +62,8 @@ export function usePinGate() {
       }
       pendingAction.current = action;
       setPinText("");
+      setCodeText("");
+      setRecovering(false);
       const useFinger = (await getBiometricsOn(db)) && (await canUseBiometrics());
       setFingerprint(useFinger);
       setVisible(true);
@@ -82,6 +88,20 @@ export function usePinGate() {
     }
   }
 
+  // The right recovery code removes the PIN, then the action runs
+  async function handleRecovery() {
+    try {
+      if (await redeemRecoveryCode(codeText)) {
+        Alert.alert(t("lock.recoveryDone"), t("lock.recoveryDoneMessage"));
+        runPending();
+        return;
+      }
+      Alert.alert(t("lock.recoveryWrong"));
+    } catch (error) {
+      Alert.alert(t("lock.couldntCheck"), String(error));
+    }
+  }
+
   function cancel() {
     pendingAction.current = null;
     setVisible(false);
@@ -93,32 +113,62 @@ export function usePinGate() {
       <View style={styles.backdrop}>
         <View style={styles.box}>
           <Text style={styles.title}>{t("lock.ownerPin")}</Text>
-          <Text style={styles.text}>{t("lock.needsPin")}</Text>
-          <TextInput
-            placeholderTextColor={colors.textMuted}
-            style={styles.input}
-            keyboardType="number-pad"
-            secureTextEntry // shows dots instead of the numbers
-            autoFocus={!fingerprint}
-            value={pinText}
-            onChangeText={setPinText}
-            onSubmitEditing={handleOk}
-            accessibilityLabel={t("lock.pinPlaceholder")}
-          />
-          {fingerprint ? (
-            <Button
-              title={t("lock.useFingerprint")}
-              icon="finger-print"
-              color="green"
-              outline
-              style={styles.fingerButton}
-              onPress={tryFingerprint}
-            />
-          ) : null}
-          <View style={styles.buttons}>
-            <Button title={t("common.cancel")} color="grey" outline style={styles.flex1} onPress={cancel} />
-            <Button title={t("lock.ok")} icon="lock-open-outline" color="blue" style={styles.flex1} onPress={handleOk} />
-          </View>
+          {recovering ? (
+            <>
+              <Text style={styles.text}>{t("lock.recoveryHint")}</Text>
+              <TextInput
+                placeholderTextColor={colors.textMuted}
+                style={styles.input}
+                placeholder={t("lock.recoveryPlaceholder")}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                value={codeText}
+                onChangeText={setCodeText}
+                accessibilityLabel={t("lock.recoveryTitle")}
+              />
+              <View style={styles.buttons}>
+                <Button title={t("lock.back")} color="grey" outline style={styles.flex1} onPress={() => setRecovering(false)} />
+                <Button title={t("lock.recoveryUse")} color="red" style={styles.flex1} onPress={handleRecovery} />
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={styles.text}>{t("lock.needsPin")}</Text>
+              <TextInput
+                placeholderTextColor={colors.textMuted}
+                style={styles.input}
+                keyboardType="number-pad"
+                secureTextEntry // shows dots instead of the numbers
+                autoFocus={!fingerprint}
+                value={pinText}
+                onChangeText={setPinText}
+                onSubmitEditing={handleOk}
+                accessibilityLabel={t("lock.pinPlaceholder")}
+              />
+              {fingerprint ? (
+                <Button
+                  title={t("lock.useFingerprint")}
+                  icon="finger-print"
+                  color="green"
+                  outline
+                  style={styles.fingerButton}
+                  onPress={tryFingerprint}
+                />
+              ) : null}
+              <View style={styles.buttons}>
+                <Button title={t("common.cancel")} color="grey" outline style={styles.flex1} onPress={cancel} />
+                <Button title={t("lock.ok")} icon="lock-open-outline" color="blue" style={styles.flex1} onPress={handleOk} />
+              </View>
+              <Pressable
+                style={styles.link}
+                onPress={() => setRecovering(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t("lock.forgotPin")}
+              >
+                <Text style={styles.linkText}>{t("lock.forgotPin")}</Text>
+              </Pressable>
+            </>
+          )}
         </View>
       </View>
     </Modal>
@@ -172,6 +222,17 @@ function makeStyles({ colors, font }: Theme) {
     },
     flex1: {
       flex: 1,
+    },
+    link: {
+      minHeight: minTap,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 4,
+    },
+    linkText: {
+      fontSize: font(15),
+      fontWeight: "bold",
+      color: colors.blue,
     },
   });
 }
