@@ -31,6 +31,7 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/components/Card.tsx` | `<Card style>children</Card>`: white rounded box with shadow (`children: ReactNode`) |
 | `src/components/Logo.tsx` | `<Logo size />`: price-tag S + "arry", only Views/Text |
 | `src/components/KeyboardSafe.tsx` | `<KeyboardSafe style>`: `KeyboardAvoidingView` (padding) so the keyboard doesn't cover text boxes |
+| `src/components/ProductPicker.tsx` | `<ProductPicker visible title confirmLabel onCancel onConfirm(items) />`: popup cart (search, – / +, total); returns `PickedItem[]` ({ product, quantity }), saves nothing itself |
 | `src/components/BarChart.tsx` | `<BarChart bars={[{ label, value, highlight }]} />` made of plain Views |
 | `src/components/Button.tsx` | `<Button title icon color size outline disabled style onPress />`, the one button for the whole app; exports `IconName` |
 | `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; `useRef` holds the waiting action; no PIN set = runs right away |
@@ -187,8 +188,8 @@ Fixes first:
 - [ ] **APK size**: settings done (`expo-build-properties`: ARM only, R8, shrink resources; v1.0.1). Mikkei builds + checks size → [[APK is 188 MB]]
 **Working mode (2026-10-19):** Mikkei asked Claude to keep building v8 features one by one, each committed + ⚠ NOT TESTED, Roadmap ▶ updated after each (to resume after a context compaction). No installs while the server runs.
 Features (in this order):
-- [ ] ▶ **Utang: choose the products they took** (pick from the product list like Scan to sell; stock down, sales saved, total on their utang)
-- [ ] **Payment method per sale** (Cash / GCash / Maya at Done); reports split by method; Cash in the drawer counts only cash
+- [x] **Utang: choose the products they took:** "Choose products" on the customer screen → `ProductPicker` popup (search, – / + per product, total) → `sell()` each (stock down, sales saved) → one utang entry (`fromSale` true). ⚠ **NOT TESTED yet**
+- [ ] ▶ **Payment method per sale** (Cash / GCash / Maya at Done); reports split by method; Cash in the drawer counts only cash
 - [ ] **Transaction history** (every sale and payment: who, what, when, how; tap for details / void)
 - [ ] **Pay utang by GCash/Maya QR:** save my own QR picture in the app, show it when collecting; payment saved as GCash/Maya + reference number. No server ([[Local SQLite, no server]]); a real payment gateway (PayMongo/Xendit) was not chosen
 - [ ] **Essentials catalog:** common sari-sari products (names + categories) to add with one tap. **No made-up prices**; real reference prices only from a DTI SRP bulletin if Mikkei gets one

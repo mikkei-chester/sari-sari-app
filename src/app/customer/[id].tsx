@@ -21,11 +21,13 @@ import {
   getCustomerById,
   getUtangHistory,
   HistoryItem,
+  sell,
 } from "@/db";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
+import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import { cardShadow, colors, formatPeso, radius } from "@/theme";
 
 // This file is the route "/customer/[id]": one customer's utang.
@@ -45,6 +47,8 @@ export default function CustomerScreen() {
   const [amountText, setAmountText] = useState("");
   // The "payment" box
   const [paymentText, setPaymentText] = useState("");
+  // The "choose products" popup
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   async function loadAll() {
     try {
@@ -76,6 +80,40 @@ export default function CustomerScreen() {
   }
   // Round to centavos so 0.1 + 0.2 style float leftovers don't show as owing
   const balance = Math.round((totalTaken - totalPaid) * 100) / 100;
+
+  // Products chosen in the popup: sell each one (stock down, sale saved),
+  // then write ONE utang entry with what they took and the total
+  async function handlePicked(items: PickedItem[]) {
+    setPickerOpen(false);
+    const parts: string[] = [];
+    const failed: string[] = [];
+    let total = 0;
+
+    try {
+      for (const item of items) {
+        // sell() gives back null if there wasn't enough stock
+        const saleId = await sell(db, item.product, item.quantity);
+        if (saleId === null) {
+          failed.push(item.product.name);
+          continue;
+        }
+        parts.push(item.quantity > 1 ? `${item.product.name} ×${item.quantity}` : item.product.name);
+        total = total + item.product.price * item.quantity;
+      }
+
+      if (parts.length > 0) {
+        // true = from a sale: these items are already counted as sales
+        await addUtangEntry(db, id, parts.join(", "), Math.round(total * 100) / 100, true);
+      }
+      await loadAll();
+
+      if (failed.length > 0) {
+        Alert.alert("Some items were not added", `Not enough stock: ${failed.join(", ")}.`);
+      }
+    } catch (error) {
+      Alert.alert("Couldn't save the utang", String(error));
+    }
+  }
 
   async function handleAddUtang() {
     const cleanDescription = description.trim();
@@ -224,6 +262,15 @@ export default function CustomerScreen() {
 
             <Card>
               <Text style={styles.cardTitle}>New utang</Text>
+              {/* Pick the products: stock goes down and the total is worked out */}
+              <Button
+                title="Choose products"
+                icon="cart-outline"
+                color="purple"
+                outline
+                onPress={() => setPickerOpen(true)}
+              />
+              <Text style={styles.orText}>or type it in:</Text>
               <TextInput
                 style={styles.input}
                 placeholder="What did they take? (e.g. 2 eggs, 1 Coke)"
@@ -304,6 +351,13 @@ export default function CustomerScreen() {
           );
         }}
       />
+      <ProductPicker
+        visible={pickerOpen}
+        title={`What did ${customer.name} take?`}
+        confirmLabel="Put on utang"
+        onCancel={() => setPickerOpen(false)}
+        onConfirm={handlePicked}
+      />
       {pinModal}
     </KeyboardSafe>
   );
@@ -359,6 +413,12 @@ const styles = StyleSheet.create({
   shareButtonText: {
     color: colors.white,
     fontWeight: "bold",
+  },
+  orText: {
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: "center",
+    marginVertical: 8,
   },
   cardTitle: {
     fontSize: 16,

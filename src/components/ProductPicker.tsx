@@ -1,0 +1,265 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useSQLiteContext } from "expo-sqlite";
+import { useEffect, useState } from "react";
+import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+
+import Button from "@/components/Button";
+import { getAllProducts, Product } from "@/db";
+import { cardShadow, colors, formatPeso, radius } from "@/theme";
+
+// One chosen product and how many
+export type PickedItem = {
+  product: Product;
+  quantity: number;
+};
+
+type ProductPickerProps = {
+  visible: boolean;
+  title: string; // e.g. "What did Aling Nena take?"
+  confirmLabel: string; // e.g. "Put on utang"
+  onCancel: () => void;
+  onConfirm: (items: PickedItem[]) => void;
+};
+
+// A popup to choose products and quantities, like a small shopping cart.
+// It doesn't save anything itself: it hands the chosen items to the screen.
+export default function ProductPicker(props: ProductPickerProps) {
+  const db = useSQLiteContext();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [search, setSearch] = useState("");
+  // How many of each product: { productId: quantity }.
+  // Record<number, number> = an object whose keys and values are numbers.
+  const [quantities, setQuantities] = useState<Record<number, number>>({});
+
+  // Each time the popup opens: load the products and start with an empty cart
+  useEffect(() => {
+    if (!props.visible) {
+      return;
+    }
+    setSearch("");
+    setQuantities({});
+    async function load() {
+      try {
+        setProducts(await getAllProducts(db));
+      } catch (error) {
+        console.log("Couldn't load products:", error);
+      }
+    }
+    load();
+  }, [props.visible]);
+
+  function quantityOf(product: Product): number {
+    return quantities[product.id] ?? 0; // ?? 0 = "0 if there's nothing yet"
+  }
+
+  // + and −. A NEW object each time (never change state directly).
+  // { ...quantities } copies the old one, then one key gets the new number.
+  function change(product: Product, by: number) {
+    let next = quantityOf(product) + by;
+    if (next < 0) {
+      next = 0;
+    }
+    if (product.trackStock && next > product.stock) {
+      next = product.stock; // can't take more than what's on the shelf
+    }
+    setQuantities({ ...quantities, [product.id]: next });
+  }
+
+  // The products with a quantity above 0, and their total
+  const picked: PickedItem[] = [];
+  let total = 0;
+  for (const product of products) {
+    const quantity = quantityOf(product);
+    if (quantity > 0) {
+      picked.push({ product: product, quantity: quantity });
+      total = total + product.price * quantity;
+    }
+  }
+
+  const searchText = search.trim().toLowerCase();
+  const shown = products.filter((p) => p.name.toLowerCase().includes(searchText));
+
+  return (
+    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onCancel}>
+      <View style={styles.screen}>
+        <Text style={styles.title}>{props.title}</Text>
+
+        <View style={styles.searchBar}>
+          <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search products…"
+            placeholderTextColor={colors.textMuted}
+            value={search}
+            onChangeText={setSearch}
+          />
+        </View>
+
+        <FlatList
+          data={shown}
+          keyExtractor={(item) => item.id.toString()}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={<Text style={styles.empty}>No products found.</Text>}
+          renderItem={({ item }) => {
+            const quantity = quantityOf(item);
+            const soldOut = item.trackStock && item.stock === 0;
+            return (
+              <View style={[styles.row, quantity > 0 ? styles.rowPicked : null]}>
+                <View style={styles.flex1}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text style={styles.info}>
+                    {formatPeso(item.price)}
+                    {item.trackStock ? ` · ${item.stock} left` : " · loose"}
+                  </Text>
+                </View>
+                {soldOut ? (
+                  <Text style={styles.out}>out</Text>
+                ) : (
+                  <View style={styles.stepper}>
+                    <Pressable style={styles.stepButton} onPress={() => change(item, -1)} hitSlop={6}>
+                      <Ionicons name="remove" size={20} color={colors.text} />
+                    </Pressable>
+                    <Text style={styles.quantity}>{quantity}</Text>
+                    <Pressable style={styles.stepButton} onPress={() => change(item, 1)} hitSlop={6}>
+                      <Ionicons name="add" size={20} color={colors.text} />
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+            );
+          }}
+        />
+
+        {/* The total of what's chosen, and the buttons */}
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            {picked.length} product{picked.length === 1 ? "" : "s"}
+          </Text>
+          <Text style={styles.total}>{formatPeso(total)}</Text>
+        </View>
+        <View style={styles.buttons}>
+          <Button title="Cancel" color="grey" outline style={styles.flex1} onPress={props.onCancel} />
+          <Button
+            title={props.confirmLabel}
+            color="purple"
+            disabled={picked.length === 0}
+            style={styles.flex1}
+            onPress={() => props.onConfirm(picked)}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    padding: 16,
+    paddingTop: 40,
+    paddingBottom: 32,
+    backgroundColor: colors.background,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: colors.text,
+    marginBottom: 10,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    borderRadius: radius.large,
+    backgroundColor: colors.card,
+    marginBottom: 10,
+    ...cardShadow,
+  },
+  searchInput: {
+    flex: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 9,
+    fontSize: 15,
+    color: colors.text,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: 10,
+    borderRadius: radius.medium,
+    backgroundColor: colors.card,
+    marginBottom: 6,
+  },
+  rowPicked: {
+    borderWidth: 2,
+    borderColor: colors.purple,
+  },
+  flex1: {
+    flex: 1,
+  },
+  name: {
+    fontSize: 15,
+    fontWeight: "bold",
+    color: colors.text,
+  },
+  info: {
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  out: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.red,
+  },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  stepButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.greyBg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quantity: {
+    fontSize: 17,
+    fontWeight: "bold",
+    color: colors.text,
+    minWidth: 26,
+    textAlign: "center",
+  },
+  empty: {
+    fontSize: 15,
+    color: colors.textMuted,
+    textAlign: "center",
+    marginTop: 20,
+  },
+  footer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  footerText: {
+    fontSize: 14,
+    color: colors.textSoft,
+  },
+  total: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: colors.purple,
+  },
+  buttons: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 10,
+  },
+});
