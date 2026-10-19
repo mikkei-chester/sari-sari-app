@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: v9
 phase: 3
 ---
@@ -20,10 +20,10 @@ Who owes the most, and who hasn't paid for a long time, should be obvious at a g
 - `customers`, `utang_entries`, `utang_payments` (no new tables expected). The "oldest unpaid" date is worked out in SQL.
 
 ## Done when
-- [ ] List sorted by amount owed, total at the top
-- [ ] Big Bayad button → a sheet with the amount (partial allowed), method and reference
-- [ ] Timeline history (utang and bayad, with dates)
-- [ ] Utang older than 30 days highlighted
+- [x] List sorted by amount owed, total at the top (count-up, + "N have owed for more than 30 days"), search, New customer in a Sheet. ⚠ NOT TESTED
+- [x] Big Bayad button → a sheet with the amount (partial allowed, "All" fills the balance), Cash/GCash/Maya, Show QR + reference. Add utang is a sheet too (Choose products / type it in). ⚠ NOT TESTED
+- [x] Timeline history (day titles, dot + line, time, method badge, Ref. no.). ⚠ NOT TESTED
+- [x] Utang older than 30 days highlighted: red border + "30+ days" badge on the list, "Owing since … (N days)" on the customer card, red unpaid lines in the timeline. Payments pay the OLDEST utang first (`findUnpaidEntries` in `src/utang.ts`). ⚠ NOT TESTED
 - [ ] Works in dark mode and at Extra large text
 
 ## Notes / links

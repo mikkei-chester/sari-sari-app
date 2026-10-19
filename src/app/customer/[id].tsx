@@ -2,18 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import {
-  Alert,
-  FlatList,
-  Image,
-  Modal,
-  Pressable,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Alert, FlatList, Image, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import {
   addPayment,
@@ -28,18 +17,40 @@ import {
   PaymentMethod,
   sell,
 } from "@/db";
+import Badge from "@/components/Badge";
 import Button from "@/components/Button";
-import Card from "@/components/Card";
-import KeyboardSafe from "@/components/KeyboardSafe";
+import EmptyState from "@/components/EmptyState";
+import Header from "@/components/Header";
+import Input from "@/components/Input";
+import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import Sheet from "@/components/Sheet";
 import { photoUri } from "@/photos";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { daysOld, daysText, findUnpaidEntries, OLD_UTANG_DAYS } from "@/utang";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "2026-10-18 14:05:00" → "Oct 18, 2026"
+function dayTitle(at: string): string {
+  const month = parseInt(at.slice(5, 7), 10); // "10" → 10
+  const day = parseInt(at.slice(8, 10), 10);
+  return `${MONTHS[month - 1]} ${day}, ${at.slice(0, 4)}`;
+}
+
+// The label of a payment method ("GCash"), from PAYMENT_METHODS in db.ts
+function methodLabel(method: PaymentMethod): string {
+  const found = PAYMENT_METHODS.find((m) => m.method === method);
+  return found !== undefined ? found.label : "Cash";
+}
 
 // This file is the route "/customer/[id]": one customer's utang.
+// The main action is the big "Bayad" (payment) button; "Add utang" is next to it.
+// Both open a sheet. Below: the history as a timeline, newest first.
 export default function CustomerScreen() {
-  const { colors } = useTheme();
+  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // Owner PIN: askPin(action) asks for the PIN first, if one is set
@@ -51,14 +62,16 @@ export default function CustomerScreen() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loaded, setLoaded] = useState(false);
 
+  // Which sheet is open: "bayad", "utang" or none (null)
+  const [sheet, setSheet] = useState<"bayad" | "utang" | null>(null);
+
   // The "new utang" boxes
   const [description, setDescription] = useState("");
   const [amountText, setAmountText] = useState("");
-  // The "payment" box
-  const [paymentText, setPaymentText] = useState("");
   // The "choose products" popup
   const [pickerOpen, setPickerOpen] = useState(false);
-  // How they pay: cash, or GCash/Maya with a reference number
+  // The Bayad boxes: how much, how (cash or GCash/Maya with a reference number)
+  const [paymentText, setPaymentText] = useState("");
   const [payMethod, setPayMethod] = useState<PaymentMethod>("cash");
   const [referenceText, setReferenceText] = useState("");
   // The QR popup: the picture's file name (null = closed)
@@ -95,10 +108,21 @@ export default function CustomerScreen() {
   // Round to centavos so 0.1 + 0.2 style float leftovers don't show as owing
   const balance = Math.round((totalTaken - totalPaid) * 100) / 100;
 
+  // Which utang lines are still unpaid (payments pay the oldest first).
+  // history is newest first, so reverse a COPY for oldest first.
+  const utangOldestFirst = [...history].reverse().filter((item) => item.kind === "utang");
+  const unpaid = findUnpaidEntries(utangOldestFirst, totalPaid);
+  const unpaidIds = unpaid.map((entry) => entry.id);
+  const unpaidSince = unpaid.length > 0 && balance > 0 ? unpaid[0].at : null;
+  const owedDays = unpaidSince !== null ? daysOld(unpaidSince) : 0;
+
+  // ─── Utang ──────────────────────────────────────────────────────────
+
   // Products chosen in the popup: sell each one (stock down, sale saved),
   // then write ONE utang entry with what they took and the total
   async function handlePicked(items: PickedItem[]) {
     setPickerOpen(false);
+    setSheet(null);
     const parts: string[] = [];
     const failed: string[] = [];
     let total = 0;
@@ -142,10 +166,20 @@ export default function CustomerScreen() {
       await addUtangEntry(db, id, cleanDescription, amount, false); // typed by hand
       setDescription("");
       setAmountText("");
+      setSheet(null);
       await loadAll();
     } catch (error) {
       Alert.alert("Couldn't save", String(error));
     }
+  }
+
+  // ─── Bayad (payment) ────────────────────────────────────────────────
+
+  function openBayad() {
+    setPaymentText("");
+    setReferenceText("");
+    setPayMethod("cash");
+    setSheet("bayad");
   }
 
   async function handlePayment() {
@@ -155,7 +189,7 @@ export default function CustomerScreen() {
       Alert.alert("Invalid payment", "Type how much they paid, bigger than 0.");
       return;
     }
-    if (amount > balance) {
+    if (amount > balance + 0.005) {
       Alert.alert(
         "Too much",
         `They only owe ${formatPeso(balance)}. Give change instead of recording more.`
@@ -166,11 +200,9 @@ export default function CustomerScreen() {
     try {
       const reference = referenceText.trim() === "" ? null : referenceText.trim();
       await addPayment(db, id, amount, payMethod, reference);
-      setPaymentText("");
-      setReferenceText("");
-      setPayMethod("cash");
+      setSheet(null);
       await loadAll();
-      if (amount === balance) {
+      if (Math.abs(amount - balance) < 0.005) {
         Alert.alert("Fully paid! 🎉", "This customer owes nothing now.");
       }
     } catch (error) {
@@ -183,10 +215,7 @@ export default function CustomerScreen() {
     try {
       const file = await getSetting(db, payMethod === "maya" ? "qr_maya" : "qr_gcash");
       if (file === null) {
-        Alert.alert(
-          "No QR yet",
-          "Add your QR picture first: More → GCash / Maya QR."
-        );
+        Alert.alert("No QR yet", "Add your QR picture first: More → GCash / Maya QR.");
         return;
       }
       setQrFile(file);
@@ -195,9 +224,11 @@ export default function CustomerScreen() {
     }
   }
 
+  // ─── History ────────────────────────────────────────────────────────
+
   // Tap a history row → ask first, then delete it
   function confirmDelete(item: HistoryItem) {
-    const what = item.kind === "payment" ? "payment" : "utang";
+    const what = item.kind === "payment" ? "bayad" : "utang";
     Alert.alert(
       `Delete this ${what}?`,
       `${formatPeso(item.amount)} on ${item.at.slice(0, 16)}. Only do this if it was a mistake.`,
@@ -229,7 +260,7 @@ export default function CustomerScreen() {
       // "2026-10-18 14:05:00" → "10-18" (month-day)
       const day = item.at.slice(5, 10);
       if (item.kind === "payment") {
-        return `${day}  Payment  −${formatPeso(item.amount)}`;
+        return `${day}  Bayad  −${formatPeso(item.amount)}`;
       }
       const what = item.description !== "" ? item.description : "Utang";
       return `${day}  ${what}  ${formatPeso(item.amount)}`;
@@ -249,11 +280,6 @@ export default function CustomerScreen() {
     }
   }
 
-  // Fills the payment box with the whole balance
-  function fillFullPayment() {
-    setPaymentText(balance.toFixed(2));
-  }
-
   if (!loaded) {
     return null;
   }
@@ -261,20 +287,23 @@ export default function CustomerScreen() {
   if (customer === null) {
     return (
       <View style={styles.screen}>
-        <Text>Customer not found.</Text>
+        <EmptyState icon="person-outline" title="Customer not found" />
       </View>
     );
   }
 
+  // The amount on the QR screen: what's typed, or the whole balance
+  const typedAmount = parseFloat(paymentText);
+  const qrAmount = paymentText.trim() !== "" && !isNaN(typedAmount) ? typedAmount : balance;
+
   return (
-    <KeyboardSafe style={styles.screen}>
+    <View style={styles.screen}>
       <Stack.Screen options={{ title: customer.name }} />
 
       <FlatList
         data={history}
         // Utang 3 and payment 3 are different rows, so the key needs the kind too
         keyExtractor={(item) => `${item.kind}-${item.id}`}
-        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         // Everything above the history scrolls with it
         ListHeaderComponent={
@@ -282,144 +311,213 @@ export default function CustomerScreen() {
             {/* Balance card: purple while they owe, green when all paid */}
             <View style={[styles.balanceCard, balance > 0 ? null : styles.balanceCardPaid]}>
               <Text style={styles.balanceLabel}>{balance > 0 ? "Still owes" : "All paid"}</Text>
-              <Text style={styles.balance}>{formatPeso(balance)}</Text>
+              <Money value={balance} size={36} color={colors.white} countUp />
               <Text style={styles.balanceSub}>
                 took {formatPeso(totalTaken)} · paid {formatPeso(totalPaid)}
               </Text>
+              {unpaidSince !== null ? (
+                <Text style={[styles.balanceSince, owedDays > OLD_UTANG_DAYS ? styles.balanceSinceOld : null]}>
+                  {owedDays > OLD_UTANG_DAYS ? "⚠ " : ""}Owing since {dayTitle(unpaidSince)} ({daysText(owedDays)})
+                </Text>
+              ) : null}
               {history.length > 0 ? (
-                <Pressable style={styles.shareButton} onPress={handleShareStatement}>
-                  <Ionicons name="share-social-outline" size={16} color={colors.white} />
+                <Pressable
+                  style={styles.shareButton}
+                  onPress={handleShareStatement}
+                  accessibilityRole="button"
+                  accessibilityLabel="Share statement"
+                >
+                  <Ionicons name="share-social-outline" size={font(16)} color={colors.white} />
                   <Text style={styles.shareButtonText}>Share statement</Text>
                 </Pressable>
               ) : null}
             </View>
 
-            <Card>
-              <Text style={styles.cardTitle}>New utang</Text>
-              {/* Pick the products: stock goes down and the total is worked out */}
-              <Button
-                title="Choose products"
-                icon="cart-outline"
-                color="purple"
-                outline
-                onPress={() => setPickerOpen(true)}
-              />
-              <Text style={styles.orText}>or type it in:</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="What did they take? (e.g. 2 eggs, 1 Coke)"
-                placeholderTextColor={colors.textMuted}
-                value={description}
-                onChangeText={setDescription}
-              />
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={[styles.input, styles.flex1]}
-                  placeholder="₱ amount"
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={amountText}
-                  onChangeText={setAmountText}
-                />
-                <Button title="Add utang" icon="add" color="purple" style={styles.gapLeft} onPress={handleAddUtang} />
-              </View>
-            </Card>
-
-            {/* Only show the payment part when they owe something */}
+            {/* THE main action: Bayad (only when they owe something) */}
             {balance > 0 ? (
-              <Card>
-                <Text style={styles.cardTitle}>Payment</Text>
-                {/* How are they paying? */}
-                <View style={styles.methodRow}>
-                  {PAYMENT_METHODS.map((m) => (
-                    <Pressable
-                      key={m.method}
-                      style={[styles.methodChip, payMethod === m.method ? styles.methodChipOn : null]}
-                      onPress={() => setPayMethod(m.method)}
-                    >
-                      <Text style={[styles.methodText, payMethod === m.method ? styles.methodTextOn : null]}>
-                        {m.label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                {/* GCash / Maya: show my QR, then write down their reference number */}
-                {payMethod !== "cash" ? (
-                  <View style={styles.qrRow}>
-                    <Button title="Show QR" icon="qr-code-outline" color="blue" outline onPress={showQr} />
-                    <TextInput
-                      style={[styles.input, styles.flex1, styles.gapLeft]}
-                      placeholder="Reference no."
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="number-pad"
-                      value={referenceText}
-                      onChangeText={setReferenceText}
-                    />
-                  </View>
-                ) : null}
-                <View style={styles.paymentRow}>
-                  <TextInput
-                    style={[styles.input, styles.flex1]}
-                    placeholder="₱ paid"
-                    placeholderTextColor={colors.textMuted}
-                    keyboardType="decimal-pad"
-                    value={paymentText}
-                    onChangeText={setPaymentText}
-                  />
-                  <Button title="Full" color="green" outline style={styles.gapLeft} onPress={fillFullPayment} />
-                  <Button title="Paid" icon="cash-outline" color="green" style={styles.gapLeft} onPress={handlePayment} />
-                </View>
-              </Card>
+              <Button title="Bayad (payment)" icon="cash-outline" color="green" size="big" onPress={openBayad} />
             ) : null}
+            <Button
+              title="Add utang"
+              icon="add"
+              color="purple"
+              outline={balance > 0}
+              size={balance > 0 ? "normal" : "big"}
+              style={styles.gapTop}
+              onPress={() => setSheet("utang")}
+            />
 
-            <Text style={styles.sectionTitle}>History</Text>
-            <Text style={styles.hint}>Tap a row to delete a mistake.</Text>
+            <Header title="History" />
+            {history.length > 0 ? (
+              <Text style={styles.hint}>Tap a line to delete a mistake.</Text>
+            ) : null}
           </View>
         }
-        ListEmptyComponent={<Text style={styles.empty}>No utang yet.</Text>}
-        renderItem={({ item }) => {
+        ListEmptyComponent={
+          <EmptyState icon="time-outline" title="No utang yet" message="What they take and pay shows up here." />
+        }
+        renderItem={({ item, index }) => {
           const isPayment = item.kind === "payment";
-          let text = "Payment";
+          // A day title above the first line of each day
+          const previous = index > 0 ? history[index - 1] : null;
+          const newDay = previous === null || previous.at.slice(0, 10) !== item.at.slice(0, 10);
+          const isLast = index === history.length - 1;
+          // Still-unpaid utang older than 30 days gets a red mark
+          const isUnpaid = !isPayment && unpaidIds.includes(item.id) && balance > 0;
+          const isOld = isUnpaid && daysOld(item.at) > OLD_UTANG_DAYS;
+
+          let text = "Bayad";
           if (!isPayment) {
-            text = item.description !== "" ? item.description : "(no description)";
+            text = item.description !== "" ? item.description : "Utang";
           }
 
           return (
-            // Tap a row to delete it (asks first, and the PIN if one is set)
-            <Pressable
-              style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
-              onPress={() => askPin(() => confirmDelete(item))}
-            >
-              {/* Purple arrow up = they took something; green arrow down = they paid */}
-              <View style={[styles.rowIcon, { backgroundColor: isPayment ? colors.greenBg : colors.purpleBg }]}>
-                <Ionicons
-                  name={isPayment ? "arrow-down" : "arrow-up"}
-                  size={18}
-                  color={isPayment ? colors.green : colors.purple}
-                />
-              </View>
-              <View style={styles.flex1}>
-                <Text style={[styles.description, isPayment ? { color: colors.green } : null]} numberOfLines={2}>
-                  {text}
-                </Text>
-                {/* .slice(0, 16) = "2026-10-18 14:05" (no seconds) */}
-                <Text style={styles.date}>{item.at.slice(0, 16)}</Text>
-              </View>
-              <Text style={[styles.amount, { color: isPayment ? colors.green : colors.text }]}>
-                {isPayment ? "−" : ""}
-                {formatPeso(item.amount)}
-              </Text>
-            </Pressable>
+            <View>
+              {newDay ? <Text style={styles.dayTitle}>{dayTitle(item.at)}</Text> : null}
+              {/* Tap a line to delete it (asks first, and the PIN if one is set) */}
+              <Pressable
+                style={({ pressed }) => [styles.timelineRow, pressed ? styles.pressed : null]}
+                onPress={() => askPin(() => confirmDelete(item))}
+                accessibilityRole="button"
+                accessibilityLabel={`${text}, ${formatPeso(item.amount)}, ${item.at.slice(0, 16)}`}
+              >
+                {/* The timeline: a dot, and a line down to the next one */}
+                <View style={styles.rail}>
+                  <View
+                    style={[
+                      styles.dot,
+                      { backgroundColor: isPayment ? colors.green : isOld ? colors.red : colors.purple },
+                    ]}
+                  >
+                    <Ionicons name={isPayment ? "arrow-down" : "arrow-up"} size={font(14)} color={colors.white} />
+                  </View>
+                  {!isLast ? <View style={styles.railLine} /> : null}
+                </View>
+
+                <View style={[styles.entry, isOld ? styles.entryOld : null]}>
+                  <View style={styles.entryTop}>
+                    <Text style={[styles.description, isPayment ? styles.descriptionPaid : null]} numberOfLines={3}>
+                      {text}
+                    </Text>
+                    <Text style={[styles.amount, { color: isPayment ? colors.green : colors.text }]}>
+                      {isPayment ? "−" : ""}
+                      {formatPeso(item.amount)}
+                    </Text>
+                  </View>
+                  <View style={styles.entryBottom}>
+                    {/* .slice(11, 16) = "14:05" (the time only) */}
+                    <Text style={styles.time}>{item.at.slice(11, 16)}</Text>
+                    {isPayment && item.method !== null ? (
+                      <Badge text={methodLabel(item.method)} tone={item.method === "cash" ? "green" : "blue"} />
+                    ) : null}
+                    {isPayment && item.reference !== null ? (
+                      <Text style={styles.time}>Ref. {item.reference}</Text>
+                    ) : null}
+                    {isOld ? <Badge text={`${OLD_UTANG_DAYS}+ days, unpaid`} tone="red" /> : null}
+                  </View>
+                </View>
+              </Pressable>
+            </View>
           );
         }}
       />
+
+      {/* Bayad: how much and how */}
+      <Sheet visible={sheet === "bayad"} title="Bayad (payment)" onClose={() => setSheet(null)}>
+        <Text style={styles.sheetOwes}>Owes {formatPeso(balance)}</Text>
+        {/* How are they paying? */}
+        <View style={styles.methodRow}>
+          {PAYMENT_METHODS.map((m) => (
+            <Pressable
+              key={m.method}
+              style={[styles.methodChip, payMethod === m.method ? styles.methodChipOn : null]}
+              onPress={() => setPayMethod(m.method)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: payMethod === m.method }}
+            >
+              <Text style={[styles.methodText, payMethod === m.method ? styles.methodTextOn : null]}>
+                {m.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={styles.amountRow}>
+          <Input
+            label="Amount paid (part is OK)"
+            prefix="₱"
+            placeholder="0.00"
+            keyboardType="decimal-pad"
+            value={paymentText}
+            onChangeText={setPaymentText}
+            containerStyle={styles.flex1}
+          />
+          <Button
+            title="All"
+            color="green"
+            outline
+            style={styles.allButton}
+            accessibilityLabel="Pay the whole balance"
+            onPress={() => setPaymentText(balance.toFixed(2))}
+          />
+        </View>
+        {/* GCash / Maya: show my QR, then write down their reference number */}
+        {payMethod !== "cash" ? (
+          <View style={styles.qrRow}>
+            <Button title="Show QR" icon="qr-code-outline" color="blue" outline onPress={showQr} />
+            <Input
+              placeholder="Reference no."
+              keyboardType="number-pad"
+              value={referenceText}
+              onChangeText={setReferenceText}
+              accessibilityLabel="Reference number"
+              containerStyle={[styles.flex1, styles.gapLeft]}
+            />
+          </View>
+        ) : null}
+        <Button
+          title="Save bayad"
+          icon="checkmark"
+          color="green"
+          size="big"
+          style={styles.gapTop}
+          onPress={handlePayment}
+        />
+      </Sheet>
+
+      {/* Add utang: choose products, or type it in */}
+      <Sheet visible={sheet === "utang"} title="Add utang" onClose={() => setSheet(null)}>
+        <Button
+          title="Choose products"
+          icon="cart-outline"
+          color="purple"
+          size="big"
+          onPress={() => setPickerOpen(true)}
+        />
+        <Text style={styles.orText}>or type it in:</Text>
+        <Input
+          label="What did they take?"
+          placeholder="e.g. 2 eggs, 1 Coke"
+          value={description}
+          onChangeText={setDescription}
+          containerStyle={styles.gapBottom}
+        />
+        <Input
+          label="Amount"
+          prefix="₱"
+          placeholder="0.00"
+          keyboardType="decimal-pad"
+          value={amountText}
+          onChangeText={setAmountText}
+          containerStyle={styles.gapBottom}
+        />
+        <Button title="Save utang" icon="add" color="purple" outline onPress={handleAddUtang} />
+      </Sheet>
+
       {/* My QR, big, for the customer to scan */}
       <Modal visible={qrFile !== null} animationType="fade" onRequestClose={() => setQrFile(null)}>
         <View style={styles.qrScreen}>
           <Text style={styles.qrTitle}>Scan to pay · {payMethod === "maya" ? "Maya" : "GCash"}</Text>
-          <Text style={styles.qrAmount}>
-            {formatPeso(paymentText.trim() !== "" && !isNaN(parseFloat(paymentText)) ? parseFloat(paymentText) : balance)}
-          </Text>
+          <Text style={styles.qrAmount}>{formatPeso(qrAmount)}</Text>
           {qrFile !== null ? (
             <Image source={{ uri: photoUri(qrFile) }} style={styles.qrImage} resizeMode="contain" />
           ) : null}
@@ -436,7 +534,7 @@ export default function CustomerScreen() {
         onConfirm={handlePicked}
       />
       {pinModal}
-    </KeyboardSafe>
+    </View>
   );
 }
 
@@ -452,74 +550,192 @@ function makeStyles({ colors, font }: Theme) {
     pressed: {
       opacity: 0.7,
     },
+    flex1: {
+      flex: 1,
+    },
+    gapLeft: {
+      marginLeft: 8,
+    },
+    gapTop: {
+      marginTop: 10,
+    },
+    gapBottom: {
+      marginBottom: 10,
+    },
     balanceCard: {
       padding: 16,
       borderRadius: radius.large,
       backgroundColor: colors.purple,
       marginBottom: 12,
+      ...cardShadow,
     },
     balanceCardPaid: {
       backgroundColor: colors.green,
     },
     balanceLabel: {
       fontSize: font(14),
+      fontWeight: "bold",
       color: colors.white,
       opacity: 0.9,
     },
-    balance: {
-      fontSize: font(34),
-      fontWeight: "bold",
-      color: colors.white,
-      marginTop: 2,
-    },
     balanceSub: {
-      fontSize: font(13),
+      fontSize: font(14),
       color: colors.white,
-      opacity: 0.85,
+      opacity: 0.9,
+    },
+    balanceSince: {
+      fontSize: font(14),
+      color: colors.white,
+      marginTop: 6,
+    },
+    balanceSinceOld: {
+      fontWeight: "bold",
+      color: colors.yellow,
     },
     shareButton: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
       alignSelf: "flex-start", // only as wide as its content
+      minHeight: 40,
       marginTop: 12,
-      paddingVertical: 7,
-      paddingHorizontal: 12,
+      paddingHorizontal: 14,
       borderRadius: 999,
       backgroundColor: "rgba(255, 255, 255, 0.2)", // white, mostly see-through
     },
     shareButtonText: {
+      fontSize: font(14),
       color: colors.white,
       fontWeight: "bold",
     },
+    hint: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      marginBottom: 6,
+      marginLeft: 4,
+    },
+    dayTitle: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.textSoft,
+      marginTop: 8,
+      marginBottom: 6,
+      marginLeft: 4,
+    },
+    timelineRow: {
+      flexDirection: "row",
+    },
+    rail: {
+      width: 36,
+      alignItems: "center",
+    },
+    dot: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 12,
+    },
+    railLine: {
+      flex: 1, // stretches down to the next line
+      width: 2,
+      backgroundColor: colors.divider,
+      marginTop: 2,
+    },
+    entry: {
+      flex: 1,
+      padding: 12,
+      borderRadius: radius.medium,
+      borderWidth: 1.5,
+      borderColor: colors.card, // invisible; red for old unpaid utang
+      backgroundColor: colors.card,
+      marginBottom: 8,
+      marginLeft: 4,
+      ...cardShadow,
+    },
+    entryOld: {
+      borderColor: colors.red,
+    },
+    entryTop: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 8,
+    },
+    entryBottom: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 4,
+    },
+    description: {
+      flex: 1,
+      fontSize: font(16),
+      color: colors.text,
+    },
+    descriptionPaid: {
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    amount: {
+      fontSize: font(16),
+      fontWeight: "bold",
+    },
+    time: {
+      fontSize: font(13),
+      color: colors.textMuted,
+    },
+    sheetOwes: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.purple,
+      marginBottom: 10,
+    },
     methodRow: {
       flexDirection: "row",
-      gap: 6,
-      marginBottom: 8,
+      gap: 8,
+      marginBottom: 12,
     },
     methodChip: {
-      paddingVertical: 6,
-      paddingHorizontal: 14,
-      borderRadius: 999,
-      borderWidth: 1,
+      flex: 1,
+      minHeight: minTap,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: radius.medium,
+      borderWidth: 1.5,
       borderColor: colors.border,
+      backgroundColor: colors.card,
     },
     methodChipOn: {
       backgroundColor: colors.green,
       borderColor: colors.green,
     },
     methodText: {
-      fontSize: font(13),
+      fontSize: font(15),
       fontWeight: "bold",
       color: colors.textSoft,
     },
     methodTextOn: {
       color: colors.white,
     },
+    amountRow: {
+      flexDirection: "row",
+      alignItems: "flex-end",
+    },
+    allButton: {
+      marginLeft: 8,
+    },
     qrRow: {
       flexDirection: "row",
       alignItems: "center",
-      marginBottom: 8,
+      marginTop: 10,
+    },
+    orText: {
+      fontSize: font(14),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginVertical: 10,
     },
     qrScreen: {
       flex: 1,
@@ -544,7 +760,7 @@ function makeStyles({ colors, font }: Theme) {
       height: 380,
     },
     qrHint: {
-      fontSize: font(13),
+      fontSize: font(14),
       color: colors.textMuted,
       textAlign: "center",
       marginTop: 12,
@@ -552,88 +768,6 @@ function makeStyles({ colors, font }: Theme) {
     qrDone: {
       alignSelf: "stretch",
       marginTop: 16,
-    },
-    orText: {
-      fontSize: font(13),
-      color: colors.textMuted,
-      textAlign: "center",
-      marginVertical: 8,
-    },
-    cardTitle: {
-      fontSize: font(16),
-      fontWeight: "bold",
-      color: colors.text,
-      marginBottom: 8,
-    },
-    input: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.medium,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      fontSize: font(16),
-      color: colors.text,
-      backgroundColor: colors.card,
-    },
-    inputRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginTop: 8,
-    },
-    paymentRow: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    flex1: {
-      flex: 1,
-    },
-    gapLeft: {
-      marginLeft: 8,
-    },
-    sectionTitle: {
-      fontSize: font(18),
-      fontWeight: "bold",
-      color: colors.text,
-    },
-    hint: {
-      fontSize: font(13),
-      color: colors.textMuted,
-      marginBottom: 8,
-    },
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      padding: 12,
-      borderRadius: radius.medium,
-      backgroundColor: colors.card,
-      marginBottom: 8,
-      ...cardShadow,
-    },
-    rowIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    description: {
-      fontSize: font(16),
-      color: colors.text,
-    },
-    date: {
-      fontSize: font(12),
-      color: colors.textMuted,
-    },
-    amount: {
-      fontSize: font(16),
-      fontWeight: "bold",
-    },
-    empty: {
-      fontSize: font(16),
-      textAlign: "center",
-      marginTop: 20,
-      color: colors.textSoft,
     },
   });
 }

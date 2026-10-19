@@ -1,0 +1,55 @@
+// Small utang helpers shared by the Utang list and the customer screen.
+// No SQL here (that's in db.ts): only working things out from loaded rows.
+import { daysSince } from "@/dates";
+
+// After this many days, unpaid utang is highlighted as old
+export const OLD_UTANG_DAYS = 30;
+
+// The few things we need from one utang entry
+export type UtangEntryLite = {
+  id: number;
+  amount: number;
+  at: string; // local time text, e.g. "2026-10-02 09:15:00"
+};
+
+// Which utang entries are still (partly) unpaid?
+// Payments pay off the OLDEST utang first, like crossing out lines in a
+// notebook from the top. Walk the entries from the oldest: as long as the
+// payments cover them, they're paid; the first one they don't fully cover,
+// and everything after it, is still unpaid.
+// Gives back the unpaid entries, oldest first.
+export function findUnpaidEntries(
+  entriesOldestFirst: UtangEntryLite[],
+  totalPaid: number
+): UtangEntryLite[] {
+  const unpaid: UtangEntryLite[] = [];
+  let paidLeft = totalPaid;
+  for (const entry of entriesOldestFirst) {
+    if (paidLeft >= entry.amount - 0.005) {
+      // Fully covered (0.005 = ignore tiny centavo leftovers from decimals)
+      paidLeft = paidLeft - entry.amount;
+    } else {
+      unpaid.push(entry);
+      paidLeft = 0; // whatever was left went into this entry
+    }
+  }
+  return unpaid;
+}
+
+// How many whole days old a local time text is (0 = today).
+// (Not the same as daysAgo() in dates.ts, which gives back a Date.)
+export function daysOld(at: string): number {
+  // "2026-10-02 09:15:00" → "2026-10-02"; daysSince counts today as 1
+  return daysSince(at.slice(0, 10)) - 1;
+}
+
+// "today", "yesterday", "5 days"
+export function daysText(days: number): string {
+  if (days <= 0) {
+    return "today";
+  }
+  if (days === 1) {
+    return "yesterday";
+  }
+  return `${days} days`;
+}

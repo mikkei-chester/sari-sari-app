@@ -2,6 +2,8 @@
 // Screens call these functions instead of writing SQL themselves.
 import { SQLiteDatabase } from "expo-sqlite";
 
+import { findUnpaidEntries } from "@/utang";
+
 // The shape of a product inside the app.
 // `export` lets other files import it.
 export type Product = {
@@ -622,6 +624,9 @@ export type CustomerWithBalance = {
   id: number;
   name: string;
   balance: number;
+  // Local time of the oldest utang that isn't paid yet (null = owes nothing).
+  // Payments pay off the oldest utang first (see findUnpaidEntries in src/utang.ts).
+  unpaidSince: string | null;
 };
 
 // Every customer with their balance (utang − payments), A to Z.
@@ -633,7 +638,7 @@ export type CustomerWithBalance = {
 export async function getCustomersWithBalance(
   db: SQLiteDatabase
 ): Promise<CustomerWithBalance[]> {
-  return await db.getAllAsync<CustomerWithBalance>(
+  const rows = await db.getAllAsync<{ id: number; name: string; balance: number; paid: number }>(
     `SELECT customers.id, customers.name,
             ROUND(
               COALESCE((SELECT SUM(amount) FROM utang_entries
@@ -641,10 +646,31 @@ export async function getCustomersWithBalance(
               -
               COALESCE((SELECT SUM(amount) FROM utang_payments
                         WHERE utang_payments.customer_id = customers.id), 0),
-            2) AS balance
+            2) AS balance,
+            COALESCE((SELECT SUM(amount) FROM utang_payments
+                      WHERE utang_payments.customer_id = customers.id), 0) AS paid
      FROM customers
      ORDER BY customers.name COLLATE NOCASE`
   );
+
+  // Every utang entry, oldest first, to find each customer's oldest unpaid one
+  const entries = await db.getAllAsync<{ customer_id: number; id: number; amount: number; at: string }>(
+    `SELECT customer_id, id, amount, datetime(created_at, 'localtime') AS at
+     FROM utang_entries
+     ORDER BY created_at, id`
+  );
+
+  return rows.map((row) => {
+    let unpaidSince: string | null = null;
+    if (row.balance > 0) {
+      const mine = entries.filter((entry) => entry.customer_id === row.id);
+      const unpaid = findUnpaidEntries(mine, row.paid);
+      if (unpaid.length > 0) {
+        unpaidSince = unpaid[0].at;
+      }
+    }
+    return { id: row.id, name: row.name, balance: row.balance, unpaidSince: unpaidSince };
+  });
 }
 
 // Add a customer. Throws an error if the name is already taken
@@ -677,6 +703,8 @@ export type HistoryItem = {
   description: string; // "" for payments
   amount: number;
   at: string; // local time as text, e.g. "2026-10-18 14:05:00"
+  method: PaymentMethod | null; // payments only: cash / GCash / Maya
+  reference: string | null; // payments only: GCash / Maya reference number
 };
 
 // A customer's utang AND payments in one list, newest first.
@@ -692,15 +720,19 @@ export async function getUtangHistory(
     description: string | null;
     amount: number;
     at: string;
+    method: string | null;
+    reference: string | null;
   }>(
     `SELECT 'utang' AS kind, id, description, amount,
-            datetime(created_at, 'localtime') AS at
+            datetime(created_at, 'localtime') AS at,
+            NULL AS method, NULL AS reference
      FROM utang_entries WHERE customer_id = ?
      UNION ALL
      SELECT 'payment' AS kind, id, '' AS description, amount,
-            datetime(paid_at, 'localtime') AS at
+            datetime(paid_at, 'localtime') AS at,
+            method, reference
      FROM utang_payments WHERE customer_id = ?
-     ORDER BY at DESC`,
+     ORDER BY at DESC, kind`,
     customerId,
     customerId
   );
@@ -714,6 +746,8 @@ export async function getUtangHistory(
       description: row.description !== null ? row.description : "",
       amount: row.amount,
       at: row.at,
+      method: row.method !== null ? toMethod(row.method) : null,
+      reference: row.reference,
     };
   });
 }
