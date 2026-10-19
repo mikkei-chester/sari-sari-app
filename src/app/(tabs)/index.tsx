@@ -14,8 +14,13 @@ import {
   View,
 } from "react-native";
 
+import Badge from "@/components/Badge";
 import Button, { IconName } from "@/components/Button";
+import Header from "@/components/Header";
 import KeyboardSafe from "@/components/KeyboardSafe";
+import Money from "@/components/Money";
+import PressableScale from "@/components/PressableScale";
+import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import {
   getAllProducts,
   getRecentSale,
@@ -31,10 +36,11 @@ import {
   undoSale,
 } from "@/db";
 import { photoUri } from "@/photos";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import { cardShadow, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
-// One of the 4 action tiles: an icon in a colored circle and a short title
+// One of the 6 quick-action tiles: an icon in a colored circle and its name
+// under it (every icon has a text label, Design Brief)
 type TileProps = {
   icon: IconName;
   title: string;
@@ -44,19 +50,17 @@ type TileProps = {
 };
 
 function Tile(props: TileProps) {
+  const { font } = useTheme();
   const styles = useStyles(makeStyles);
   return (
-    <Pressable
-      style={({ pressed }) => [styles.tile, pressed ? styles.pressed : null]}
-      onPress={props.onPress}
-    >
+    <PressableScale style={styles.tile} onPress={props.onPress} accessibilityLabel={props.title}>
       <View style={[styles.tileIcon, { backgroundColor: props.background }]}>
-        <Ionicons name={props.icon} size={22} color={props.color} />
+        <Ionicons name={props.icon} size={font(26)} color={props.color} />
       </View>
-      <Text style={[styles.tileTitle, { color: props.color }]} numberOfLines={1}>
+      <Text style={styles.tileTitle} numberOfLines={1}>
         {props.title}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -64,9 +68,10 @@ function Tile(props: TileProps) {
 type Filter = "all" | "low" | "loose";
 
 // The main screen ("/"): what's used at the counter all day.
-// Sell (the round Scan button), Utang, Report and More are in the tab bar.
+// From the top: today's money card, the big Scan to sell button (THE main
+// action), 6 quick actions, Quick sell, then the products with search.
 export default function Index() {
-  const { colors } = useTheme();
+  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   // The database opened by SQLiteProvider in _layout.tsx
   const db = useSQLiteContext();
@@ -180,6 +185,30 @@ export default function Index() {
     setRestockCostText("");
   }
 
+  // The Restock tile: pick several products and how many arrived
+  const [restockPickerOpen, setRestockPickerOpen] = useState(false);
+
+  async function handleRestockPicked(items: PickedItem[]) {
+    setRestockPickerOpen(false);
+    try {
+      // One restock() per product (each is its own transaction in db.ts)
+      for (const item of items) {
+        await restock(db, item.product.id, item.quantity);
+      }
+      await loadProducts();
+      let pieces = 0;
+      for (const item of items) {
+        pieces = pieces + item.quantity;
+      }
+      Alert.alert(
+        "Added to stock",
+        `${pieces} pcs for ${items.length} product${items.length === 1 ? "" : "s"}.`
+      );
+    } catch (error) {
+      Alert.alert("Couldn't restock", String(error));
+    }
+  }
+
   async function handleAddStock(id: number) {
     // Turn the typed text into a whole number. "12" -> 12, "abc" -> NaN
     const quantity = parseInt(restockText, 10);
@@ -247,73 +276,114 @@ export default function Index() {
   // ListHeaderComponent, so the whole screen scrolls together.
   const header = (
     <View>
-      {/* Search, with a scan button inside (like the reference pictures) */}
-      <View style={styles.searchBar}>
-        <Ionicons name="search-outline" size={20} color={colors.textMuted} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search products…"
-          placeholderTextColor={colors.textMuted}
-          value={search}
-          onChangeText={setSearch}
-          autoCorrect={false}
-        />
-        {search !== "" ? (
-          <Pressable style={styles.clearButton} onPress={() => setSearch("")}>
-            <Ionicons name="close-circle" size={20} color={colors.textMuted} />
-          </Pressable>
-        ) : null}
-        <Pressable style={styles.scanCircle} onPress={() => router.push("/scan")}>
-          <Ionicons name="scan-outline" size={20} color={colors.white} />
-        </Pressable>
-      </View>
-
-      {/* While searching, only the results show (right under the search bar).
-          Otherwise: Today card, undo bar, tiles and chips. */}
-      {isSearching ? (
-        <Text style={styles.resultsTitle}>
-          {shownProducts.length} result{shownProducts.length === 1 ? "" : "s"}
-        </Text>
-      ) : (
+      {/* While searching, the dashboard hides so the results sit right under
+          the search bar. (`null` keeps its place, so the search box keeps
+          the keyboard while the rest disappears.) */}
+      {isSearching ? null : (
         <>
-          {/* Today card, like GCash's balance card: the 👁 hides the money
-              (handy when customers can see the screen) */}
+          {/* Today's money card, like GCash's balance card. The eye button
+              hides the money (handy when customers can see the screen). */}
           {today !== null ? (
             <View style={styles.todayCard}>
-              <View style={styles.flex1}>
-                <View style={styles.todayLabelRow}>
-                  <Text style={styles.todayLabel}>TODAY'S SALES · {todayText}</Text>
-                  <Pressable onPress={toggleHideMoney} hitSlop={10}>
-                    <Ionicons
-                      name={hideMoney ? "eye-off-outline" : "eye-outline"}
-                      size={18}
-                      color={colors.white}
-                    />
-                  </Pressable>
-                </View>
-                <Text style={styles.todayPesos}>{hideMoney ? "₱ •••••" : formatPeso(today.pesos)}</Text>
-                <Text style={styles.todaySmall}>
-                  {today.items} items · cash{" "}
-                  <Text style={styles.todayCash}>
-                    {hideMoney ? "•••" : formatPeso(today.cashExpected)}
-                  </Text>
-                </Text>
+              <View style={styles.todayLabelRow}>
+                <Text style={styles.todayLabel}>Today · {todayText}</Text>
+                <Pressable
+                  onPress={toggleHideMoney}
+                  hitSlop={12}
+                  style={styles.eyeButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={hideMoney ? "Show money" : "Hide money"}
+                >
+                  <Ionicons name={hideMoney ? "eye-off-outline" : "eye-outline"} size={font(18)} color={colors.white} />
+                  <Text style={styles.eyeText}>{hideMoney ? "Show" : "Hide"}</Text>
+                </Pressable>
               </View>
-              {/* A white pill button, like GCash's "Cash In" */}
-              <Pressable
-                style={({ pressed }) => [styles.reportPill, pressed ? styles.pressed : null]}
-                onPress={() => router.push("/today")}
-              >
-                <Ionicons name="stats-chart" size={14} color={colors.green} />
-                <Text style={styles.reportPillText}>Report</Text>
-              </Pressable>
+              <Text style={styles.todaySmallLabel}>Cash in the drawer</Text>
+              <Money value={today.cashExpected} size={34} color={colors.white} countUp hidden={hideMoney} />
+              <View style={styles.todayStats}>
+                <View style={styles.flex1}>
+                  <Text style={styles.todaySmallLabel}>Sales</Text>
+                  <Money value={today.pesos} size={17} color={colors.yellow} hidden={hideMoney} />
+                </View>
+                <View style={styles.flex1}>
+                  <Text style={styles.todaySmallLabel}>Items sold</Text>
+                  <Text style={styles.todayStatText}>{today.items}</Text>
+                </View>
+              </View>
             </View>
           ) : null}
 
-          {/* Quick sell: the ★ products, one tap = sell 1 (long press = open it) */}
+          {/* THE main action: one big button */}
+          <Button
+            title="Scan to sell"
+            icon="scan"
+            color="green"
+            size="big"
+            style={styles.scanToSell}
+            onPress={() => router.push("/sell")}
+          />
+
+          {/* Only shown when there's a sale from the last 5 minutes */}
+          {recentSale !== null ? (
+            <View style={styles.undoBar}>
+              <Ionicons name="time-outline" size={font(18)} color={colors.orange} />
+              <Text style={styles.undoText} numberOfLines={1}>
+                Last sale: {recentSale.quantity} × {recentSale.productName}
+              </Text>
+              <Button title="Undo" color="orange" outline size="small" onPress={() => confirmUndo(recentSale)} />
+            </View>
+          ) : null}
+
+          {/* Quick actions: 6 tiles, 3 per row, each with its name */}
+          <View style={styles.tileGrid}>
+            <Tile
+              icon="add-circle-outline"
+              title="Add"
+              color={colors.blue}
+              background={colors.blueBg}
+              onPress={() => router.push("/add")}
+            />
+            <Tile
+              icon="cube-outline"
+              title="Restock"
+              color={colors.blue}
+              background={colors.blueBg}
+              onPress={() => setRestockPickerOpen(true)}
+            />
+            <Tile
+              icon="people-outline"
+              title="Utang"
+              color={colors.purple}
+              background={colors.purpleBg}
+              onPress={() => router.push("/customers")}
+            />
+            <Tile
+              icon="receipt-outline"
+              title="Expenses"
+              color={colors.darkRed}
+              background={colors.redBg}
+              onPress={() => router.push("/expenses")}
+            />
+            <Tile
+              icon="alert-circle-outline"
+              title={lowProducts.length === 0 ? "Low stock" : `Low stock (${lowProducts.length})`}
+              color={lowProducts.length === 0 ? colors.green : colors.red}
+              background={lowProducts.length === 0 ? colors.greenBg : colors.redBg}
+              onPress={() => router.push("/low-stock")}
+            />
+            <Tile
+              icon="stats-chart-outline"
+              title="Report"
+              color={colors.green}
+              background={colors.greenBg}
+              onPress={() => router.push("/today")}
+            />
+          </View>
+
+          {/* Quick sell: the starred products, one tap = sell 1 (long press = open it) */}
           {favorites.length > 0 ? (
             <>
-              <Text style={styles.rowTitle}>Quick sell</Text>
+              <Header title="Quick sell" />
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -322,18 +392,15 @@ export default function Index() {
                 {favorites.map((item) => {
                   const soldOut = item.trackStock && item.stock === 0;
                   return (
-                    <Pressable
+                    <PressableScale
                       key={item.id}
                       disabled={soldOut}
-                      style={({ pressed }) => [
-                        styles.quickCard,
-                        soldOut ? styles.quickSoldOut : null,
-                        pressed ? styles.pressed : null,
-                      ]}
+                      style={[styles.quickCard, soldOut ? styles.quickSoldOut : null]}
                       onPress={() => handleSell(item)}
                       onLongPress={() =>
                         router.push({ pathname: "/product/[id]", params: { id: item.id } })
                       }
+                      accessibilityLabel={`Sell 1 ${item.name}, ${formatPeso(item.price)}`}
                     >
                       {item.photo !== null ? (
                         <Image source={{ uri: photoUri(item.photo) }} style={styles.quickThumb} />
@@ -346,56 +413,55 @@ export default function Index() {
                         {item.name}
                       </Text>
                       <Text style={styles.quickPrice}>{soldOut ? "out" : formatPeso(item.price)}</Text>
-                    </Pressable>
+                    </PressableScale>
                   );
                 })}
               </ScrollView>
             </>
           ) : null}
 
-          {/* Only shown when there's a sale from the last 5 minutes */}
-          {recentSale !== null ? (
-            <View style={styles.undoBar}>
-              <Ionicons name="time-outline" size={16} color={colors.orange} />
-              <Text style={styles.undoText} numberOfLines={1}>
-                {recentSale.quantity} × {recentSale.productName}
-              </Text>
-              <Button title="Undo" color="orange" outline size="small" onPress={() => confirmUndo(recentSale)} />
-            </View>
-          ) : null}
+          <Header title="Products" />
+        </>
+      )}
 
-          {/* 4 more actions: an icon grid in one card, like GCash's services */}
-          <View style={styles.tileRow}>
-            <Tile
-              icon="add-circle-outline"
-              title="Add"
-              color={colors.blue}
-              background={colors.blueBg}
-              onPress={() => router.push("/add")}
-            />
-            <Tile
-              icon="alert-circle-outline"
-              title={lowProducts.length === 0 ? "Low" : `Low ${lowProducts.length}`}
-              color={lowProducts.length === 0 ? colors.green : colors.red}
-              background={lowProducts.length === 0 ? colors.greenBg : colors.redBg}
-              onPress={() => router.push("/low-stock")}
-            />
-            <Tile
-              icon="search-outline"
-              title="Find"
-              color={colors.green}
-              background={colors.greenBg}
-              onPress={() => router.push("/scan")}
-            />
-            <Tile
-              icon="receipt-outline"
-              title="Expenses"
-              color={colors.darkRed}
-              background={colors.redBg}
-              onPress={() => router.push("/expenses")}
-            />
-          </View>
+      {/* Search, with a barcode button inside */}
+      <View style={styles.searchBar}>
+        <Ionicons name="search-outline" size={font(20)} color={colors.textMuted} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search products…"
+          placeholderTextColor={colors.textMuted}
+          value={search}
+          onChangeText={setSearch}
+          autoCorrect={false}
+          accessibilityLabel="Search products"
+        />
+        {search !== "" ? (
+          <Pressable
+            style={styles.clearButton}
+            onPress={() => setSearch("")}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
+            <Ionicons name="close-circle" size={font(22)} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+        <Pressable
+          style={styles.scanCircle}
+          onPress={() => router.push("/scan")}
+          accessibilityRole="button"
+          accessibilityLabel="Find by barcode"
+        >
+          <Ionicons name="barcode-outline" size={font(20)} color={colors.white} />
+        </Pressable>
+      </View>
 
+      {isSearching ? (
+        <Text style={styles.resultsTitle}>
+          {shownProducts.length} result{shownProducts.length === 1 ? "" : "s"}
+        </Text>
+      ) : (
+        <>
           {/* Filter chips */}
           <View style={styles.chipRow}>
             <Chip label={`All ${products.length}`} active={filter === "all"} onPress={() => setFilter("all")} />
@@ -487,13 +553,13 @@ export default function Index() {
                       <Text style={styles.price}>{formatPeso(item.price)}</Text>
                       {/* A colored pill for the stock, like "Low Stock" in the references */}
                       {!item.trackStock ? (
-                        <Pill text="loose" color={colors.textSoft} background={colors.greyBg} />
+                        <Badge text="loose" tone="grey" />
                       ) : isSoldOut ? (
-                        <Pill text="out" color={colors.red} background={colors.redBg} />
+                        <Badge text="out" tone="red" />
                       ) : isLow ? (
-                        <Pill text={`${item.stock} left`} color={colors.red} background={colors.redBg} />
+                        <Badge text={`${item.stock} left`} tone="red" />
                       ) : (
-                        <Pill text={`${item.stock} left`} color={colors.green} background={colors.greenBg} />
+                        <Badge text={`${item.stock} left`} tone="green" />
                       )}
                     </View>
                   </View>
@@ -502,12 +568,13 @@ export default function Index() {
                 {/* No restock for loose items: there's no stock number */}
                 {item.trackStock ? (
                   <Button
-                    title=""
+                    title="Stock"
                     icon="add"
                     color="blue"
                     outline
                     size="small"
                     style={styles.plusButton}
+                    accessibilityLabel={`Restock ${item.name}`}
                     onPress={() => openRestock(item.id, index)}
                   />
                 ) : null}
@@ -544,12 +611,22 @@ export default function Index() {
                     onChangeText={setRestockCostText}
                   />
                   <Button title="Add" color="blue" size="small" style={styles.gapLeft} onPress={() => handleAddStock(item.id)} />
-                  <Button title="" icon="close" color="grey" outline size="small" style={styles.gapLeft} onPress={closeRestock} />
+                  <Button title="Close" color="grey" outline size="small" style={styles.gapLeft} onPress={closeRestock} />
                 </View>
               ) : null}
             </View>
           );
         }}
+      />
+
+      {/* Restock tile: choose what arrived from the supplier */}
+      <ProductPicker
+        visible={restockPickerOpen}
+        mode="restock"
+        title="What arrived? (+ adds to stock)"
+        confirmLabel="Add to stock"
+        onCancel={() => setRestockPickerOpen(false)}
+        onConfirm={handleRestockPicked}
       />
     </KeyboardSafe>
   );
@@ -565,25 +642,14 @@ type ChipProps = {
 function Chip(props: ChipProps) {
   const styles = useStyles(makeStyles);
   return (
-    <Pressable style={[styles.chip, props.active ? styles.chipActive : null]} onPress={props.onPress}>
+    <Pressable
+      style={[styles.chip, props.active ? styles.chipActive : null]}
+      onPress={props.onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: props.active }}
+    >
       <Text style={[styles.chipText, props.active ? styles.chipTextActive : null]}>{props.label}</Text>
     </Pressable>
-  );
-}
-
-// A small colored label, e.g. "5 left" or "loose"
-type PillProps = {
-  text: string;
-  color: string;
-  background: string;
-};
-
-function Pill(props: PillProps) {
-  const styles = useStyles(makeStyles);
-  return (
-    <View style={[styles.pill, { backgroundColor: props.background }]}>
-      <Text style={[styles.pillText, { color: props.color }]}>{props.text}</Text>
-    </View>
   );
 }
 
@@ -621,65 +687,66 @@ function makeStyles({ colors, font }: Theme) {
       padding: 6,
     },
     scanCircle: {
-      width: 36,
-      height: 36,
-      borderRadius: 18, // half the width = a circle
+      width: 44,
+      height: 44,
+      borderRadius: 22, // half the width = a circle
       backgroundColor: colors.green,
       alignItems: "center",
       justifyContent: "center",
       marginVertical: 4,
     },
     todayCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
       paddingVertical: 14,
       paddingHorizontal: 16,
       borderRadius: radius.large,
       backgroundColor: colors.green,
-      marginBottom: 10,
+      marginBottom: 12,
+      ...cardShadow,
     },
     todayLabelRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      justifyContent: "space-between",
+      marginBottom: 4,
     },
-    reportPill: {
+    todayLabel: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.white,
+    },
+    eyeButton: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      paddingVertical: 8,
-      paddingHorizontal: 14,
+      minHeight: 36,
+      paddingHorizontal: 10,
       borderRadius: 999,
-      backgroundColor: colors.white,
+      backgroundColor: "rgba(255, 255, 255, 0.18)", // white, mostly see-through
     },
-    reportPillText: {
-      fontSize: font(14),
-      fontWeight: "bold",
-      color: colors.green,
-    },
-    todayLabel: {
-      fontSize: font(11),
-      fontWeight: "bold",
-      letterSpacing: 1,
-      color: colors.white,
-      opacity: 0.9,
-    },
-    todayPesos: {
-      fontSize: font(28),
+    eyeText: {
+      fontSize: font(13),
       fontWeight: "bold",
       color: colors.white,
-      marginTop: 2,
     },
-    todaySmall: {
-      fontSize: font(12),
+    todaySmallLabel: {
+      fontSize: font(13),
       color: colors.white,
-      opacity: 0.9,
+      opacity: 0.85,
     },
-    todayCash: {
-      fontSize: font(14),
+    todayStats: {
+      flexDirection: "row",
+      marginTop: 10,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: "rgba(255, 255, 255, 0.25)",
+    },
+    todayStatText: {
+      fontSize: font(17),
       fontWeight: "bold",
       color: colors.yellow,
+    },
+    scanToSell: {
+      marginBottom: 12,
     },
     flex1: {
       flex: 1,
@@ -705,36 +772,33 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(14),
       color: colors.text,
     },
-    tileRow: {
+    tileGrid: {
       flexDirection: "row",
-      paddingVertical: 10,
+      flexWrap: "wrap", // 3 tiles per row, then the next row
+      paddingVertical: 6,
       borderRadius: radius.large,
       backgroundColor: colors.card,
-      marginBottom: 10,
+      marginBottom: 4,
       ...cardShadow,
     },
     tile: {
-      flex: 1,
+      width: "33.33%", // a third of the row
       alignItems: "center",
+      paddingVertical: 10,
+      paddingHorizontal: 4,
     },
     tileIcon: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
+      width: 52,
+      height: 52,
+      borderRadius: 26,
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 4,
+      marginBottom: 6,
     },
     tileTitle: {
-      fontSize: font(13),
+      fontSize: font(14),
       fontWeight: "bold",
-    },
-    rowTitle: {
-      fontSize: font(13),
-      fontWeight: "bold",
-      color: colors.textMuted,
-      marginBottom: 6,
-      marginLeft: 2,
+      color: colors.text,
     },
     quickRow: {
       gap: 8,
@@ -742,7 +806,7 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 2, // room for the card shadows
     },
     quickCard: {
-      width: 84,
+      width: 96,
       padding: 8,
       alignItems: "center",
       borderRadius: radius.medium,
@@ -779,6 +843,8 @@ function makeStyles({ colors, font }: Theme) {
       marginBottom: 8,
     },
     chip: {
+      minHeight: 40, // easy to tap (with the gap around it)
+      justifyContent: "center",
       paddingVertical: 5,
       paddingHorizontal: 12,
       borderRadius: 999, // very round = pill shape
@@ -859,23 +925,12 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(14),
       color: colors.textSoft,
     },
-    pill: {
-      paddingVertical: 2,
-      paddingHorizontal: 8,
-      borderRadius: 999,
-    },
-    pillText: {
-      fontSize: font(12),
-      fontWeight: "bold",
-    },
     plusButton: {
       marginLeft: 6,
-      width: 36,
-      paddingHorizontal: 0,
     },
     sellButton: {
       marginLeft: 6,
-      minWidth: 58,
+      minWidth: minTap + 16,
     },
     restockBox: {
       flexDirection: "row",
@@ -884,6 +939,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     restockInput: {
       flex: 1,
+      minHeight: minTap,
       borderWidth: 1,
       borderColor: colors.border,
       borderRadius: radius.small,

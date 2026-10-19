@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: v9
 phase: 2
 ---
@@ -21,10 +21,10 @@ The things we do 50 times a day should be one tap from Home, not hidden in More.
 - Nothing new (reads today's totals and the low stock count).
 
 ## Done when
-- [ ] Cash card on top, big Scan/Sell button, 6-action grid
-- [ ] Restock has its own entry point (pick a product → restock)
-- [ ] More trimmed to settings, backup and rarely used items
-- [ ] Works in dark mode and at Extra large text
+- [x] Cash card on top (cash in the drawer counts up, sales + items under it, Hide/Show money button), big Scan to sell button, 6-action grid. ⚠ NOT TESTED
+- [x] Restock has its own entry point: Restock tile → `ProductPicker mode="restock"` (no stock limit, loose items hidden) → `restock()` each. ⚠ NOT TESTED
+- [x] More trimmed: App (Settings), Data (Backup & restore), Records (Transactions, Insights, Closing history), Products, Helpers. Sales report + Expenses moved to Home. ⚠ NOT TESTED
+- [ ] Works in dark mode and at Extra large text (Mikkei checks on the phone)
 
 ## Notes / links
 - [[Week 2 Plan]] · [[Design Brief]] · [[Bottom tab bar with a Scan button like GCash]]

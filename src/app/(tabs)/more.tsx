@@ -6,7 +6,9 @@ import Header from "@/components/Header";
 import ListRow from "@/components/ListRow";
 import { useStyles } from "@/useTheme";
 
-// This file is the route "/more": everything that isn't needed at the counter.
+// This file is the route "/more": settings, backup and the things used less
+// often. Everyday actions (Add, Restock, Utang, Expenses, Low stock, Report)
+// are on Home.
 // Each row = ListRow (icon circle + title + small line + ›), grouped in Cards.
 export default function MoreScreen() {
   const styles = useStyles(makeStyles);
@@ -25,15 +27,20 @@ export default function MoreScreen() {
         />
       </Card>
 
-      <Header title="Money" />
+      <Header title="Data" />
       <Card style={styles.groupCard}>
         <ListRow
-          icon="stats-chart-outline"
-          tone="green"
-          title="Sales report"
-          subtitle="Sales, cash in the drawer, tubo, best-sellers"
-          onPress={() => router.push("/today")}
+          icon="cloud-upload-outline"
+          tone="blue"
+          title="Backup & restore"
+          subtitle="Save everything to a file, restore it, export to a spreadsheet"
+          onPress={() => router.push("/backup")}
+          last
         />
+      </Card>
+
+      <Header title="Records" />
+      <Card style={styles.groupCard}>
         <ListRow
           icon="list-outline"
           tone="green"
@@ -47,13 +54,6 @@ export default function MoreScreen() {
           title="Insights & forecast"
           subtitle="Next 7 days, best days, busy hours, what to order"
           onPress={() => router.push("/insights")}
-        />
-        <ListRow
-          icon="receipt-outline"
-          tone="red"
-          title="Expenses"
-          subtitle="Kuryente, transport, plastic…"
-          onPress={() => router.push("/expenses")}
         />
         <ListRow
           icon="wallet-outline"
@@ -80,18 +80,6 @@ export default function MoreScreen() {
           title="Removed products"
           subtitle="Bring back a product you removed"
           onPress={() => router.push("/removed")}
-          last
-        />
-      </Card>
-
-      <Header title="Data" />
-      <Card style={styles.groupCard}>
-        <ListRow
-          icon="cloud-upload-outline"
-          tone="blue"
-          title="Backup & restore"
-          subtitle="Save everything to a file, restore it, export to a spreadsheet"
-          onPress={() => router.push("/backup")}
           last
         />
       </Card>

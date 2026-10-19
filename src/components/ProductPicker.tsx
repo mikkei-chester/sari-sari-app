@@ -20,6 +20,9 @@ type ProductPickerProps = {
   confirmLabel: string; // e.g. "Put on utang"
   onCancel: () => void;
   onConfirm: (items: PickedItem[]) => void;
+  // "sell" (default): can't pick more than the stock, sold-out items can't be picked.
+  // "restock": no limit, loose items are hidden (they have no stock to add to).
+  mode?: "sell" | "restock";
 };
 
 // A popup to choose products and quantities, like a small shopping cart.
@@ -57,12 +60,14 @@ export default function ProductPicker(props: ProductPickerProps) {
 
   // + and −. A NEW object each time (never change state directly).
   // { ...quantities } copies the old one, then one key gets the new number.
+  const isRestock = props.mode === "restock";
+
   function change(product: Product, by: number) {
     let next = quantityOf(product) + by;
     if (next < 0) {
       next = 0;
     }
-    if (product.trackStock && next > product.stock) {
+    if (!isRestock && product.trackStock && next > product.stock) {
       next = product.stock; // can't take more than what's on the shelf
     }
     setQuantities({ ...quantities, [product.id]: next });
@@ -80,7 +85,17 @@ export default function ProductPicker(props: ProductPickerProps) {
   }
 
   const searchText = search.trim().toLowerCase();
-  const shown = products.filter((p) => p.name.toLowerCase().includes(searchText));
+  const shown = products.filter((p) => {
+    if (isRestock && !p.trackStock) {
+      return false; // loose items: nothing to restock
+    }
+    return p.name.toLowerCase().includes(searchText);
+  });
+  // How many pieces in total (shown instead of pesos when restocking)
+  let pieces = 0;
+  for (const item of picked) {
+    pieces = pieces + item.quantity;
+  }
 
   return (
     <Modal visible={props.visible} animationType="slide" onRequestClose={props.onCancel}>
@@ -105,7 +120,7 @@ export default function ProductPicker(props: ProductPickerProps) {
           ListEmptyComponent={<Text style={styles.empty}>No products found.</Text>}
           renderItem={({ item }) => {
             const quantity = quantityOf(item);
-            const soldOut = item.trackStock && item.stock === 0;
+            const soldOut = !isRestock && item.trackStock && item.stock === 0;
             return (
               <View style={[styles.row, quantity > 0 ? styles.rowPicked : null]}>
                 <View style={styles.flex1}>
@@ -140,13 +155,13 @@ export default function ProductPicker(props: ProductPickerProps) {
           <Text style={styles.footerText}>
             {picked.length} product{picked.length === 1 ? "" : "s"}
           </Text>
-          <Text style={styles.total}>{formatPeso(total)}</Text>
+          <Text style={styles.total}>{isRestock ? `+${pieces} pcs` : formatPeso(total)}</Text>
         </View>
         <View style={styles.buttons}>
           <Button title="Cancel" color="grey" outline style={styles.flex1} onPress={props.onCancel} />
           <Button
             title={props.confirmLabel}
-            color="purple"
+            color={isRestock ? "blue" : "purple"}
             disabled={picked.length === 0}
             style={styles.flex1}
             onPress={() => props.onConfirm(picked)}

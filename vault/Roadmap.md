@@ -31,12 +31,12 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `eas.json` | EAS build profiles: `preview` = APK (internal), `production` = app bundle |
 | `scripts/make-icons.py`, `scripts/make-logo-files.py` | Draw the app icons (`assets/images/`) and the logo files (`design/logo/`) with Pillow |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
-| `src/app/(tabs)/index.tsx` | `/` Home (all in a FlatList header): search bar + scan circle → `/scan` (while typing only results show); green Today card like GCash's balance (👁 `hide_money` setting, Report pill → `/today`); Undo bar; icon grid card (Add, Low N, Find → `/scan`, Expenses); `Chip`s All/Low/Loose; product cards with `Pill`, + restock box (optional cost), Sell |
+| `src/app/(tabs)/index.tsx` | `/` Home (v9, all in a FlatList header): green money card (Cash in the drawer as `Money countUp`, Sales + Items sold, Hide/Show = `hide_money` setting); big Scan to sell → `/sell`; Undo bar; 6 `Tile`s 3×2 (Add, Restock → `ProductPicker mode="restock"`, Utang, Expenses, Low stock (N), Report); Quick sell (★); `Header` Products; search bar + barcode circle → `/scan` (while typing the dashboard hides); `Chip`s All/Low/Loose + categories; product cards with `Badge`, Stock button → restock box (optional cost), Sell |
 | `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
 | `src/components/Card.tsx` | `<Card style>children</Card>`: white rounded box with shadow (`children: ReactNode`) |
 | `src/components/Logo.tsx` | `<Logo size />`: price-tag S + "arry", only Views/Text |
 | `src/components/KeyboardSafe.tsx` | `<KeyboardSafe style>`: `KeyboardAvoidingView` (padding) so the keyboard doesn't cover text boxes |
-| `src/components/ProductPicker.tsx` | `<ProductPicker visible title confirmLabel onCancel onConfirm(items) />`: popup cart (search, – / +, total); returns `PickedItem[]` ({ product, quantity }), saves nothing itself |
+| `src/components/ProductPicker.tsx` | `<ProductPicker visible title confirmLabel onCancel onConfirm(items) mode? />` (`mode="restock"`: no stock cap, no loose items, footer shows +pcs): popup cart (search, – / +, total); returns `PickedItem[]` ({ product, quantity }), saves nothing itself |
 | `src/components/BarChart.tsx` | `<BarChart bars={[{ label, value, highlight }]} />` made of plain Views |
 | `src/components/Button.tsx` | `<Button title icon color size outline disabled style onPress />`, the one button for the whole app; exports `IconName` |
 | `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; `useRef` holds the waiting action; no PIN set = runs right away |
@@ -50,7 +50,7 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/app/(tabs)/today.tsx` | `/today` Sales Report: Today / 7 days switch + ⓘ (explanations); 3 stat tiles (Sales, Cash, Net tubo); 7-day `BarChart`; Close the day row (+ History); no-puhunan warning; "Show details" → receipt `Line`s; best-sellers; Close the day Modal shows what the drawer should have |
 | `src/app/expenses.tsx` | `/expenses` add expense (description, ₱, Paid from the drawer `Switch`), newest 100, tap → delete. "Expenses ›" link in the report's profit box |
 | `src/app/pin.tsx` | `/pin` set / change (needs current) / remove the owner PIN (4+ digits, typed twice) |
-| `src/app/(tabs)/more.tsx` | `/more` (More tab): icon `MenuRow`s in cards: Money (Sales report, Transactions, Insights, Expenses, Closing history), Products (Essentials, Removed), Data (Backup & restore → `/backup`), Helpers (GCash/Maya QR, Owner PIN) |
+| `src/app/(tabs)/more.tsx` | `/more` (More tab): icon `MenuRow`s in cards: App (Settings), Data (Backup & restore → `/backup`), Records (Transactions, Insights, Closing history), Products (Essentials, Removed), Helpers (GCash/Maya QR, Owner PIN) |
 | `src/app/insights.tsx` | `/insights`: forecast card, Running out soon (order N), Best days + Busy hours (`BarChart`), Sales by category bars, Slow movers |
 | `src/app/transactions.tsx` | `/transactions`: sales + utang payments list, method pills, change payment / void sale / delete payment (askPin) |
 | `src/app/payment-qr.tsx` | `/payment-qr`: my GCash / Maya QR pictures (choose / replace / remove, PIN) |
@@ -208,7 +208,7 @@ Features (in this order):
 Rules for every screen: [[Design Brief]]. One phase at a time, tested on the phone after each.
 - [x] **Phase 0: backup and restore** → [[Phase 0 - Backup and Restore]] — all built (0a label + time in the file name, 0b preview + safety copy + undo, 0c `/backup` screen), ⚠ NOT TESTED. Mikkei tests Phase 0 on the phone (+ v8 if there's time)
 - [ ] ▶ **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]] — done: tokens (light/dark), `useTheme`, 10 components, `/settings` (theme + text size), every screen + component follows the theme and text size (⚠ not tested; the fixed `colors` export is gone). Next: i18next after Mikkei stops the server, then move screens onto the new components (Input, Sheet, EmptyState…) during Phases 2–3
-- [ ] **Phase 2: Home redesign** → [[Phase 2 - Home Redesign]]
+- [ ] **Phase 2: Home redesign** → [[Phase 2 - Home Redesign]] — built (⚠ not tested): money card (cash in drawer, count-up), big Scan to sell, 6 tiles (Add, Restock, Utang, Expenses, Low stock, Report), Quick sell, Products + search; More trimmed
 - [ ] **Phase 3: Utang redesign** → [[Phase 3 - Utang Redesign]]
 - [ ] **Phase 4: PIN lock + Counter Mode** → [[Phase 4 - PIN Lock and Counter Mode]]
 - [ ] **Phase 5: translations + accessibility** → [[Phase 5 - Translations and Accessibility]]
