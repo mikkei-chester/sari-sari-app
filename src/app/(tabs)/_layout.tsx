@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconName } from "@/components/Button";
 import Logo from "@/components/Logo";
@@ -39,6 +40,11 @@ function ScanButton() {
 }
 
 export default function TabsLayout() {
+  // The "safe area": how much of the screen the phone itself uses.
+  // insets.bottom = the height of Android's own bottom bar (◁ ○ □ buttons
+  // or the gesture line). 0 on phones without one.
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
@@ -50,7 +56,11 @@ export default function TabsLayout() {
         // The bar itself
         tabBarActiveTintColor: colors.green,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: styles.tabBar,
+        // Our bar + the phone's bottom bar, so the ◁ ○ □ buttons never cover our tabs
+        tabBarStyle: [
+          styles.tabBar,
+          { height: 64 + insets.bottom, paddingBottom: 8 + insets.bottom },
+        ],
         tabBarLabelStyle: styles.tabLabel,
         tabBarHideOnKeyboard: true, // the bar hides while typing (Android)
       }}
@@ -91,9 +101,8 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    height: 64,
+    // height and paddingBottom are set above, with the safe area added
     paddingTop: 6,
-    paddingBottom: 8,
     borderTopWidth: 0,
     backgroundColor: colors.card,
     ...cardShadow,

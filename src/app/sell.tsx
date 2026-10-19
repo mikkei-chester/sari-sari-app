@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
@@ -31,6 +32,8 @@ const PAUSE_MS = 2000;
 // This file is the route "/sell": every scan sells 1.
 export default function SellScreen() {
   const db = useSQLiteContext();
+  // Room for the phone's own bottom bar (◁ ○ □ buttons), so our buttons stay visible
+  const insets = useSafeAreaInsets();
 
   // Is the camera looking for a code right now?
   const [scanning, setScanning] = useState(true);
@@ -235,7 +238,7 @@ export default function SellScreen() {
   const receiptRef = items.length > 0 ? `S-${String(items[0].saleId).padStart(6, "0")}` : "";
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingBottom: 16 + insets.bottom }]}>
       {/* Camera in a rounded frame. While it rests: a ✓ (sold) or ✕ (problem) */}
       <View style={styles.cameraArea}>
         {scanning ? (
@@ -385,7 +388,7 @@ export default function SellScreen() {
         animationType="slide"
         onRequestClose={() => setPickerOpen(false)}
       >
-        <View style={styles.picker}>
+        <View style={[styles.picker, { paddingBottom: 16 + insets.bottom }]}>
           <Text style={styles.pickerTitle}>Put {formatPeso(total)} on whose utang?</Text>
           <FlatList
             data={customers}
@@ -419,7 +422,7 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     padding: 16,
-    paddingBottom: 24,
+    // paddingBottom is set in the JSX, with the safe area added
   },
   pressed: {
     opacity: 0.7,
@@ -605,7 +608,6 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
     paddingTop: 48,
-    paddingBottom: 32,
     backgroundColor: colors.background,
   },
   pickerTitle: {
