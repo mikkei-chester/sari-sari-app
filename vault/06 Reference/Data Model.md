@@ -107,5 +107,26 @@ CREATE TABLE utang_payments (
 ```
 Total owed = sum of `utang_entries.amount` − sum of `utang_payments.amount` for that customer.
 
+## v10: receipts, shopping trips, list prices
+```sql
+CREATE TABLE receipts (            -- one customer's basket
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  method TEXT NOT NULL DEFAULT 'cash',
+  customer_id INTEGER REFERENCES customers(id)  -- put on utang (NULL = paid)
+);
+-- sales.receipt_id INTEGER (NULL = sold alone, e.g. Home)
+
+CREATE TABLE shopping_trips (id INTEGER PRIMARY KEY AUTOINCREMENT, done_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE shopping_trip_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  trip_id INTEGER NOT NULL REFERENCES shopping_trips(id),
+  product_id INTEGER REFERENCES products(id),
+  name TEXT NOT NULL, quantity INTEGER NOT NULL, price REAL  -- a copy
+);
+-- shopping_list.price REAL (price each typed on the list; NULL = use products.cost)
+```
+Decision: [[Receipts and shopping trips as tables]].
+
 ## Why `price_each` in sales?
 Prices change. Saving the price at the time of sale keeps old sales totals correct.

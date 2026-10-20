@@ -18,10 +18,10 @@ A user said the fast-operation cards are too small to press; a long product name
 
 ## Steps (one at a time, each tested on the phone)
 1. [x] Home: 5 tiles + More (3 per row, bigger), no ⚡, product cards line up (name = 2 lines, − 1 + row, full-width Sell). ⚠ NOT TESTED
-2. [ ] Shopping list: price per item (puhunan, editable; typed items too), subtotal per row, big "Total to spend", "Spent so far" for ticked items
-3. [ ] Shopping list: new items → Add product form when stocking (loose or barcode)
-4. [ ] Customer purchase receipts: each Scan-to-sell / Counter Mode basket saved as one receipt; Records → Receipts (open, share, void)
-5. [ ] Shopping trip history: "Done shopping" saves the trip (items, prices paid, total) instead of deleting
+2. [x] Shopping list: price per item (puhunan by default, tap to change; typed items too), subtotal per row, big "Total to spend", "Bought so far", "N items have no price". A typed price becomes the product's puhunan when stocked. ⚠ NOT TESTED
+3. [x] Shopping list: new items → Add product form when stocking (name, puhunan, stock filled in; barcode or "Count the stock" off for loose), + "Add as product" on each bought new row. ⚠ NOT TESTED
+4. [x] Customer purchase receipts: Scan to sell (Done / Put on utang) and Counter Mode (Next customer) save a receipt; More → Receipts (Today/7/30, open, change payment, share, void with PIN). Ref. is now `R-000012`. Home quick sells stay single sales (Transactions). ⚠ NOT TESTED
+5. [x] Shopping trip history: "Done shopping" (was Clear bought) saves the trip (items, prices, total), Shopping list → Past trips. ⚠ NOT TESTED
 
 ## Done when
 - [ ] All 5 steps tested on the phone
