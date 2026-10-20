@@ -16,6 +16,7 @@ import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import PressableScale from "@/components/PressableScale";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import Sheet from "@/components/Sheet";
 import Toast from "@/components/Toast";
 import {
   CustomerWithBalance,
@@ -76,7 +77,10 @@ function toneForName(name: string): Tone {
 
 // ─── Small parts of the screen ────────────────────────────────────────
 
-// One of the 8 "Fast operations" tiles: a filled icon in a soft rounded
+// How many fast operations sit on Home (the 6th tile is "More")
+const HOME_TILES = 5;
+
+// One of the "Fast operations" tiles: a filled icon in a soft rounded
 // square, a name and a short line under it, maybe a count bubble.
 // `highlight` = the main one (Fast Sell), drawn in green.
 type TileProps = {
@@ -89,6 +93,11 @@ type TileProps = {
   highlight?: boolean;
   onPress: () => void;
 };
+
+// One entry in the fast operations list: everything a Tile needs except
+// `index` (that comes from its place in the grid).
+// Omit<A, "x"> = "type A without the field x".
+type FastOp = Omit<TileProps, "index">;
 
 function Tile(props: TileProps) {
   const { colors, font } = useTheme();
@@ -110,11 +119,11 @@ function Tile(props: TileProps) {
     >
       {props.highlight ? (
         <Gradient tone="green" style={styles.tileIcon}>
-          <Icon name={props.icon} size={font(20)} color={colors.white} />
+          <Icon name={props.icon} size={font(24)} color={colors.white} />
         </Gradient>
       ) : (
         <View style={[styles.tileIcon, { backgroundColor: tone.background }]}>
-          <Icon name={props.icon} size={font(20)} color={tone.color} />
+          <Icon name={props.icon} size={font(24)} color={tone.color} />
         </View>
       )}
       {showCount ? (
@@ -227,6 +236,8 @@ export default function Index() {
   const [toast, setToast] = useState<string | null>(null);
   // The Restock tile: pick several products and how many arrived
   const [restockPickerOpen, setRestockPickerOpen] = useState(false);
+  // The "More" tile: a sheet with all 12 fast operations
+  const [moreOpen, setMoreOpen] = useState(false);
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
@@ -379,6 +390,105 @@ export default function Index() {
     }
   }
 
+  // All 12 fast operations in ONE list. Home shows the first HOME_TILES of
+  // them + a "More" tile; More opens a sheet with all 12. To change what's
+  // on Home, change the order here.
+  const fastOps: FastOp[] = [
+    {
+      icon: "qr-code-scanner",
+      title: t("home.fastSell"),
+      subtitle: t("home.fastSellSub"),
+      tone: "green",
+      highlight: true,
+      onPress: () => router.push("/sell"),
+    },
+    {
+      icon: "add-circle",
+      title: t("home.addItem"),
+      subtitle: t("home.addItemSub"),
+      tone: "blue",
+      onPress: () => router.push("/add"),
+    },
+    {
+      icon: "menu-book",
+      title: t("home.tileUtang"),
+      subtitle: t("home.utangSub"),
+      tone: "purple",
+      count: peopleOwing,
+      onPress: () => router.push("/customers"),
+    },
+    {
+      icon: "warning",
+      title: t("home.tileLowStock"),
+      subtitle: t("home.lowStockSub"),
+      tone: "red",
+      count: lowProducts.length,
+      onPress: () => router.push("/low-stock"),
+    },
+    {
+      icon: "inventory-2",
+      title: t("home.tileRestock"),
+      subtitle: t("home.restockSub"),
+      tone: "yellow",
+      onPress: () => setRestockPickerOpen(true),
+    },
+    {
+      icon: "checklist",
+      title: t("home.shoppingTile"),
+      subtitle: t("home.shoppingSub"),
+      tone: "yellow",
+      onPress: () => router.push("/shopping-list"),
+    },
+    {
+      icon: "receipt-long",
+      title: t("home.tileExpenses"),
+      subtitle: t("home.expensesSub"),
+      tone: "red",
+      onPress: () => router.push("/expenses"),
+    },
+    {
+      icon: "photo-library",
+      title: t("home.catalogueTile"),
+      subtitle: t("home.catalogueSub"),
+      tone: "teal",
+      onPress: () => router.push("/catalogue"),
+    },
+    {
+      icon: "bar-chart",
+      title: t("home.summary"),
+      subtitle: t("home.summarySub"),
+      tone: "blue",
+      onPress: () => router.push("/today"),
+    },
+    {
+      icon: "receipt",
+      title: t("home.transactionsTile"),
+      subtitle: t("home.transactionsSub"),
+      tone: "purple",
+      onPress: () => router.push("/transactions"),
+    },
+    {
+      icon: "point-of-sale",
+      title: t("home.counterTile"),
+      subtitle: t("home.counterSub"),
+      tone: "green",
+      onPress: () => router.push("/security"),
+    },
+    {
+      icon: "qr-code-2",
+      title: t("home.qrTile"),
+      subtitle: t("home.qrSub"),
+      tone: "blue",
+      onPress: () => router.push("/payment-qr"),
+    },
+  ];
+
+  // A tile tapped inside the More sheet: close the sheet, then do its job
+  function runFromSheet(op: FastOp) {
+    setMoreOpen(false);
+    op.onPress();
+  }
+
   // What the list shows: first the chip, then the search text.
   // While searching, look in ALL products (ignore the chips), so nothing is missed.
   const searchText = search.trim().toLowerCase();
@@ -522,107 +632,19 @@ export default function Index() {
             </View>
           ) : null}
 
-          {/* Fast operations: 8 tiles, 4 per row */}
+          {/* Fast operations: the first 5 tiles + "More", 3 per row */}
           <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
           <View style={styles.tileGrid}>
+            {fastOps.slice(0, HOME_TILES).map((op, index) => (
+              <Tile key={op.title} index={index} {...op} />
+            ))}
             <Tile
-              index={0}
-              icon="qr-code-scanner"
-              title={t("home.fastSell")}
-              subtitle={t("home.fastSellSub")}
-              tone="green"
-              highlight
-              onPress={() => router.push("/sell")}
-            />
-            <Tile
-              index={1}
-              icon="add-circle"
-              title={t("home.addItem")}
-              subtitle={t("home.addItemSub")}
-              tone="blue"
-              onPress={() => router.push("/add")}
-            />
-            <Tile
-              index={2}
-              icon="menu-book"
-              title={t("home.tileUtang")}
-              subtitle={t("home.utangSub")}
-              tone="purple"
-              count={peopleOwing}
-              onPress={() => router.push("/customers")}
-            />
-            <Tile
-              index={3}
-              icon="warning"
-              title={t("home.tileLowStock")}
-              subtitle={t("home.lowStockSub")}
-              tone="red"
-              count={lowProducts.length}
-              onPress={() => router.push("/low-stock")}
-            />
-            <Tile
-              index={4}
-              icon="inventory-2"
-              title={t("home.tileRestock")}
-              subtitle={t("home.restockSub")}
-              tone="yellow"
-              onPress={() => setRestockPickerOpen(true)}
-            />
-            <Tile
-              index={5}
-              icon="receipt-long"
-              title={t("home.tileExpenses")}
-              subtitle={t("home.expensesSub")}
-              tone="red"
-              onPress={() => router.push("/expenses")}
-            />
-            <Tile
-              index={6}
-              icon="photo-library"
-              title={t("home.catalogueTile")}
-              subtitle={t("home.catalogueSub")}
-              tone="teal"
-              onPress={() => router.push("/catalogue")}
-            />
-            <Tile
-              index={7}
-              icon="bar-chart"
-              title={t("home.summary")}
-              subtitle={t("home.summarySub")}
-              tone="blue"
-              onPress={() => router.push("/today")}
-            />
-            <Tile
-              index={8}
-              icon="point-of-sale"
-              title={t("home.counterTile")}
-              subtitle={t("home.counterSub")}
-              tone="green"
-              onPress={() => router.push("/security")}
-            />
-            <Tile
-              index={9}
-              icon="qr-code-2"
-              title={t("home.qrTile")}
-              subtitle={t("home.qrSub")}
-              tone="blue"
-              onPress={() => router.push("/payment-qr")}
-            />
-            <Tile
-              index={10}
-              icon="checklist"
-              title={t("home.shoppingTile")}
-              subtitle={t("home.shoppingSub")}
-              tone="yellow"
-              onPress={() => router.push("/shopping-list")}
-            />
-            <Tile
-              index={11}
-              icon="receipt"
-              title={t("home.transactionsTile")}
-              subtitle={t("home.transactionsSub")}
-              tone="purple"
-              onPress={() => router.push("/transactions")}
+              index={HOME_TILES}
+              icon="apps"
+              title={t("home.moreTile")}
+              subtitle={t("home.moreSub")}
+              tone="grey"
+              onPress={() => setMoreOpen(true)}
             />
           </View>
 
@@ -630,7 +652,6 @@ export default function Index() {
           {favorites.length > 0 ? (
             <>
               <View style={styles.sectionRow}>
-                <Icon name="bolt" size={font(20)} color={colors.yellow} />
                 <Text style={[styles.sectionCaps, styles.flex1, styles.noMargin]}>{t("home.staples")}</Text>
                 <Text style={styles.sectionHint}>{t("home.staplesHint")}</Text>
               </View>
@@ -802,7 +823,10 @@ export default function Index() {
               style={styles.gridCard}
             >
               {/* Sold out = faded, on an inner box (the fade-in owns the outer one) */}
-              <View style={isSoldOut ? styles.soldOut : null}>
+              {/* gridInner fills the card and pushes the buttons to the
+                  bottom, so both cards in a row line up even when one name
+                  is longer */}
+              <View style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}>
               {/* Tap the picture / name to open the product's own screen */}
               <Pressable
                 onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
@@ -827,29 +851,32 @@ export default function Index() {
                 <Text style={styles.gridPrice}>{formatPeso(item.price)}</Text>
               </Pressable>
 
-              {/* − 1 + and Sell, in one small row */}
+              {/* − 1 + on one row, then a full-width Sell under it (one
+                  row was too tight: long names / big text pushed Sell out) */}
               <View style={styles.gridActions}>
-                <Pressable
-                  style={({ pressed }) => [styles.stepButton, pressed ? styles.pressed : null]}
-                  onPress={() => changeQuantity(item, -1)}
-                  disabled={isSoldOut}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("home.less")}
-                >
-                  <Icon name="remove" size={font(16)} color={colors.textSoft} />
-                </Pressable>
-                <Text style={styles.stepCount}>{quantity}</Text>
-                <Pressable
-                  style={({ pressed }) => [styles.stepButton, styles.stepPlus, pressed ? styles.pressed : null]}
-                  onPress={() => changeQuantity(item, 1)}
-                  disabled={isSoldOut}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("home.more")}
-                >
-                  <Icon name="add" size={font(16)} color={colors.green} />
-                </Pressable>
+                <View style={styles.stepRow}>
+                  <Pressable
+                    style={({ pressed }) => [styles.stepButton, pressed ? styles.pressed : null]}
+                    onPress={() => changeQuantity(item, -1)}
+                    disabled={isSoldOut}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.less")}
+                  >
+                    <Icon name="remove" size={font(20)} color={colors.textSoft} />
+                  </Pressable>
+                  <Text style={styles.stepCount}>{quantity}</Text>
+                  <Pressable
+                    style={({ pressed }) => [styles.stepButton, styles.stepPlus, pressed ? styles.pressed : null]}
+                    onPress={() => changeQuantity(item, 1)}
+                    disabled={isSoldOut}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.more")}
+                  >
+                    <Icon name="add" size={font(20)} color={colors.green} />
+                  </Pressable>
+                </View>
                 <Pressable
                   style={({ pressed }) => [
                     styles.sellButton,
@@ -863,7 +890,9 @@ export default function Index() {
                   accessibilityLabel={`${t("home.sell")} ${quantity} ${item.name}`}
                 >
                   {!isSoldOut ? <Gradient tone="green" style={StyleSheet.absoluteFill} /> : null}
-                  <Text style={styles.sellText}>{isSoldOut ? t("home.out") : t("home.sell")}</Text>
+                  <Text style={styles.sellText} numberOfLines={1}>
+                    {isSoldOut ? t("home.out") : t("home.sell")}
+                  </Text>
                 </Pressable>
               </View>
               </View>
@@ -884,6 +913,15 @@ export default function Index() {
         onCancel={() => setRestockPickerOpen(false)}
         onConfirm={handleRestockPicked}
       />
+
+      {/* The More tile: every fast operation, same big tiles */}
+      <Sheet visible={moreOpen} title={t("home.allOps")} onClose={() => setMoreOpen(false)}>
+        <View style={styles.tileGrid}>
+          {fastOps.map((op, index) => (
+            <Tile key={op.title} index={index} {...op} onPress={() => runFromSheet(op)} />
+          ))}
+        </View>
+      </Sheet>
     </KeyboardSafe>
   );
 }
@@ -1184,20 +1222,20 @@ function makeStyles({ colors, font }: Theme) {
     // Fast operations
     tileGrid: {
       flexDirection: "row",
-      flexWrap: "wrap", // 4 tiles per row, then the next row
+      flexWrap: "wrap", // 3 tiles per row, then the next row
       justifyContent: "space-between", // the leftover space becomes the gaps
-      rowGap: 8,
+      rowGap: 10,
       marginBottom: 16,
     },
     tileOuter: {
-      // 4 × 23.5% = 94%; the other 6% is shared out as the gaps. (A fixed
-      // 8px gap PLUS 23.5% was too wide, so only 3 fit in a row.)
-      width: "23.5%",
+      // 3 × 32% = 96%; the other 4% is shared out as the gaps.
+      // (Store feedback: 4 per row was too small to press.)
+      width: "32%",
     },
     tile: {
       alignItems: "center",
-      paddingVertical: 10,
-      paddingHorizontal: 2,
+      paddingVertical: 14,
+      paddingHorizontal: 4,
       borderRadius: radius.medium,
       borderWidth: 1,
       borderColor: colors.border,
@@ -1208,12 +1246,12 @@ function makeStyles({ colors, font }: Theme) {
       borderColor: colors.green,
     },
     tileIcon: {
-      width: 38,
-      height: 38,
-      borderRadius: 12, // a soft rounded square (Stitch)
+      width: 46,
+      height: 46,
+      borderRadius: 14, // a soft rounded square (Stitch)
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 6,
+      marginBottom: 8,
     },
     countBubble: {
       position: "absolute",
@@ -1234,12 +1272,12 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.white,
     },
     tileTitle: {
-      fontSize: font(12),
+      fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
     },
     tileSubtitle: {
-      fontSize: font(10),
+      fontSize: font(11),
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 1,
@@ -1350,8 +1388,14 @@ function makeStyles({ colors, font }: Theme) {
     thumbLetters: {
       fontFamily: fonts.label,
     },
+    gridInner: {
+      flex: 1,
+      justifyContent: "space-between", // name on top, buttons at the bottom
+    },
     gridName: {
       fontSize: font(13),
+      lineHeight: font(18),
+      minHeight: font(18) * 2, // always room for 2 lines, short names too
       fontFamily: fonts.bodySemibold,
       color: colors.text,
     },
@@ -1362,14 +1406,18 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 2,
     },
     gridActions: {
+      gap: 8,
+      marginTop: 10,
+    },
+    stepRow: {
       flexDirection: "row",
       alignItems: "center",
-      marginTop: 8,
+      justifyContent: "space-between",
     },
     stepButton: {
-      width: 28,
-      height: 28,
-      borderRadius: 8,
+      width: 40,
+      height: 40,
+      borderRadius: 10,
       backgroundColor: colors.greyBg,
       alignItems: "center",
       justifyContent: "center",
@@ -1378,17 +1426,16 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.greenBg,
     },
     stepCount: {
-      minWidth: 22,
+      minWidth: 28,
       textAlign: "center",
-      fontSize: font(13),
+      fontSize: font(16),
       fontFamily: fonts.label,
       color: colors.text,
     },
     sellButton: {
-      flex: 1,
-      height: 28,
-      marginLeft: 6,
-      borderRadius: 8,
+      height: 44,
+      paddingHorizontal: 6,
+      borderRadius: 10,
       overflow: "hidden", // keeps the gradient inside the corners
       backgroundColor: colors.green,
       alignItems: "center",
@@ -1398,7 +1445,7 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.disabled,
     },
     sellText: {
-      fontSize: font(12),
+      fontSize: font(15),
       fontFamily: fonts.label,
       color: colors.white,
     },
