@@ -55,12 +55,29 @@ export default function SettingsScreen() {
   const db = useSQLiteContext();
   // The store's name (shown on Home and More); saved when you leave the box
   const [storeName, setStoreName] = useState("");
+  // Today's sales goal, as typed ("" = no goal)
+  const [goalText, setGoalText] = useState("");
 
   useEffect(() => {
     getSetting(db, "store_name")
       .then((saved) => setStoreName(saved ?? ""))
       .catch((error) => console.log("Couldn't load the store name:", error));
+    getSetting(db, "daily_goal")
+      .then((saved) => setGoalText(saved ?? ""))
+      .catch((error) => console.log("Couldn't load the goal:", error));
   }, []);
+
+  // Empty, 0 or not a number → no goal (the bar on Home hides)
+  function saveGoal() {
+    const goal = Number(goalText.trim());
+    let toSave: string | null = null;
+    if (goalText.trim() !== "" && !Number.isNaN(goal) && goal > 0) {
+      toSave = String(goal);
+    } else {
+      setGoalText("");
+    }
+    setSetting(db, "daily_goal", toSave).catch((error) => console.log("Couldn't save the goal:", error));
+  }
 
   function saveStoreName() {
     const clean = storeName.trim();
@@ -101,6 +118,19 @@ export default function SettingsScreen() {
           returnKeyType="done"
         />
         <Text style={styles.note}>{t("settings.storeNameHint")}</Text>
+        <Input
+          label={t("settings.dailyGoal")}
+          prefix="₱"
+          placeholder="2000"
+          keyboardType="number-pad"
+          value={goalText}
+          onChangeText={setGoalText}
+          onBlur={saveGoal}
+          onSubmitEditing={saveGoal}
+          returnKeyType="done"
+          containerStyle={styles.goalInput}
+        />
+        <Text style={styles.note}>{t("settings.dailyGoalHint")}</Text>
       </Card>
 
       <Header title={t("settings.theme")} />
@@ -178,6 +208,9 @@ export default function SettingsScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    goalInput: {
+      marginTop: 14,
+    },
     screen: {
       padding: 16,
       paddingBottom: 40,

@@ -9,6 +9,8 @@ import Gradient from "@/components/Gradient";
 import { useAppLock } from "@/components/AppLock";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
+import ChangeCalculator from "@/components/ChangeCalculator";
+import Sheet from "@/components/Sheet";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
@@ -55,6 +57,8 @@ export default function CounterMode() {
   const [items, setItems] = useState<CounterItem[]>([]);
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [pickerOpen, setPickerOpen] = useState(false);
+  // The change calculator sheet (cash only)
+  const [sukliOpen, setSukliOpen] = useState(false);
   // Which camera (kept here, because the scanner is made again after each scan)
   const [facing, setFacing] = useState<"back" | "front">("back");
   // The last product sold, for "Again +1" (many of the same item: no rescanning)
@@ -253,6 +257,17 @@ export default function CounterMode() {
           <Text style={styles.count}>
             {pieces === 1 ? t("counter.itemsOne") : t("counter.itemsMany", { count: pieces })}
           </Text>
+          {/* Cash: how much change to give back */}
+          {method === "cash" && total > 0 ? (
+            <Pressable
+              style={styles.sukliPill}
+              onPress={() => setSukliOpen(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Text style={styles.sukliText}>{t("counter.sukli")}</Text>
+            </Pressable>
+          ) : null}
         </View>
         <Money value={total} size={38} color={colors.white} />
       </Gradient>
@@ -334,6 +349,20 @@ export default function CounterMode() {
         onCancel={() => setPickerOpen(false)}
         onConfirm={handlePicked}
       />
+      <Sheet visible={sukliOpen} title={t("counter.sukliTitle")} onClose={() => setSukliOpen(false)}>
+        <ChangeCalculator total={total} />
+        <Button
+          title={t("counter.next")}
+          icon="checkmark-done"
+          color="green"
+          size="big"
+          style={styles.sukliNext}
+          onPress={() => {
+            setSukliOpen(false);
+            handleNext();
+          }}
+        />
+      </Sheet>
       {pinModal}
     </View>
   );
@@ -397,6 +426,22 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(16),
       fontWeight: "bold",
       color: colors.white,
+    },
+    sukliPill: {
+      alignSelf: "flex-start",
+      marginTop: 6,
+      paddingVertical: 4,
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      backgroundColor: "rgba(255, 255, 255, 0.22)",
+    },
+    sukliText: {
+      fontSize: font(13),
+      fontWeight: "bold",
+      color: colors.white,
+    },
+    sukliNext: {
+      marginTop: 16,
     },
     count: {
       fontSize: font(14),

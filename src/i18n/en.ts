@@ -275,6 +275,8 @@ export const en = {
     storeName: "Store name",
     storeNamePlaceholder: "e.g. Nanay Tessie's Store",
     storeNameHint: "Shown on Home and More.",
+    dailyGoal: "Daily sales goal",
+    dailyGoalHint: "Shown on Home as a progress bar. Leave empty for no goal.",
     translationNote: "Tagalog and Bisaya are not finished yet: missing words show in English.",
   },
 
@@ -360,6 +362,10 @@ export const en = {
     productsCount: "({{count}} items)",
     soldToast: "Sold 1 × {{name}} · {{price}}",
     soldManyToast: "Sold {{quantity}} × {{name}} · {{price}}",
+    undoCaps: "UNDO",
+    undoneToast: "Undone: {{quantity}} × {{name}}",
+    goalProgress: "{{sold}} of {{goal}} goal today",
+    goalReached: "🎉 Today's goal reached!",
     searchItems: "Search item or barcode…",
     scanPill: "Scan",
     cashCaps: "Today's cash in drawer",
@@ -639,6 +645,8 @@ export const en = {
     next: "Next customer",
     exit: "Exit",
     exitLabel: "Exit Counter Mode (needs the PIN)",
+    sukli: "Sukli ›",
+    sukliTitle: "Change (sukli)",
   },
   sukli: {
     gave: "Customer gave",

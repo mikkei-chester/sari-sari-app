@@ -12,4 +12,4 @@ Code: `src/components/ChangeCalculator.tsx` (`splitIntoBills` = greedy: biggest 
 - [x] Receipt shows the chips for cash sales (only bills ≥ the total)
 - [x] Sukli + which bills; Kulang when short; Other = type an amount
 - [ ] Tested on the phone (light + dark)
-- [ ] Same box in Counter Mode (step 2)
+- [x] Same box in Counter Mode (step 2): a "Sukli ›" pill on the green total (cash only) → a sheet with the calculator + Next customer

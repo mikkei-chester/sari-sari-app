@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -14,13 +14,17 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 // The screen keeps the text in state and clears it when the toast is done:
 //   const [toast, setToast] = useState<string | null>(null);
 //   <Toast message={toast} onHide={() => setToast(null)} />
+// With a button on the right (the toast then stays a bit longer):
+//   <Toast ... action={{ label: "UNDO", onPress: undoIt }} />
 type ToastProps = {
   message: string | null; // null = no toast
   onHide: () => void;
   tone?: "success" | "error"; // default success (green)
+  action?: { label: string; onPress: () => void };
 };
 
 const SHOW_MS = 2500;
+const SHOW_WITH_ACTION_MS = 4500; // time to read it AND reach the button
 
 export default function Toast(props: ToastProps) {
   const { colors, font } = useTheme();
@@ -35,7 +39,8 @@ export default function Toast(props: ToastProps) {
     if (props.message === null) {
       return;
     }
-    const timer = setTimeout(() => onHideRef.current(), SHOW_MS);
+    const showFor = props.action !== undefined ? SHOW_WITH_ACTION_MS : SHOW_MS;
+    const timer = setTimeout(() => onHideRef.current(), showFor);
     return () => clearTimeout(timer);
   }, [props.message]);
 
@@ -51,7 +56,8 @@ export default function Toast(props: ToastProps) {
       entering={SlideInUp.duration(220)}
       exiting={SlideOutUp.duration(180)}
       style={[styles.wrap, { top: insets.top + 8 }]}
-      pointerEvents="none" // taps go through to the screen
+      // Taps go through to the screen, except on the action button
+      pointerEvents={props.action !== undefined ? "box-none" : "none"}
       accessibilityLiveRegion="polite" // Android screen readers read it out
     >
       <View style={[styles.toast, { backgroundColor: isError ? colors.red : colors.green }]}>
@@ -61,6 +67,16 @@ export default function Toast(props: ToastProps) {
         <Text style={styles.text} numberOfLines={2}>
           {props.message}
         </Text>
+        {props.action !== undefined ? (
+          <Pressable
+            style={styles.action}
+            onPress={props.action.onPress}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.actionText}>{props.action.label}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </Animated.View>
   );
@@ -95,6 +111,17 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.white,
       alignItems: "center",
       justifyContent: "center",
+    },
+    action: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      backgroundColor: "rgba(255, 255, 255, 0.22)",
+    },
+    actionText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.white,
     },
     text: {
       flex: 1,

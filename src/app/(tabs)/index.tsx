@@ -15,6 +15,7 @@ import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import PressableScale from "@/components/PressableScale";
+import ProgressBar from "@/components/ProgressBar";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Sheet from "@/components/Sheet";
 import Toast from "@/components/Toast";
@@ -234,6 +235,10 @@ export default function Index() {
   const [quantities, setQuantities] = useState<Record<number, number>>({});
   // The "✓ Sold 2 × Coke" message at the top (null = hidden)
   const [toast, setToast] = useState<string | null>(null);
+  // The sale that toast is about, for its UNDO button (null = no button)
+  const [toastSale, setToastSale] = useState<RecentSale | null>(null);
+  // Today's sales goal from Settings (null = no goal, the bar is hidden)
+  const [dailyGoal, setDailyGoal] = useState<number | null>(null);
   // The Restock tile: pick several products and how many arrived
   const [restockPickerOpen, setRestockPickerOpen] = useState(false);
   // The "More" tile: a sheet with all 12 fast operations
@@ -256,6 +261,8 @@ export default function Index() {
       setHideMoney((await getSetting(db, "hide_money")) === "1");
       setCustomers(await getCustomersWithBalance(db));
       setStoreName(await getSetting(db, "store_name"));
+      const goalText = await getSetting(db, "daily_goal");
+      setDailyGoal(goalText !== null ? Number(goalText) : null);
       setAlertCount((await getAlerts(db)).length);
     } catch (error) {
       console.log("Couldn't load the home screen:", error);
@@ -297,6 +304,20 @@ export default function Index() {
     }
   }
 
+  // UNDO in the "Sold" toast: no "are you sure?" here, because the tap
+  // comes right after the sale (that's what the button is for)
+  async function undoFromToast(sale: RecentSale) {
+    setToast(null);
+    setToastSale(null);
+    try {
+      await undoSale(db, sale);
+      await loadAll();
+      setToast(t("home.undoneToast", { quantity: sale.quantity, name: sale.productName }));
+    } catch (error) {
+      Alert.alert(t("home.couldntUndo"), String(error));
+    }
+  }
+
   // ─── Selling with − 1 + ─────────────────────────────────────────────
 
   function quantityOf(product: Product): number {
@@ -323,6 +344,7 @@ export default function Index() {
       setQuantities({ ...quantities, [product.id]: 1 });
       await loadAll();
       if (saleId !== null) {
+        setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
         setToast(
           t("home.soldManyToast", {
             quantity: quantity,
@@ -611,6 +633,25 @@ export default function Index() {
                   </Text>
                 </Pressable>
               </View>
+
+              {/* Today's goal (set in Settings): "₱1,250 of ₱2,000" + a bar */}
+              {dailyGoal !== null && dailyGoal > 0 && !hideMoney ? (
+                <View style={styles.goalBox}>
+                  <View style={styles.goalTextRow}>
+                    <Text style={styles.goalText} numberOfLines={1}>
+                      {today.pesos >= dailyGoal
+                        ? t("home.goalReached")
+                        : t("home.goalProgress", { sold: formatPeso(today.pesos), goal: formatPeso(dailyGoal) })}
+                    </Text>
+                    <Text style={styles.goalPercent}>{Math.floor((today.pesos / dailyGoal) * 100)}%</Text>
+                  </View>
+                  <ProgressBar
+                    value={today.pesos / dailyGoal}
+                    color={colors.yellow}
+                    track="rgba(255, 255, 255, 0.22)"
+                  />
+                </View>
+              ) : null}
             </Gradient>
           ) : null}
 
@@ -902,7 +943,16 @@ export default function Index() {
       />
 
       {/* "✓ Sold 2 × Coke · ₱40.00" slides in at the top */}
-      <Toast message={toast} onHide={() => setToast(null)} />
+      <Toast
+        message={toast}
+        onHide={() => {
+          setToast(null);
+          setToastSale(null);
+        }}
+        action={
+          toastSale !== null ? { label: t("home.undoCaps"), onPress: () => undoFromToast(toastSale) } : undefined
+        }
+      />
 
       {/* Restock tile: choose what arrived from the supplier */}
       <ProductPicker
@@ -1138,6 +1188,26 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.white,
       opacity: 0.85,
       marginBottom: 2,
+    },
+    goalBox: {
+      marginTop: 12,
+      gap: 6,
+    },
+    goalTextRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    goalText: {
+      flex: 1,
+      fontSize: font(11),
+      fontFamily: fonts.bodyMedium,
+      color: colors.white,
+    },
+    goalPercent: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.white,
     },
     miniSub: {
       fontSize: font(10),

@@ -13,7 +13,7 @@ Ideas from Mikkei and from building, kept here so nothing is lost. Each becomes 
 
 ## Ideas list (2026-10-21, for Mikkei to pick)
 **At the counter (fastest wins)**
-1. **Change calculator (sukli)** on the receipt + Counter Mode: tap ₱100 / ₱500 → change + which bills (Stitch "Quick Punch In").
+1. ✅ built → [[Change calculator (sukli)]]. **Change calculator (sukli)** on the receipt + Counter Mode: tap ₱100 / ₱500 → change + which bills (Stitch "Quick Punch In").
 2. **Hold a basket**: park one customer's scan list, serve the next, come back (busy rush hour).
 3. **Price check mode**: scan → shows price + stock big, sells nothing (for customers asking "magkano?").
 4. **Haptic + sound on a good scan** (expo-haptics; a short beep) so you don't have to look.
@@ -32,7 +32,7 @@ Ideas from Mikkei and from building, kept here so nothing is lost. Each becomes 
 13. **Bawas Utang receipt** to share after a payment (before / paid / remaining).
 
 **Money**
-14. **Daily goal** on the money card ("₱1,250 of ₱2,000 today") with a progress bar.
+14. ✅ built → [[Daily goal]]. **Daily goal** on the money card ("₱1,250 of ₱2,000 today") with a progress bar.
 15. **Monthly report** (this month vs last month) + best day of the week.
 16. **End-of-day summary** to share (Z-reading text): sales, cash, GCash/Maya, utang, expenses.
 
@@ -40,7 +40,7 @@ Ideas from Mikkei and from building, kept here so nothing is lost. Each becomes 
 17. **Backup from the Alerts screen** in one tap, and a weekly reminder.
 18. **Phone notifications** (expo-notifications): close the day, backup, low stock ([[Notifications]] step 2).
 19. **Tagalog / Bisaya** words (Phase 5) + a "first time" guide (3 swipe cards: Scan, Utang, Report).
-20. **Undo in the Sold toast** for quick sells from the grid ("Sold 1 Coke · UNDO").
+20. ✅ built → [[Undo in the Sold toast]]. **Undo in the Sold toast** for quick sells from the grid ("Sold 1 Coke · UNDO").
 
 **Fixes / polish noticed**
 - Hard-coded English left in Scan to sell, Report details, Close the day, Expenses, Low stock → move to i18n.
