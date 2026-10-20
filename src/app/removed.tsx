@@ -88,6 +88,7 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
     },
     name: {
+      color: colors.text, // dark mode: never the default black
       fontSize: font(16),
     },
     info: {

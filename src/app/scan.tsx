@@ -160,11 +160,13 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
     },
     message: {
+      color: colors.text, // dark mode: never the default black
       fontSize: font(16),
       textAlign: "center",
       marginBottom: 12,
     },
     name: {
+      color: colors.text, // dark mode: never the default black
       fontSize: font(22),
       fontWeight: "bold",
       textAlign: "center",

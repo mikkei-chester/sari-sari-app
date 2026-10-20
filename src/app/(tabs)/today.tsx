@@ -784,6 +784,7 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 2,
     },
     statValue: {
+      color: colors.text, // dark mode: never the default black
       fontSize: font(17),
       fontWeight: "bold",
     },
@@ -984,6 +985,7 @@ function makeStyles({ colors, font }: Theme) {
       marginBottom: 8,
     },
     modalTitle: {
+      color: colors.text, // dark mode: never the default black
       fontSize: font(22),
       fontWeight: "bold",
     },

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import EmptyState from "@/components/EmptyState";
 import ProductForm from "@/components/ProductForm";
 import {
   checkBarcodeIsFree,
@@ -60,7 +61,7 @@ export default function EditProductScreen() {
   if (product === null) {
     return (
       <View style={styles.screen}>
-        <Text>Product not found.</Text>
+        <EmptyState icon="alert-circle-outline" title="Product not found." />
       </View>
     );
   }

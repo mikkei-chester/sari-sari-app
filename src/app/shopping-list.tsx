@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, Stack, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -224,7 +224,7 @@ export default function ShoppingListScreen() {
           ]
         );
       } else {
-        setToast(t("shopping.stockedDone", { count: count }));
+        askWhereNext(t("shopping.stockedDone", { count: count }));
       }
     } catch (error) {
       Alert.alert(String(error));
@@ -233,6 +233,15 @@ export default function ShoppingListScreen() {
 
   // "Done shopping": save the ticked items as a trip (Past trips), then take
   // them off the list. Warn first if some aren't in stock yet.
+  // After shopping: offer the next screen (Products, Past trips) or stay here
+  function askWhereNext(title: string) {
+    Alert.alert(title, t("shopping.whereNext"), [
+      { text: t("shopping.stay"), style: "cancel" },
+      { text: t("shopping.navTrips"), onPress: () => router.push("/shopping-trips") },
+      { text: t("shopping.navProducts"), onPress: () => router.push("/catalogue") },
+    ]);
+  }
+
   function confirmDone() {
     const message =
       toStockCount > 0
@@ -246,7 +255,7 @@ export default function ShoppingListScreen() {
           try {
             await saveShoppingTrip(db);
             await load();
-            setToast(t("shopping.tripSaved"));
+            askWhereNext(t("shopping.tripSaved"));
           } catch (error) {
             Alert.alert(String(error));
           }
@@ -332,15 +341,27 @@ export default function ShoppingListScreen() {
         />
         <Button title={t("shopping.addItem")} mIcon="add" color="green" style={styles.flex1} onPress={() => setAddOpen(true)} />
       </View>
-      <Pressable
-        style={styles.tripsLink}
-        onPress={() => router.push("/shopping-trips")}
-        hitSlop={8}
-        accessibilityRole="link"
-      >
-        <Icon name="history" size={font(18)} color={colors.blue} />
-        <Text style={styles.tripsLinkText}>{t("shopping.pastTrips")} ›</Text>
-      </Pressable>
+      {/* Shortcuts: where you often go from here */}
+      <View style={styles.navRow}>
+        {[
+          { icon: "history" as const, label: t("shopping.navTrips"), route: "/shopping-trips" as const, color: colors.blue, bg: colors.blueBg },
+          { icon: "photo-library" as const, label: t("shopping.navProducts"), route: "/catalogue" as const, color: colors.green, bg: colors.greenBg },
+          { icon: "warning" as const, label: t("shopping.navLow"), route: "/low-stock" as const, color: colors.red, bg: colors.redBg },
+        ].map((link) => (
+          <Pressable
+            key={link.route}
+            style={({ pressed }) => [styles.navButton, { backgroundColor: link.bg }, pressed ? styles.pressed : null]}
+            onPress={() => router.push(link.route)}
+            hitSlop={4}
+            accessibilityRole="button"
+          >
+            <Icon name={link.icon} size={font(18)} color={link.color} />
+            <Text style={[styles.navText, { color: link.color }]} numberOfLines={1}>
+              {link.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 
@@ -374,6 +395,23 @@ export default function ShoppingListScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* A "Past trips" button in the top bar, always in sight */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable
+              style={styles.headerButton}
+              onPress={() => router.push("/shopping-trips")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("shopping.navTrips")}
+            >
+              <Icon name="history" size={font(18)} color={colors.green} />
+              <Text style={styles.headerButtonText}>{t("shopping.navTrips")}</Text>
+            </Pressable>
+          ),
+        }}
+      />
       <FlatList
         data={items}
         keyExtractor={(item) => item.id.toString()}
@@ -637,17 +675,41 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.orange,
       marginTop: 2,
     },
-    tripsLink: {
+    navRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginBottom: 12,
+    },
+    navButton: {
+      flex: 1,
       flexDirection: "row",
       alignItems: "center",
-      alignSelf: "flex-end",
-      gap: 4,
-      marginBottom: 10,
+      justifyContent: "center",
+      gap: 6,
+      height: 38,
+      borderRadius: radius.medium,
     },
-    tripsLinkText: {
-      fontSize: font(13),
+    navText: {
+      flexShrink: 1,
+      fontSize: font(12),
       fontFamily: fonts.label,
-      color: colors.blue,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    headerButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 999,
+      backgroundColor: colors.greenBg,
+    },
+    headerButtonText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.green,
     },
     makeProduct: {
       flexDirection: "row",

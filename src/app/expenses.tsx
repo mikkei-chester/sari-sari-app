@@ -196,6 +196,7 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 8,
     },
     switchText: {
+      color: colors.text, // dark mode: never the default black
       flex: 1,
       fontSize: font(15),
     },
@@ -233,6 +234,7 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
     },
     description: {
+      color: colors.text, // dark mode: never the default black
       fontSize: font(16),
     },
     date: {

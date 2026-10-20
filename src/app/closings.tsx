@@ -119,6 +119,7 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
     },
     day: {
+      color: colors.text, // dark mode: never the default black
       fontSize: font(16),
       fontWeight: "bold",
     },
