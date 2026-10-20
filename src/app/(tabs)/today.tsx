@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   FlatList,
@@ -17,6 +18,7 @@ import {
 import {
   DrawerCount,
   getLastStartingChange,
+  getSalesByHour,
   getSalesByProduct,
   getSalesTotals,
   getSalesPerDay,
@@ -25,11 +27,16 @@ import {
   saveDrawerCount,
   SalesTotals,
 } from "@/db";
+import Animated, { FadeInDown } from "react-native-reanimated";
+
 import BarChart, { Bar } from "@/components/BarChart";
+import Gradient from "@/components/Gradient";
+import Icon from "@/components/Icon";
+import Money from "@/components/Money";
 import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { localDateText } from "@/dates";
-import { formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One line of a receipt-style list: label on the left, amount on the right.
@@ -57,11 +64,14 @@ function Line(props: LineProps) {
 
 // This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
-  const { colors } = useTheme();
+  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
-  // 1 = today, 7 = the last 7 days (today included)
+  // 1 = today, 7 = the last 7 days, 30 = the last 30 days (today included)
   const [days, setDays] = useState(1);
+  // Sales per 2-hour block (last 30 days), for the busy-hours chart
+  const [hours, setHours] = useState<Bar[]>([]);
   const [totals, setTotals] = useState<SalesTotals | null>(null);
   const [byProduct, setByProduct] = useState<ProductSales[]>([]);
   // Close the day: today's last closing count (null = not closed yet),
@@ -82,6 +92,7 @@ export default function TodayScreen() {
       const loadedByProduct = await getSalesByProduct(db, days);
       setByProduct(loadedByProduct);
       setWeek(await loadWeek());
+      setHours(await loadHours());
       const loadedClosing = await getTodayDrawerCount(db);
       setClosing(loadedClosing);
     } catch (error) {
@@ -107,7 +118,6 @@ export default function TodayScreen() {
     day: "numeric",
   });
   const isToday = days === 1;
-  const period = isToday ? "today" : "in the last 7 days";
 
   async function openClose() {
     // Fill the starting change in with last time's (usually the same every day)
@@ -191,6 +201,33 @@ export default function TodayScreen() {
     return bars;
   }
 
+  // Busy hours: sales counted per 2-hour block from 6 AM to 10 PM
+  async function loadHours(): Promise<Bar[]> {
+    const perHour = await getSalesByHour(db);
+    const bars: Bar[] = [];
+    let best = -1;
+    let bestIndex = -1;
+    for (let start = 6; start < 22; start = start + 2) {
+      let count = 0;
+      for (const row of perHour) {
+        if (row.hour >= start && row.hour < start + 2) {
+          count = count + row.sales;
+        }
+      }
+      // "6", "8", … "12", "2", … in 12-hour time with AM / PM on a few
+      const shown = start > 12 ? start - 12 : start;
+      bars.push({ label: `${shown}${start < 12 ? "a" : "p"}`, value: count });
+      if (count > best) {
+        best = count;
+        bestIndex = bars.length - 1;
+      }
+    }
+    if (best > 0) {
+      bars[bestIndex].highlight = true; // the busiest block in the strong color
+    }
+    return bars;
+  }
+
   // The ⓘ button: the explanations, only when asked for
   function explainNumbers() {
     Alert.alert(
@@ -206,67 +243,144 @@ export default function TodayScreen() {
   // ListHeaderComponent, so the WHOLE screen scrolls together.
   const header = (
     <View>
-      {/* Today / 7 days switch, and the ⓘ button */}
+      {/* Today / 7 days / 30 days, and the ⓘ button */}
       <View style={styles.topRow}>
-        <View style={styles.switchRow}>
-          <Pressable style={isToday ? styles.switchOn : styles.switchOff} onPress={() => setDays(1)}>
-            <Text style={isToday ? styles.switchOnText : styles.switchOffText}>Today</Text>
-          </Pressable>
-          <Pressable style={isToday ? styles.switchOff : styles.switchOn} onPress={() => setDays(7)}>
-            <Text style={isToday ? styles.switchOffText : styles.switchOnText}>7 days</Text>
-          </Pressable>
+        <View style={styles.segment}>
+          {[1, 7, 30].map((value) => {
+            const on = days === value;
+            const label = value === 1 ? t("report.today") : value === 7 ? t("report.week") : t("report.month");
+            return (
+              <Pressable
+                key={value}
+                style={[styles.segmentItem, on ? styles.segmentOn : null]}
+                onPress={() => setDays(value)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+              >
+                <Text style={[styles.segmentText, on ? styles.segmentTextOn : null]}>{label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
-        <Pressable onPress={explainNumbers} hitSlop={10}>
-          <Ionicons name="information-circle-outline" size={26} color={colors.textMuted} />
+        <Pressable onPress={explainNumbers} hitSlop={10} accessibilityRole="button" accessibilityLabel="What the numbers mean">
+          <Icon name="info-outline" size={font(24)} color={colors.textMuted} />
         </Pressable>
       </View>
-      <Text style={styles.date}>{isToday ? todayText : `Last 7 days, up to ${todayText}`}</Text>
+      <Text style={styles.date}>{isToday ? todayText : `${days === 7 ? t("report.week") : t("report.month")} · ${todayText}`}</Text>
 
-      {/* The 3 numbers that matter, side by side */}
-      <View style={styles.statRow}>
-        <View style={[styles.stat, { backgroundColor: colors.greenBg }]}>
-          <Ionicons name="cart-outline" size={16} color={colors.green} />
-          <Text style={styles.statLabel}>Sales</Text>
-          <Text style={[styles.statValue, { color: colors.green }]} numberOfLines={1} adjustsFontSizeToFit>
-            {formatPeso(totals.pesos)}
-          </Text>
-          <Text style={styles.statSub}>{totals.items} items</Text>
-        </View>
-        <View style={[styles.stat, { backgroundColor: colors.yellowBg }]}>
-          <Ionicons name="wallet-outline" size={16} color={colors.orange} />
-          <Text style={styles.statLabel}>{isToday ? "Cash" : "Cash in"}</Text>
-          <Text style={[styles.statValue, { color: colors.orange }]} numberOfLines={1} adjustsFontSizeToFit>
-            {formatPeso(totals.cashExpected)}
-          </Text>
-          <Text style={styles.statSub}>{isToday ? "in drawer" : "7 days"}</Text>
-        </View>
-        <View style={[styles.stat, { backgroundColor: colors.blueBg }]}>
-          <Ionicons name="trending-up-outline" size={16} color={colors.blue} />
-          <Text style={styles.statLabel}>Net tubo</Text>
-          <Text style={[styles.statValue, { color: colors.blue }]} numberOfLines={1} adjustsFontSizeToFit>
-            {formatPeso(totals.netProfit)}
-          </Text>
-          <Text style={styles.statSub}>after expenses</Text>
-        </View>
-      </View>
+      {/* The hero card: net tubo + margin, then sales and cash */}
+      <Animated.View entering={FadeInDown.duration(260)}>
+        <Gradient tone="green" style={styles.hero}>
+          <View style={styles.heroCircle} pointerEvents="none" />
+          <View style={styles.heroTop}>
+            <Icon name="savings" size={font(18)} color={colors.white} />
+            <Text style={styles.heroLabel}>{t("report.netTubo")}</Text>
+            {totals.pesos > 0 ? (
+              <View style={styles.marginPill}>
+                <Text style={styles.marginText}>
+                  {t("report.margin", { percent: Math.round((totals.profit / totals.pesos) * 1000) / 10 })}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Money value={totals.netProfit} size={32} color={colors.white} countUp smallCents />
+          <Text style={styles.heroSub}>{t("report.afterExpenses", { amount: formatPeso(totals.expenses) })}</Text>
+          <View style={styles.heroMiniRow}>
+            <View style={styles.heroMini}>
+              <Text style={styles.heroMiniLabel}>{t("report.totalSales")}</Text>
+              <Text style={styles.heroMiniValue}>{formatPeso(totals.pesos)}</Text>
+              <Text style={styles.heroMiniSub}>{t("report.itemsCount", { count: totals.items, sales: totals.sales })}</Text>
+            </View>
+            <View style={styles.heroMini}>
+              <Text style={styles.heroMiniLabel}>{isToday ? t("report.cashDrawer") : t("report.cashIn")}</Text>
+              <Text style={styles.heroMiniValue}>{formatPeso(totals.cashExpected)}</Text>
+              <Text style={styles.heroMiniSub}>Cash − utang − GCash/Maya</Text>
+            </View>
+          </View>
+        </Gradient>
+      </Animated.View>
 
-      {/* Sales per day, last 7 days (like the chart in reference-8) */}
-      <View style={styles.chartCard}>
-        <Text style={styles.detailsTitle}>LAST 7 DAYS</Text>
+      {/* How customers paid: one bar split by method */}
+      {totals.pesos > 0 ? (
+        <Animated.View entering={FadeInDown.delay(60).duration(260)} style={styles.card}>
+          <Text style={styles.cardTitle}>{t("report.paymentFlow")}</Text>
+          {(() => {
+            const cash = Math.max(0, totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya);
+            const parts = [
+              { label: t("report.cash"), value: cash, color: colors.green },
+              { label: "GCash", value: totals.salesGcash, color: colors.blue },
+              { label: "Maya", value: totals.salesMaya, color: colors.purple },
+              { label: t("report.utang"), value: totals.putOnUtang, color: colors.orange },
+            ];
+            return (
+              <>
+                <View style={styles.flowBar}>
+                  {parts.map((part) =>
+                    part.value > 0 ? (
+                      <View key={part.label} style={{ flex: part.value, backgroundColor: part.color }} />
+                    ) : null
+                  )}
+                </View>
+                <View style={styles.flowLegend}>
+                  {parts.map((part) => (
+                    <View key={part.label} style={styles.flowItem}>
+                      <View style={[styles.flowDot, { backgroundColor: part.color }]} />
+                      <View>
+                        <Text style={styles.flowLabel}>
+                          {part.label} · {Math.round((part.value / totals.pesos) * 100)}%
+                        </Text>
+                        <Text style={styles.flowValue}>{formatPeso(part.value)}</Text>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              </>
+            );
+          })()}
+        </Animated.View>
+      ) : null}
+
+      {/* Sales per day, last 7 days */}
+      <Animated.View entering={FadeInDown.delay(120).duration(260)} style={styles.card}>
+        <Text style={styles.cardTitle}>{t("report.salesChart")}</Text>
         <View style={styles.gapTop}>
           <BarChart bars={week} />
         </View>
-        {/* Forecast, best days, busy hours, running out, slow movers */}
-        <Button
-          title="Insights & forecast"
-          icon="bulb-outline"
-          color="blue"
-          outline
-          size="small"
-          style={styles.gapTop}
-          onPress={() => router.push("/insights")}
-        />
+      </Animated.View>
+
+      {/* Busy hours (last 30 days) */}
+      {hours.some((bar) => bar.value > 0) ? (
+        <Animated.View entering={FadeInDown.delay(180).duration(260)} style={styles.card}>
+          <Text style={styles.cardTitle}>{t("report.busyHours")}</Text>
+          <View style={styles.gapTop}>
+            <BarChart bars={hours} />
+          </View>
+        </Animated.View>
+      ) : null}
+
+      {/* Shortcuts */}
+      <View style={styles.linkRow}>
+        <Pressable style={styles.linkCard} onPress={() => router.push("/insights")} accessibilityRole="button">
+          <Icon name="insights" size={font(18)} color={colors.blue} />
+          <Text style={styles.linkCardText}>{t("report.insights")}</Text>
+        </Pressable>
+        <Pressable style={styles.linkCard} onPress={() => router.push("/transactions")} accessibilityRole="button">
+          <Icon name="receipt" size={font(18)} color={colors.purple} />
+          <Text style={styles.linkCardText}>{t("report.transactions")}</Text>
+        </Pressable>
       </View>
+
+      {/* Expenses in this period */}
+      {totals.expenses > 0 ? (
+        <Pressable style={styles.expenseCard} onPress={() => router.push("/expenses")} accessibilityRole="button">
+          <View style={styles.expenseIcon}>
+            <Icon name="receipt-long" size={font(18)} color={colors.red} />
+          </View>
+          <Text style={[styles.expenseTitle, styles.flex1]}>{t("report.expenses")}</Text>
+          <Text style={styles.expenseAmount}>−{formatPeso(totals.expenses)}</Text>
+          <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
 
       {/* Close the day: one compact row, only on the Today view */}
       {isToday ? (
@@ -324,7 +438,7 @@ export default function TodayScreen() {
         </View>
       ) : null}
 
-      <Text style={styles.listTitle}>Best-sellers {period}</Text>
+      <Text style={styles.listTitle}>{t("report.bestSellers")}</Text>
     </View>
   );
 
@@ -337,13 +451,20 @@ export default function TodayScreen() {
         ListEmptyComponent={<Text style={styles.empty}>Nothing sold yet.</Text>}
         contentContainerStyle={styles.content}
         renderItem={({ item, index }) => (
-          <View style={styles.row}>
-            {/* index = the row's position (0, 1, 2...), so +1 gives the rank */}
-            <Text style={styles.rank}>{index + 1}.</Text>
-            <Text style={styles.name}>{item.name}</Text>
-            <Text style={styles.quantity}>×{item.quantity}</Text>
+          <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 30).duration(240)} style={styles.row}>
+            {/* index = the row's position (0, 1, 2...), so +1 gives the rank.
+                Number 1 gets a filled green circle */}
+            <View style={[styles.rankCircle, index === 0 ? styles.rankFirst : null]}>
+              <Text style={[styles.rank, index === 0 ? styles.rankFirstText : null]}>{index + 1}</Text>
+            </View>
+            <View style={styles.flex1}>
+              <Text style={styles.name} numberOfLines={1}>
+                {item.name}
+              </Text>
+              <Text style={styles.quantity}>×{item.quantity}</Text>
+            </View>
             <Text style={styles.pesos}>{formatPeso(item.pesos)}</Text>
-          </View>
+          </Animated.View>
         )}
       />
 
@@ -411,6 +532,224 @@ export default function TodayScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    // v9 "Ulat Kita" look (design/stitch/v2/report.png)
+    segment: {
+      flex: 1,
+      flexDirection: "row",
+      padding: 3,
+      borderRadius: 999,
+      backgroundColor: colors.greyBg,
+    },
+    segmentItem: {
+      flex: 1,
+      height: 34,
+      borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    segmentOn: {
+      backgroundColor: colors.green,
+    },
+    segmentText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
+    segmentTextOn: {
+      color: colors.white,
+    },
+    hero: {
+      padding: 16,
+      borderRadius: radius.large + 2,
+      marginBottom: 12,
+      overflow: "hidden",
+    },
+    heroCircle: {
+      position: "absolute",
+      width: 220,
+      height: 220,
+      borderRadius: 110,
+      top: -90,
+      right: -70,
+      backgroundColor: "rgba(255, 255, 255, 0.07)",
+    },
+    heroTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginBottom: 4,
+    },
+    heroLabel: {
+      flex: 1,
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      letterSpacing: 0.8,
+      textTransform: "uppercase",
+      color: colors.white,
+      opacity: 0.9,
+    },
+    marginPill: {
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      borderRadius: 999,
+      backgroundColor: "rgba(255, 255, 255, 0.18)",
+    },
+    marginText: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.white,
+    },
+    heroSub: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.white,
+      opacity: 0.8,
+    },
+    heroMiniRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 12,
+    },
+    heroMini: {
+      flex: 1,
+      padding: 10,
+      borderRadius: radius.medium,
+      backgroundColor: "rgba(0, 0, 0, 0.14)",
+    },
+    heroMiniLabel: {
+      fontSize: font(11),
+      fontFamily: fonts.body,
+      color: colors.white,
+      opacity: 0.85,
+    },
+    heroMiniValue: {
+      fontSize: font(16),
+      fontFamily: fonts.money,
+      color: colors.white,
+      marginTop: 2,
+    },
+    heroMiniSub: {
+      fontSize: font(10),
+      fontFamily: fonts.body,
+      color: colors.white,
+      opacity: 0.7,
+      marginTop: 2,
+    },
+    card: {
+      padding: 14,
+      marginBottom: 12,
+      borderRadius: radius.large,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    cardTitle: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    flowBar: {
+      flexDirection: "row",
+      height: 12,
+      borderRadius: 6,
+      overflow: "hidden",
+      marginTop: 12,
+      backgroundColor: colors.greyBg,
+    },
+    flowLegend: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      rowGap: 10,
+      marginTop: 12,
+    },
+    flowItem: {
+      width: "50%",
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 6,
+    },
+    flowDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      marginTop: 3,
+    },
+    flowLabel: {
+      fontSize: font(11),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    flowValue: {
+      fontSize: font(14),
+      fontFamily: fonts.money,
+      color: colors.text,
+    },
+    linkRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginBottom: 12,
+    },
+    linkCard: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      padding: 12,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    linkCardText: {
+      flex: 1,
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    expenseCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 12,
+      marginBottom: 12,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    expenseIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.redBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    expenseTitle: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    expenseAmount: {
+      fontSize: font(15),
+      fontFamily: fonts.money,
+      color: colors.red,
+    },
+    rankCircle: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: colors.greyBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    rankFirst: {
+      backgroundColor: colors.green,
+    },
+    rankFirstText: {
+      color: colors.white,
+    },
     screen: {
       flex: 1,
     },
@@ -586,37 +925,44 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.red,
     },
     listTitle: {
-      fontSize: font(13),
-      fontWeight: "bold",
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      textTransform: "uppercase",
       color: colors.textSoft,
       letterSpacing: 1,
       marginTop: 6,
-      marginBottom: 4,
+      marginBottom: 8,
     },
     row: {
       flexDirection: "row",
       alignItems: "center",
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.dividerLight,
+      gap: 10,
+      padding: 10,
+      marginBottom: 6,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
     },
     rank: {
-      width: 28,
-      color: colors.textMuted,
-    },
-    name: {
-      flex: 1,
-      fontSize: font(16),
-    },
-    quantity: {
-      width: 48,
-      textAlign: "right",
+      fontSize: font(13),
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
+    name: {
+      fontSize: font(14),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    quantity: {
+      fontSize: font(11),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
     pesos: {
-      width: 100,
-      textAlign: "right",
-      fontWeight: "bold",
+      fontSize: font(15),
+      fontFamily: fonts.money,
+      color: colors.green,
     },
     empty: {
       fontSize: font(16),
