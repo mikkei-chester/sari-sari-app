@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
+import Gradient from "@/components/Gradient";
 import Icon, { MIconName } from "@/components/Icon";
 import PressableScale from "@/components/PressableScale";
 import { fonts, minTap, radius } from "@/theme";
@@ -52,6 +53,9 @@ export default function Button(props: ButtonProps) {
   // So a button without `size` is "normal".
   const size = props.size ?? "normal";
   const textColor = props.outline ? color : colors.white;
+  // Filled green / purple buttons get a soft gradient behind the label
+  const gradientTone =
+    !props.outline && !props.disabled && (props.color === "green" || props.color === "purple") ? props.color : null;
 
   return (
     <PressableScale
@@ -64,10 +68,12 @@ export default function Button(props: ButtonProps) {
         size === "small" ? styles.small : null,
         props.outline
           ? { backgroundColor: colors.card, borderColor: color }
-          : { backgroundColor: color, borderColor: color },
+          : { backgroundColor: color, borderColor: gradientTone !== null ? "transparent" : color },
+        gradientTone !== null ? styles.clip : null,
         props.style,
       ]}
     >
+      {gradientTone !== null ? <Gradient tone={gradientTone} style={StyleSheet.absoluteFill} /> : null}
       {props.mIcon !== undefined ? (
         <View style={props.title !== "" ? styles.icon : null}>
           <Icon name={props.mIcon} size={font(size === "big" ? 22 : size === "small" ? 16 : 19)} color={textColor} />
@@ -117,6 +123,9 @@ function makeStyles({ font }: Theme) {
     },
     icon: {
       marginRight: 6,
+    },
+    clip: {
+      overflow: "hidden", // keeps the gradient inside the rounded corners
     },
     text: {
       fontSize: font(15),

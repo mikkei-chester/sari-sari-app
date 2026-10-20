@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
 
+import Gradient from "@/components/Gradient";
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
@@ -116,7 +117,7 @@ export default function CustomersScreen() {
         ListHeaderComponent={
           <View>
             {/* Purple total card, like the green money card on Home */}
-            <View style={styles.totalCard}>
+            <Gradient tone="purple" style={styles.totalCard}>
               <Text style={styles.totalLabel}>{t("utang.outside")}</Text>
               <Money value={totalOutside} size={34} color={colors.white} countUp />
               <Text style={styles.totalSub}>
@@ -129,7 +130,7 @@ export default function CustomersScreen() {
                     : t("utang.oldMany", { count: peopleOld, days: OLD_UTANG_DAYS })}
                 </Text>
               ) : null}
-            </View>
+            </Gradient>
 
             <Button
               title={t("utang.newCustomer")}
@@ -242,7 +243,6 @@ function makeStyles({ colors, font }: Theme) {
     totalCard: {
       padding: 16,
       borderRadius: radius.large,
-      backgroundColor: colors.purple,
       marginBottom: 12,
       ...cardShadow,
     },

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import Gradient from "@/components/Gradient";
 import Icon, { MIconName } from "@/components/Icon";
 import Logo from "@/components/Logo";
 import { cardShadow, fonts } from "@/theme";
@@ -37,7 +38,9 @@ function ScanButton() {
         accessibilityRole="button"
         accessibilityLabel={t("tabs.scanToSell")}
       >
-        <Icon name="qr-code-scanner" size={30} color={colors.white} />
+        <Gradient tone="green" style={styles.scanGradient}>
+          <Icon name="qr-code-scanner" size={30} color={colors.white} />
+        </Gradient>
       </Pressable>
       <Text style={styles.scanLabel}>{t("tabs.scan")}</Text>
     </View>
@@ -134,12 +137,24 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.green,
       alignItems: "center",
       justifyContent: "center",
-      ...cardShadow,
+      overflow: "hidden", // keeps the gradient inside the circle
+      // A green glow under it (Stitch: the center action hub)
+      shadowColor: colors.green,
+      shadowOpacity: 0.35,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 8,
     },
     pressed: {
       opacity: 0.8,
     },
-    scanLabel: {
+    scanGradient: {
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scanLabel: {
       fontSize: font(11),
       fontFamily: fonts.label,
       color: colors.green,

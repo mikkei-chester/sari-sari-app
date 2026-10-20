@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import Gradient from "@/components/Gradient";
 import Badge from "@/components/Badge";
 import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
@@ -98,9 +99,15 @@ function Tile(props: TileProps) {
       onPress={props.onPress}
       accessibilityLabel={`${props.title}, ${props.subtitle}`}
     >
-      <View style={[styles.tileIcon, { backgroundColor: props.highlight ? colors.green : tone.background }]}>
-        <Icon name={props.icon} size={font(20)} color={props.highlight ? colors.white : tone.color} />
-      </View>
+      {props.highlight ? (
+        <Gradient tone="green" style={styles.tileIcon}>
+          <Icon name={props.icon} size={font(20)} color={colors.white} />
+        </Gradient>
+      ) : (
+        <View style={[styles.tileIcon, { backgroundColor: tone.background }]}>
+          <Icon name={props.icon} size={font(20)} color={tone.color} />
+        </View>
+      )}
       {showCount ? (
         <View style={[styles.countBubble, { backgroundColor: props.tone === "purple" ? colors.purple : colors.red }]}>
           <Text style={styles.countText}>{props.count}</Text>
@@ -417,7 +424,7 @@ export default function Index() {
         <>
           {/* The money card, like GCash's balance card */}
           {today !== null ? (
-            <View style={styles.moneyCard}>
+            <Gradient tone="green" style={styles.moneyCard}>
               {/* Decoration: two see-through circles in the corner */}
               <View style={styles.circleBig} pointerEvents="none" />
               <View style={styles.circleSmall} pointerEvents="none" />
@@ -477,7 +484,7 @@ export default function Index() {
                   </Text>
                 </Pressable>
               </View>
-            </View>
+            </Gradient>
           ) : null}
 
           {/* Only shown when there's a sale from the last 5 minutes */}
@@ -764,6 +771,7 @@ export default function Index() {
                   accessibilityRole="button"
                   accessibilityLabel={`${t("home.sell")} ${quantity} ${item.name}`}
                 >
+                  {!isSoldOut ? <Gradient tone="green" style={StyleSheet.absoluteFill} /> : null}
                   <Text style={styles.sellText}>{isSoldOut ? t("home.out") : t("home.sell")}</Text>
                 </Pressable>
               </View>
@@ -857,7 +865,6 @@ function makeStyles({ colors, font }: Theme) {
     moneyCard: {
       padding: 16,
       borderRadius: radius.large + 2,
-      backgroundColor: colors.green,
       marginBottom: 14,
       overflow: "hidden", // the circles stay inside the rounded card
       shadowColor: colors.green,
@@ -1239,6 +1246,7 @@ function makeStyles({ colors, font }: Theme) {
       height: 28,
       marginLeft: 6,
       borderRadius: 8,
+      overflow: "hidden", // keeps the gradient inside the corners
       backgroundColor: colors.green,
       alignItems: "center",
       justifyContent: "center",

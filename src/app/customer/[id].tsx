@@ -18,6 +18,7 @@ import {
   PaymentMethod,
   sell,
 } from "@/db";
+import Gradient from "@/components/Gradient";
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -318,7 +319,7 @@ export default function CustomerScreen() {
         ListHeaderComponent={
           <View>
             {/* Balance card: purple while they owe, green when all paid */}
-            <View style={[styles.balanceCard, balance > 0 ? null : styles.balanceCardPaid]}>
+            <Gradient tone={balance > 0 ? "purple" : "green"} style={styles.balanceCard}>
               <Text style={styles.balanceLabel}>{balance > 0 ? t("customer.stillOwes") : t("customer.allPaid")}</Text>
               <Money value={balance} size={36} color={colors.white} countUp />
               <Text style={styles.balanceSub}>
@@ -341,7 +342,7 @@ export default function CustomerScreen() {
                   <Text style={styles.shareButtonText}>{t("customer.shareStatement")}</Text>
                 </Pressable>
               ) : null}
-            </View>
+            </Gradient>
 
             {/* THE main action: Bayad (only when they owe something) */}
             {balance > 0 ? (
@@ -575,7 +576,6 @@ function makeStyles({ colors, font }: Theme) {
     balanceCard: {
       padding: 16,
       borderRadius: radius.large,
-      backgroundColor: colors.purple,
       marginBottom: 12,
       ...cardShadow,
     },

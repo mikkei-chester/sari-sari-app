@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import Gradient from "@/components/Gradient";
 import { useAppLock } from "@/components/AppLock";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
@@ -246,7 +247,7 @@ export default function CounterMode() {
       </Text>
 
       {/* The big total */}
-      <View style={styles.totalCard}>
+      <Gradient tone="green" style={styles.totalCard}>
         <View>
           <Text style={styles.totalLabel}>{t("counter.total")}</Text>
           <Text style={styles.count}>
@@ -254,7 +255,7 @@ export default function CounterMode() {
           </Text>
         </View>
         <Money value={total} size={38} color={colors.white} />
-      </View>
+      </Gradient>
 
       {/* This customer's list, newest on top */}
       <FlatList
@@ -390,7 +391,6 @@ function makeStyles({ colors, font }: Theme) {
       justifyContent: "space-between",
       padding: 16,
       borderRadius: radius.large,
-      backgroundColor: colors.green,
       ...cardShadow,
     },
     totalLabel: {

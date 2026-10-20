@@ -86,7 +86,7 @@ Plus v2: `customers`, `utang_entries` (+ `from_sale`), `utang_payments`. Plus v4
 - `npx tsc --noEmit` shows errors in the leftover `example/` folder. Ignore them (git ignores the folder too). Filter with `| grep -v "^example/"`.
 - No linter set up. Don't run `npx expo lint` (it installs ESLint by itself).
 - **Changing a table that already exists on the phone:** add a migration in `setUpDatabase` (check `PRAGMA table_info`, then `ALTER TABLE`). Then do a full reload (shake → Reload)
-- Installed libraries: `expo-sqlite`, `expo-sharing`, `expo-camera`, `expo-file-system`, `expo-document-picker`, `expo-image-picker`, `@expo/vector-icons`, `expo-build-properties`, (v9) `i18next`, `react-i18next`, `expo-localization`, `expo-local-authentication`, `expo-secure-store`, `expo-crypto`
+- Installed libraries: `expo-sqlite`, `expo-sharing`, `expo-camera`, `expo-file-system`, `expo-document-picker`, `expo-image-picker`, `@expo/vector-icons`, `expo-build-properties`, (v9) `i18next`, `react-i18next`, `expo-localization`, `expo-local-authentication`, `expo-secure-store`, `expo-crypto`, `@expo-google-fonts/plus-jakarta-sans`, `@expo-google-fonts/inter`, `expo-linear-gradient`
 - `npx tsc` says a new route like `"/scan"` isn't allowed → the route list in `.expo/types` is made by the running dev server. Start the server and check again
 - Don't put `alignItems: "center"` on a box whose child should fill it (the camera went 0 px wide) → [[Camera is a black box but still scans]]
 - Stop the Expo server before installing libraries (Windows file locks → `EPERM`).

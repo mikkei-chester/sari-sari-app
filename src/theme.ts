@@ -40,6 +40,12 @@ export const lightColors = {
   black: "#000",
   background: "#f8f5ef", // screen background: warm, not pure white
   card: "#fff", // cards sit on the background
+
+  // Gradients (top-left → bottom-right) for the hero cards and main buttons
+  gradGreenFrom: "#23995a",
+  gradGreenTo: "#0f5c35",
+  gradPurpleFrom: "#9356d6",
+  gradPurpleTo: "#5b2696",
 };
 
 // The type of a color set: "an object with exactly these keys".
@@ -77,6 +83,11 @@ export const darkColors: Colors = {
   black: "#000",
   background: "#1b1e1d",
   card: "#262a28",
+
+  gradGreenFrom: "#2fa067",
+  gradGreenTo: "#145a37",
+  gradPurpleFrom: "#a86ce4",
+  gradPurpleTo: "#5e2f94",
 };
 
 // Rounded corners, the same everywhere
