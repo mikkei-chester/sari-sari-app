@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Badge from "@/components/Badge";
-import Button from "@/components/Button";
 import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
@@ -96,7 +95,7 @@ function Tile(props: TileProps) {
       accessibilityLabel={`${props.title}, ${props.subtitle}`}
     >
       <View style={[styles.tileIcon, { backgroundColor: props.highlight ? colors.green : tone.background }]}>
-        <Icon name={props.icon} size={font(24)} color={props.highlight ? colors.white : tone.color} />
+        <Icon name={props.icon} size={font(20)} color={props.highlight ? colors.white : tone.color} />
       </View>
       {showCount ? (
         <View style={[styles.countBubble, { backgroundColor: props.tone === "purple" ? colors.purple : colors.red }]}>
@@ -177,7 +176,7 @@ type Filter = "all" | "low" | "loose";
 // The main screen ("/"), from the Stitch design "Compact Modern POS & Home"
 // (design/stitch/v2/home-compact.png): search + Scan, the money card with
 // sales and utang, 8 fast operations, 1-tap staples, then the inventory where
-// every row can sell a quantity right away (− 1 + Sell).
+// every product card (2 per row, a grid) can sell a quantity (− 1 + Sell).
 export default function Index() {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
@@ -376,7 +375,7 @@ export default function Index() {
     <View>
       {/* Search, with a "Scan" pill inside (find a product by its barcode) */}
       <View style={styles.searchBar}>
-        <Icon name="search" size={font(22)} color={colors.textMuted} />
+        <Icon name="search" size={font(20)} color={colors.textMuted} />
         <TextInput
           style={styles.searchInput}
           placeholder={t("home.searchItems")}
@@ -402,7 +401,7 @@ export default function Index() {
           accessibilityRole="button"
           accessibilityLabel={t("home.findByBarcode")}
         >
-          <Icon name="qr-code-scanner" size={font(18)} color={colors.green} />
+          <Icon name="qr-code-scanner" size={font(16)} color={colors.green} />
           <Text style={styles.scanPillText}>{t("home.scanPill")}</Text>
         </Pressable>
       </View>
@@ -433,7 +432,7 @@ export default function Index() {
               </View>
 
               <View style={styles.moneyMainRow}>
-                <Money value={today.cashExpected} size={34} color={colors.white} countUp smallCents hidden={hideMoney} />
+                <Money value={today.cashExpected} size={30} color={colors.white} countUp smallCents hidden={hideMoney} />
                 {/* Close the day lives on the Report screen */}
                 <Pressable
                   onPress={() => router.push("/today")}
@@ -449,7 +448,7 @@ export default function Index() {
               <View style={styles.miniRow}>
                 <View style={styles.miniCard}>
                   <Text style={styles.miniLabel}>{t("home.totalSalesToday")}</Text>
-                  <Money value={today.pesos} size={18} color={colors.white} hidden={hideMoney} />
+                  <Money value={today.pesos} size={16} color={colors.white} hidden={hideMoney} />
                   <Text style={styles.miniSub}>{t("home.itemsSoldCount", { count: today.items })}</Text>
                 </View>
                 <Pressable style={styles.miniCard} onPress={() => router.push("/customers")} accessibilityRole="button">
@@ -461,7 +460,7 @@ export default function Index() {
                       <Text style={styles.dueBadge}>{t("home.dueCount", { count: peopleOld })}</Text>
                     ) : null}
                   </View>
-                  <Money value={utangTotal} size={18} color={colors.white} hidden={hideMoney} />
+                  <Money value={utangTotal} size={16} color={colors.white} hidden={hideMoney} />
                   <Text style={styles.miniSub} numberOfLines={1}>
                     {today.paymentsReceived > 0
                       ? t("home.paidToday", { amount: formatPeso(today.paymentsReceived) })
@@ -481,7 +480,14 @@ export default function Index() {
               <Text style={styles.undoText} numberOfLines={1}>
                 {t("home.lastSale", { quantity: recentSale.quantity, name: recentSale.productName })}
               </Text>
-              <Button title={t("home.undo")} color="orange" outline size="small" onPress={() => confirmUndo(recentSale)} />
+              <Pressable
+                style={styles.undoButton}
+                onPress={() => confirmUndo(recentSale)}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text style={styles.undoButtonText}>{t("home.undo")}</Text>
+              </Pressable>
             </View>
           ) : null}
 
@@ -569,7 +575,7 @@ export default function Index() {
                       onLongPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
                       accessibilityLabel={t("home.quickSellLabel", { name: item.name, price: formatPeso(item.price) })}
                     >
-                      <Thumb photo={item.photo} name={item.name} size={48} />
+                      <Thumb photo={item.photo} name={item.name} size={40} />
                       <Text style={styles.stapleName} numberOfLines={1}>
                         {item.name}
                       </Text>
@@ -680,6 +686,10 @@ export default function Index() {
                 : t("home.nothingHere")}
           </Text>
         }
+        // 2 product cards side by side (a grid), like the Stitch staples
+        // cards and reference pictures 5 and 6
+        numColumns={2}
+        columnWrapperStyle={styles.gridRow}
         renderItem={({ item }) => {
           // Loose items (trackStock false) are never low or sold out
           const isLow = item.trackStock && item.stock <= item.lowStockLevel;
@@ -687,66 +697,69 @@ export default function Index() {
           const quantity = quantityOf(item);
 
           return (
-            <View style={styles.productCard}>
-              {/* Tap the picture / name / price to open the product's own screen */}
+            <View style={[styles.gridCard, isSoldOut ? styles.soldOut : null]}>
+              {/* Tap the picture / name to open the product's own screen */}
               <Pressable
-                style={styles.details}
                 onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name}, ${formatPeso(item.price)}`}
               >
-                <Thumb photo={item.photo} name={item.name} size={48} />
-                <View style={styles.nameBox}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {item.name}
-                  </Text>
-                  <View style={styles.infoRow}>
-                    <Text style={styles.price}>{formatPeso(item.price)}</Text>
-                    {!item.trackStock ? (
-                      <Badge text={t("home.loose")} tone="grey" />
-                    ) : isSoldOut ? (
-                      <Badge text={t("home.out")} tone="red" />
-                    ) : isLow ? (
-                      <Badge text={t("home.left", { count: item.stock })} tone="red" />
-                    ) : (
-                      <Badge text={t("home.left", { count: item.stock })} tone="green" />
-                    )}
-                  </View>
+                <View style={styles.gridTop}>
+                  <Thumb photo={item.photo} name={item.name} size={44} />
+                  {!item.trackStock ? (
+                    <Badge text={t("home.loose")} tone="grey" />
+                  ) : isSoldOut ? (
+                    <Badge text={t("home.out")} tone="red" />
+                  ) : isLow ? (
+                    <Badge text={t("home.left", { count: item.stock })} tone="red" />
+                  ) : (
+                    <Badge text={t("home.left", { count: item.stock })} tone="green" />
+                  )}
                 </View>
+                <Text style={styles.gridName} numberOfLines={2}>
+                  {item.name}
+                </Text>
+                <Text style={styles.gridPrice}>{formatPeso(item.price)}</Text>
               </Pressable>
 
-              {/* − 1 + : how many to sell */}
-              {!isSoldOut ? (
-                <View style={styles.stepper}>
-                  <Pressable
-                    style={({ pressed }) => [styles.stepButton, pressed ? styles.pressed : null]}
-                    onPress={() => changeQuantity(item, -1)}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("home.less")}
-                  >
-                    <Icon name="remove" size={font(18)} color={colors.textSoft} />
-                  </Pressable>
-                  <Text style={styles.stepCount}>{quantity}</Text>
-                  <Pressable
-                    style={({ pressed }) => [styles.stepButton, styles.stepPlus, pressed ? styles.pressed : null]}
-                    onPress={() => changeQuantity(item, 1)}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("home.more")}
-                  >
-                    <Icon name="add" size={font(18)} color={colors.green} />
-                  </Pressable>
-                </View>
-              ) : null}
-              <Button
-                title={isSoldOut ? t("home.out") : t("home.sell")}
-                color="green"
-                size="small"
-                disabled={isSoldOut}
-                style={styles.sellButton}
-                onPress={() => handleSell(item, quantity)}
-              />
+              {/* − 1 + and Sell, in one small row */}
+              <View style={styles.gridActions}>
+                <Pressable
+                  style={({ pressed }) => [styles.stepButton, pressed ? styles.pressed : null]}
+                  onPress={() => changeQuantity(item, -1)}
+                  disabled={isSoldOut}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("home.less")}
+                >
+                  <Icon name="remove" size={font(16)} color={colors.textSoft} />
+                </Pressable>
+                <Text style={styles.stepCount}>{quantity}</Text>
+                <Pressable
+                  style={({ pressed }) => [styles.stepButton, styles.stepPlus, pressed ? styles.pressed : null]}
+                  onPress={() => changeQuantity(item, 1)}
+                  disabled={isSoldOut}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("home.more")}
+                >
+                  <Icon name="add" size={font(16)} color={colors.green} />
+                </Pressable>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.sellButton,
+                    isSoldOut ? styles.sellDisabled : null,
+                    pressed ? styles.pressed : null,
+                  ]}
+                  onPress={() => handleSell(item, quantity)}
+                  disabled={isSoldOut}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t("home.sell")} ${quantity} ${item.name}`}
+                >
+                  <Text style={styles.sellText}>{isSoldOut ? t("home.out") : t("home.sell")}</Text>
+                </Pressable>
+              </View>
             </View>
           );
         }}
@@ -768,15 +781,18 @@ export default function Index() {
   );
 }
 
+// Sizes follow the Stitch code (design/stitch/v2/home-compact.html): small,
+// dense text and controls, with hitSlop making the tap areas bigger than
+// they look.
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
       flex: 1,
     },
     content: {
-      paddingHorizontal: 16,
-      paddingTop: 4,
-      paddingBottom: 32,
+      paddingHorizontal: 14,
+      paddingTop: 2,
+      paddingBottom: 28,
     },
     pressed: {
       opacity: 0.7,
@@ -793,21 +809,20 @@ function makeStyles({ colors, font }: Theme) {
     searchBar: {
       flexDirection: "row",
       alignItems: "center",
-      minHeight: 52,
-      paddingLeft: 14,
-      paddingRight: 6,
-      borderRadius: radius.medium + 2,
+      height: 46,
+      paddingLeft: 12,
+      paddingRight: 5,
+      borderRadius: radius.medium,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
-      marginBottom: 14,
-      ...cardShadow,
+      marginBottom: 12,
     },
     searchInput: {
       flex: 1,
-      paddingHorizontal: 10,
-      paddingVertical: 10,
-      fontSize: font(15),
+      paddingHorizontal: 8,
+      paddingVertical: 6,
+      fontSize: font(14),
       fontFamily: fonts.body,
       color: colors.text,
     },
@@ -818,41 +833,40 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      minHeight: 40,
-      paddingHorizontal: 12,
-      borderRadius: radius.medium,
+      height: 34,
+      paddingHorizontal: 10,
+      borderRadius: radius.small + 2,
       borderWidth: 1,
       borderColor: colors.green,
       backgroundColor: colors.greenBg,
     },
     scanPillText: {
-      fontSize: font(14),
+      fontSize: font(13),
       fontFamily: fonts.label,
       color: colors.green,
     },
 
     // Money card
     moneyCard: {
-      padding: 18,
-      borderRadius: radius.large + 4,
+      padding: 16,
+      borderRadius: radius.large + 2,
       backgroundColor: colors.green,
-      marginBottom: 18,
-      ...cardShadow,
+      marginBottom: 14,
     },
     moneyTopRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      gap: 6,
     },
     liveDot: {
-      width: 8,
-      height: 8,
+      width: 7,
+      height: 7,
       borderRadius: 4,
       backgroundColor: "#7dda9c", // a light green dot (Stitch)
     },
     moneyLabel: {
       flex: 1,
-      fontSize: font(12),
+      fontSize: font(11),
       fontFamily: fonts.label,
       letterSpacing: 0.8,
       textTransform: "uppercase",
@@ -863,13 +877,13 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      minHeight: 30,
-      paddingHorizontal: 12,
+      height: 26,
+      paddingHorizontal: 10,
       borderRadius: 999,
       backgroundColor: "rgba(255, 255, 255, 0.16)", // white, mostly see-through
     },
     hideText: {
-      fontSize: font(13),
+      fontSize: font(12),
       fontFamily: fonts.label,
       color: colors.white,
     },
@@ -878,25 +892,26 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "space-between",
       gap: 8,
-      marginTop: 10,
+      marginTop: 8,
     },
     drawerLink: {
-      fontSize: font(13),
+      fontSize: font(12),
       fontFamily: fonts.label,
       color: colors.white,
       textDecorationLine: "underline",
     },
     miniRow: {
       flexDirection: "row",
-      gap: 10,
-      marginTop: 14,
-      paddingTop: 14,
+      gap: 8,
+      marginTop: 12,
+      paddingTop: 12,
       borderTopWidth: 1,
       borderTopColor: "rgba(255, 255, 255, 0.18)",
     },
     miniCard: {
       flex: 1,
-      padding: 12,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
       borderRadius: radius.medium,
       backgroundColor: "rgba(0, 0, 0, 0.12)", // a little darker than the card
     },
@@ -906,21 +921,21 @@ function makeStyles({ colors, font }: Theme) {
       gap: 4,
     },
     miniLabel: {
-      fontSize: font(12),
+      fontSize: font(11),
       fontFamily: fonts.body,
       color: colors.white,
       opacity: 0.85,
       marginBottom: 2,
     },
     miniSub: {
-      fontSize: font(11),
+      fontSize: font(10),
       fontFamily: fonts.body,
       color: colors.white,
       opacity: 0.75,
       marginTop: 2,
     },
     dueBadge: {
-      fontSize: font(10),
+      fontSize: font(9),
       fontFamily: fonts.label,
       color: colors.white,
       backgroundColor: colors.purple,
@@ -935,46 +950,55 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      paddingVertical: 4,
+      paddingVertical: 2,
       paddingLeft: 12,
-      paddingRight: 4,
+      paddingRight: 2,
       borderRadius: radius.medium,
       backgroundColor: colors.yellowBg,
-      marginBottom: 14,
+      marginBottom: 12,
+    },
+    undoButton: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    undoButtonText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.orange,
     },
     undoText: {
       flex: 1,
-      fontSize: font(14),
+      fontSize: font(13),
       fontFamily: fonts.body,
       color: colors.text,
     },
 
     // Section titles
     sectionCaps: {
-      fontSize: font(13),
+      fontSize: font(12),
       fontFamily: fonts.label,
       letterSpacing: 1,
       textTransform: "uppercase",
       color: colors.textSoft,
-      marginBottom: 10,
+      marginBottom: 8,
     },
     sectionRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      marginBottom: 10,
+      marginBottom: 8,
     },
     sectionHint: {
-      fontSize: font(13),
+      fontSize: font(11),
       fontFamily: fonts.body,
       color: colors.textMuted,
     },
     resultsTitle: {
-      fontSize: font(13),
+      fontSize: font(12),
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginBottom: 8,
-      marginLeft: 4,
+      marginLeft: 2,
     },
 
     // Fast operations
@@ -982,14 +1006,14 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       flexWrap: "wrap", // 4 tiles per row, then the next row
       gap: 8,
-      marginBottom: 20,
+      marginBottom: 16,
     },
     tile: {
-      width: "23.4%", // 4 in a row with the gaps
+      width: "23.5%", // 4 in a row with the gaps
       alignItems: "center",
-      paddingVertical: 12,
+      paddingVertical: 10,
       paddingHorizontal: 2,
-      borderRadius: radius.large,
+      borderRadius: radius.medium,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
@@ -999,38 +1023,38 @@ function makeStyles({ colors, font }: Theme) {
       borderColor: colors.green,
     },
     tileIcon: {
-      width: 46,
-      height: 46,
-      borderRadius: 14, // a soft rounded square (Stitch)
+      width: 38,
+      height: 38,
+      borderRadius: 12, // a soft rounded square (Stitch)
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 8,
+      marginBottom: 6,
     },
     countBubble: {
       position: "absolute",
-      top: 6,
-      right: 6,
-      minWidth: 22,
-      height: 22,
-      borderRadius: 11,
-      paddingHorizontal: 5,
-      borderWidth: 2,
+      top: 4,
+      right: 4,
+      minWidth: 18,
+      height: 18,
+      borderRadius: 9,
+      paddingHorizontal: 4,
+      borderWidth: 1.5,
       borderColor: colors.card,
       alignItems: "center",
       justifyContent: "center",
     },
     countText: {
-      fontSize: font(11),
+      fontSize: font(10),
       fontFamily: fonts.label,
       color: colors.white,
     },
     tileTitle: {
-      fontSize: font(13),
+      fontSize: font(12),
       fontFamily: fonts.label,
       color: colors.text,
     },
     tileSubtitle: {
-      fontSize: font(11),
+      fontSize: font(10),
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 1,
@@ -1038,134 +1062,129 @@ function makeStyles({ colors, font }: Theme) {
 
     // 1-tap staples
     stapleRow: {
-      gap: 10,
-      paddingBottom: 20,
+      gap: 8,
+      paddingBottom: 16,
       paddingHorizontal: 1, // room for the card outlines
     },
     stapleCard: {
-      width: 116,
-      padding: 12,
+      width: 100,
+      padding: 10,
       alignItems: "center",
-      gap: 4,
-      borderRadius: radius.large,
+      gap: 2,
+      borderRadius: radius.medium,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
     },
     soldOut: {
-      opacity: 0.45,
+      opacity: 0.5,
     },
     stapleName: {
-      fontSize: font(14),
-      fontFamily: fonts.bodyMedium,
+      fontSize: font(12),
+      fontFamily: fonts.bodySemibold,
       color: colors.text,
       marginTop: 4,
     },
     staplePrice: {
-      fontSize: font(16),
+      fontSize: font(13),
       fontFamily: fonts.money,
       color: colors.green,
     },
     staplePlus: {
       alignSelf: "stretch",
       alignItems: "center",
-      paddingVertical: 6,
+      paddingVertical: 3,
       marginTop: 4,
-      borderRadius: radius.small,
+      borderRadius: radius.small - 2,
       backgroundColor: colors.greenBg,
     },
     staplePlusText: {
-      fontSize: font(13),
+      fontSize: font(11),
       fontFamily: fonts.label,
       color: colors.green,
     },
 
     // Chips
     chipRow: {
-      gap: 8,
-      paddingBottom: 12,
+      gap: 6,
+      paddingBottom: 10,
     },
     chip: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
-      minHeight: 38,
-      paddingHorizontal: 14,
+      gap: 5,
+      height: 30,
+      paddingHorizontal: 11,
       borderRadius: 999, // a pill
       borderWidth: 1,
     },
     chipDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 4,
+      width: 6,
+      height: 6,
+      borderRadius: 3,
     },
     chipText: {
-      fontSize: font(14),
+      fontSize: font(12),
       fontFamily: fonts.label,
     },
     empty: {
-      fontSize: font(15),
+      fontSize: font(14),
       fontFamily: fonts.body,
       textAlign: "center",
       marginTop: 30,
       color: colors.textSoft,
     },
 
-    // Product rows: one card each
-    productCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      padding: 12,
+    // Product grid: 2 cards per row
+    gridRow: {
+      gap: 8,
+    },
+    gridCard: {
+      flex: 1, // each card takes half the row
+      maxWidth: "49%", // ...also the last one when the count is odd
+      padding: 10,
       marginBottom: 8,
-      borderRadius: radius.large,
+      borderRadius: radius.medium,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
-      ...cardShadow,
     },
-    details: {
-      flex: 1, // take all the space the buttons don't use
+    gridTop: {
       flexDirection: "row",
-      alignItems: "center",
+      alignItems: "flex-start",
+      justifyContent: "space-between",
+      gap: 4,
+      marginBottom: 8,
     },
     thumb: {
-      borderRadius: 12,
-      marginRight: 10,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
     },
     thumbLetters: {
       fontFamily: fonts.label,
     },
-    nameBox: {
-      flex: 1,
-    },
-    name: {
-      fontSize: font(15),
+    gridName: {
+      fontSize: font(13),
       fontFamily: fonts.bodySemibold,
       color: colors.text,
+      minHeight: font(13) * 2.6, // room for 2 lines, so the cards line up
     },
-    infoRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexWrap: "wrap",
-      gap: 6,
-      marginTop: 3,
-    },
-    price: {
-      fontSize: font(16),
+    gridPrice: {
+      fontSize: font(15),
       fontFamily: fonts.money,
-      color: colors.text,
+      color: colors.green,
+      marginTop: 2,
     },
-    stepper: {
+    gridActions: {
       flexDirection: "row",
       alignItems: "center",
-      marginLeft: 6,
+      marginTop: 8,
     },
     stepButton: {
-      width: 34,
-      height: 34,
-      borderRadius: 10,
+      width: 28,
+      height: 28,
+      borderRadius: 8,
       backgroundColor: colors.greyBg,
       alignItems: "center",
       justifyContent: "center",
@@ -1174,56 +1193,68 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.greenBg,
     },
     stepCount: {
-      minWidth: 26,
+      minWidth: 22,
       textAlign: "center",
-      fontSize: font(16),
+      fontSize: font(13),
       fontFamily: fonts.label,
       color: colors.text,
     },
     sellButton: {
-      marginLeft: 8,
-      minWidth: 58,
-      paddingHorizontal: 12,
+      flex: 1,
+      height: 28,
+      marginLeft: 6,
+      borderRadius: 8,
+      backgroundColor: colors.green,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sellDisabled: {
+      backgroundColor: colors.disabled,
+    },
+    sellText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.white,
     },
 
     // Reminder card under the list
     reminder: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      padding: 14,
-      marginTop: 8,
-      borderRadius: radius.large,
+      gap: 10,
+      padding: 12,
+      marginTop: 4,
+      borderRadius: radius.medium,
       borderWidth: 1,
       borderColor: colors.purpleBg,
       backgroundColor: colors.card,
     },
     reminderIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: 38,
+      height: 38,
+      borderRadius: 19,
       backgroundColor: colors.purpleBg,
       alignItems: "center",
       justifyContent: "center",
     },
     reminderTitle: {
-      fontSize: font(15),
+      fontSize: font(13),
       fontFamily: fonts.label,
       color: colors.text,
     },
     reminderSub: {
-      fontSize: font(13),
+      fontSize: font(11),
       fontFamily: fonts.body,
       color: colors.textMuted,
     },
     reminderButton: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: radius.medium,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: radius.small + 2,
       backgroundColor: colors.purple,
     },
     reminderButtonText: {
-      fontSize: font(14),
+      fontSize: font(12),
       fontFamily: fonts.label,
       color: colors.white,
     },

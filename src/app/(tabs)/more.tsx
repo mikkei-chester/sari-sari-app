@@ -1,130 +1,479 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import Card from "@/components/Card";
-import Header from "@/components/Header";
-import ListRow from "@/components/ListRow";
-import { useStyles } from "@/useTheme";
+import Icon, { MIconName } from "@/components/Icon";
+import PressableScale from "@/components/PressableScale";
+import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting } from "@/db";
+import { daysSince, localDateText } from "@/dates";
+import { hasPin, isLockEnabled } from "@/lock";
+import { Colors, fonts, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
 
-// This file is the route "/more": settings, backup and the things used less
-// often. Everyday actions (Add, Restock, Utang, Expenses, Low stock, Report)
-// are on Home.
-// Each row = ListRow (icon circle + title + small line + ›), grouped in Cards.
+// The soft color pairs for the icon tiles
+type Tone = "green" | "blue" | "purple" | "yellow" | "red" | "grey";
+
+function toneColors(colors: Colors, tone: Tone): { background: string; color: string } {
+  if (tone === "green") return { background: colors.greenBg, color: colors.green };
+  if (tone === "blue") return { background: colors.blueBg, color: colors.blue };
+  if (tone === "purple") return { background: colors.purpleBg, color: colors.purple };
+  if (tone === "yellow") return { background: colors.yellowBg, color: colors.orange };
+  if (tone === "red") return { background: colors.redBg, color: colors.red };
+  return { background: colors.greyBg, color: colors.textSoft };
+}
+
+// One tool card in the 2-column grid (Stitch "Iba Pa"): an icon tile and an
+// arrow on top, the name, one line about it, and maybe a status line
+type ToolProps = {
+  icon: MIconName;
+  tone: Tone;
+  title: string;
+  description: string;
+  status?: string;
+  statusTone?: "red" | "green" | "purple";
+  onPress: () => void;
+};
+
+function Tool(props: ToolProps) {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const tone = toneColors(colors, props.tone);
+  let statusColor = colors.textSoft;
+  if (props.statusTone === "red") statusColor = colors.red;
+  if (props.statusTone === "green") statusColor = colors.green;
+  if (props.statusTone === "purple") statusColor = colors.purple;
+  return (
+    <PressableScale style={styles.tool} onPress={props.onPress} accessibilityLabel={`${props.title}. ${props.description}`}>
+      <View style={styles.toolTop}>
+        <View style={[styles.toolIcon, { backgroundColor: tone.background }]}>
+          <Icon name={props.icon} size={font(20)} color={tone.color} />
+        </View>
+        <Icon name="arrow-forward" size={font(18)} color={colors.textMuted} />
+      </View>
+      <Text style={styles.toolTitle} numberOfLines={1}>
+        {props.title}
+      </Text>
+      <Text style={styles.toolDescription} numberOfLines={2}>
+        {props.description}
+      </Text>
+      {props.status !== undefined ? (
+        <View style={styles.statusRow}>
+          <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+          <Text style={[styles.statusText, { color: statusColor }]} numberOfLines={1}>
+            {props.status}
+          </Text>
+        </View>
+      ) : null}
+    </PressableScale>
+  );
+}
+
+// One row of the Settings card: icon, name, one line, and something on the right
+type SettingRowProps = {
+  icon: MIconName;
+  title: string;
+  description: string;
+  right?: string; // e.g. "On"
+  last?: boolean;
+  onPress: () => void;
+};
+
+function SettingRow(props: SettingRowProps) {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  return (
+    <PressableScale
+      style={[styles.settingRow, props.last ? null : styles.settingLine]}
+      onPress={props.onPress}
+      accessibilityLabel={`${props.title}. ${props.description}`}
+    >
+      <View style={styles.settingIcon}>
+        <Icon name={props.icon} size={font(18)} color={colors.textSoft} />
+      </View>
+      <View style={styles.flex1}>
+        <Text style={styles.settingTitle}>{props.title}</Text>
+        <Text style={styles.settingDescription}>{props.description}</Text>
+      </View>
+      {props.right !== undefined ? <Text style={styles.settingRight}>{props.right}</Text> : null}
+      <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
+    </PressableScale>
+  );
+}
+
+// This file is the route "/more" ("Iba Pa"), laid out like the Stitch design
+// (design/stitch/v2/more.png): a store card with today's numbers, the store
+// tools as a 2-column grid of cards, then the settings.
 export default function MoreScreen() {
+  const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
+  const db = useSQLiteContext();
+
+  // The numbers and statuses the cards show
+  const [salesToday, setSalesToday] = useState(0);
+  const [drawerCash, setDrawerCash] = useState(0);
+  const [utangTotal, setUtangTotal] = useState(0);
+  const [lowCount, setLowCount] = useState(0);
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
+  const [pinSet, setPinSet] = useState(false);
+  const [lockOn, setLockOn] = useState(false);
+
+  async function load() {
+    try {
+      const today = await getSalesTotals(db, 1);
+      setSalesToday(today.pesos);
+      setDrawerCash(today.cashExpected);
+      const customers = await getCustomersWithBalance(db);
+      let total = 0;
+      for (const customer of customers) {
+        if (customer.balance > 0) {
+          total = total + customer.balance;
+        }
+      }
+      setUtangTotal(total);
+      const products = await getAllProducts(db);
+      setLowCount(products.filter((p) => p.trackStock && p.stock <= p.lowStockLevel).length);
+      setLastBackupAt(await getSetting(db, "last_backup_at"));
+      setPinSet(await hasPin());
+      setLockOn(await isLockEnabled());
+    } catch (error) {
+      console.log("Couldn't load the More screen:", error);
+    }
+  }
+
+  // Fresh numbers every time the screen shows
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [])
+  );
+
+  // "Never backed up" / "Backed up today" / "Last backup: 5 days ago"
+  let backupStatus = t("more.backupNever");
+  let backupOld = true;
+  if (lastBackupAt !== null) {
+    const days = daysSince(localDateText(new Date(lastBackupAt))) - 1;
+    backupStatus = days <= 0 ? t("more.backupToday") : t("more.backupDays", { count: days });
+    backupOld = days > 7;
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
-      <Header title={t("more.groupApp")} />
-      <Card style={styles.groupCard}>
-        <ListRow
-          icon="settings-outline"
-          tone="grey"
-          title={t("more.settings")}
-          subtitle={t("more.settingsHint")}
-          onPress={() => router.push("/settings")}
-          last
-        />
-      </Card>
+      {/* The store card: who we are + today's numbers */}
+      <View style={styles.storeCard}>
+        <View style={styles.storeTop}>
+          <View style={styles.storeIcon}>
+            <Icon name="storefront" size={24} color={colors.green} />
+          </View>
+          <View style={styles.flex1}>
+            <Text style={styles.storeName} numberOfLines={1}>
+              {t("more.myStore")}
+            </Text>
+            <Text style={styles.storeSub} numberOfLines={1}>
+              {t("more.storeSub")}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.statsStrip}>
+          <View style={styles.flex1}>
+            <Text style={styles.statLabel}>{t("more.salesToday")}</Text>
+            <Text style={[styles.statValue, { color: colors.green }]}>{formatPeso(salesToday)}</Text>
+          </View>
+          <View style={styles.flex1}>
+            <Text style={styles.statLabel}>{t("more.utangOut")}</Text>
+            <Text style={[styles.statValue, { color: colors.purple }]}>{formatPeso(utangTotal)}</Text>
+          </View>
+          <View style={styles.flex1}>
+            <Text style={styles.statLabel}>{t("more.drawerCash")}</Text>
+            <Text style={styles.statValue}>{formatPeso(drawerCash)}</Text>
+          </View>
+        </View>
+      </View>
 
-      <Header title={t("more.groupData")} />
-      <Card style={styles.groupCard}>
-        <ListRow
-          icon="cloud-upload-outline"
+      {/* Store tools: a 2-column grid of cards */}
+      <View style={styles.sectionRow}>
+        <Text style={styles.sectionCaps}>{t("more.tools")}</Text>
+        <Text style={styles.sectionHint}>{t("more.toolsCount", { count: 8 })}</Text>
+      </View>
+      <View style={styles.toolGrid}>
+        <Tool
+          icon="cloud-upload"
           tone="blue"
           title={t("more.backup")}
-          subtitle={t("more.backupHint")}
+          description={t("more.backupDesc")}
+          status={backupStatus}
+          statusTone={backupOld ? "red" : "green"}
           onPress={() => router.push("/backup")}
-          last
         />
-      </Card>
-
-      <Header title={t("more.groupRecords")} />
-      <Card style={styles.groupCard}>
-        <ListRow
-          icon="list-outline"
+        <Tool
+          icon="receipt"
           tone="green"
           title={t("more.transactions")}
-          subtitle={t("more.transactionsHint")}
+          description={t("more.transactionsDesc")}
           onPress={() => router.push("/transactions")}
         />
-        <ListRow
-          icon="bulb-outline"
-          tone="blue"
+        <Tool
+          icon="insights"
+          tone="purple"
           title={t("more.insights")}
-          subtitle={t("more.insightsHint")}
+          description={t("more.insightsDesc")}
+          status={lowCount > 0 ? t("more.lowCount", { count: lowCount }) : undefined}
+          statusTone="red"
           onPress={() => router.push("/insights")}
         />
-        <ListRow
-          icon="wallet-outline"
-          tone="orange"
+        <Tool
+          icon="account-balance-wallet"
+          tone="yellow"
           title={t("more.closings")}
-          subtitle={t("more.closingsHint")}
+          description={t("more.closingsDesc")}
           onPress={() => router.push("/closings")}
-          last
         />
-      </Card>
-
-      <Header title={t("more.groupProducts")} />
-      <Card style={styles.groupCard}>
-        <ListRow
-          icon="basket-outline"
+        <Tool
+          icon="shopping-basket"
           tone="green"
           title={t("more.essentials")}
-          subtitle={t("more.essentialsHint")}
+          description={t("more.essentialsDesc")}
           onPress={() => router.push("/essentials")}
         />
-        <ListRow
-          icon="archive-outline"
+        <Tool
+          icon="archive"
           tone="grey"
           title={t("more.removed")}
-          subtitle={t("more.removedHint")}
+          description={t("more.removedDesc")}
           onPress={() => router.push("/removed")}
-          last
         />
-      </Card>
-
-      <Header title={t("more.groupHelpers")} />
-      <Card style={styles.groupCard}>
-        <ListRow
-          icon="qr-code-outline"
+        <Tool
+          icon="qr-code-2"
           tone="blue"
           title={t("more.qr")}
-          subtitle={t("more.qrHint")}
+          description={t("more.qrDesc")}
           onPress={() => router.push("/payment-qr")}
         />
-        <ListRow
-          icon="storefront-outline"
+        <Tool
+          icon="point-of-sale"
           tone="green"
           title={t("more.counter")}
-          subtitle={t("more.counterHint")}
+          description={t("more.counterDesc")}
+          status={pinSet ? undefined : t("more.needsPin")}
+          statusTone="red"
           onPress={() => router.push("/security")}
         />
-        <ListRow
-          icon="lock-closed-outline"
-          tone="purple"
+      </View>
+
+      {/* Settings */}
+      <Text style={styles.sectionCaps}>{t("more.settingsGroup")}</Text>
+      <View style={styles.settingsCard}>
+        <SettingRow
+          icon="tune"
+          title={t("more.settings")}
+          description={t("more.settingsHint")}
+          onPress={() => router.push("/settings")}
+        />
+        <SettingRow
+          icon="lock"
           title={t("more.pin")}
-          subtitle={t("more.pinHint")}
-          onPress={() => router.push("/security")}
+          description={t("more.pinHint")}
+          right={lockOn ? t("more.on") : t("more.off")}
           last
+          onPress={() => router.push("/security")}
         />
-      </Card>
+      </View>
     </ScrollView>
   );
 }
 
-// No theme values needed here (the components color themselves),
-// but the same pattern as every other screen
-function makeStyles() {
+// Sizes follow the Stitch "Iba Pa" code (design/stitch/v2/more.html)
+function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
-      padding: 16,
-      paddingBottom: 40,
+      padding: 14,
+      paddingBottom: 32,
     },
-    groupCard: {
-      paddingVertical: 4,
+    flex1: {
+      flex: 1,
+    },
+
+    // Store card
+    storeCard: {
+      padding: 14,
+      gap: 12,
+      borderRadius: radius.large,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      marginBottom: 18,
+    },
+    storeTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    storeIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 14,
+      backgroundColor: colors.greenBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    storeName: {
+      fontSize: font(17),
+      fontFamily: fonts.title,
+      color: colors.text,
+    },
+    storeSub: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginTop: 1,
+    },
+    statsStrip: {
+      flexDirection: "row",
+      gap: 8,
+      padding: 10,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
+    },
+    statLabel: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
+    statValue: {
+      fontSize: font(15),
+      fontFamily: fonts.money,
+      color: colors.text,
+      marginTop: 2,
+    },
+
+    // Section titles
+    sectionRow: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+    },
+    sectionCaps: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      color: colors.textSoft,
+      marginBottom: 8,
+      marginLeft: 2,
+    },
+    sectionHint: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+
+    // Tool cards, 2 per row
+    toolGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      rowGap: 8,
+      marginBottom: 18,
+    },
+    tool: {
+      width: "49%",
+      padding: 12,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    toolTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 10,
+    },
+    toolIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    toolTitle: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    toolDescription: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginTop: 2,
+      minHeight: font(12) * 2.7, // 2 lines, so the cards line up
+    },
+    statusRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      marginTop: 6,
+    },
+    statusDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+    },
+    statusText: {
+      flex: 1,
+      fontSize: font(11),
+      fontFamily: fonts.label,
+    },
+
+    // Settings card
+    settingsCard: {
+      paddingHorizontal: 12,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    settingRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 60,
+      paddingVertical: 10,
+    },
+    settingLine: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    settingIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.greyBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    settingTitle: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    settingDescription: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginTop: 1,
+    },
+    settingRight: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.green,
+      backgroundColor: colors.greenBg,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 999,
+      overflow: "hidden",
     },
   });
 }

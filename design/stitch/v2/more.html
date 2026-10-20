@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>Iba Pa - Sarry POS</title>
+<!-- Google Fonts: Plus Jakarta Sans & Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Google Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Token Configuration -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "on-tertiary-container": "#fff2e1",
+            "on-error": "#ffffff",
+            "inverse-surface": "#2d312f",
+            "surface-container-lowest": "#ffffff",
+            "primary-container": "#1b7f4b",
+            "on-secondary-fixed": "#2c0051",
+            "on-secondary-fixed-variant": "#62229e",
+            "outline-variant": "#becabe",
+            "tertiary-container": "#916800",
+            "background": "#f6faf6",
+            "secondary-fixed-dim": "#dcb8ff",
+            "error": "#ba1a1a",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#dfe4e0",
+            "surface-dim": "#d7dbd7",
+            "surface-tint": "#006d3d",
+            "surface-container-high": "#e5e9e5",
+            "primary-fixed": "#98f6b7",
+            "primary-fixed-dim": "#7dda9c",
+            "primary": "#006437",
+            "on-tertiary-fixed": "#271900",
+            "tertiary": "#725100",
+            "outline": "#6f7a70",
+            "on-primary-fixed-variant": "#00522c",
+            "inverse-on-surface": "#edf2ee",
+            "secondary": "#7b3fb8",
+            "on-primary-fixed": "#00210f",
+            "on-primary": "#ffffff",
+            "surface-container": "#ebefeb",
+            "secondary-container": "#bf82fe",
+            "surface-container-low": "#f0f5f1",
+            "on-secondary": "#ffffff",
+            "on-surface-variant": "#3f4940",
+            "error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#fabc3e",
+            "tertiary-fixed": "#ffdea7",
+            "on-surface": "#181d1a",
+            "on-background": "#181d1a",
+            "inverse-primary": "#7dda9c",
+            "on-primary-container": "#d1ffdb",
+            "on-secondary-container": "#4f018c",
+            "secondary-fixed": "#f0dbff",
+            "surface": "#f6faf6",
+            "surface-container-highest": "#dfe4e0",
+            "on-tertiary-fixed-variant": "#5e4200",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f6faf6"
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "gutter-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "gutter": "0.75rem",
+            "margin-sm": "0.75rem",
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-xxs": "0.125rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem"
+          },
+          fontFamily: {
+            "label-md": ["Plus Jakarta Sans", "sans-serif"],
+            "body-sm": ["Inter", "sans-serif"],
+            "headline-md": ["Plus Jakarta Sans", "sans-serif"],
+            "currency-tile": ["Plus Jakarta Sans", "sans-serif"],
+            "label-sm": ["Plus Jakarta Sans", "sans-serif"],
+            "body-md": ["Inter", "sans-serif"],
+            "currency-display": ["Plus Jakarta Sans", "sans-serif"],
+            "body-lg": ["Inter", "sans-serif"],
+            "label-lg": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-lg": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-lg-mobile": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-sm": ["Plus Jakarta Sans", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .filled-symbol {
+      font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+    }
+  </style>
+<meta content="mobile_tab" name="shell-type"/><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-zinc-200 antialiased font-body-md text-on-surface select-none min-h-screen flex justify-center m-0 p-0">
+<!-- Mobile Viewport Frame -->
+<div class="w-full max-w-[420px] bg-background min-h-screen flex flex-col relative shadow-2xl">
+<!-- Fixed Compact Top App Bar -->
+<header class="fixed top-0 w-full max-w-[420px] z-50 bg-surface/90 backdrop-blur-xl border-b border-surface-variant/40 shadow-xs">
+<div class="h-16 px-4 flex items-center justify-between">
+<!-- Store Branding & Status -->
+<div class="flex items-center space-x-2.5">
+<div class="w-9 h-9 rounded-full bg-primary-container/15 flex items-center justify-center text-primary font-headline-sm text-sm font-bold shadow-inner ring-1 ring-primary/20">
+            NT
+          </div>
+<div class="flex flex-col">
+<div class="flex items-center space-x-1.5">
+<span class="font-label-lg text-sm text-on-surface font-bold leading-tight">Nanay Tessie</span>
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse" title="Store Online"></span>
+</div>
+<span class="font-label-sm text-[10px] text-on-surface-variant leading-none flex items-center gap-1 font-medium">
+<span>Brgy. Pinagpala</span>
+<span class="text-outline-variant">•</span>
+<span class="text-primary font-semibold">Bukas</span>
+</span>
+</div>
+</div>
+<!-- Header Actions: Notifications & Avatar / Quick Sync -->
+<div class="flex items-center space-x-1">
+<button aria-label="Mga Abiso" class="relative p-2 rounded-full text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full ring-2 ring-surface"></span>
+</button>
+<button aria-label="Profile / Menu" class="p-1.5 rounded-full hover:bg-surface-container active:scale-95 transition-all text-on-surface-variant">
+<span class="material-symbols-outlined text-[22px]">storefront</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content Injection Slot (pt-16 matches h-16) -->
+<main class="flex-1 pt-16 pb-24 px-3 sm:px-4">
+<div class="flex flex-col w-full space-y-3.5 pb-6">
+<!-- 1. Store & Cashier Profile Card -->
+<section class="bg-surface-container-lowest rounded-xl p-3.5 shadow-sm space-y-3">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed/40 flex items-center justify-center shrink-0 shadow-inner">
+<span class="material-symbols-outlined text-primary text-[28px] filled-symbol">storefront</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h1 class="font-headline-sm text-headline-sm text-on-surface font-bold truncate">Nanay Tessie's Store</h1>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Purok 4, Brgy. San Isidro</p>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0 animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold truncate">Tessie M. (May-ari)</span>
+</div>
+</div>
+</div>
+<!-- Store Status Toggle Button -->
+<button aria-label="Toggle store status" class="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 bg-primary/10 rounded-full active:scale-95 transition-all" id="storeStatusToggle">
+<span class="w-2 h-2 rounded-full bg-primary" id="statusIndicator"></span>
+<span class="font-label-sm text-label-sm text-primary font-bold" id="statusLabel">Bukas</span>
+<span class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
+</button>
+</div>
+<!-- Quick Stats Micro Strip -->
+<div class="grid grid-cols-3 gap-2 pt-1 border-t-0 bg-surface-container-low rounded-lg p-2.5">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Benta Ngayon</span>
+<span class="font-headline-sm text-headline-sm text-primary font-bold">₱6,420</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Nasa Utang</span>
+<span class="font-headline-sm text-headline-sm text-secondary font-bold">₱1,890</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Kaha Cash</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">₱4,530</span>
+</div>
+</div>
+</section>
+<!-- 2. Hardware & Device Connectivity Bar -->
+<section class="bg-surface-container-lowest rounded-xl p-3 shadow-sm space-y-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">devices</span>
+<span class="font-label-md text-label-md text-on-surface font-bold uppercase tracking-wider">Koneksyon ng Kagamitan</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-bold">Aktibo Lahat</span>
+</div>
+<!-- Horizontally scrollable status pills -->
+<div class="flex gap-2 overflow-x-auto no-scrollbar py-0.5">
+<!-- Printer Pill -->
+<div class="flex items-center gap-1.5 bg-primary/10 px-2.5 py-1.5 rounded-full shrink-0">
+<span class="material-symbols-outlined text-primary text-[16px]">print</span>
+<span class="font-label-sm text-label-sm text-primary font-bold">MTP-II (58mm)</span>
+<span class="material-symbols-outlined text-primary text-[14px] filled-symbol">check_circle</span>
+</div>
+<!-- Scanner Pill -->
+<div class="flex items-center gap-1.5 bg-primary/10 px-2.5 py-1.5 rounded-full shrink-0">
+<span class="material-symbols-outlined text-primary text-[16px]">barcode_scanner</span>
+<span class="font-label-sm text-label-sm text-primary font-bold">Kamera Barcode: Handa</span>
+</div>
+<!-- Cloud Sync Pill -->
+<div class="flex items-center gap-1.5 bg-surface-container px-2.5 py-1.5 rounded-full shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">cloud_done</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Na-sync: 2m nakalipas</span>
+</div>
+</div>
+</section>
+<!-- 3. Store Utilities Grid -->
+<section class="space-y-2">
+<div class="flex items-center justify-between px-1">
+<h2 class="font-label-md text-label-md text-on-surface font-bold uppercase tracking-wider">Mga Gamit sa Tindahan</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">5 Tools Handa</span>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Utility 1: E-Load & Bills Cash-In -->
+<div class="bg-surface-container-lowest rounded-xl p-3 shadow-sm flex flex-col justify-between space-y-3 cursor-pointer active:scale-98 transition-all hover:shadow-md col-span-2">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary text-[24px]">phonelink_ring</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg text-on-surface font-bold">E-Load &amp; Bayad Bills</span>
+<span class="px-1.5 py-0.5 bg-tertiary/15 text-tertiary font-label-sm text-[10px] rounded font-bold">Mabenta</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Smart, Globe, DITO at Meralco cash-in</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px]">chevron_right</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5 flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Wallet Balance</span>
+<span class="font-currency-tile text-currency-tile text-primary font-bold">₱3,240.00</span>
+</div>
+<button class="px-3 py-1.5 bg-primary text-on-primary font-label-sm text-label-sm rounded-lg font-bold shadow-xs active:scale-95 transition-transform flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">add_circle</span>
+<span>Mag-Top Up</span>
+</button>
+</div>
+</div>
+<!-- Utility 2: Imbentaryo & Karga -->
+<div class="bg-surface-container-lowest rounded-xl p-3 shadow-sm flex flex-col justify-between space-y-2 cursor-pointer active:scale-98 transition-all">
+<div class="flex items-center justify-between">
+<div class="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">arrow_forward</span>
+</div>
+<div>
+<h3 class="font-label-md text-label-md text-on-surface font-bold">Imbentaryo &amp; Karga</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Bulk restock at delivery check-in mula supplier</p>
+</div>
+<div class="pt-1 flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+<span class="font-label-sm text-label-sm text-error font-semibold">4 paubos na</span>
+</div>
+</div>
+<!-- Utility 3: Presyo & Barcode Generator -->
+<div class="bg-surface-container-lowest rounded-xl p-3 shadow-sm flex flex-col justify-between space-y-2 cursor-pointer active:scale-98 transition-all">
+<div class="flex items-center justify-between">
+<div class="w-9 h-9 rounded-xl bg-secondary/15 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">sell</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">arrow_forward</span>
+</div>
+<div>
+<h3 class="font-label-md text-label-md text-on-surface font-bold">Daftar ng Presyo</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">I-print ang price tag ng tingi at sachet</p>
+</div>
+<div class="pt-1 flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-primary font-bold">128 Naka-barcode</span>
+</div>
+</div>
+<!-- Utility 4: Kaha & Shift Summary -->
+<div class="bg-surface-container-lowest rounded-xl p-3 shadow-sm flex flex-col justify-between space-y-2 cursor-pointer active:scale-98 transition-all">
+<div class="flex items-center justify-between">
+<div class="w-9 h-9 rounded-xl bg-tertiary/15 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">point_of_sale</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">arrow_forward</span>
+</div>
+<div>
+<h3 class="font-label-md text-label-md text-on-surface font-bold">Kaha &amp; Shift</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Bilang ng pera bago i-turnover kay bantay</p>
+</div>
+<div class="pt-1 flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Huling bilang: 12:00 PM</span>
+</div>
+</div>
+<!-- Utility 5: Suki Loyalty & Contacts -->
+<div class="bg-surface-container-lowest rounded-xl p-3 shadow-sm flex flex-col justify-between space-y-2 cursor-pointer active:scale-98 transition-all">
+<div class="flex items-center justify-between">
+<div class="w-9 h-9 rounded-xl bg-primary-fixed/60 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">contacts</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">arrow_forward</span>
+</div>
+<div>
+<h3 class="font-label-md text-label-md text-on-surface font-bold">Suki Directory</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Listahan ng kontak para sa auto-SMS paalala</p>
+</div>
+<div class="pt-1 flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-secondary font-bold">42 Suki Registered</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. Tindahan Preferences & App Settings -->
+<section class="bg-surface-container-lowest rounded-xl p-3.5 shadow-sm space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">settings</span>
+<h2 class="font-label-md text-label-md text-on-surface font-bold uppercase tracking-wider">Kumpigurasyon ng Tindahan</h2>
+</div>
+</div>
+<div class="space-y-2.5">
+<!-- Setting 1: Utang Grace Period -->
+<div class="flex items-center justify-between p-2 rounded-lg hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">event_repeat</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">Singil Grace Period</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Araw bago ituring na overdue ang utang</p>
+</div>
+</div>
+<button class="px-2.5 py-1 bg-surface-container text-on-surface font-label-sm text-label-sm rounded-lg font-bold">
+          7 Araw
+        </button>
+</div>
+<!-- Setting 2: SMS Reminder Toggle -->
+<div class="flex items-center justify-between p-2 rounded-lg hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">sms</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">Auto SMS Paalala</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Mag-text bago mag-due ang pautang</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<!-- Setting 3: Cash Register Sound Effect -->
+<div class="flex items-center justify-between p-2 rounded-lg hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-tertiary/10 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[18px]">volume_up</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">Tunog Ka-ching!</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Chime tuwing may nakompletong benta</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="soundToggle" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<!-- Setting 4: Offline Mode Indicator -->
+<div class="flex items-center justify-between p-2 rounded-lg hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">wifi_off</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">Offline Mode</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tuloy ang benta kahit walang internet</p>
+</div>
+</div>
+<span class="px-2 py-0.5 bg-primary/10 text-primary font-label-sm text-label-sm rounded font-bold">Handa</span>
+</div>
+</div>
+</section>
+<!-- 5. Support, Negosyo Tips & App Info -->
+<section class="space-y-3">
+<!-- Negosyo Tip Card -->
+<div class="bg-gradient-to-r from-primary/10 to-primary-fixed/20 rounded-xl p-3 flex items-start gap-3">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">tips_and_updates</span>
+</div>
+<div class="min-w-0">
+<h4 class="font-label-md text-label-md text-primary font-bold">Negosyo Tip ni Sarry</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Mas mabilis mabenta ang kape kapag katabi ang pandesal o biskwit sa display shelf.</p>
+</div>
+</div>
+<!-- Quick Help & Version Footer -->
+<div class="flex flex-col items-center justify-center space-y-1.5 pt-2">
+<div class="flex items-center gap-4">
+<button class="font-label-sm text-label-sm text-primary font-bold hover:underline flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">help</span>
+<span>Tulong &amp; Gabay</span>
+</button>
+<span class="text-outline-variant">•</span>
+<button class="font-label-sm text-label-sm text-on-surface-variant font-medium hover:underline flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">lock_reset</span>
+<span>Palitan ang PIN</span>
+</button>
+</div>
+<p class="font-body-sm text-[11px] text-outline font-medium">Sarry POS • Pro Suki Edition v2.4 (2024)</p>
+</div>
+</section>
+</div>
+<script>
+  (function() {
+    const toggleBtn = document.getElementById('storeStatusToggle');
+    const statusLabel = document.getElementById('statusLabel');
+    const statusIndicator = document.getElementById('statusIndicator');
+
+    let isOpen = true;
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function() {
+        isOpen = !isOpen;
+        if (isOpen) {
+          statusLabel.textContent = 'Bukas';
+          statusLabel.className = 'font-label-sm text-label-sm text-primary font-bold';
+          statusIndicator.className = 'w-2 h-2 rounded-full bg-primary';
+          toggleBtn.className = 'shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 bg-primary/10 rounded-full active:scale-95 transition-all';
+        } else {
+          statusLabel.textContent = 'Sarado';
+          statusLabel.className = 'font-label-sm text-label-sm text-error font-bold';
+          statusIndicator.className = 'w-2 h-2 rounded-full bg-error';
+          toggleBtn.className = 'shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 bg-error/10 rounded-full active:scale-95 transition-all';
+        }
+      });
+    }
+
+    const soundToggle = document.getElementById('soundToggle');
+    if (soundToggle) {
+      soundToggle.addEventListener('change', function(e) {
+        if (e.target.checked && window.AudioContext) {
+          try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1760, ctx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.15);
+          } catch(err) {}
+        }
+      });
+    }
+  })();
+</script>
+</main>
+<!-- Fixed Bottom Tab Bar with Center Floating Scan Button -->
+<nav class="fixed bottom-0 w-full max-w-[420px] z-50 bg-surface/95 backdrop-blur-xl border-t border-surface-variant/40 shadow-card pb-safe" data-active-classes="text-primary font-bold">
+<div class="h-16 px-1 flex items-center justify-around relative">
+<!-- Tab 1: Tindahan (Home POS) -->
+<a class="flex flex-col items-center justify-center flex-1 py-1 text-on-surface-variant transition-colors group min-h-[44px]" data-path="tindahan" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-105 transition-transform">store</span>
+<span class="font-label-sm text-[10px] mt-0.5 tracking-tight font-medium">Tindahan</span>
+</a>
+<!-- Tab 2: Utang Ledger (with badge '6') -->
+<a class="flex flex-col items-center justify-center flex-1 py-1 text-on-surface-variant transition-colors group min-h-[44px] relative" data-path="utang" href="#">
+<div class="relative flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-105 transition-transform">book_online</span>
+<span class="absolute -top-1 -right-2 px-1.5 py-0.2 min-w-[16px] h-4 text-[9px] font-bold bg-secondary text-on-secondary rounded-full flex items-center justify-center shadow-xs ring-1 ring-surface">
+              6
+            </span>
+</div>
+<span class="font-label-sm text-[10px] mt-0.5 tracking-tight font-medium">Utang</span>
+</a>
+<!-- Tab 3: Center Floating Scan POS Action Button -->
+<div class="flex flex-col items-center justify-center flex-1 -mt-5 min-h-[44px]">
+<a class="w-13 h-13 w-[52px] h-[52px] rounded-full bg-primary-container text-on-primary shadow-float flex items-center justify-center transform active:scale-90 hover:scale-105 transition-all ring-4 ring-surface" data-path="scan-pos" href="#">
+<span class="material-symbols-outlined text-[26px] filled-symbol">qr_code_scanner</span>
+</a>
+<span class="font-label-sm text-[10px] mt-1 text-primary font-bold tracking-tight">I-scan</span>
+</div>
+<!-- Tab 4: Ulat Kita (Reports & Analytics) -->
+<a class="flex flex-col items-center justify-center flex-1 py-1 text-on-surface-variant transition-colors group min-h-[44px]" data-path="ulat-kita" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-105 transition-transform">insights</span>
+<span class="font-label-sm text-[10px] mt-0.5 tracking-tight font-medium">Ulat Kita</span>
+</a>
+<!-- Tab 5: Iba Pa (More / Tools / Settings) -->
+<a aria-current="page" class="flex flex-col items-center justify-center flex-1 py-1 transition-colors group min-h-[44px] text-primary font-bold" data-path="iba-pa" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-105 transition-transform">grid_view</span>
+<span class="font-label-sm text-[10px] mt-0.5 tracking-tight font-medium">Iba Pa</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>
