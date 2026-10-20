@@ -2,12 +2,15 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
+import { askYesNo } from "@/confirm";
+import { isOverLimit } from "@/utang";
 import Gradient from "@/components/Gradient";
 import {
   addUtangEntry,
@@ -49,6 +52,7 @@ const PAUSE_MS = 2000;
 export default function SellScreen() {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   // Room for the phone's own bottom bar (◁ ○ □ buttons), so our buttons stay visible
   const insets = useSafeAreaInsets();
@@ -261,6 +265,22 @@ export default function SellScreen() {
   }
 
   async function putOnUtang(customer: CustomerWithBalance) {
+    // Over their utang limit? Ask first.
+    if (isOverLimit(customer.balance, total, customer.utangLimit)) {
+      const ok = await askYesNo(
+        t("customer.overLimitTitle"),
+        t("customer.overLimitMessage", {
+          name: customer.name,
+          after: formatPeso(customer.balance + total),
+          limit: formatPeso(customer.utangLimit ?? 0),
+        }),
+        t("customer.addAnyway"),
+        t("common.cancel")
+      );
+      if (!ok) {
+        return;
+      }
+    }
     try {
       // The items are already sold (stock down, sales saved).
       // This only writes down who still has to pay for them.

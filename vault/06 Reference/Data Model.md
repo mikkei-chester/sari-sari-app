@@ -130,3 +130,7 @@ Decision: [[Receipts and shopping trips as tables]].
 
 ## Why `price_each` in sales?
 Prices change. Saving the price at the time of sale keeps old sales totals correct.
+
+## v11: customer phone and utang limit
+- `customers.phone` TEXT (NULL = none): SMS reminders go straight to it.
+- `customers.utang_limit` REAL (NULL = no limit): warn before utang goes above it.

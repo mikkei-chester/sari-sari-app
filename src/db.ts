@@ -287,6 +287,16 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     await db.execAsync("ALTER TABLE shopping_list ADD COLUMN price REAL");
   }
 
+  // v11: customers.phone (for SMS reminders) and customers.utang_limit
+  // (warn before their utang goes over it). NULL = not set.
+  const customerCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(customers)");
+  if (!customerCols.some((column) => column.name === "phone")) {
+    await db.execAsync("ALTER TABLE customers ADD COLUMN phone TEXT");
+  }
+  if (!customerCols.some((column) => column.name === "utang_limit")) {
+    await db.execAsync("ALTER TABLE customers ADD COLUMN utang_limit REAL");
+  }
+
   // Count the products. If there are none yet, add the fake ones.
   const result = await db.getFirstAsync<{ count: number }>(
     "SELECT COUNT(*) AS count FROM products"
@@ -688,6 +698,8 @@ export async function restock(
 export type Customer = {
   id: number;
   name: string;
+  phone: string | null; // for SMS reminders (null = not saved)
+  utangLimit: number | null; // warn above this (null = no limit)
 };
 
 // A customer plus how much they still owe, for the Customers list
@@ -700,6 +712,8 @@ export type CustomerWithBalance = {
   unpaidSince: string | null;
   taken: number; // all utang ever (v9: for the "how much is paid" bar)
   paid: number; // all payments ever
+  phone: string | null;
+  utangLimit: number | null;
 };
 
 // Every customer with their balance (utang − payments), A to Z.
@@ -711,8 +725,15 @@ export type CustomerWithBalance = {
 export async function getCustomersWithBalance(
   db: SQLiteDatabase
 ): Promise<CustomerWithBalance[]> {
-  const rows = await db.getAllAsync<{ id: number; name: string; balance: number; paid: number }>(
-    `SELECT customers.id, customers.name,
+  const rows = await db.getAllAsync<{
+    id: number;
+    name: string;
+    balance: number;
+    paid: number;
+    phone: string | null;
+    utangLimit: number | null;
+  }>(
+    `SELECT customers.id, customers.name, customers.phone, customers.utang_limit AS utangLimit,
             ROUND(
               COALESCE((SELECT SUM(amount) FROM utang_entries
                         WHERE utang_entries.customer_id = customers.id), 0)
@@ -750,6 +771,8 @@ export async function getCustomersWithBalance(
       // balance = taken − paid, so taken = balance + paid
       taken: Math.round((row.balance + row.paid) * 100) / 100,
       paid: row.paid,
+      phone: row.phone,
+      utangLimit: row.utangLimit,
     };
   });
 }
@@ -773,7 +796,20 @@ export async function getCustomerById(
   db: SQLiteDatabase,
   id: number
 ): Promise<Customer | null> {
-  return await db.getFirstAsync<Customer>("SELECT id, name FROM customers WHERE id = ?", id);
+  return await db.getFirstAsync<Customer>(
+    "SELECT id, name, phone, utang_limit AS utangLimit FROM customers WHERE id = ?",
+    id
+  );
+}
+
+// Save a customer's phone number and utang limit (null = clear it)
+export async function updateCustomerDetails(
+  db: SQLiteDatabase,
+  id: number,
+  phone: string | null,
+  utangLimit: number | null
+) {
+  await db.runAsync("UPDATE customers SET phone = ?, utang_limit = ? WHERE id = ?", phone, utangLimit, id);
 }
 
 // One line in a customer's history: either utang taken or a payment.

@@ -9,6 +9,7 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -18,6 +19,7 @@ import {
 import {
   DrawerCount,
   getLastStartingChange,
+  getSetting,
   getSalesByHour,
   getSalesByProduct,
   getSalesTotals,
@@ -118,6 +120,62 @@ export default function TodayScreen() {
     day: "numeric",
   });
   const isToday = days === 1;
+
+  // The end-of-day summary as plain text, for the family chat (Z-reading).
+  // Built from what the screen already loaded: no new database query.
+  async function shareSummary() {
+    if (totals === null) {
+      return;
+    }
+    const storeName = await getSetting(db, "store_name");
+    const period = isToday ? todayText : t("summary.lastDays", { count: days });
+    // Cash sales = all sales − the ones on utang, GCash and Maya
+    const cashSales = totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya;
+
+    const lines: string[] = [];
+    lines.push(`🏪 ${storeName ?? "Sarry"} · ${period}`);
+    lines.push("");
+    lines.push(t("summary.sales", { amount: formatPeso(totals.pesos), count: totals.items }));
+    lines.push(`  ${t("summary.cash")}: ${formatPeso(cashSales)}`);
+    if (totals.salesGcash > 0) {
+      lines.push(`  GCash: ${formatPeso(totals.salesGcash)}`);
+    }
+    if (totals.salesMaya > 0) {
+      lines.push(`  Maya: ${formatPeso(totals.salesMaya)}`);
+    }
+    if (totals.putOnUtang > 0) {
+      lines.push(`  ${t("summary.onUtang")}: ${formatPeso(totals.putOnUtang)}`);
+    }
+    if (totals.paymentsReceived > 0) {
+      lines.push(t("summary.utangPaid", { amount: formatPeso(totals.paymentsReceived) }));
+    }
+    if (totals.expenses > 0) {
+      lines.push(t("summary.expenses", { amount: formatPeso(totals.expenses) }));
+    }
+    lines.push(t("summary.tubo", { amount: formatPeso(totals.netProfit) }));
+    lines.push("");
+    lines.push(t("summary.drawer", { amount: formatPeso(totals.cashExpected) }));
+    if (isToday && closing !== null) {
+      lines.push(`  ${closingText}`);
+    }
+
+    // The 3 best sellers (byProduct is already sorted, best first)
+    const top = byProduct.slice(0, 3);
+    if (top.length > 0) {
+      lines.push("");
+      lines.push(t("summary.top"));
+      top.forEach((product, index) => {
+        lines.push(`  ${index + 1}. ${product.name} ×${product.quantity} · ${formatPeso(product.pesos)}`);
+      });
+    }
+
+    try {
+      // .join("\n") glues the lines into one text, one line each
+      await Share.share({ message: lines.join("\n") });
+    } catch (error) {
+      Alert.alert(String(error));
+    }
+  }
 
   async function openClose() {
     // Fill the starting change in with last time's (usually the same every day)
@@ -404,6 +462,17 @@ export default function TodayScreen() {
         </View>
       ) : null}
 
+      {/* Send the summary to the family chat */}
+      <Button
+        title={t("summary.share")}
+        icon="share-social-outline"
+        color="green"
+        outline
+        size="small"
+        style={styles.summaryButton}
+        onPress={shareSummary}
+      />
+
       {/* A short warning, only when profit is missing some sales */}
       {totals.pesosWithoutCost > 0 ? (
         <Text style={styles.warning}>
@@ -535,6 +604,9 @@ export default function TodayScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    summaryButton: {
+      marginBottom: 8,
+    },
     // v9 "Ulat Kita" look (design/stitch/v2/report.png)
     segment: {
       flex: 1,

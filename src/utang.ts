@@ -51,3 +51,18 @@ export function shortDate(at: string): string {
   const day = parseInt(at.slice(8, 10), 10);
   return `${MONTHS[month - 1]} ${day}`;
 }
+
+// Would adding `adding` pesos put this customer over their utang limit?
+// No limit (null or 0) → never over.
+export function isOverLimit(balance: number, adding: number, limit: number | null): boolean {
+  if (limit === null || limit <= 0) {
+    return false;
+  }
+  return balance + adding > limit + 0.005;
+}
+
+// A link that opens the phone's SMS app with the number and the text ready.
+// encodeURIComponent turns spaces, ₱ and new lines into a safe "%20"-style text.
+export function smsLink(phone: string, message: string): string {
+  return `sms:${phone}?body=${encodeURIComponent(message)}`;
+}

@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, FlatList, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import Button from "@/components/Button";
@@ -17,7 +17,7 @@ import Sheet from "@/components/Sheet";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
 import { Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
+import { daysOld, OLD_UTANG_DAYS, shortDate, smsLink } from "@/utang";
 
 // Every customer gets their own avatar color, picked from their name
 function avatarColors(colors: Colors, name: string): { background: string; color: string } {
@@ -95,12 +95,16 @@ export default function CustomersScreen() {
     }
   }
 
-  // 💬: a polite reminder by SMS / Messenger (the phone's share menu)
+  // 💬: a polite reminder. With a saved phone number → straight to SMS;
+  // without → the phone's share menu (SMS, Messenger…)
   async function remind(customer: CustomerWithBalance) {
+    const message = t("utang.remindMessage", { name: customer.name, amount: formatPeso(customer.balance) });
     try {
-      await Share.share({
-        message: t("utang.remindMessage", { name: customer.name, amount: formatPeso(customer.balance) }),
-      });
+      if (customer.phone !== null && customer.phone !== "") {
+        await Linking.openURL(smsLink(customer.phone, message));
+      } else {
+        await Share.share({ message: message });
+      }
     } catch (error) {
       Alert.alert(String(error));
     }

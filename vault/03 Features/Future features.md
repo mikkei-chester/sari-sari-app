@@ -27,14 +27,14 @@ Ideas from Mikkei and from building, kept here so nothing is lost. Each becomes 
 
 **Utang**
 10. **Promise-to-pay date** + reminder on that day (Stitch partial payment).
-11. **Utang limit** per customer: warn before adding more.
-12. **Customer phone number** → the 💬 reminder goes straight to their SMS.
+11. ✅ built → [[Customer phone and utang limit]]. **Utang limit** per customer: warn before adding more.
+12. ✅ built → [[Customer phone and utang limit]]. **Customer phone number** → the 💬 reminder goes straight to their SMS.
 13. **Bawas Utang receipt** to share after a payment (before / paid / remaining).
 
 **Money**
 14. ✅ built → [[Daily goal]]. **Daily goal** on the money card ("₱1,250 of ₱2,000 today") with a progress bar.
 15. **Monthly report** (this month vs last month) + best day of the week.
-16. **End-of-day summary** to share (Z-reading text): sales, cash, GCash/Maya, utang, expenses.
+16. ✅ built → [[End-of-day summary]]. **End-of-day summary** to share (Z-reading text): sales, cash, GCash/Maya, utang, expenses.
 
 **App & safety**
 17. **Backup from the Alerts screen** in one tap, and a weekly reminder.

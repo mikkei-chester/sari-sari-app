@@ -4,7 +4,7 @@ import * as Sharing from "expo-sharing";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Image, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Image, Linking, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import {
   addPayment,
@@ -18,7 +18,9 @@ import {
   PAYMENT_METHODS,
   PaymentMethod,
   sell,
+  updateCustomerDetails,
 } from "@/db";
+import { askYesNo } from "@/confirm";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
 import Badge from "@/components/Badge";
@@ -33,7 +35,7 @@ import Sheet from "@/components/Sheet";
 import { photoUri } from "@/photos";
 import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { daysOld, findUnpaidEntries, OLD_UTANG_DAYS } from "@/utang";
+import { daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, smsLink } from "@/utang";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -68,7 +70,10 @@ export default function CustomerScreen() {
   const [loaded, setLoaded] = useState(false);
 
   // Which sheet is open: "bayad", "utang" or none (null)
-  const [sheet, setSheet] = useState<"bayad" | "utang" | "online" | null>(null);
+  const [sheet, setSheet] = useState<"bayad" | "utang" | "online" | "details" | null>(null);
+  // The Details sheet: phone number and utang limit, as typed
+  const [phoneText, setPhoneText] = useState("");
+  const [limitText, setLimitText] = useState("");
 
   // The "new utang" boxes
   const [description, setDescription] = useState("");
@@ -139,11 +144,36 @@ export default function CustomerScreen() {
 
   // ─── Utang ──────────────────────────────────────────────────────────
 
+  // Over the limit? Ask first. Gives back true = go ahead.
+  async function okWithLimit(adding: number): Promise<boolean> {
+    if (customer === null || !isOverLimit(balance, adding, customer.utangLimit)) {
+      return true;
+    }
+    return await askYesNo(
+      t("customer.overLimitTitle"),
+      t("customer.overLimitMessage", {
+        name: customer.name,
+        after: formatPeso(balance + adding),
+        limit: formatPeso(customer.utangLimit ?? 0),
+      }),
+      t("customer.addAnyway"),
+      t("common.cancel")
+    );
+  }
+
   // Products chosen in the popup: sell each one (stock down, sale saved),
   // then write ONE utang entry with what they took and the total
   async function handlePicked(items: PickedItem[]) {
     setPickerOpen(false);
     setSheet(null);
+    // Check the limit BEFORE selling anything
+    let planned = 0;
+    for (const item of items) {
+      planned = planned + item.product.price * item.quantity;
+    }
+    if (!(await okWithLimit(planned))) {
+      return;
+    }
     const parts: string[] = [];
     const failed: string[] = [];
     let total = 0;
@@ -180,6 +210,9 @@ export default function CustomerScreen() {
 
     if (isNaN(amount) || amount <= 0) {
       Alert.alert(t("customer.invalidAmount"), t("customer.invalidAmountMessage"));
+      return;
+    }
+    if (!(await okWithLimit(amount))) {
       return;
     }
 
@@ -356,9 +389,43 @@ export default function CustomerScreen() {
       `Salamat po!`;
 
     try {
-      await Share.share({ message: message });
+      // With a saved number: straight to the SMS app. Without: the share menu.
+      if (customer.phone !== null && customer.phone !== "") {
+        await Linking.openURL(smsLink(customer.phone, message));
+      } else {
+        await Share.share({ message: message });
+      }
     } catch (error) {
       Alert.alert("Couldn't share", String(error));
+    }
+  }
+
+  // ─── Details (phone, limit) ─────────────────────────────────────────
+
+  function openDetails() {
+    if (customer === null) {
+      return;
+    }
+    setPhoneText(customer.phone ?? "");
+    setLimitText(customer.utangLimit !== null ? String(customer.utangLimit) : "");
+    setSheet("details");
+  }
+
+  async function saveDetails() {
+    const phone = phoneText.trim();
+    const limit = parseFloat(limitText);
+    try {
+      await updateCustomerDetails(
+        db,
+        id,
+        phone === "" ? null : phone,
+        // empty, 0 or not a number → no limit
+        isNaN(limit) || limit <= 0 ? null : limit
+      );
+      setSheet(null);
+      await loadAll();
+    } catch (error) {
+      Alert.alert(t("customer.couldntSave"), String(error));
     }
   }
 
@@ -447,6 +514,32 @@ export default function CustomerScreen() {
                 onPress={() => setSheet("utang")}
               />
             </View>
+
+            {/* Phone + utang limit: tap to edit */}
+            <Pressable
+              style={({ pressed }) => [styles.detailsRow, pressed ? styles.detailsPressed : null]}
+              onPress={openDetails}
+              accessibilityRole="button"
+              accessibilityLabel={t("customer.details")}
+            >
+              <Icon name="phone" size={font(16)} color={colors.textSoft} />
+              <Text style={styles.detailsText} numberOfLines={1}>
+                {customer.phone !== null ? customer.phone : t("customer.addPhone")}
+              </Text>
+              <Icon name="shield" size={font(16)} color={colors.textSoft} />
+              <Text
+                style={[
+                  styles.detailsText,
+                  isOverLimit(balance, 0, customer.utangLimit) ? { color: colors.red } : null,
+                ]}
+                numberOfLines={1}
+              >
+                {customer.utangLimit !== null
+                  ? t("customer.limitShort", { limit: formatPeso(customer.utangLimit) })
+                  : t("customer.noLimit")}
+              </Text>
+              <Text style={styles.detailsEdit}>{t("customer.edit")} ›</Text>
+            </Pressable>
 
             <Header title={t("customer.history")} />
             {history.length > 0 ? (
@@ -665,6 +758,27 @@ export default function CustomerScreen() {
       </Sheet>
 
       {/* Add utang: choose products, or type it in */}
+      <Sheet visible={sheet === "details"} title={t("customer.details")} onClose={() => setSheet(null)}>
+        <Input
+          label={t("customer.phone")}
+          placeholder="09171234567"
+          keyboardType="phone-pad"
+          value={phoneText}
+          onChangeText={setPhoneText}
+        />
+        <Text style={styles.hint}>{t("customer.phoneHint")}</Text>
+        <Input
+          label={t("customer.limit")}
+          prefix="₱"
+          placeholder="500"
+          keyboardType="number-pad"
+          value={limitText}
+          onChangeText={setLimitText}
+        />
+        <Text style={styles.hint}>{t("customer.limitHint")}</Text>
+        <Button title={t("customer.saveDetails")} color="green" size="big" onPress={saveDetails} />
+      </Sheet>
+
       <Sheet visible={sheet === "utang"} title={t("customer.addUtang")} onClose={() => setSheet(null)}>
         <Button
           title={t("customer.chooseProducts")}
@@ -720,6 +834,32 @@ export default function CustomerScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    detailsRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 10,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+    },
+    detailsPressed: {
+      opacity: 0.7,
+    },
+    detailsText: {
+      flexShrink: 1,
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.text,
+      marginRight: 6,
+    },
+    detailsEdit: {
+      marginLeft: "auto",
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.blue,
+    },
     screen: {
       flex: 1,
     },
