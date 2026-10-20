@@ -13,6 +13,7 @@ import { createContext, ReactNode, useContext, useEffect, useMemo, useState } fr
 import { Appearance, useColorScheme } from "react-native";
 
 import { getSetting, setSetting } from "@/db";
+import { setScanSoundOn } from "@/feedback";
 import i18n, { LanguageSetting, resolveLanguage } from "@/i18n";
 import { Colors, darkColors, lightColors, textScales, TextSize } from "@/theme";
 
@@ -59,6 +60,8 @@ export function ThemeProvider(props: { children: ReactNode }) {
         if (savedSize === "normal" || savedSize === "large" || savedSize === "xlarge") {
           setTextSizeState(savedSize);
         }
+        // Not a theme setting, but it's loaded here with the others at start
+        setScanSoundOn((await getSetting(db, "scan_sound")) !== "0");
         const savedLanguage = await getSetting(db, "language");
         if (savedLanguage === "en" || savedLanguage === "tl" || savedLanguage === "ceb") {
           setLanguageState(savedLanguage);

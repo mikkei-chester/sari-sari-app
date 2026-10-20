@@ -10,6 +10,7 @@ import { useAppLock } from "@/components/AppLock";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
+import { saleDone, scanError, scanOk } from "@/feedback";
 import Sheet from "@/components/Sheet";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
@@ -94,17 +95,20 @@ export default function CounterMode() {
     try {
       const product = await getActiveProductByBarcode(db, code);
       if (product === null) {
+        scanError();
         setMessage(t("counter.unknown"));
         setMessageIsError(true);
         return;
       }
       const newList = await sellAndAdd(product, 1, items);
       if (newList === null) {
+        scanError();
         setMessage(t("counter.outOfStock", { name: product.name }));
         setMessageIsError(true);
         return;
       }
       setItems(newList);
+      scanOk();
       setLastProduct(product);
       setMessage(t("counter.sold", { name: product.name }));
       setMessageIsError(false);
@@ -179,6 +183,7 @@ export default function CounterMode() {
     try {
       if (items.length > 0) {
         await saveReceipt(db, items.map((item) => item.saleId), method);
+        saleDone();
       }
       setItems([]);
       setLastProduct(null);

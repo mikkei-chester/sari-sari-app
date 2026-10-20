@@ -21,6 +21,7 @@ import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
+import { scanOk } from "@/feedback";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -147,6 +148,7 @@ export default function ProductForm(props: ProductFormProps) {
 
   // The scanner calls this with the code it read
   function handleScanned(code: string) {
+    scanOk();
     setBarcode(code);
     setScannerOpen(false);
   }

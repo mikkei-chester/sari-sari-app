@@ -9,7 +9,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
+import Animated, { ZoomIn } from "react-native-reanimated";
+
 import { askYesNo } from "@/confirm";
+import { saleDone, scanError, scanOk } from "@/feedback";
 import { isOverLimit } from "@/utang";
 import Gradient from "@/components/Gradient";
 import {
@@ -99,6 +102,7 @@ export default function SellScreen() {
       const product = await getActiveProductByBarcode(db, code);
 
       if (product === null) {
+        scanError();
         setUnknownCode(code);
         setMessage(`Unknown barcode: ${code}`);
         setMessageIsError(true);
@@ -107,6 +111,7 @@ export default function SellScreen() {
 
       const saleId = await sell(db, product, 1);
       if (saleId === null) {
+        scanError();
         setMessage(`${product.name} is OUT of stock in the app. Not sold.`);
         setMessageIsError(true);
         return;
@@ -120,6 +125,7 @@ export default function SellScreen() {
         price: product.price,
       };
       setItems([...items, newItem]);
+      scanOk();
       if (product.trackStock) {
         setMessage(`Sold 1 × ${product.name} · ${product.stock - 1} left`);
       } else {
@@ -181,6 +187,7 @@ export default function SellScreen() {
     setReceiptMethod("cash"); // new receipt: cash unless they tap GCash/Maya
     setReceiptQr(null);
     setReceiptOpen(true);
+    saleDone();
   }
 
   // Tap Cash / GCash / Maya on the receipt: save it on the receipt and its sales
@@ -422,9 +429,10 @@ export default function SellScreen() {
           <ScrollView contentContainerStyle={styles.receiptScreen}>
           <View style={styles.receiptCard}>
             {/* The ✓ sits half above the card */}
-            <View style={styles.checkCircle}>
+            {/* The ✓ pops in: grows, goes a bit too big, settles (a "spring") */}
+            <Animated.View entering={ZoomIn.springify().damping(9).delay(150)} style={styles.checkCircle}>
               <Ionicons name="checkmark" size={34} color={colors.green} />
-            </View>
+            </Animated.View>
             <Text style={styles.receiptTitle}>Sold</Text>
             <Text style={styles.receiptTime}>{receiptTime}</Text>
 

@@ -7,6 +7,7 @@ import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import { getActiveProductByBarcode, getProductByBarcode, Product } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
+import { scanOk } from "@/feedback";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/scan".
@@ -23,6 +24,7 @@ export default function ScanScreen() {
   const [removedName, setRemovedName] = useState("");
 
   function handleScanned(code: string) {
+    scanOk();
     setScannedCode(code); // the useFocusEffect below then looks it up
   }
 

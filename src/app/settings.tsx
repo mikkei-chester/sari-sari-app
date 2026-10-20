@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import { IconName } from "@/components/Button";
 import Card from "@/components/Card";
@@ -12,8 +12,9 @@ import Input from "@/components/Input";
 import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
 import { getSetting, setSetting } from "@/db";
+import { scanOk, setScanSoundOn } from "@/feedback";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
-import { TextSize } from "@/theme";
+import { fonts, TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
 
 // The choices, as lists, so the screen can draw one row per choice.
@@ -57,15 +58,31 @@ export default function SettingsScreen() {
   const [storeName, setStoreName] = useState("");
   // Today's sales goal, as typed ("" = no goal)
   const [goalText, setGoalText] = useState("");
+  // Beep on a good scan (the vibration is always on)
+  const [soundOn, setSoundOn] = useState(true);
 
   useEffect(() => {
     getSetting(db, "store_name")
       .then((saved) => setStoreName(saved ?? ""))
       .catch((error) => console.log("Couldn't load the store name:", error));
+    getSetting(db, "scan_sound")
+      .then((saved) => setSoundOn(saved !== "0"))
+      .catch((error) => console.log("Couldn't load the scan sound:", error));
     getSetting(db, "daily_goal")
       .then((saved) => setGoalText(saved ?? ""))
       .catch((error) => console.log("Couldn't load the goal:", error));
   }, []);
+
+  function toggleSound(on: boolean) {
+    setSoundOn(on);
+    setScanSoundOn(on);
+    if (on) {
+      scanOk(); // let them hear it
+    }
+    setSetting(db, "scan_sound", on ? "1" : "0").catch((error) =>
+      console.log("Couldn't save the scan sound:", error)
+    );
+  }
 
   // Empty, 0 or not a number → no goal (the bar on Home hides)
   function saveGoal() {
@@ -131,6 +148,23 @@ export default function SettingsScreen() {
           containerStyle={styles.goalInput}
         />
         <Text style={styles.note}>{t("settings.dailyGoalHint")}</Text>
+      </Card>
+
+      <Header title={t("settings.scanning")} />
+      <Card>
+        <View style={styles.switchRow}>
+          <View style={styles.switchText}>
+            <Text style={styles.switchTitle}>{t("settings.scanSound")}</Text>
+            <Text style={styles.note}>{t("settings.scanSoundHint")}</Text>
+          </View>
+          <Switch
+            value={soundOn}
+            onValueChange={toggleSound}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel={t("settings.scanSound")}
+          />
+        </View>
       </Card>
 
       <Header title={t("settings.theme")} />
@@ -208,6 +242,19 @@ export default function SettingsScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    switchRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    switchText: {
+      flex: 1,
+    },
+    switchTitle: {
+      fontSize: font(15),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
     goalInput: {
       marginTop: 14,
     },
