@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -193,11 +193,39 @@ export default function ShoppingListScreen() {
     savePrice(price);
   }
 
+  // A bought thing that isn't a product yet → the Add product form, filled
+  // in with its name, price (puhunan) and how many (the stock). There you
+  // scan its barcode, or switch Track stock off for a loose item.
+  function makeProduct(item: ShoppingItem) {
+    router.push({
+      pathname: "/add",
+      params: {
+        shoppingId: String(item.id),
+        name: item.name,
+        cost: item.price !== null ? String(item.price) : "",
+        stock: String(item.quantity),
+      },
+    });
+  }
+
   async function handleStockBought() {
     try {
       const count = await restockBoughtShopping(db);
       await load();
-      setToast(t("shopping.stockedDone", { count: count }));
+      if (newBought.length > 0) {
+        // Products are done; now the new things, one at a time
+        const first = newBought[0];
+        Alert.alert(
+          t("shopping.newProductsTitle", { count: newBought.length }),
+          t("shopping.newProductsMessage", { name: first.name }),
+          [
+            { text: t("shopping.later"), style: "cancel" },
+            { text: t("shopping.addAsProduct"), onPress: () => makeProduct(first) },
+          ]
+        );
+      } else {
+        setToast(t("shopping.stockedDone", { count: count }));
+      }
     } catch (error) {
       Alert.alert(String(error));
     }
@@ -248,6 +276,9 @@ export default function ShoppingListScreen() {
     }
   }
   const boughtNotStocked = items.filter((item) => item.checked && !item.stocked && item.productId !== null);
+  // Bought things that aren't products yet (typed by hand)
+  const newBought = items.filter((item) => item.checked && !item.stocked && item.productId === null);
+  const toStockCount = boughtNotStocked.length + newBought.length;
   const boughtCount = items.filter((item) => item.checked).length;
 
   const header = (
@@ -297,9 +328,9 @@ export default function ShoppingListScreen() {
   const footer =
     items.length > 0 ? (
       <View style={styles.footer}>
-        {boughtNotStocked.length > 0 ? (
+        {toStockCount > 0 ? (
           <Button
-            title={t("shopping.stockBought", { count: boughtNotStocked.length })}
+            title={t("shopping.stockBought", { count: toStockCount })}
             mIcon="inventory"
             color="green"
             size="big"
@@ -394,6 +425,17 @@ export default function ShoppingListScreen() {
                   <Text style={styles.addPrice}>{t("shopping.addPrice")}</Text>
                 )}
               </Pressable>
+              {item.checked && !item.stocked && item.productId === null ? (
+                <Pressable
+                  style={styles.makeProduct}
+                  onPress={() => makeProduct(item)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                >
+                  <Icon name="add-business" size={font(16)} color={colors.blue} />
+                  <Text style={styles.makeProductText}>{t("shopping.addAsProduct")}</Text>
+                </Pressable>
+              ) : null}
               </View>
 
               {/* How many to buy */}
@@ -575,6 +617,22 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.orange,
       marginTop: 2,
+    },
+    makeProduct: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 4,
+      marginTop: 6,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: radius.small,
+      backgroundColor: colors.blueBg,
+    },
+    makeProductText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.blue,
     },
     priceHint: {
       fontSize: font(13),

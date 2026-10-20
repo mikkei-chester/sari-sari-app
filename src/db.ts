@@ -381,8 +381,9 @@ export type NewProduct = {
   category: string | null;
 };
 
-export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
-  await db.runAsync(
+// Gives back the new product's id (shopping list: to link the list row)
+export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promise<number> {
+  const result = await db.runAsync(
     "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     product.name,
     product.price,
@@ -394,6 +395,8 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct) {
     product.cost,
     product.category
   );
+  // lastInsertRowId = the id SQLite just gave the new row
+  return result.lastInsertRowId;
 }
 
 // Change a product's name, price, low-stock level and barcode.
@@ -1706,6 +1709,16 @@ export async function setShoppingChecked(db: SQLiteDatabase, id: number, checked
 
 export async function setShoppingQuantity(db: SQLiteDatabase, id: number, quantity: number) {
   await db.runAsync("UPDATE shopping_list SET quantity = ? WHERE id = ?", Math.max(1, quantity), id);
+}
+
+// A new thing typed on the list became a real product (Add product form,
+// with its stock already counted in): link the row and mark it bought + stocked
+export async function linkShoppingToProduct(db: SQLiteDatabase, shoppingId: number, productId: number) {
+  await db.runAsync(
+    "UPDATE shopping_list SET product_id = ?, checked = 1, stocked = 1 WHERE id = ?",
+    productId,
+    shoppingId
+  );
 }
 
 // The price each for one list item (null = clear it, use the puhunan again)

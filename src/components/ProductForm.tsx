@@ -36,6 +36,9 @@ type ProductFormProps = {
   startName?: string;
   startCategory?: string;
   startLoose?: boolean; // true = Track stock starts OFF
+  // Optional: from the shopping list (what it cost, how many were bought)
+  startCost?: string;
+  startStock?: string;
   // Edit hides stock: stock only changes through Sell and Restock, so history stays right
   showStock: boolean;
   saveLabel: string;
@@ -61,7 +64,7 @@ export default function ProductForm(props: ProductFormProps) {
   const [priceText, setPriceText] = useState(props.initial ? String(props.initial.price) : "");
   // Cost (puhunan): empty box = not entered yet (null)
   const [costText, setCostText] = useState(
-    props.initial && props.initial.cost !== null ? String(props.initial.cost) : ""
+    props.initial && props.initial.cost !== null ? String(props.initial.cost) : props.startCost ?? ""
   );
   // "Bought by the pack?" helper: open or not, and the pack price / pieces
   const [packOpen, setPackOpen] = useState(false);
@@ -98,7 +101,7 @@ export default function ProductForm(props: ProductFormProps) {
     setCustomOpen(false);
   }
 
-  const [stockText, setStockText] = useState(props.initial ? String(props.initial.stock) : "");
+  const [stockText, setStockText] = useState(props.initial ? String(props.initial.stock) : props.startStock ?? "");
   const [lowStockText, setLowStockText] = useState(props.initial ? String(props.initial.lowStockLevel) : "5");
   // Where the barcode box starts: the product's barcode (Edit),
   // or the scanned one (Add from the Scan screen), or empty.

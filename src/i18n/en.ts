@@ -193,6 +193,10 @@ export const en = {
     usePuhunan: "Use saved puhunan ({{amount}})",
     clearPrice: "No price",
     badPrice: "Type a price like 12 or 12.50.",
+    addAsProduct: "Add as product",
+    later: "Later",
+    newProductsTitle: "{{count}} new item(s) to add",
+    newProductsMessage: "\"{{name}}\" isn't a product yet. Add it now? Scan its barcode in the form, or switch off \"Count the stock\" if it's sold loose.",
   },
 
   catalogue: {
