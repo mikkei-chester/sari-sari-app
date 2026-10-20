@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Sarry POS - Nanay Tessie's Store</title>
+<!-- Tailwind CSS CDN with plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            sarry: {
+              50: '#EBF8F0',
+              100: '#D5F2DF',
+              200: '#ABE5C0',
+              500: '#22A35C',
+              600: '#1B7F4B',
+              700: '#146C3E',
+              800: '#0F512E',
+              900: '#09361E',
+            },
+            utang: {
+              light: '#F3EBF9',
+              DEFAULT: '#7B3FB8',
+              dark: '#5C2D8C'
+            }
+          },
+          boxShadow: {
+            'card': '0 2px 8px -1px rgba(18, 43, 27, 0.05), 0 1px 3px -1px rgba(0, 0, 0, 0.03)',
+            'float': '0 8px 20px -3px rgba(27, 127, 75, 0.28)',
+            'scan': '0 4px 16px rgba(27, 127, 75, 0.45)',
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: Custom Micro-Styles -->
+<style data-purpose="custom-scrollbars">
+    /* Hide scrollbar for clean mobile horizontal scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style data-purpose="app-shell-sizing">
+    body {
+      background-color: #F3F5F3;
+      font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    }
+    .mobile-screen {
+      width: 100%;
+      max-width: 412px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: #F8F9F8;
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .active-nav-dot::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      width: 4px;
+      height: 4px;
+      border-radius: 9000px;
+      background-color: #1B7F4B;
+    }
+  </style>
+<!-- END: Custom Micro-Styles -->
+</head>
+<body class="text-slate-800 antialiased font-sans select-none flex justify-center bg-zinc-200">
+<!-- BEGIN: Mobile App Container -->
+<main class="mobile-screen relative flex flex-col justify-between pb-24 shadow-2xl border-x border-slate-200/80 bg-[#F7F9F7]" data-purpose="app-shell">
+<!-- BEGIN: Header Section -->
+<header class="sticky top-0 z-30 bg-[#F7F9F7]/95 backdrop-blur-md px-3.5 pt-3 pb-2 border-b border-slate-200/60" data-purpose="top-header">
+<div class="flex items-center justify-between">
+<!-- Brand + Store Subtitle -->
+<div class="flex items-center gap-2">
+<!-- Sarry Tag Logo -->
+<div class="relative w-8 h-8 rounded-lg bg-sarry-700 flex items-center justify-center shadow-sm shadow-sarry-900/10">
+<svg class="w-4 h-4 text-white -rotate-12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"></path>
+<path d="M7 7h.01"></path>
+</svg>
+<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-[#F7F9F7]"></span>
+</div>
+<div>
+<div class="flex items-center gap-1 leading-none">
+<span class="text-base font-extrabold tracking-tight text-sarry-800">Sarry</span>
+<span class="text-[9px] font-bold px-1 py-0.5 rounded bg-sarry-100 text-sarry-700 leading-none">POS</span>
+</div>
+<p class="text-[11px] font-medium text-slate-500 leading-tight truncate max-w-[170px]">
+              Nanay Tessie · <span class="text-slate-400">Purok 4</span>
+</p>
+</div>
+</div>
+<!-- Right Quick Actions -->
+<div class="flex items-center gap-1.5">
+<!-- Calculator Pop Button -->
+<button aria-label="Open Calculator" class="w-8 h-8 rounded-full bg-white border border-slate-200/70 flex items-center justify-center text-slate-600 active:scale-95 transition-transform" data-purpose="quick-calculator-trigger">
+<i class="w-4 h-4" data-lucide="calculator"></i>
+</button>
+<!-- Notifications with Badge -->
+<button aria-label="Notifications" class="relative w-8 h-8 rounded-full bg-white border border-slate-200/70 flex items-center justify-center text-slate-600 active:scale-95 transition-transform" data-purpose="notification-bell">
+<i class="w-4 h-4" data-lucide="bell"></i>
+<span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+</button>
+<!-- Store Avatar -->
+<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-200 to-amber-100 border border-amber-300 flex items-center justify-center text-xs font-bold text-amber-900 shadow-inner">
+            NT
+          </div>
+</div>
+</div>
+<!-- Compact Search & Barcode Scan Bar -->
+<div class="mt-2.5 relative flex items-center" data-purpose="search-barcode-bar">
+<i class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" data-lucide="search"></i>
+<input class="w-full h-9 pl-9 pr-20 bg-white text-xs text-slate-800 placeholder-slate-400 rounded-xl border border-slate-200 focus:outline-none focus:border-sarry-600 focus:ring-1 focus:ring-sarry-600 transition-shadow shadow-sm" placeholder="Search tingi, barcode, or item..." type="search"/>
+<!-- Embedded Action Icons (Voice & Fast Scan) -->
+<div class="absolute right-1 flex items-center gap-1">
+<button aria-label="Voice search" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 active:scale-95">
+<i class="w-3.5 h-3.5" data-lucide="mic"></i>
+</button>
+<button aria-label="Camera Barcode Scanner" class="h-7 px-2 bg-sarry-50 text-sarry-700 font-semibold text-[10px] rounded-lg border border-sarry-200 flex items-center gap-1 active:bg-sarry-100 active:scale-95 transition-all">
+<i class="w-3.5 h-3.5 stroke-[2.5]" data-lucide="scan-line"></i>
+<span>Scan</span>
+</button>
+</div>
+</div>
+</header>
+<!-- END: Header Section -->
+<!-- BEGIN: Main Dashboard Content -->
+<div class="flex-1 overflow-y-auto px-3.5 pt-3 space-y-3.5" data-purpose="scrollable-content">
+<!-- BEGIN: Sales & Cash Drawer Widget -->
+<section class="rounded-2xl bg-gradient-to-br from-sarry-700 via-sarry-600 to-emerald-800 text-white p-3.5 shadow-card relative overflow-hidden" data-purpose="cash-drawer-card">
+<!-- Soft decorative glow -->
+<div class="absolute -right-10 -bottom-10 w-36 h-36 bg-emerald-400/20 rounded-full blur-2xl pointer-events-none"></div>
+<div class="relative z-10">
+<!-- Top Row: Label + Eye Mask Toggle -->
+<div class="flex items-center justify-between text-xs text-emerald-100">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+<span class="font-medium tracking-wide uppercase text-[10px]">Today's Cash In Drawer</span>
+</div>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded-full glass-pill text-[10px] hover:bg-white/25 active:scale-95 transition-all text-white/90">
+<i class="w-3 h-3" data-lucide="eye"></i>
+<span>Hide</span>
+</button>
+</div>
+<!-- Total Amount In Large Display -->
+<div class="mt-1 flex items-baseline justify-between">
+<div class="flex items-baseline gap-1">
+<span class="text-lg font-bold text-emerald-200">₱</span>
+<span class="text-2xl font-extrabold tracking-tight">1,250<span class="text-lg font-semibold text-emerald-200">.00</span></span>
+</div>
+<!-- Quick Drawer Count Button -->
+<button class="text-[11px] font-semibold text-emerald-100 hover:text-white underline underline-offset-2 flex items-center gap-0.5 active:opacity-80">
+              Drawer Count
+              <i class="w-3 h-3" data-lucide="chevron-right"></i>
+</button>
+</div>
+<!-- Dual Metric Pills -->
+<div class="mt-3 pt-2.5 border-t border-white/15 grid grid-cols-2 gap-2 text-xs">
+<!-- Sales & Items -->
+<div class="bg-black/15 rounded-xl px-2.5 py-1.5 flex flex-col justify-center">
+<span class="text-[10px] text-emerald-200 leading-tight">Total Sales Today</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-bold text-white text-[13px]">₱1,480.00</span>
+<span class="text-[9px] font-bold text-emerald-300 bg-emerald-950/40 px-1 py-0.2 rounded">+12%</span>
+</div>
+<span class="text-[9px] text-white/70 mt-0.5">37 items punched</span>
+</div>
+<!-- Utang Collected / Pending -->
+<div class="bg-black/15 rounded-xl px-2.5 py-1.5 flex flex-col justify-center">
+<div class="flex items-center justify-between">
+<span class="text-[10px] text-purple-200 leading-tight">Utang Balance</span>
+<span class="text-[8px] bg-utang text-white font-bold px-1.5 py-0.2 rounded-full">6 Due</span>
+</div>
+<div class="flex items-center gap-1 mt-0.5">
+<span class="font-bold text-purple-100 text-[13px]">₱842.00</span>
+</div>
+<span class="text-[9px] text-purple-200/80 mt-0.5">₱250 paid today</span>
+</div>
+</div>
+</div>
+</section>
+<!-- END: Sales & Cash Drawer Widget -->
+<!-- BEGIN: High-Density 4x2 Quick Action Tiles -->
+<section data-purpose="quick-actions-grid">
+<div class="flex items-center justify-between mb-1.5 px-0.5">
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Fast Operations</h2>
+<span class="text-[10px] font-semibold text-sarry-700">Customize</span>
+</div>
+<div class="grid grid-cols-4 gap-2">
+<!-- Tile 1: Fast POS Scan -->
+<button class="flex flex-col items-center justify-center p-2 rounded-xl bg-sarry-50 border border-sarry-200/80 active:scale-95 transition-all text-center group">
+<div class="w-9 h-9 rounded-xl bg-sarry-600 text-white flex items-center justify-center shadow-sm group-hover:bg-sarry-700">
+<i class="w-4 h-4" data-lucide="scan"></i>
+</div>
+<span class="mt-1.5 text-[11px] font-bold text-sarry-900 leading-tight">Fast Sell</span>
+<span class="text-[9px] text-sarry-600 font-medium">Barcode</span>
+</button>
+<!-- Tile 2: Add Product -->
+<button class="flex flex-col items-center justify-center p-2 rounded-xl bg-white border border-slate-200 active:scale-95 transition-all text-center hover:border-slate-300">
+<div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+<i class="w-4 h-4 stroke-[2.2]" data-lucide="plus-circle"></i>
+</div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-tight">Add Item</span>
+<span class="text-[9px] text-slate-400 font-medium">Bagong Paninda</span>
+</button>
+<!-- Tile 3: Utang Ledger (With Badge) -->
+<button class="relative flex flex-col items-center justify-center p-2 rounded-xl bg-purple-50/70 border border-purple-200/70 active:scale-95 transition-all text-center">
+<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-utang text-white text-[9px] font-bold flex items-center justify-center">6</span>
+<div class="w-9 h-9 rounded-xl bg-utang/10 text-utang flex items-center justify-center">
+<i class="w-4 h-4 stroke-[2.2]" data-lucide="book-open-text"></i>
+</div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-tight">Utang</span>
+<span class="text-[9px] text-utang font-medium">Listahan</span>
+</button>
+<!-- Tile 4: Low Stock Alert -->
+<button class="relative flex flex-col items-center justify-center p-2 rounded-xl bg-rose-50/70 border border-rose-200/70 active:scale-95 transition-all text-center">
+<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">4</span>
+<div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+<i class="w-4 h-4 stroke-[2.2]" data-lucide="alert-triangle"></i>
+</div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-tight">Low Stock</span>
+<span class="text-[9px] text-rose-600 font-medium">Paubos na</span>
+</button>
+<!-- Tile 5: Restock / Inward -->
+<button class="flex flex-col items-center justify-center p-2 rounded-xl bg-white border border-slate-200 active:scale-95 transition-all text-center hover:border-slate-300">
+<div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+<i class="w-4 h-4 stroke-[2.2]" data-lucide="package-plus"></i>
+</div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-tight">Restock</span>
+<span class="text-[9px] text-slate-400 font-medium">Karga</span>
+</button>
+<!-- Tile 6: Expenses / Gastos -->
+<button class="flex flex-col items-center justify-center p-2 rounded-xl bg-white border border-slate-200 active:scale-95 transition-all text-center hover:border-slate-300">
+<div class="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
+<i class="w-4 h-4 stroke-[2.2]" data-lucide="receipt"></i>
+</div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-tight">Expenses</span>
+<span class="text-[9px] text-slate-400 font-medium">Bawas Kita</span>
+</button>
+<!-- Tile 7: E-Load & Bills -->
+<button class="flex flex-col items-center justify-center p-2 rounded-xl bg-white border border-slate-200 active:scale-95 transition-all text-center hover:border-slate-300">
+<div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+<i class="w-4 h-4 stroke-[2.2]" data-lucide="smartphone"></i>
+</div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-tight">E-Load</span>
+<span class="text-[9px] text-slate-400 font-medium">Cash-in</span>
+</button>
+<!-- Tile 8: Daily Reports -->
+<button class="flex flex-col items-center justify-center p-2 rounded-xl bg-white border border-slate-200 active:scale-95 transition-all text-center hover:border-slate-300">
+<div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+<i class="w-4 h-4 stroke-[2.2]" data-lucide="bar-chart-3"></i>
+</div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-tight">Summary</span>
+<span class="text-[9px] text-slate-400 font-medium">Tubo &amp; Kita</span>
+</button>
+</div>
+</section>
+<!-- END: High-Density 4x2 Quick Action Tiles -->
+<!-- BEGIN: 1-Tap Quick Sell Carousel (Sari-Sari Staples) -->
+<section data-purpose="quick-staples-carousel">
+<div class="flex items-center justify-between mb-1.5 px-0.5">
+<div class="flex items-center gap-1.5">
+<i class="w-3.5 h-3.5 text-amber-500 fill-amber-500" data-lucide="zap"></i>
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">1-Tap Counter Staples</h2>
+</div>
+<span class="text-[10px] text-slate-400 font-medium">Benta agad</span>
+</div>
+<div class="flex gap-2 overflow-x-auto no-scrollbar py-0.5" data-purpose="horizontal-products">
+<!-- Quick Item 1: Yelo (Ice) -->
+<button class="flex-shrink-0 w-24 p-2 bg-white rounded-xl border border-slate-200 flex flex-col items-center text-center shadow-sm active:border-sarry-500 active:bg-sarry-50/50 transition-all">
+<div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center text-lg font-bold">
+              🧊
+            </div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-none truncate w-full">Yelo (Ice)</span>
+<span class="text-xs font-black text-sarry-700 mt-1">₱5.00</span>
+<span class="mt-1 w-full py-0.5 rounded-md bg-sarry-100 text-sarry-800 text-[10px] font-bold">+ Benta</span>
+</button>
+<!-- Quick Item 2: Coke Mismo -->
+<button class="flex-shrink-0 w-24 p-2 bg-white rounded-xl border border-slate-200 flex flex-col items-center text-center shadow-sm active:border-sarry-500 active:bg-sarry-50/50 transition-all">
+<div class="w-10 h-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center text-lg font-bold">
+              🥤
+            </div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-none truncate w-full">Coke Mismo</span>
+<span class="text-xs font-black text-sarry-700 mt-1">₱20.00</span>
+<span class="mt-1 w-full py-0.5 rounded-md bg-sarry-100 text-sarry-800 text-[10px] font-bold">+ Benta</span>
+</button>
+<!-- Quick Item 3: Bear Brand Swak -->
+<button class="flex-shrink-0 w-24 p-2 bg-white rounded-xl border border-slate-200 flex flex-col items-center text-center shadow-sm active:border-sarry-500 active:bg-sarry-50/50 transition-all">
+<div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-lg font-bold">
+              🥛
+            </div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-none truncate w-full">Bear Brand</span>
+<span class="text-xs font-black text-sarry-700 mt-1">₱14.00</span>
+<span class="mt-1 w-full py-0.5 rounded-md bg-sarry-100 text-sarry-800 text-[10px] font-bold">+ Benta</span>
+</button>
+<!-- Quick Item 4: SkyFlakes -->
+<button class="flex-shrink-0 w-24 p-2 bg-white rounded-xl border border-slate-200 flex flex-col items-center text-center shadow-sm active:border-sarry-500 active:bg-sarry-50/50 transition-all">
+<div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-lg font-bold">
+              🍘
+            </div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-none truncate w-full">SkyFlakes</span>
+<span class="text-xs font-black text-sarry-700 mt-1">₱8.00</span>
+<span class="mt-1 w-full py-0.5 rounded-md bg-sarry-100 text-sarry-800 text-[10px] font-bold">+ Benta</span>
+</button>
+<!-- Quick Item 5: Pancit Canton Chilimansi -->
+<button class="flex-shrink-0 w-24 p-2 bg-white rounded-xl border border-slate-200 flex flex-col items-center text-center shadow-sm active:border-sarry-500 active:bg-sarry-50/50 transition-all">
+<div class="w-10 h-10 rounded-lg bg-lime-50 text-lime-700 flex items-center justify-center text-lg font-bold">
+              🍜
+            </div>
+<span class="mt-1.5 text-[11px] font-bold text-slate-800 leading-none truncate w-full">LM Canton</span>
+<span class="text-xs font-black text-sarry-700 mt-1">₱16.00</span>
+<span class="mt-1 w-full py-0.5 rounded-md bg-sarry-100 text-sarry-800 text-[10px] font-bold">+ Benta</span>
+</button>
+</div>
+</section>
+<!-- END: 1-Tap Quick Sell Carousel -->
+<!-- BEGIN: Inventory List & Fast Sell Section -->
+<section class="space-y-2" data-purpose="inventory-fast-sell-section">
+<!-- Section Header with Category Chips -->
+<div>
+<div class="flex items-center justify-between mb-1.5 px-0.5">
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Tindahan Inventory</h2>
+<span class="text-[11px] font-semibold text-slate-400">Total: 124 Items</span>
+</div>
+<!-- Micro Filter Chips -->
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+<button class="px-2.5 py-1 rounded-full bg-sarry-700 text-white font-bold text-[11px] shadow-sm flex-shrink-0">
+              All (124)
+            </button>
+<button class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-bold text-[11px] border border-rose-200 flex-shrink-0 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+              Low Stock (4)
+            </button>
+<button class="px-2.5 py-1 rounded-full bg-white text-slate-600 font-semibold text-[11px] border border-slate-200 flex-shrink-0">
+              Tingi / Loose (18)
+            </button>
+<button class="px-2.5 py-1 rounded-full bg-white text-slate-600 font-semibold text-[11px] border border-slate-200 flex-shrink-0">
+              Softdrinks (12)
+            </button>
+<button class="px-2.5 py-1 rounded-full bg-white text-slate-600 font-semibold text-[11px] border border-slate-200 flex-shrink-0">
+              Cigarettes &amp; Matches
+            </button>
+</div>
+</div>
+<!-- Dense Inventory Rows -->
+<div class="space-y-1.5" data-purpose="inventory-row-container">
+<!-- Product Row 1: Bear Brand (Original reference asset match) -->
+<div class="p-2.5 bg-white rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-2.5 active:bg-slate-50 transition-colors">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-11 h-11 rounded-lg bg-amber-50 border border-amber-100 flex items-center justify-center flex-shrink-0 text-xl font-bold">
+                🥛
+              </div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h3 class="text-xs font-bold text-slate-800 truncate">Bear Brand Swak Pack</h3>
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="text-xs font-extrabold text-sarry-700">₱14.00</span>
+<span class="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1 rounded">6 left</span>
+<span class="text-[10px] text-slate-400">Powder 33g</span>
+</div>
+</div>
+</div>
+<!-- Fast Counter Stepper -->
+<div class="flex items-center gap-1 flex-shrink-0">
+<button class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs active:scale-95">
+<i class="w-3 h-3" data-lucide="minus"></i>
+</button>
+<span class="w-5 text-center text-xs font-bold text-slate-800">1</span>
+<button class="w-7 h-7 rounded-lg bg-sarry-100 text-sarry-800 flex items-center justify-center font-bold text-xs active:scale-95">
+<i class="w-3 h-3" data-lucide="plus"></i>
+</button>
+<button class="h-7 px-2.5 rounded-lg bg-sarry-700 text-white font-bold text-[11px] shadow-sm flex items-center gap-1 active:bg-sarry-800 active:scale-95 ml-1">
+                Sell
+              </button>
+</div>
+</div>
+<!-- Product Row 2: Lucky Me Pancit Canton Kalamansi -->
+<div class="p-2.5 bg-white rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-2.5 active:bg-slate-50 transition-colors">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-11 h-11 rounded-lg bg-lime-50 border border-lime-100 flex items-center justify-center flex-shrink-0 text-xl font-bold">
+                🍜
+              </div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h3 class="text-xs font-bold text-slate-800 truncate">LM Canton Kalamansi 80g</h3>
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="text-xs font-extrabold text-sarry-700">₱16.00</span>
+<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1 rounded">22 in stock</span>
+</div>
+</div>
+</div>
+<!-- Fast Counter Stepper -->
+<div class="flex items-center gap-1 flex-shrink-0">
+<button class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs active:scale-95">
+<i class="w-3 h-3" data-lucide="minus"></i>
+</button>
+<span class="w-5 text-center text-xs font-bold text-slate-800">1</span>
+<button class="w-7 h-7 rounded-lg bg-sarry-100 text-sarry-800 flex items-center justify-center font-bold text-xs active:scale-95">
+<i class="w-3 h-3" data-lucide="plus"></i>
+</button>
+<button class="h-7 px-2.5 rounded-lg bg-sarry-700 text-white font-bold text-[11px] shadow-sm flex items-center gap-1 active:bg-sarry-800 active:scale-95 ml-1">
+                Sell
+              </button>
+</div>
+</div>
+<!-- Product Row 3: Coke 1.5L Jumbo -->
+<div class="p-2.5 bg-white rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-2.5 active:bg-slate-50 transition-colors">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-11 h-11 rounded-lg bg-red-50 border border-red-100 flex items-center justify-center flex-shrink-0 text-xl font-bold">
+                🍾
+              </div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h3 class="text-xs font-bold text-slate-800 truncate">Coca-Cola 1.5L PET</h3>
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="text-xs font-extrabold text-sarry-700">₱75.00</span>
+<span class="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1 rounded">2 left</span>
+<span class="text-[10px] text-slate-400">Cold</span>
+</div>
+</div>
+</div>
+<!-- Fast Counter Stepper -->
+<div class="flex items-center gap-1 flex-shrink-0">
+<button class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs active:scale-95">
+<i class="w-3 h-3" data-lucide="minus"></i>
+</button>
+<span class="w-5 text-center text-xs font-bold text-slate-800">1</span>
+<button class="w-7 h-7 rounded-lg bg-sarry-100 text-sarry-800 flex items-center justify-center font-bold text-xs active:scale-95">
+<i class="w-3 h-3" data-lucide="plus"></i>
+</button>
+<button class="h-7 px-2.5 rounded-lg bg-sarry-700 text-white font-bold text-[11px] shadow-sm flex items-center gap-1 active:bg-sarry-800 active:scale-95 ml-1">
+                Sell
+              </button>
+</div>
+</div>
+<!-- Product Row 4: Asukal Puti (Sugar 1/4 Kilo - Tingi) -->
+<div class="p-2.5 bg-white rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-2.5 active:bg-slate-50 transition-colors">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-11 h-11 rounded-lg bg-cyan-50 border border-cyan-100 flex items-center justify-center flex-shrink-0 text-xl font-bold">
+                🧂
+              </div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h3 class="text-xs font-bold text-slate-800 truncate">Asukal Puti (1/4 kg)</h3>
+<span class="text-[9px] bg-slate-100 text-slate-600 px-1 py-0.2 rounded font-medium">Tingi</span>
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="text-xs font-extrabold text-sarry-700">₱22.00</span>
+<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1 rounded">14 repacked</span>
+</div>
+</div>
+</div>
+<!-- Fast Counter Stepper -->
+<div class="flex items-center gap-1 flex-shrink-0">
+<button class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs active:scale-95">
+<i class="w-3 h-3" data-lucide="minus"></i>
+</button>
+<span class="w-5 text-center text-xs font-bold text-slate-800">1</span>
+<button class="w-7 h-7 rounded-lg bg-sarry-100 text-sarry-800 flex items-center justify-center font-bold text-xs active:scale-95">
+<i class="w-3 h-3" data-lucide="plus"></i>
+</button>
+<button class="h-7 px-2.5 rounded-lg bg-sarry-700 text-white font-bold text-[11px] shadow-sm flex items-center gap-1 active:bg-sarry-800 active:scale-95 ml-1">
+                Sell
+              </button>
+</div>
+</div>
+<!-- Product Row 5: Marlboro Red (Per Stick / Tingi) -->
+<div class="p-2.5 bg-white rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-2.5 active:bg-slate-50 transition-colors">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-11 h-11 rounded-lg bg-stone-100 border border-stone-200 flex items-center justify-center flex-shrink-0 text-xl font-bold">
+                🚬
+              </div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h3 class="text-xs font-bold text-slate-800 truncate">Marlboro Red (1 Stick)</h3>
+<span class="text-[9px] bg-slate-100 text-slate-600 px-1 py-0.2 rounded font-medium">Tingi</span>
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="text-xs font-extrabold text-sarry-700">₱8.00</span>
+<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1 rounded">35 sticks</span>
+</div>
+</div>
+</div>
+<!-- Fast Counter Stepper -->
+<div class="flex items-center gap-1 flex-shrink-0">
+<button class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs active:scale-95">
+<i class="w-3 h-3" data-lucide="minus"></i>
+</button>
+<span class="w-5 text-center text-xs font-bold text-slate-800">1</span>
+<button class="w-7 h-7 rounded-lg bg-sarry-100 text-sarry-800 flex items-center justify-center font-bold text-xs active:scale-95">
+<i class="w-3 h-3" data-lucide="plus"></i>
+</button>
+<button class="h-7 px-2.5 rounded-lg bg-sarry-700 text-white font-bold text-[11px] shadow-sm flex items-center gap-1 active:bg-sarry-800 active:scale-95 ml-1">
+                Sell
+              </button>
+</div>
+</div>
+</div>
+</section>
+<!-- END: Inventory List & Fast Sell Section -->
+<!-- BEGIN: Compact Utang Reminder Strip -->
+<section class="rounded-xl border border-purple-200 bg-gradient-to-r from-purple-50 via-white to-purple-50 p-3 flex items-center justify-between" data-purpose="utang-reminder-banner">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-utang/15 text-utang flex items-center justify-center">
+<i class="w-4 h-4" data-lucide="calendar-clock"></i>
+</div>
+<div>
+<p class="text-xs font-bold text-slate-800 leading-tight">Mang Boy owes ₱180</p>
+<p class="text-[10px] text-slate-500">Promised to pay today (Sahod day)</p>
+</div>
+</div>
+<button class="px-2.5 py-1 rounded-lg bg-utang text-white text-[11px] font-bold shadow-sm active:scale-95 transition-transform">
+          Singilin
+        </button>
+</section>
+<!-- END: Compact Utang Reminder Strip -->
+</div>
+<!-- END: Main Dashboard Content -->
+<!-- BEGIN: Fixed Bottom Navigation Bar with Raised Scanner Button -->
+<nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[412px] bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-3 py-1.5 z-40" data-purpose="bottom-navigation">
+<div class="relative flex items-center justify-between">
+<!-- Tab 1: Home (Active) -->
+<button aria-label="Home" class="flex flex-col items-center justify-center w-14 py-1 text-sarry-700 relative active:scale-95 transition-transform">
+<i class="w-5 h-5 stroke-[2.3]" data-lucide="home"></i>
+<span class="text-[10px] font-bold mt-0.5">Tindahan</span>
+<span class="w-1.5 h-1.5 rounded-full bg-sarry-700 mt-0.5"></span>
+</button>
+<!-- Tab 2: Utang Ledger -->
+<button aria-label="Utang Ledger" class="flex flex-col items-center justify-center w-14 py-1 text-slate-500 hover:text-slate-800 relative active:scale-95 transition-transform">
+<div class="relative">
+<i class="w-5 h-5" data-lucide="book-marked"></i>
+<span class="absolute -top-1 -right-2 px-1 min-w-[14px] h-3.5 bg-utang text-white text-[8px] font-bold rounded-full flex items-center justify-center">6</span>
+</div>
+<span class="text-[10px] font-medium mt-0.5">Utang</span>
+</button>
+<!-- Raised Center Action: Barcode POS Camera -->
+<div class="relative -top-4 flex flex-col items-center">
+<button aria-label="Open POS Camera Scanner" class="w-13 h-13 p-3.5 rounded-full bg-gradient-to-tr from-sarry-800 via-sarry-600 to-emerald-500 text-white shadow-scan border-4 border-white active:scale-90 transition-transform flex items-center justify-center">
+<i class="w-6 h-6 stroke-[2.5]" data-lucide="scan-line"></i>
+</button>
+<span class="text-[10px] font-extrabold text-sarry-800 -mt-1 tracking-tight">SCAN POS</span>
+</div>
+<!-- Tab 4: Reports & Kita -->
+<button aria-label="Reports" class="flex flex-col items-center justify-center w-14 py-1 text-slate-500 hover:text-slate-800 active:scale-95 transition-transform">
+<i class="w-5 h-5" data-lucide="line-chart"></i>
+<span class="text-[10px] font-medium mt-0.5">Ulat Kita</span>
+</button>
+<!-- Tab 5: More Options -->
+<button aria-label="More Menu" class="flex flex-col items-center justify-center w-14 py-1 text-slate-500 hover:text-slate-800 active:scale-95 transition-transform">
+<i class="w-5 h-5" data-lucide="grid"></i>
+<span class="text-[10px] font-medium mt-0.5">Iba Pa</span>
+</button>
+</div>
+</nav>
+<!-- END: Fixed Bottom Navigation Bar -->
+</main>
+<!-- END: Mobile App Container -->
+<!-- BEGIN: Script Initializer -->
+<script data-purpose="icon-initialization">
+    // Render all Lucide icons
+    document.addEventListener("DOMContentLoaded", function () {
+      lucide.createIcons();
+    });
+  </script>
+<!-- END: Script Initializer -->
+</body></html>
