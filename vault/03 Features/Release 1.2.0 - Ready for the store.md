@@ -10,7 +10,7 @@ Mikkei's plan (2026-10-21) to get Sarry ready for Nanay and Tatay. After this: [
 **Ground rules:** keep the current look (evolve, never redesign); never remove a feature without asking; branch `release/1.2.0`; one item at a time; anything visual → describe first, wait for OK; Mikkei tests on the phone → then commit; ask before any new library; keep the app small.
 
 ## Polish
-- [ ] 1. Inventory: compact cards (many more fit), tap = sell 1, long-press / "⋯" = quantity sheet, no −/+ stepper, category icon instead of initials
+- [x] 1. Inventory: compact cards (many more fit), tap = sell 1, long-press / "⋯" = quantity sheet, no −/+ stepper, category icon instead of initials (Direction A: 3 per row, tested ✓ 2026-10-21)
 - [ ] 2. Scan feedback: beep + haptic on every good scan; success haptic + animated ✓ on the Sold screen
 - [ ] 3. Home: remove tiles that repeat the tab bar (Fast Sell, More); badge only on Low stock; the bell = a plain dot
 - [ ] 4. Small fixes: plurals (1 item / 2 items), bottom padding above the tab bar, barcode icon for Scan, hide/dim 0% payment rows, "Add puhunan to see tubo" instead of ₱0.00

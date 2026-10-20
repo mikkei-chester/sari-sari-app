@@ -7,10 +7,11 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getAlerts } from "@/alerts";
+import { categoryIcon } from "@/categoryIcon";
 import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
-import Badge from "@/components/Badge";
+import Button from "@/components/Button";
 import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
@@ -53,16 +54,6 @@ function toneColors(colors: Colors, tone: Tone): { background: string; color: st
   if (tone === "red") return { background: colors.redBg, color: colors.red };
   if (tone === "teal") return { background: colors.blueBg, color: colors.green };
   return { background: colors.greyBg, color: colors.textSoft };
-}
-
-// "Lucky Me! Pancit Canton" → "LM", "Egg" → "E" (for products without a photo)
-function initials(name: string): string {
-  // Keep letters, numbers and spaces; then split into words
-  const words = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/);
-  if (words.length >= 2 && words[0] !== "" && words[1] !== "") {
-    return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
-  }
-  return name.charAt(0).toUpperCase();
 }
 
 // Each product always gets the same tile color, picked from its name
@@ -144,9 +135,10 @@ function Tile(props: TileProps) {
 }
 
 // A product's picture: the photo, or (no photo / the file is missing, e.g.
-// after a restore) a colored tile with its initials
-function Thumb(props: { photo: string | null; name: string; size: number }) {
-  const { colors, font } = useTheme();
+// after a restore) its category's icon on a soft colored tile.
+// Products in the same category get the same color.
+function Thumb(props: { photo: string | null; name: string; category: string | null; size: number }) {
+  const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const [broken, setBroken] = useState(false); // true after the picture failed to load
   const box = { width: props.size, height: props.size };
@@ -155,12 +147,10 @@ function Thumb(props: { photo: string | null; name: string; size: number }) {
       <Image source={{ uri: photoUri(props.photo) }} style={[styles.thumb, box]} onError={() => setBroken(true)} />
     );
   }
-  const tone = toneColors(colors, toneForName(props.name));
+  const tone = toneColors(colors, toneForName(props.category ?? props.name));
   return (
     <View style={[styles.thumb, box, { backgroundColor: tone.background }]}>
-      <Text style={[styles.thumbLetters, { color: tone.color, fontSize: font(props.size * 0.32) }]}>
-        {initials(props.name)}
-      </Text>
+      <Icon name={categoryIcon(props.category)} size={Math.round(props.size * 0.55)} color={tone.color} />
     </View>
   );
 }
@@ -231,10 +221,12 @@ export default function Index() {
   // Categories that products use (for the chips), and the chosen one (null = all)
   const [categories, setCategories] = useState<string[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-  // How many to sell, per product row: { productId: quantity } (missing = 1)
-  const [quantities, setQuantities] = useState<Record<number, number>>({});
+  // The quantity sheet (long-press or ⋯ on a card): which product, how many
+  const [qtyProduct, setQtyProduct] = useState<Product | null>(null);
+  const [qtyCount, setQtyCount] = useState(1);
   // The "✓ Sold 2 × Coke" message at the top (null = hidden)
   const [toast, setToast] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<"success" | "error">("success");
   // The sale that toast is about, for its UNDO button (null = no button)
   const [toastSale, setToastSale] = useState<RecentSale | null>(null);
   // Today's sales goal from Settings (null = no goal, the bar is hidden)
@@ -320,30 +312,54 @@ export default function Index() {
 
   // ─── Selling with − 1 + ─────────────────────────────────────────────
 
-  function quantityOf(product: Product): number {
-    return quantities[product.id] ?? 1; // ?? 1 = "1 if nothing chosen yet"
+  // Tap on a card = sell 1. Sold out → a red message, nothing sold.
+  function quickSell(product: Product) {
+    if (product.trackStock && product.stock === 0) {
+      setToastSale(null);
+      setToastTone("error");
+      setToast(t("home.outToast", { name: product.name }));
+      return;
+    }
+    handleSell(product, 1);
   }
 
-  // − / + on a row. A NEW object each time (never change state directly).
-  function changeQuantity(product: Product, by: number) {
-    let next = quantityOf(product) + by;
-    if (next < 1) {
-      next = 1;
+  // Long-press / ⋯ → the sheet, starting at 1
+  function openQuantity(product: Product) {
+    setQtyCount(1);
+    setQtyProduct(product);
+  }
+
+  // − / + / the chips in the sheet. Never below 1, never more than the shelf has.
+  function setQuantity(next: number) {
+    if (qtyProduct === null) {
+      return;
     }
-    if (product.trackStock && next > product.stock) {
-      next = Math.max(1, product.stock); // can't sell more than the shelf has
+    let count = next;
+    if (count < 1) {
+      count = 1;
     }
-    setQuantities({ ...quantities, [product.id]: next });
+    if (qtyProduct.trackStock && count > qtyProduct.stock) {
+      count = Math.max(1, qtyProduct.stock);
+    }
+    setQtyCount(count);
+  }
+
+  function sellFromSheet() {
+    if (qtyProduct === null) {
+      return;
+    }
+    const product = qtyProduct;
+    setQtyProduct(null);
+    handleSell(product, qtyCount);
   }
 
   async function handleSell(product: Product, quantity: number) {
     try {
       // sell() gives back null if there isn't enough stock
       const saleId = await sell(db, product, quantity);
-      // The row goes back to 1 for the next customer
-      setQuantities({ ...quantities, [product.id]: 1 });
       await loadAll();
       if (saleId !== null) {
+        setToastTone("success");
         setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
         setToast(
           t("home.soldManyToast", {
@@ -708,7 +724,7 @@ export default function Index() {
                       onLongPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
                       accessibilityLabel={t("home.quickSellLabel", { name: item.name, price: formatPeso(item.price) })}
                     >
-                      <Thumb photo={item.photo} name={item.name} size={40} />
+                      <Thumb photo={item.photo} name={item.name} category={item.category} size={40} />
                       <Text style={styles.stapleName} numberOfLines={1}>
                         {item.name}
                       </Text>
@@ -848,103 +864,139 @@ export default function Index() {
                 : t("home.nothingHere")}
           </Text>
         }
-        // 2 product cards side by side (a grid), like the Stitch staples
-        // cards and reference pictures 5 and 6
-        numColumns={2}
+        // 3 small cards per row: many products fit on one screen.
+        // (key: React Native can't change numColumns on a list that's
+        // already showing, so a new key = a new list.)
+        key="grid-3"
+        numColumns={3}
         columnWrapperStyle={styles.gridRow}
         renderItem={({ item, index }) => {
           // Loose items (trackStock false) are never low or sold out
           const isLow = item.trackStock && item.stock <= item.lowStockLevel;
           const isSoldOut = item.trackStock && item.stock === 0;
-          const quantity = quantityOf(item);
+
+          let stockText = t("home.left", { count: item.stock });
+          let stockColor = colors.textSoft;
+          if (!item.trackStock) {
+            stockText = t("home.loose");
+          } else if (isSoldOut) {
+            stockText = t("home.out");
+            stockColor = colors.red;
+          } else if (isLow) {
+            stockColor = colors.red;
+          }
 
           return (
             <Animated.View
-              entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(280)}
+              entering={FadeInDown.delay(Math.min(index, 12) * 25).duration(260)}
               style={styles.gridCard}
             >
-              {/* Sold out = faded, on an inner box (the fade-in owns the outer one) */}
-              {/* gridInner fills the card and pushes the buttons to the
-                  bottom, so both cards in a row line up even when one name
-                  is longer */}
-              <View style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}>
-              {/* Tap the picture / name to open the product's own screen */}
-              <Pressable
-                onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
-                accessibilityRole="button"
-                accessibilityLabel={`${item.name}, ${formatPeso(item.price)}`}
+              {/* Tap = sell 1. Hold (or ⋯) = choose how many / open the product.
+                  Scrolling never counts as a tap. */}
+              <PressableScale
+                style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
+                onPress={() => quickSell(item)}
+                onLongPress={() => openQuantity(item)}
+                accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
               >
                 <View style={styles.gridTop}>
-                  <Thumb photo={item.photo} name={item.name} size={44} />
-                  {!item.trackStock ? (
-                    <Badge text={t("home.loose")} tone="grey" />
-                  ) : isSoldOut ? (
-                    <Badge text={t("home.out")} tone="red" />
-                  ) : isLow ? (
-                    <Badge text={t("home.left", { count: item.stock })} tone="red" />
-                  ) : (
-                    <Badge text={t("home.left", { count: item.stock })} tone="green" />
-                  )}
+                  <Thumb photo={item.photo} name={item.name} category={item.category} size={36} />
+                  <Pressable
+                    style={styles.moreButton}
+                    onPress={() => openQuantity(item)}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.moreOptions", { name: item.name })}
+                  >
+                    <Icon name="more-horiz" size={font(18)} color={colors.textMuted} />
+                  </Pressable>
                 </View>
                 <Text style={styles.gridName} numberOfLines={2}>
                   {item.name}
                 </Text>
-                <Text style={styles.gridPrice}>{formatPeso(item.price)}</Text>
-              </Pressable>
-
-              {/* − 1 + on one row, then a full-width Sell under it (one
-                  row was too tight: long names / big text pushed Sell out) */}
-              <View style={styles.gridActions}>
-                <View style={styles.stepRow}>
-                  <Pressable
-                    style={({ pressed }) => [styles.stepButton, pressed ? styles.pressed : null]}
-                    onPress={() => changeQuantity(item, -1)}
-                    disabled={isSoldOut}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("home.less")}
-                  >
-                    <Icon name="remove" size={font(20)} color={colors.textSoft} />
-                  </Pressable>
-                  <Text style={styles.stepCount}>{quantity}</Text>
-                  <Pressable
-                    style={({ pressed }) => [styles.stepButton, styles.stepPlus, pressed ? styles.pressed : null]}
-                    onPress={() => changeQuantity(item, 1)}
-                    disabled={isSoldOut}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("home.more")}
-                  >
-                    <Icon name="add" size={font(20)} color={colors.green} />
-                  </Pressable>
-                </View>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.sellButton,
-                    isSoldOut ? styles.sellDisabled : null,
-                    pressed ? styles.pressed : null,
-                  ]}
-                  onPress={() => handleSell(item, quantity)}
-                  disabled={isSoldOut}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t("home.sell")} ${quantity} ${item.name}`}
-                >
-                  {!isSoldOut ? <Gradient tone="green" style={StyleSheet.absoluteFill} /> : null}
-                  <Text style={styles.sellText} numberOfLines={1}>
-                    {isSoldOut ? t("home.out") : t("home.sell")}
-                  </Text>
-                </Pressable>
-              </View>
-              </View>
+                <Text style={styles.gridPrice} numberOfLines={1}>
+                  {formatPeso(item.price)}
+                </Text>
+                <Text style={[styles.gridStock, { color: stockColor }]} numberOfLines={1}>
+                  {stockText}
+                </Text>
+              </PressableScale>
             </Animated.View>
           );
         }}
       />
 
+      {/* Long-press / ⋯ on a card: how many, then Sell (or open the product) */}
+      <Sheet visible={qtyProduct !== null} title={qtyProduct !== null ? qtyProduct.name : ""} onClose={() => setQtyProduct(null)}>
+        {qtyProduct !== null ? (
+          <View>
+            <Text style={styles.qtyInfo}>
+              {qtyProduct.trackStock
+                ? t("home.eachLeft", { price: formatPeso(qtyProduct.price), count: qtyProduct.stock })
+                : t("home.each", { price: formatPeso(qtyProduct.price) })}
+            </Text>
+            <View style={styles.qtyRow}>
+              <Pressable
+                style={({ pressed }) => [styles.qtyButton, pressed ? styles.pressed : null]}
+                onPress={() => setQuantity(qtyCount - 1)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t("home.less")}
+              >
+                <Icon name="remove" size={font(26)} color={colors.textSoft} />
+              </Pressable>
+              <Text style={styles.qtyCount}>{qtyCount}</Text>
+              <Pressable
+                style={({ pressed }) => [styles.qtyButton, styles.qtyPlus, pressed ? styles.pressed : null]}
+                onPress={() => setQuantity(qtyCount + 1)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t("home.more")}
+              >
+                <Icon name="add" size={font(26)} color={colors.green} />
+              </Pressable>
+            </View>
+            <View style={styles.qtyChips}>
+              {[2, 3, 5, 10].map((count) => (
+                <Pressable
+                  key={count}
+                  style={[styles.qtyChip, qtyCount === count ? styles.qtyChipOn : null]}
+                  onPress={() => setQuantity(count)}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.qtyChipText, qtyCount === count ? styles.qtyChipTextOn : null]}>
+                    ×{count}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <Button
+              title={t("home.sellQty", { count: qtyCount, price: formatPeso(qtyProduct.price * qtyCount) })}
+              color="green"
+              size="big"
+              disabled={qtyProduct.trackStock && qtyProduct.stock === 0}
+              onPress={sellFromSheet}
+            />
+            <Pressable
+              style={styles.openProduct}
+              onPress={() => {
+                const id = qtyProduct.id;
+                setQtyProduct(null);
+                router.push({ pathname: "/product/[id]", params: { id: id } });
+              }}
+              hitSlop={8}
+              accessibilityRole="link"
+            >
+              <Text style={styles.openProductText}>{t("home.openProduct")} ›</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </Sheet>
+
       {/* "✓ Sold 2 × Coke · ₱40.00" slides in at the top */}
       <Toast
         message={toast}
+        tone={toastTone}
         onHide={() => {
           setToast(null);
           setToastSale(null);
@@ -1433,11 +1485,14 @@ function makeStyles({ colors, font }: Theme) {
       gap: 8,
     },
     gridCard: {
-      flex: 1, // each card takes half the row
-      maxWidth: "49%", // ...also the last one when the count is odd
-      padding: 10,
+      flex: 1, // each card takes a third of the row
+      maxWidth: "32%", // ...also the last ones when the row isn't full
       marginBottom: 8,
-      borderRadius: radius.medium + 2,
+    },
+    gridInner: {
+      flex: 1,
+      padding: 8,
+      borderRadius: radius.medium,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
@@ -1447,77 +1502,99 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "flex-start",
       justifyContent: "space-between",
-      gap: 4,
-      marginBottom: 8,
+      marginBottom: 6,
+    },
+    moreButton: {
+      paddingHorizontal: 2,
     },
     thumb: {
       borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
     },
-    thumbLetters: {
-      fontFamily: fonts.label,
-    },
-    gridInner: {
-      flex: 1,
-      justifyContent: "space-between", // name on top, buttons at the bottom
-    },
     gridName: {
-      fontSize: font(13),
-      lineHeight: font(18),
-      minHeight: font(18) * 2, // always room for 2 lines, short names too
+      fontSize: font(12),
+      lineHeight: font(16),
+      minHeight: font(16) * 2, // always room for 2 lines, so the cards line up
       fontFamily: fonts.bodySemibold,
       color: colors.text,
     },
     gridPrice: {
-      fontSize: font(15),
+      fontSize: font(14),
       fontFamily: fonts.money,
       color: colors.green,
-      marginTop: 2,
+      marginTop: 4,
     },
-    gridActions: {
-      gap: 8,
-      marginTop: 10,
+    gridStock: {
+      fontSize: font(11),
+      fontFamily: fonts.bodyMedium,
     },
-    stepRow: {
+
+    // The quantity sheet
+    qtyInfo: {
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      marginBottom: 14,
+    },
+    qtyRow: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
+      justifyContent: "center",
+      gap: 24,
+      marginBottom: 14,
     },
-    stepButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 10,
+    qtyButton: {
+      width: 56,
+      height: 56,
+      borderRadius: 16,
       backgroundColor: colors.greyBg,
       alignItems: "center",
       justifyContent: "center",
     },
-    stepPlus: {
+    qtyPlus: {
       backgroundColor: colors.greenBg,
     },
-    stepCount: {
-      minWidth: 28,
+    qtyCount: {
+      minWidth: 56,
       textAlign: "center",
-      fontSize: font(16),
+      fontSize: font(34),
+      fontFamily: fonts.money,
+      color: colors.text,
+    },
+    qtyChips: {
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 8,
+      marginBottom: 16,
+    },
+    qtyChip: {
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    qtyChipOn: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    qtyChipText: {
+      fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
     },
-    sellButton: {
-      height: 44,
-      paddingHorizontal: 6,
-      borderRadius: 10,
-      overflow: "hidden", // keeps the gradient inside the corners
-      backgroundColor: colors.green,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    sellDisabled: {
-      backgroundColor: colors.disabled,
-    },
-    sellText: {
-      fontSize: font(15),
-      fontFamily: fonts.label,
+    qtyChipTextOn: {
       color: colors.white,
+    },
+    openProduct: {
+      alignSelf: "center",
+      marginTop: 14,
+    },
+    openProductText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.blue,
     },
 
     // Reminder card under the list
