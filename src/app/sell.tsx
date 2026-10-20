@@ -16,8 +16,10 @@ import {
   getSetting,
   PAYMENT_METHODS,
   PaymentMethod,
+  receiptNumber,
+  saveReceipt,
   sell,
-  setSalesMethod,
+  changeReceiptMethod,
   undoSale,
 } from "@/db";
 import { photoUri } from "@/photos";
@@ -69,6 +71,8 @@ export default function SellScreen() {
   const [receiptMethod, setReceiptMethod] = useState<PaymentMethod>("cash");
   // My GCash / Maya QR picture for the chosen method (null = cash, or none saved)
   const [receiptQr, setReceiptQr] = useState<string | null>(null);
+  // The saved receipt's id (More → Receipts). null = not saved yet.
+  const [receiptId, setReceiptId] = useState<number | null>(null);
 
   // After a pause, turn the camera back on.
   // setTimeout(fn, ms) asks JavaScript to run fn later. The app keeps running
@@ -151,10 +155,18 @@ export default function SellScreen() {
     setMessageIsError(false);
   }
 
-  // "Done": show the receipt first (if anything was sold), then start over
-  function finishCustomer() {
+  // "Done": save the receipt and show it (if anything was sold), then start over
+  async function finishCustomer() {
     if (items.length === 0) {
       newCustomer();
+      return;
+    }
+    try {
+      // Paid in cash unless they tap GCash / Maya on the receipt
+      const id = await saveReceipt(db, items.map((item) => item.saleId), "cash");
+      setReceiptId(id);
+    } catch (error) {
+      Alert.alert("Couldn't save the receipt", String(error));
       return;
     }
     // The time on the receipt, e.g. "Oct 18, 2026, 2:05 PM"
@@ -166,10 +178,13 @@ export default function SellScreen() {
     setReceiptOpen(true);
   }
 
-  // Tap Cash / GCash / Maya on the receipt: save it on all of this customer's sales
+  // Tap Cash / GCash / Maya on the receipt: save it on the receipt and its sales
   async function chooseMethod(method: PaymentMethod) {
+    if (receiptId === null) {
+      return;
+    }
     try {
-      await setSalesMethod(db, items.map((item) => item.saleId), method);
+      await changeReceiptMethod(db, receiptId, method);
       setReceiptMethod(method);
       // GCash / Maya: show my QR on the receipt, so they can scan and pay now
       if (method === "cash") {
@@ -184,6 +199,7 @@ export default function SellScreen() {
 
   function closeReceipt() {
     setReceiptOpen(false);
+    setReceiptId(null);
     newCustomer();
   }
 
@@ -248,6 +264,8 @@ export default function SellScreen() {
       // The items are already sold (stock down, sales saved).
       // This only writes down who still has to pay for them.
       await addUtangEntry(db, customer.id, describeItems(), total, true); // from a sale
+      // Also keep it as a receipt, marked with who owes it
+      await saveReceipt(db, items.map((item) => item.saleId), "cash", customer.id);
       setPickerOpen(false);
       Alert.alert(
         "Put on utang",
@@ -271,9 +289,8 @@ export default function SellScreen() {
     total = total + item.price;
   }
 
-  // A reference number for the receipt: the first sale's id (each sale has a
-  // unique id in the database), e.g. "S-000123"
-  const receiptRef = items.length > 0 ? `S-${String(items[0].saleId).padStart(6, "0")}` : "";
+  // The receipt's number, e.g. "R-000012" (the same one More → Receipts shows)
+  const receiptRef = receiptId !== null ? receiptNumber(receiptId) : "";
 
   return (
     <View style={[styles.screen, { paddingBottom: 16 + insets.bottom }]}>

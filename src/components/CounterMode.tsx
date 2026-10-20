@@ -17,8 +17,8 @@ import {
   PAYMENT_METHODS,
   PaymentMethod,
   Product,
+  saveReceipt,
   sell,
-  setSalesMethod,
   undoSale,
 } from "@/db";
 import { cardShadow, formatPeso, minTap, radius } from "@/theme";
@@ -170,11 +170,11 @@ export default function CounterMode() {
     }
   }
 
-  // Save how they paid (if not cash), then start over
+  // Save this customer's basket as a receipt (with how they paid), then start over
   async function handleNext() {
     try {
-      if (items.length > 0 && method !== "cash") {
-        await setSalesMethod(db, items.map((item) => item.saleId), method);
+      if (items.length > 0) {
+        await saveReceipt(db, items.map((item) => item.saleId), method);
       }
       setItems([]);
       setLastProduct(null);

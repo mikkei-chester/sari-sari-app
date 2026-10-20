@@ -1,0 +1,422 @@
+import { useFocusEffect } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
+
+import Badge from "@/components/Badge";
+import Button from "@/components/Button";
+import EmptyState from "@/components/EmptyState";
+import Icon from "@/components/Icon";
+import { usePinGate } from "@/components/PinGate";
+import Sheet from "@/components/Sheet";
+import {
+  changeReceiptMethod,
+  getReceiptLines,
+  getReceipts,
+  PAYMENT_METHODS,
+  PaymentMethod,
+  Receipt,
+  ReceiptLine,
+  receiptNumber,
+  voidReceipt,
+} from "@/db";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
+
+// Badge color for each way of paying
+const METHOD_TONE: Record<PaymentMethod, "green" | "blue" | "purple"> = {
+  cash: "green",
+  gcash: "blue",
+  maya: "purple",
+};
+
+// "gcash" → "GCash"
+function methodLabel(method: PaymentMethod): string {
+  const found = PAYMENT_METHODS.find((m) => m.method === method);
+  return found !== undefined ? found.label : method;
+}
+
+// This file is the route "/receipts" (More → Receipts): every customer's
+// basket from Scan to sell and Counter Mode, newest first. Tap one to see
+// what was bought, share it, change how it was paid, or void it.
+export default function ReceiptsScreen() {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const db = useSQLiteContext();
+  // Voiding needs the owner PIN (if one is set)
+  const { askPin, pinModal } = usePinGate();
+
+  const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [days, setDays] = useState(1); // 1 = today, 7, 30
+  // The open receipt (null = sheet closed) and its lines
+  const [open, setOpen] = useState<Receipt | null>(null);
+  const [lines, setLines] = useState<ReceiptLine[]>([]);
+
+  async function load() {
+    try {
+      setReceipts(await getReceipts(db, days));
+    } catch (error) {
+      console.log("Couldn't load receipts:", error);
+    }
+  }
+
+  // [days] = load again when the Today / 7 / 30 chips change
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [days])
+  );
+
+  async function openReceipt(receipt: Receipt) {
+    try {
+      setLines(await getReceiptLines(db, receipt.id));
+      setOpen(receipt);
+    } catch (error) {
+      Alert.alert(String(error));
+    }
+  }
+
+  async function chooseMethod(method: PaymentMethod) {
+    if (open === null) {
+      return;
+    }
+    try {
+      await changeReceiptMethod(db, open.id, method);
+      // { ...open, method } = a copy of the receipt with the new method
+      setOpen({ ...open, method: method });
+      await load();
+    } catch (error) {
+      Alert.alert(String(error));
+    }
+  }
+
+  async function shareReceipt() {
+    if (open === null) {
+      return;
+    }
+    const text = lines.map((line) => `${line.quantity} × ${line.name}  ${formatPeso(line.quantity * line.priceEach)}`);
+    const message =
+      `Sarry · ${t("receipts.receipt")}\n${open.at.slice(0, 16)}\n\n` +
+      `${text.join("\n")}\n\n` +
+      `${t("receipts.total")}: ${formatPeso(open.total)}\n` +
+      `${t("receipts.paidBy")}: ${open.customerName !== null ? t("receipts.utangOf", { name: open.customerName }) : methodLabel(open.method)}\n` +
+      `Ref. ${receiptNumber(open.id)}\n\nSalamat po!`;
+    try {
+      await Share.share({ message: message });
+    } catch (error) {
+      Alert.alert(String(error));
+    }
+  }
+
+  function confirmVoid() {
+    if (open === null) {
+      return;
+    }
+    const receipt = open;
+    Alert.alert(t("receipts.voidTitle"), t("receipts.voidMessage", { total: formatPeso(receipt.total) }), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("receipts.void"),
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await voidReceipt(db, receipt.id);
+            setOpen(null);
+            await load();
+          } catch (error) {
+            Alert.alert(String(error));
+          }
+        },
+      },
+    ]);
+  }
+
+  // The total of what's shown
+  let shownTotal = 0;
+  for (const receipt of receipts) {
+    shownTotal = shownTotal + receipt.total;
+  }
+
+  const header = (
+    <View>
+      <View style={styles.chipRow}>
+        {[1, 7, 30].map((d) => (
+          <Pressable
+            key={d}
+            style={[styles.chip, days === d ? styles.chipActive : null]}
+            onPress={() => setDays(d)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: days === d }}
+          >
+            <Text style={[styles.chipText, days === d ? styles.chipTextActive : null]}>
+              {d === 1 ? t("common.today") : t("receipts.daysChip", { count: d })}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {receipts.length > 0 ? (
+        <Text style={styles.summary}>
+          {t("receipts.summary", { count: receipts.length, total: formatPeso(shownTotal) })}
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <View style={styles.screen}>
+      <FlatList
+        data={receipts}
+        keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          <EmptyState icon="receipt-outline" title={t("receipts.empty")} message={t("receipts.emptyMessage")} />
+        }
+        renderItem={({ item, index }) => {
+          // A date title when the day changes from the row above
+          const day = item.at.slice(0, 10);
+          const newDay = index === 0 || receipts[index - 1].at.slice(0, 10) !== day;
+          return (
+            <View>
+              {newDay ? <Text style={styles.dayHeader}>{day}</Text> : null}
+              <Pressable
+                style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+                onPress={() => openReceipt(item)}
+                accessibilityRole="button"
+              >
+                <View style={styles.icon}>
+                  <Icon name="receipt-long" size={font(20)} color={colors.green} />
+                </View>
+                <View style={styles.flex1}>
+                  <Text style={styles.title} numberOfLines={1}>
+                    {receiptNumber(item.id)} · {item.at.slice(11, 16)}
+                  </Text>
+                  <Text style={styles.sub} numberOfLines={1}>
+                    {t("receipts.pieces", { count: item.pieces })}
+                  </Text>
+                </View>
+                <View style={styles.right}>
+                  <Text style={styles.amount}>{formatPeso(item.total)}</Text>
+                  {item.customerName !== null ? (
+                    <Badge text={t("receipts.utangBadge")} tone="orange" />
+                  ) : (
+                    <Badge text={methodLabel(item.method)} tone={METHOD_TONE[item.method]} />
+                  )}
+                </View>
+              </Pressable>
+            </View>
+          );
+        }}
+      />
+
+      {/* One receipt */}
+      <Sheet
+        visible={open !== null}
+        title={open !== null ? receiptNumber(open.id) : ""}
+        onClose={() => setOpen(null)}
+      >
+        {open !== null ? (
+          <View>
+            <Text style={styles.sheetTime}>{open.at.slice(0, 16)}</Text>
+            {lines.map((line, index) => (
+              <View key={index} style={styles.line}>
+                <Text style={[styles.lineName, styles.flex1]} numberOfLines={2}>
+                  {line.quantity} × {line.name}
+                </Text>
+                <Text style={styles.lineAmount}>{formatPeso(line.quantity * line.priceEach)}</Text>
+              </View>
+            ))}
+            <View style={[styles.line, styles.totalLine]}>
+              <Text style={[styles.totalText, styles.flex1]}>{t("receipts.total")}</Text>
+              <Text style={styles.totalText}>{formatPeso(open.total)}</Text>
+            </View>
+
+            {open.customerName !== null ? (
+              <Text style={styles.utangNote}>{t("receipts.utangOf", { name: open.customerName })}</Text>
+            ) : (
+              // How it was paid: tap to change
+              <View style={styles.methodRow}>
+                {PAYMENT_METHODS.map((m) => (
+                  <Pressable
+                    key={m.method}
+                    style={[styles.chip, styles.flex1, open.method === m.method ? styles.chipActive : null]}
+                    onPress={() => chooseMethod(m.method)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: open.method === m.method }}
+                  >
+                    <Text style={[styles.chipText, styles.center, open.method === m.method ? styles.chipTextActive : null]}>
+                      {m.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+
+            <View style={styles.sheetButtons}>
+              <Button title={t("receipts.share")} mIcon="share" color="blue" outline style={styles.flex1} onPress={shareReceipt} />
+              <Button
+                title={t("receipts.void")}
+                mIcon="block"
+                color="red"
+                outline
+                style={styles.flex1}
+                onPress={() => askPin(confirmVoid)}
+              />
+            </View>
+          </View>
+        ) : null}
+      </Sheet>
+      {pinModal}
+    </View>
+  );
+}
+
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
+    content: {
+      padding: 14,
+      paddingBottom: 32,
+    },
+    flex1: {
+      flex: 1,
+    },
+    center: {
+      textAlign: "center",
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    chipRow: {
+      flexDirection: "row",
+      gap: 6,
+      marginBottom: 10,
+    },
+    chip: {
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    chipActive: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    chipText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
+    chipTextActive: {
+      color: colors.white,
+    },
+    summary: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      marginBottom: 4,
+    },
+    dayHeader: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
+      marginTop: 10,
+      marginBottom: 6,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 12,
+      marginBottom: 8,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    icon: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: colors.greenBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    title: {
+      fontSize: font(15),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    sub: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    right: {
+      alignItems: "flex-end",
+      gap: 4,
+    },
+    amount: {
+      fontSize: font(16),
+      fontFamily: fonts.money,
+      color: colors.text,
+    },
+    sheetTime: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginBottom: 10,
+    },
+    line: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingVertical: 6,
+    },
+    lineName: {
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.text,
+    },
+    lineAmount: {
+      fontSize: font(14),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    totalLine: {
+      marginTop: 6,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    totalText: {
+      fontSize: font(18),
+      fontFamily: fonts.money,
+      color: colors.text,
+    },
+    utangNote: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.orange,
+      marginTop: 12,
+    },
+    methodRow: {
+      flexDirection: "row",
+      gap: 6,
+      marginTop: 12,
+    },
+    sheetButtons: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 16,
+    },
+  });
+}

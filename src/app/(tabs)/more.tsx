@@ -197,7 +197,7 @@ export default function MoreScreen() {
       {/* Store tools: a 2-column grid of cards */}
       <View style={styles.sectionRow}>
         <Text style={styles.sectionCaps}>{t("more.tools")}</Text>
-        <Text style={styles.sectionHint}>{t("more.toolsCount", { count: 8 })}</Text>
+        <Text style={styles.sectionHint}>{t("more.toolsCount", { count: 9 })}</Text>
       </View>
       <View style={styles.toolGrid}>
         <Tool
@@ -215,6 +215,13 @@ export default function MoreScreen() {
           title={t("more.transactions")}
           description={t("more.transactionsDesc")}
           onPress={() => router.push("/transactions")}
+        />
+        <Tool
+          icon="receipt-long"
+          tone="blue"
+          title={t("more.receipts")}
+          description={t("more.receiptsDesc")}
+          onPress={() => router.push("/receipts")}
         />
         <Tool
           icon="insights"

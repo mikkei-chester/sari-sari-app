@@ -55,6 +55,7 @@ export const en = {
     catalogue: "All products",
     shopping: "Shopping list",
     alerts: "Alerts",
+    receipts: "Receipts",
   },
 
   form: {
@@ -148,6 +149,23 @@ export const en = {
     seeExpenses: "See all ›",
     insights: "Insights & forecast",
     transactions: "All transactions",
+  },
+
+  receipts: {
+    receipt: "Receipt",
+    total: "TOTAL",
+    paidBy: "Paid by",
+    utangOf: "On {{name}}'s utang",
+    utangBadge: "Utang",
+    daysChip: "{{count}} days",
+    summary: "{{count}} receipt(s) · {{total}}",
+    pieces: "{{count}} item(s)",
+    share: "Share",
+    void: "Void",
+    voidTitle: "Void this receipt?",
+    voidMessage: "All items ({{total}}) go back into stock and the sales are removed. If it was put on someone's utang, also delete that utang on the customer's screen.",
+    empty: "No receipts yet",
+    emptyMessage: "Each customer from Scan to sell (Done) or Counter Mode (Next customer) is saved here.",
   },
 
   shopping: {
@@ -273,6 +291,8 @@ export const en = {
     backupToday: "Backed up today",
     backupDays: "Last backup: {{count}} days ago",
     transactionsDesc: "Every sale and utang payment",
+    receipts: "Receipts",
+    receiptsDesc: "Each customer's basket",
     insightsDesc: "Forecast, busy hours, what to order",
     closingsDesc: "Short / over for each closed day",
     essentialsDesc: "Common sari-sari products",

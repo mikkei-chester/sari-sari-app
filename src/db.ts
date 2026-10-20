@@ -140,6 +140,16 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       spent_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
+    -- v10: one receipt = one customer's basket (Scan to sell / Counter Mode).
+    -- The sales point to it with sales.receipt_id. customer_id = put on
+    -- that customer's utang (NULL = paid right away).
+    CREATE TABLE IF NOT EXISTS receipts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      method TEXT NOT NULL DEFAULT 'cash',
+      customer_id INTEGER REFERENCES customers(id)
+    );
+
     -- v9: the shopping list. product_id NULL = a thing we don't sell yet
     -- (typed by hand). stocked = 1 once it was added to stock (restock).
     CREATE TABLE IF NOT EXISTS shopping_list (
@@ -242,6 +252,12 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   }
   if (!paymentCols.some((column) => column.name === "reference")) {
     await db.execAsync("ALTER TABLE utang_payments ADD COLUMN reference TEXT");
+  }
+  // v10: sales.receipt_id = which receipt (basket) a sale belongs to
+  // (NULL = sold alone, e.g. from Home)
+  const salesReceiptCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(sales)");
+  if (!salesReceiptCols.some((column) => column.name === "receipt_id")) {
+    await db.execAsync("ALTER TABLE sales ADD COLUMN receipt_id INTEGER");
   }
   // v10: shopping_list.price = what one costs at the supplier (NULL = not
   // typed; products then use their saved puhunan)
@@ -1752,4 +1768,135 @@ export async function restockBoughtShopping(db: SQLiteDatabase): Promise<number>
     }
   }
   return rows.length;
+}
+
+// ─── v10: receipts (one customer's basket) ───────────────────────────
+
+// One receipt in the list
+export type Receipt = {
+  id: number;
+  at: string; // local time, e.g. "2026-10-20 14:05:00"
+  method: PaymentMethod;
+  customerName: string | null; // put on this customer's utang (null = paid)
+  total: number;
+  pieces: number;
+};
+
+// One line on a receipt: the same product at the same price, added up
+export type ReceiptLine = {
+  name: string;
+  quantity: number;
+  priceEach: number;
+};
+
+// "R-000012": the number printed on a receipt
+export function receiptNumber(id: number): string {
+  return `R-${String(id).padStart(6, "0")}`;
+}
+
+// Save one customer's sales as a receipt. Gives back the receipt's id.
+// The sales are already saved (stock already went down); this only groups
+// them and saves how they paid.
+export async function saveReceipt(
+  db: SQLiteDatabase,
+  saleIds: number[],
+  method: PaymentMethod,
+  customerId: number | null = null
+): Promise<number> {
+  let receiptId = 0;
+  await db.withTransactionAsync(async () => {
+    const result = await db.runAsync(
+      "INSERT INTO receipts (method, customer_id) VALUES (?, ?)",
+      method,
+      customerId
+    );
+    receiptId = result.lastInsertRowId;
+    if (saleIds.length > 0) {
+      const marks = saleIds.map(() => "?").join(", ");
+      await db.runAsync(
+        `UPDATE sales SET receipt_id = ?, method = ? WHERE id IN (${marks})`,
+        receiptId,
+        method,
+        ...saleIds
+      );
+    }
+  });
+  return receiptId;
+}
+
+// Change how a receipt was paid (on the receipt AND on its sales)
+export async function changeReceiptMethod(db: SQLiteDatabase, receiptId: number, method: PaymentMethod) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync("UPDATE receipts SET method = ? WHERE id = ?", method, receiptId);
+    await db.runAsync("UPDATE sales SET method = ? WHERE receipt_id = ?", method, receiptId);
+  });
+}
+
+// The receipts of the last `days` days, newest first, with their totals
+// (worked out from their sales). Receipts with no sales left are skipped.
+export async function getReceipts(db: SQLiteDatabase, days: number): Promise<Receipt[]> {
+  const rows = await db.getAllAsync<{
+    id: number;
+    at: string;
+    method: string;
+    customer_name: string | null;
+    total: number;
+    pieces: number;
+  }>(
+    `SELECT receipts.id, datetime(receipts.created_at, 'localtime') AS at,
+            receipts.method, customers.name AS customer_name,
+            SUM(sales.quantity * sales.price_each) AS total,
+            SUM(sales.quantity) AS pieces
+     FROM receipts
+     JOIN sales ON sales.receipt_id = receipts.id
+     LEFT JOIN customers ON customers.id = receipts.customer_id
+     WHERE date(receipts.created_at, 'localtime') >= date('now', 'localtime', ?)
+     GROUP BY receipts.id
+     ORDER BY receipts.id DESC
+     LIMIT 300`,
+    periodStart(days)
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    at: row.at,
+    method: toMethod(row.method),
+    customerName: row.customer_name,
+    total: Math.round(row.total * 100) / 100,
+    pieces: row.pieces,
+  }));
+}
+
+// What's on one receipt
+export async function getReceiptLines(db: SQLiteDatabase, receiptId: number): Promise<ReceiptLine[]> {
+  const rows = await db.getAllAsync<{ name: string; quantity: number; price_each: number }>(
+    `SELECT products.name, SUM(sales.quantity) AS quantity, sales.price_each
+     FROM sales
+     JOIN products ON products.id = sales.product_id
+     WHERE sales.receipt_id = ?
+     GROUP BY sales.product_id, sales.price_each
+     ORDER BY MIN(sales.id)`,
+    receiptId
+  );
+  return rows.map((row) => ({ name: row.name, quantity: row.quantity, priceEach: row.price_each }));
+}
+
+// Void a whole receipt: every sale on it goes back on the shelf (products
+// that count stock) and is deleted, then the receipt. An utang written for
+// it stays; delete that in the customer's history if needed.
+export async function voidReceipt(db: SQLiteDatabase, receiptId: number) {
+  await db.withTransactionAsync(async () => {
+    const sales = await db.getAllAsync<{ product_id: number; quantity: number }>(
+      "SELECT product_id, quantity FROM sales WHERE receipt_id = ?",
+      receiptId
+    );
+    for (const sale of sales) {
+      await db.runAsync(
+        "UPDATE products SET stock = stock + ? WHERE id = ? AND track_stock = 1",
+        sale.quantity,
+        sale.product_id
+      );
+    }
+    await db.runAsync("DELETE FROM sales WHERE receipt_id = ?", receiptId);
+    await db.runAsync("DELETE FROM receipts WHERE id = ?", receiptId);
+  });
 }
