@@ -3,7 +3,7 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
 import Icon, { MIconName } from "@/components/Icon";
 import PressableScale from "@/components/PressableScale";
-import { minTap, radius, weight } from "@/theme";
+import { fonts, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The name of any Ionicons icon, e.g. "cart-outline".
@@ -120,7 +120,7 @@ function makeStyles({ font }: Theme) {
     },
     text: {
       fontSize: font(15),
-      fontWeight: weight.semibold, // semibold, not bold (Stitch design)
+      fontFamily: fonts.label, // Plus Jakarta Sans SemiBold (Stitch design)
       textAlign: "center",
     },
     bigText: {

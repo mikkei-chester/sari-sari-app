@@ -1,5 +1,6 @@
 import { StyleProp, StyleSheet, Text, TextStyle } from "react-native";
 
+import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // A small rounded label, e.g. "Low", "GCash", "30+ days", "loose".
@@ -40,7 +41,7 @@ function makeStyles({ font }: Theme) {
     badge: {
       alignSelf: "flex-start", // only as wide as its text
       fontSize: font(12),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       paddingVertical: 2,
       paddingHorizontal: 10,
       borderRadius: 999, // fully round ends

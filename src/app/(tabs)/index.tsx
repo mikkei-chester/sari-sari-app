@@ -1,18 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Alert,
-  FlatList,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
@@ -23,6 +13,7 @@ import PressableScale from "@/components/PressableScale";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Toast from "@/components/Toast";
 import {
+  CustomerWithBalance,
   getAllProducts,
   getCustomersWithBalance,
   getRecentSale,
@@ -38,13 +29,14 @@ import {
   undoSale,
 } from "@/db";
 import { photoUri } from "@/photos";
-import { cardShadow, Colors, formatPeso, radius, weight } from "@/theme";
+import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 
 // ─── Small helpers ────────────────────────────────────────────────────
 
 // The soft color pairs used for tiles: a pale background + a strong color
-type Tone = "green" | "blue" | "purple" | "yellow" | "red" | "grey";
+type Tone = "green" | "blue" | "purple" | "yellow" | "red" | "grey" | "teal";
 
 function toneColors(colors: Colors, tone: Tone): { background: string; color: string } {
   if (tone === "green") return { background: colors.greenBg, color: colors.green };
@@ -52,6 +44,7 @@ function toneColors(colors: Colors, tone: Tone): { background: string; color: st
   if (tone === "purple") return { background: colors.purpleBg, color: colors.purple };
   if (tone === "yellow") return { background: colors.yellowBg, color: colors.orange };
   if (tone === "red") return { background: colors.redBg, color: colors.red };
+  if (tone === "teal") return { background: colors.blueBg, color: colors.green };
   return { background: colors.greyBg, color: colors.textSoft };
 }
 
@@ -78,14 +71,16 @@ function toneForName(name: string): Tone {
 
 // ─── Small parts of the screen ────────────────────────────────────────
 
-// One of the 6 quick-action tiles: a filled icon in a soft rounded square,
-// its name under it, and maybe a small count bubble (e.g. 4 low items)
+// One of the 8 "Fast operations" tiles: a filled icon in a soft rounded
+// square, a name and a short line under it, maybe a count bubble.
+// `highlight` = the main one (Fast Sell), drawn in green.
 type TileProps = {
   icon: MIconName;
   title: string;
+  subtitle: string;
   tone: Tone;
   count?: number; // shown as a bubble when above 0
-  countTone?: "red" | "purple";
+  highlight?: boolean;
   onPress: () => void;
 };
 
@@ -95,17 +90,24 @@ function Tile(props: TileProps) {
   const tone = toneColors(colors, props.tone);
   const showCount = props.count !== undefined && props.count > 0;
   return (
-    <PressableScale style={styles.tile} onPress={props.onPress} accessibilityLabel={props.title}>
-      <View style={[styles.tileIcon, { backgroundColor: tone.background }]}>
-        <Icon name={props.icon} size={font(26)} color={tone.color} />
-        {showCount ? (
-          <View style={[styles.countBubble, { backgroundColor: props.countTone === "purple" ? colors.purple : colors.red }]}>
-            <Text style={styles.countText}>{props.count}</Text>
-          </View>
-        ) : null}
+    <PressableScale
+      style={[styles.tile, props.highlight ? styles.tileHighlight : null]}
+      onPress={props.onPress}
+      accessibilityLabel={`${props.title}, ${props.subtitle}`}
+    >
+      <View style={[styles.tileIcon, { backgroundColor: props.highlight ? colors.green : tone.background }]}>
+        <Icon name={props.icon} size={font(24)} color={props.highlight ? colors.white : tone.color} />
       </View>
+      {showCount ? (
+        <View style={[styles.countBubble, { backgroundColor: props.tone === "purple" ? colors.purple : colors.red }]}>
+          <Text style={styles.countText}>{props.count}</Text>
+        </View>
+      ) : null}
       <Text style={styles.tileTitle} numberOfLines={1}>
         {props.title}
+      </Text>
+      <Text style={styles.tileSubtitle} numberOfLines={1}>
+        {props.subtitle}
       </Text>
     </PressableScale>
   );
@@ -126,41 +128,43 @@ function Thumb(props: { photo: string | null; name: string; size: number }) {
   const tone = toneColors(colors, toneForName(props.name));
   return (
     <View style={[styles.thumb, box, { backgroundColor: tone.background }]}>
-      <Text style={[styles.thumbLetters, { color: tone.color, fontSize: font(props.size * 0.34) }]}>
+      <Text style={[styles.thumbLetters, { color: tone.color, fontSize: font(props.size * 0.32) }]}>
         {initials(props.name)}
       </Text>
     </View>
   );
 }
 
-// A filter chip with a count, e.g. [All 11] [Low 4] [Loose 1]
+// A filter chip, e.g. "All (124)" or "● Low stock (4)"
 type ChipProps = {
   label: string;
-  count?: number;
   tone: "green" | "red" | "grey";
   active: boolean;
+  dot?: boolean; // a small dot in front (Low stock)
   onPress: () => void;
 };
 
 function Chip(props: ChipProps) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
-  // Chosen: solid color + white text. Not chosen: pale tint + colored text.
+  // Chosen: solid color + white text. Not chosen: white with a border
+  // (red ones keep a pale red, like the Stitch design).
   const strong = props.tone === "green" ? colors.green : props.tone === "red" ? colors.red : colors.textSoft;
-  const pale = props.tone === "green" ? colors.greenBg : props.tone === "red" ? colors.redBg : colors.greyBg;
+  let background = colors.card;
+  if (props.active) {
+    background = strong;
+  } else if (props.tone === "red") {
+    background = colors.redBg;
+  }
   return (
     <Pressable
-      style={[styles.chip, { backgroundColor: props.active ? strong : pale }]}
+      style={[styles.chip, { backgroundColor: background, borderColor: props.active ? strong : colors.border }]}
       onPress={props.onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: props.active }}
     >
+      {props.dot ? <View style={[styles.chipDot, { backgroundColor: props.active ? colors.white : strong }]} /> : null}
       <Text style={[styles.chipText, { color: props.active ? colors.white : strong }]}>{props.label}</Text>
-      {props.count !== undefined ? (
-        <View style={[styles.chipCount, { backgroundColor: props.active ? "rgba(255,255,255,0.25)" : colors.card }]}>
-          <Text style={[styles.chipCountText, { color: props.active ? colors.white : strong }]}>{props.count}</Text>
-        </View>
-      ) : null}
     </Pressable>
   );
 }
@@ -170,9 +174,10 @@ type Filter = "all" | "low" | "loose";
 
 // ─── The screen ───────────────────────────────────────────────────────
 
-// The main screen ("/"), from the Google Stitch design ("Clean & light"):
-// search + scan at the top, the green money card, the big Scan to sell button
-// (THE main action), 6 quick actions, Quick sell, then the products.
+// The main screen ("/"), from the Stitch design "Compact Modern POS & Home"
+// (design/stitch/v2/home-compact.png): search + Scan, the money card with
+// sales and utang, 8 fast operations, 1-tap staples, then the inventory where
+// every row can sell a quantity right away (− 1 + Sell).
 export default function Index() {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
@@ -186,36 +191,36 @@ export default function Index() {
   const [recentSale, setRecentSale] = useState<RecentSale | null>(null);
   // Today's numbers for the money card (null while loading)
   const [today, setToday] = useState<SalesTotals | null>(null);
-  // How many customers owe something (the bubble on the Utang tile)
-  const [peopleOwing, setPeopleOwing] = useState(0);
+  // Everyone with their balance (for the utang mini card and the reminder)
+  const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   // What's typed in the search box, and which chip is chosen
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  // The eye on the money card: true = show "₱ ••••" instead of the amounts.
-  // Saved in the settings table, so the app remembers it.
+  // "Hide" on the money card: true = "₱ ••••" instead of the amounts (saved in settings)
   const [hideMoney, setHideMoney] = useState(false);
   // Categories that products use (for the chips), and the chosen one (null = all)
   const [categories, setCategories] = useState<string[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-  // The "✓ Sold 1 × Coke" message at the top (null = hidden)
+  // How many to sell, per product row: { productId: quantity } (missing = 1)
+  const [quantities, setQuantities] = useState<Record<number, number>>({});
+  // The "✓ Sold 2 × Coke" message at the top (null = hidden)
   const [toast, setToast] = useState<string | null>(null);
+  // The Restock tile: pick several products and how many arrived
+  const [restockPickerOpen, setRestockPickerOpen] = useState(false);
 
   // Read everything the screen shows from the database.
-  // Called when the screen opens, and again after every sell or restock,
+  // Called when the screen opens, and again after every sale or restock,
   // so the screen always matches what's saved.
-  async function loadProducts() {
+  async function loadAll() {
     try {
-      const loaded = await getAllProducts(db);
-      setProducts(loaded);
+      setProducts(await getAllProducts(db));
       setRecentSale(await getRecentSale(db));
       setToday(await getSalesTotals(db, 1)); // 1 day = today
       setCategories(await getUsedCategories(db));
-      const hidden = await getSetting(db, "hide_money");
-      setHideMoney(hidden === "1");
-      const customers = await getCustomersWithBalance(db);
-      setPeopleOwing(customers.filter((customer) => customer.balance > 0).length);
+      setHideMoney((await getSetting(db, "hide_money")) === "1");
+      setCustomers(await getCustomersWithBalance(db));
     } catch (error) {
-      console.log("Couldn't load products:", error);
+      console.log("Couldn't load the home screen:", error);
     }
   }
 
@@ -223,7 +228,7 @@ export default function Index() {
   // opens, and when you come back from another screen.
   useFocusEffect(
     useCallback(() => {
-      loadProducts();
+      loadAll();
     }, [])
   );
 
@@ -248,125 +253,115 @@ export default function Index() {
   async function handleUndo(sale: RecentSale) {
     try {
       await undoSale(db, sale);
-      await loadProducts(); // the bar now shows the sale before it, or disappears
+      await loadAll(); // the bar now shows the sale before it, or disappears
     } catch (error) {
       Alert.alert(t("home.couldntUndo"), String(error));
     }
   }
 
-  async function handleSell(product: Product) {
+  // ─── Selling with − 1 + ─────────────────────────────────────────────
+
+  function quantityOf(product: Product): number {
+    return quantities[product.id] ?? 1; // ?? 1 = "1 if nothing chosen yet"
+  }
+
+  // − / + on a row. A NEW object each time (never change state directly).
+  function changeQuantity(product: Product, by: number) {
+    let next = quantityOf(product) + by;
+    if (next < 1) {
+      next = 1;
+    }
+    if (product.trackStock && next > product.stock) {
+      next = Math.max(1, product.stock); // can't sell more than the shelf has
+    }
+    setQuantities({ ...quantities, [product.id]: next });
+  }
+
+  async function handleSell(product: Product, quantity: number) {
     try {
-      const saleId = await sell(db, product, 1); // save to the database first...
-      await loadProducts(); // ...then refresh the screen from it
+      // sell() gives back null if there isn't enough stock
+      const saleId = await sell(db, product, quantity);
+      // The row goes back to 1 for the next customer
+      setQuantities({ ...quantities, [product.id]: 1 });
+      await loadAll();
       if (saleId !== null) {
-        setToast(t("home.soldToast", { name: product.name, price: formatPeso(product.price) }));
+        setToast(
+          t("home.soldManyToast", {
+            quantity: quantity,
+            name: product.name,
+            price: formatPeso(product.price * quantity),
+          })
+        );
       }
     } catch (error) {
       Alert.alert(t("home.couldntSell"), String(error));
     }
   }
 
-  // Which product's restock box is open. `null` means none is open.
-  const [restockingId, setRestockingId] = useState<number | null>(null);
-  // What's typed in the restock box. A TextInput always gives back text.
-  const [restockText, setRestockText] = useState("");
-  // Optional new cost (puhunan) typed in the restock box
-  const [restockCostText, setRestockCostText] = useState("");
-
-  // A "ref" to the product list, so code can tell it to scroll
-  const listRef = useRef<FlatList<Product>>(null);
-
-  // index = the row's position in the list. The row is scrolled near the top,
-  // so the keyboard (which opens at the bottom) can't cover the restock box.
-  function openRestock(id: number, index: number) {
-    setRestockingId(id);
-    setRestockText("");
-    setRestockCostText("");
-    // Wait a moment so the box exists and the keyboard starts opening, then scroll
-    setTimeout(() => {
-      listRef.current?.scrollToIndex({ index: index, viewPosition: 0.1, animated: true });
-    }, 250);
-  }
-
-  function closeRestock() {
-    setRestockingId(null);
-    setRestockText("");
-    setRestockCostText("");
-  }
-
-  // The Restock tile: pick several products and how many arrived
-  const [restockPickerOpen, setRestockPickerOpen] = useState(false);
-
   async function handleRestockPicked(items: PickedItem[]) {
     setRestockPickerOpen(false);
     try {
       // One restock() per product (each is its own transaction in db.ts)
-      for (const item of items) {
-        await restock(db, item.product.id, item.quantity);
-      }
-      await loadProducts();
       let pieces = 0;
       for (const item of items) {
+        await restock(db, item.product.id, item.quantity);
         pieces = pieces + item.quantity;
       }
-      Alert.alert(
-        t("home.addedToStock"),
-        t("home.addedToStockMessage", { pieces: pieces, count: items.length })
-      );
+      await loadAll();
+      Alert.alert(t("home.addedToStock"), t("home.addedToStockMessage", { pieces: pieces, count: items.length }));
     } catch (error) {
       Alert.alert(t("home.couldntRestock"), String(error));
     }
   }
 
-  async function handleAddStock(id: number) {
-    // Turn the typed text into a whole number. "12" -> 12, "abc" -> NaN
-    const quantity = parseInt(restockText, 10);
-    if (isNaN(quantity) || quantity <= 0) {
-      Alert.alert(t("home.invalidQuantity"), t("home.invalidQuantityMessage"));
-      return;
+  // "today" / "yesterday" / "5 days", in the chosen language
+  function daysWords(days: number): string {
+    if (days <= 0) {
+      return t("common.today");
     }
-
-    // New cost is optional: empty = keep the old cost (undefined = "not given")
-    let newCost: number | undefined = undefined;
-    if (restockCostText.trim() !== "") {
-      newCost = parseFloat(restockCostText);
-      if (isNaN(newCost) || newCost < 0) {
-        Alert.alert(t("home.invalidCost"), t("home.invalidCostMessage"));
-        return;
-      }
+    if (days === 1) {
+      return t("common.yesterday");
     }
-
-    try {
-      await restock(db, id, quantity, newCost);
-      await loadProducts();
-      closeRestock();
-    } catch (error) {
-      Alert.alert(t("home.couldntRestock"), String(error));
-    }
+    return t("common.daysCount", { count: days });
   }
+
+  // ─── Worked out from what's loaded ──────────────────────────────────
 
   // Low and loose products (counted from ALL products, for the tiles and chips)
-  const lowProducts = products.filter((product) => {
-    return product.trackStock && product.stock <= product.lowStockLevel;
-  });
+  const lowProducts = products.filter((product) => product.trackStock && product.stock <= product.lowStockLevel);
   const looseProducts = products.filter((product) => !product.trackStock);
-  // ★ products for the Quick sell row
+  // ★ products for the 1-tap staples row
   const favorites = products.filter((product) => product.favorite);
 
+  // Utang: the total outside, who owes, how many for 30+ days, and the
+  // person who owes the most (shown as a reminder at the bottom)
+  let utangTotal = 0;
+  let peopleOwing = 0;
+  let peopleOld = 0;
+  let biggest: CustomerWithBalance | null = null;
+  for (const customer of customers) {
+    if (customer.balance > 0) {
+      utangTotal = utangTotal + customer.balance;
+      peopleOwing = peopleOwing + 1;
+      if (customer.unpaidSince !== null && daysOld(customer.unpaidSince) > OLD_UTANG_DAYS) {
+        peopleOld = peopleOld + 1;
+      }
+      if (biggest === null || customer.balance > biggest.balance) {
+        biggest = customer;
+      }
+    }
+  }
+
   // What the list shows: first the chip, then the search text.
-  // While searching, look in ALL products (ignore the chip), so nothing is missed.
-  // toLowerCase on both sides so "coke" finds "Coke Mismo".
+  // While searching, look in ALL products (ignore the chips), so nothing is missed.
   const searchText = search.trim().toLowerCase();
   const isSearching = searchText !== "";
   let chipProducts = products;
-  if (isSearching) {
-    chipProducts = products;
-  } else if (filter === "low") {
+  if (!isSearching && filter === "low") {
     chipProducts = lowProducts;
-  } else if (filter === "loose") {
+  } else if (!isSearching && filter === "loose") {
     chipProducts = looseProducts;
   }
-  // Then the category chip (not while searching), then the search text
   const shownProducts = chipProducts.filter((product) => {
     if (!isSearching && categoryFilter !== null && product.category !== categoryFilter) {
       return false;
@@ -374,24 +369,22 @@ export default function Index() {
     return product.name.toLowerCase().includes(searchText);
   });
 
-  // e.g. "Tuesday, Oct 20" (the card shows it in capitals)
-  const todayText = new Date().toLocaleDateString("en-PH", { weekday: "long", month: "short", day: "numeric" });
+  // ─── Everything above the product list ──────────────────────────────
+  // (in the FlatList's ListHeaderComponent, so the whole screen scrolls together)
 
-  // Everything above the product list. It goes in the FlatList's
-  // ListHeaderComponent, so the whole screen scrolls together.
   const header = (
     <View>
-      {/* Search at the top, with the round scan button inside */}
+      {/* Search, with a "Scan" pill inside (find a product by its barcode) */}
       <View style={styles.searchBar}>
         <Icon name="search" size={font(22)} color={colors.textMuted} />
         <TextInput
           style={styles.searchInput}
-          placeholder={t("home.searchPlaceholder")}
+          placeholder={t("home.searchItems")}
           placeholderTextColor={colors.textMuted}
           value={search}
           onChangeText={setSearch}
           autoCorrect={false}
-          accessibilityLabel={t("home.searchPlaceholder")}
+          accessibilityLabel={t("home.searchItems")}
         />
         {search !== "" ? (
           <Pressable
@@ -400,16 +393,17 @@ export default function Index() {
             accessibilityRole="button"
             accessibilityLabel={t("home.clearSearch")}
           >
-            <Icon name="cancel" size={font(22)} color={colors.textMuted} />
+            <Icon name="cancel" size={font(20)} color={colors.textMuted} />
           </Pressable>
         ) : null}
         <Pressable
-          style={({ pressed }) => [styles.scanCircle, pressed ? styles.pressed : null]}
+          style={({ pressed }) => [styles.scanPill, pressed ? styles.pressed : null]}
           onPress={() => router.push("/scan")}
           accessibilityRole="button"
           accessibilityLabel={t("home.findByBarcode")}
         >
-          <Icon name="barcode-reader" size={font(22)} color={colors.white} />
+          <Icon name="qr-code-scanner" size={font(18)} color={colors.green} />
+          <Text style={styles.scanPillText}>{t("home.scanPill")}</Text>
         </Pressable>
       </View>
 
@@ -418,50 +412,67 @@ export default function Index() {
           the keyboard while the rest disappears.) */}
       {isSearching ? null : (
         <>
-          {/* The money card, like GCash's balance card. "Hide" covers the
-              money (handy when customers can see the screen). */}
+          {/* The money card, like GCash's balance card */}
           {today !== null ? (
-            <View style={styles.todayCard}>
-              <View style={styles.todayLabelRow}>
+            <View style={styles.moneyCard}>
+              <View style={styles.moneyTopRow}>
                 <View style={styles.liveDot} />
-                <Text style={styles.todayLabel} numberOfLines={1}>
-                  {t("home.today", { date: todayText })}
+                <Text style={styles.moneyLabel} numberOfLines={1}>
+                  {t("home.cashCaps")}
                 </Text>
                 <Pressable
                   onPress={toggleHideMoney}
                   hitSlop={12}
-                  style={styles.eyeButton}
+                  style={styles.hidePill}
                   accessibilityRole="button"
                   accessibilityLabel={hideMoney ? t("home.showMoney") : t("home.hideMoney")}
                 >
-                  <Icon name={hideMoney ? "visibility-off" : "visibility"} size={font(16)} color={colors.white} />
-                  <Text style={styles.eyeText}>{hideMoney ? t("home.show") : t("home.hide")}</Text>
+                  <Icon name={hideMoney ? "visibility-off" : "visibility"} size={font(15)} color={colors.white} />
+                  <Text style={styles.hideText}>{hideMoney ? t("home.show") : t("home.hide")}</Text>
                 </Pressable>
               </View>
-              <Text style={styles.todaySmallLabel}>{t("home.cashInDrawer")}</Text>
-              <Money value={today.cashExpected} size={34} color={colors.white} countUp hidden={hideMoney} />
-              <View style={styles.todayStats}>
-                <View style={styles.flex1}>
-                  <Text style={styles.todaySmallLabel}>{t("home.sales")}</Text>
-                  <Money value={today.pesos} size={20} color={colors.white} hidden={hideMoney} />
+
+              <View style={styles.moneyMainRow}>
+                <Money value={today.cashExpected} size={34} color={colors.white} countUp smallCents hidden={hideMoney} />
+                {/* Close the day lives on the Report screen */}
+                <Pressable
+                  onPress={() => router.push("/today")}
+                  hitSlop={8}
+                  accessibilityRole="link"
+                  accessibilityLabel={t("home.drawerCount")}
+                >
+                  <Text style={styles.drawerLink}>{t("home.drawerCount")} ›</Text>
+                </Pressable>
+              </View>
+
+              {/* Two small cards: today's sales, and the utang outside */}
+              <View style={styles.miniRow}>
+                <View style={styles.miniCard}>
+                  <Text style={styles.miniLabel}>{t("home.totalSalesToday")}</Text>
+                  <Money value={today.pesos} size={18} color={colors.white} hidden={hideMoney} />
+                  <Text style={styles.miniSub}>{t("home.itemsSoldCount", { count: today.items })}</Text>
                 </View>
-                <View style={styles.flex1}>
-                  <Text style={styles.todaySmallLabel}>{t("home.itemsSold")}</Text>
-                  <Text style={styles.todayStatText}>{today.items}</Text>
-                </View>
+                <Pressable style={styles.miniCard} onPress={() => router.push("/customers")} accessibilityRole="button">
+                  <View style={styles.miniLabelRow}>
+                    <Text style={[styles.miniLabel, styles.flex1]} numberOfLines={1}>
+                      {t("home.utangBalance")}
+                    </Text>
+                    {peopleOld > 0 ? (
+                      <Text style={styles.dueBadge}>{t("home.dueCount", { count: peopleOld })}</Text>
+                    ) : null}
+                  </View>
+                  <Money value={utangTotal} size={18} color={colors.white} hidden={hideMoney} />
+                  <Text style={styles.miniSub} numberOfLines={1}>
+                    {today.paymentsReceived > 0
+                      ? t("home.paidToday", { amount: formatPeso(today.paymentsReceived) })
+                      : peopleOwing === 0
+                        ? t("home.nobodyOwes")
+                        : t("utang.peopleOweMany", { count: peopleOwing })}
+                  </Text>
+                </Pressable>
               </View>
             </View>
           ) : null}
-
-          {/* THE main action: one big button */}
-          <Button
-            title={t("home.scanToSell")}
-            mIcon="qr-code-scanner"
-            color="green"
-            size="big"
-            style={styles.scanToSell}
-            onPress={() => router.push("/sell")}
-          />
 
           {/* Only shown when there's a sale from the last 5 minutes */}
           {recentSale !== null ? (
@@ -474,62 +485,98 @@ export default function Index() {
             </View>
           ) : null}
 
-          {/* Quick actions: 6 tiles, 3 per row */}
+          {/* Fast operations: 8 tiles, 4 per row */}
+          <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
           <View style={styles.tileGrid}>
-            <Tile icon="add" title={t("home.tileAdd")} tone="green" onPress={() => router.push("/add")} />
             <Tile
-              icon="inventory-2"
-              title={t("home.tileRestock")}
+              icon="qr-code-scanner"
+              title={t("home.fastSell")}
+              subtitle={t("home.fastSellSub")}
+              tone="green"
+              highlight
+              onPress={() => router.push("/sell")}
+            />
+            <Tile
+              icon="add-circle"
+              title={t("home.addItem")}
+              subtitle={t("home.addItemSub")}
               tone="blue"
-              onPress={() => setRestockPickerOpen(true)}
+              onPress={() => router.push("/add")}
             />
             <Tile
               icon="menu-book"
               title={t("home.tileUtang")}
+              subtitle={t("home.utangSub")}
               tone="purple"
               count={peopleOwing}
-              countTone="purple"
               onPress={() => router.push("/customers")}
             />
-            <Tile icon="receipt-long" title={t("home.tileExpenses")} tone="yellow" onPress={() => router.push("/expenses")} />
             <Tile
-              icon="error"
+              icon="warning"
               title={t("home.tileLowStock")}
+              subtitle={t("home.lowStockSub")}
               tone="red"
               count={lowProducts.length}
-              countTone="red"
               onPress={() => router.push("/low-stock")}
             />
-            <Tile icon="bar-chart" title={t("home.tileReport")} tone="green" onPress={() => router.push("/today")} />
+            <Tile
+              icon="inventory-2"
+              title={t("home.tileRestock")}
+              subtitle={t("home.restockSub")}
+              tone="yellow"
+              onPress={() => setRestockPickerOpen(true)}
+            />
+            <Tile
+              icon="receipt-long"
+              title={t("home.tileExpenses")}
+              subtitle={t("home.expensesSub")}
+              tone="red"
+              onPress={() => router.push("/expenses")}
+            />
+            <Tile
+              icon="shopping-basket"
+              title={t("home.essentials")}
+              subtitle={t("home.essentialsSub")}
+              tone="teal"
+              onPress={() => router.push("/essentials")}
+            />
+            <Tile
+              icon="bar-chart"
+              title={t("home.summary")}
+              subtitle={t("home.summarySub")}
+              tone="blue"
+              onPress={() => router.push("/today")}
+            />
           </View>
 
-          {/* Quick sell: the starred products, one tap = sell 1 (long press = open it) */}
+          {/* 1-tap counter staples: the starred products, "+ Sell" sells 1 */}
           {favorites.length > 0 ? (
             <>
-              <Text style={styles.sectionTitle}>{t("home.quickSell")}</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.quickRow}
-              >
+              <View style={styles.sectionRow}>
+                <Icon name="bolt" size={font(20)} color={colors.yellow} />
+                <Text style={[styles.sectionCaps, styles.flex1, styles.noMargin]}>{t("home.staples")}</Text>
+                <Text style={styles.sectionHint}>{t("home.staplesHint")}</Text>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stapleRow}>
                 {favorites.map((item) => {
                   const soldOut = item.trackStock && item.stock === 0;
                   return (
                     <PressableScale
                       key={item.id}
                       disabled={soldOut}
-                      style={[styles.quickCard, soldOut ? styles.quickSoldOut : null]}
-                      onPress={() => handleSell(item)}
-                      onLongPress={() =>
-                        router.push({ pathname: "/product/[id]", params: { id: item.id } })
-                      }
+                      style={[styles.stapleCard, soldOut ? styles.soldOut : null]}
+                      onPress={() => handleSell(item, 1)}
+                      onLongPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
                       accessibilityLabel={t("home.quickSellLabel", { name: item.name, price: formatPeso(item.price) })}
                     >
-                      <Thumb photo={item.photo} name={item.name} size={40} />
-                      <Text style={styles.quickName} numberOfLines={1}>
+                      <Thumb photo={item.photo} name={item.name} size={48} />
+                      <Text style={styles.stapleName} numberOfLines={1}>
                         {item.name}
                       </Text>
-                      <Text style={styles.quickPrice}>{soldOut ? t("home.out") : formatPeso(item.price)}</Text>
+                      <Text style={styles.staplePrice}>{soldOut ? t("home.out") : formatPeso(item.price)}</Text>
+                      <View style={styles.staplePlus}>
+                        <Text style={styles.staplePlusText}>{t("home.plusSell")}</Text>
+                      </View>
                     </PressableScale>
                   );
                 })}
@@ -537,87 +584,92 @@ export default function Index() {
             </>
           ) : null}
 
-          <View style={styles.productsTitleRow}>
-            <Text style={styles.sectionTitle}>{t("home.products")}</Text>
-            <Text style={styles.sectionCount}>{t("home.productsCount", { count: products.length })}</Text>
+          <View style={styles.sectionRow}>
+            <Text style={[styles.sectionCaps, styles.flex1, styles.noMargin]}>{t("home.inventory")}</Text>
+            <Text style={styles.sectionHint}>{t("home.totalItems", { count: products.length })}</Text>
           </View>
         </>
       )}
 
       {isSearching ? (
         <Text style={styles.resultsTitle}>
-          {shownProducts.length === 1
-            ? t("home.resultsOne")
-            : t("home.resultsMany", { count: shownProducts.length })}
+          {shownProducts.length === 1 ? t("home.resultsOne") : t("home.resultsMany", { count: shownProducts.length })}
         </Text>
       ) : (
-        <>
-          {/* Filter chips */}
-          <View style={styles.chipRow}>
+        // All chips in ONE sideways row: All / Low / Loose, then the categories
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          <Chip
+            label={t("home.chipAllCount", { count: products.length })}
+            tone="green"
+            active={filter === "all" && categoryFilter === null}
+            onPress={() => {
+              setFilter("all");
+              setCategoryFilter(null);
+            }}
+          />
+          <Chip
+            label={t("home.chipLowCount", { count: lowProducts.length })}
+            tone="red"
+            dot
+            active={filter === "low"}
+            onPress={() => setFilter(filter === "low" ? "all" : "low")}
+          />
+          <Chip
+            label={t("home.chipLooseCount", { count: looseProducts.length })}
+            tone="grey"
+            active={filter === "loose"}
+            onPress={() => setFilter(filter === "loose" ? "all" : "loose")}
+          />
+          {categories.map((name) => (
             <Chip
-              label={t("home.chipAllLabel")}
-              count={products.length}
-              tone="green"
-              active={filter === "all"}
-              onPress={() => setFilter("all")}
-            />
-            <Chip
-              label={t("home.chipLowLabel")}
-              count={lowProducts.length}
-              tone="red"
-              active={filter === "low"}
-              onPress={() => setFilter("low")}
-            />
-            <Chip
-              label={t("home.chipLooseLabel")}
-              count={looseProducts.length}
+              key={name}
+              label={name}
               tone="grey"
-              active={filter === "loose"}
-              onPress={() => setFilter("loose")}
+              active={categoryFilter === name}
+              onPress={() => setCategoryFilter(categoryFilter === name ? null : name)}
             />
-          </View>
-
-          {/* Category chips: only when some products have a category.
-              A sideways-scrolling row; tap the chosen one again to show all. */}
-          {categories.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.categoryRow}
-            >
-              {categories.map((name) => (
-                <Chip
-                  key={name}
-                  label={name}
-                  tone="grey"
-                  active={categoryFilter === name}
-                  onPress={() => setCategoryFilter(categoryFilter === name ? null : name)}
-                />
-              ))}
-            </ScrollView>
-          ) : null}
-        </>
+          ))}
+        </ScrollView>
       )}
     </View>
   );
 
+  // Under the list: the person who owes the most, as a gentle reminder
+  const footer =
+    !isSearching && biggest !== null ? (
+      <PressableScale
+        style={styles.reminder}
+        onPress={() => router.push({ pathname: "/customer/[id]", params: { id: biggest.id } })}
+        accessibilityLabel={t("home.owesReminder", { name: biggest.name, amount: formatPeso(biggest.balance) })}
+      >
+        <View style={styles.reminderIcon}>
+          <Icon name="event-note" size={font(22)} color={colors.purple} />
+        </View>
+        <View style={styles.flex1}>
+          <Text style={styles.reminderTitle} numberOfLines={1}>
+            {t("home.owesReminder", { name: biggest.name, amount: formatPeso(biggest.balance) })}
+          </Text>
+          {biggest.unpaidSince !== null ? (
+            <Text style={styles.reminderSub} numberOfLines={1}>
+              {t("home.owesSince", { date: shortDate(biggest.unpaidSince), days: daysWords(daysOld(biggest.unpaidSince)) })}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.reminderButton}>
+          <Text style={styles.reminderButtonText}>{t("home.open")}</Text>
+        </View>
+      </PressableScale>
+    ) : null;
+
   return (
     <KeyboardSafe style={styles.screen}>
       <FlatList
-        ref={listRef}
         data={shownProducts}
-        // scrollToIndex can fail if that row isn't drawn yet: then scroll
-        // close to it first and try again a moment later
-        onScrollToIndexFailed={(info) => {
-          listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
-          setTimeout(() => {
-            listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.1, animated: true });
-          }, 300);
-        }}
         keyExtractor={(item) => item.id.toString()}
         ListHeaderComponent={header}
+        ListFooterComponent={footer}
         contentContainerStyle={styles.content}
-        // Lets you tap Sell / + while the keyboard is open
+        // Lets you tap Sell / − / + while the keyboard is open
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <Text style={styles.empty}>
@@ -628,100 +680,79 @@ export default function Index() {
                 : t("home.nothingHere")}
           </Text>
         }
-        renderItem={({ item, index }) => {
+        renderItem={({ item }) => {
           // Loose items (trackStock false) are never low or sold out
           const isLow = item.trackStock && item.stock <= item.lowStockLevel;
           const isSoldOut = item.trackStock && item.stock === 0;
-          const isRestocking = item.id === restockingId;
-          // All rows together look like ONE white card (Stitch design):
-          // round corners only on the first and last row, lines in between
-          const isFirst = index === 0;
-          const isLast = index === shownProducts.length - 1;
+          const quantity = quantityOf(item);
 
           return (
-            <View style={[styles.rowCard, isFirst ? styles.rowFirst : null, isLast ? styles.rowLast : styles.rowLine]}>
-              <View style={styles.row}>
-                {/* Tap the picture / name / price to open the product's own screen */}
-                <Pressable
-                  style={styles.details}
-                  onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.name}, ${formatPeso(item.price)}`}
-                >
-                  <Thumb photo={item.photo} name={item.name} size={48} />
-                  <View style={styles.nameBox}>
-                    <Text style={styles.name} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <View style={styles.infoRow}>
-                      <Text style={styles.price}>{formatPeso(item.price)}</Text>
-                      {!item.trackStock ? (
-                        <Badge text={t("home.loose")} tone="grey" />
-                      ) : isSoldOut ? (
-                        <Badge text={t("home.out")} tone="red" />
-                      ) : isLow ? (
-                        <Badge text={t("home.left", { count: item.stock })} tone="red" />
-                      ) : (
-                        <Badge text={t("home.left", { count: item.stock })} tone="green" />
-                      )}
-                    </View>
+            <View style={styles.productCard}>
+              {/* Tap the picture / name / price to open the product's own screen */}
+              <Pressable
+                style={styles.details}
+                onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}, ${formatPeso(item.price)}`}
+              >
+                <Thumb photo={item.photo} name={item.name} size={48} />
+                <View style={styles.nameBox}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.price}>{formatPeso(item.price)}</Text>
+                    {!item.trackStock ? (
+                      <Badge text={t("home.loose")} tone="grey" />
+                    ) : isSoldOut ? (
+                      <Badge text={t("home.out")} tone="red" />
+                    ) : isLow ? (
+                      <Badge text={t("home.left", { count: item.stock })} tone="red" />
+                    ) : (
+                      <Badge text={t("home.left", { count: item.stock })} tone="green" />
+                    )}
                   </View>
-                </Pressable>
+                </View>
+              </Pressable>
 
-                {/* No restock for loose items: there's no stock number */}
-                {item.trackStock ? (
+              {/* − 1 + : how many to sell */}
+              {!isSoldOut ? (
+                <View style={styles.stepper}>
                   <Pressable
-                    style={({ pressed }) => [styles.plusButton, pressed ? styles.pressed : null]}
-                    onPress={() => openRestock(item.id, index)}
+                    style={({ pressed }) => [styles.stepButton, pressed ? styles.pressed : null]}
+                    onPress={() => changeQuantity(item, -1)}
                     hitSlop={6}
                     accessibilityRole="button"
-                    accessibilityLabel={t("home.restockLabel", { name: item.name })}
+                    accessibilityLabel={t("home.less")}
                   >
-                    <Icon name="add" size={font(24)} color={colors.textSoft} />
+                    <Icon name="remove" size={font(18)} color={colors.textSoft} />
                   </Pressable>
-                ) : null}
-                <Button
-                  title={isSoldOut ? t("home.out") : t("home.sell")}
-                  color="green"
-                  size="small"
-                  disabled={isSoldOut}
-                  style={styles.sellButton}
-                  onPress={() => handleSell(item)}
-                />
-              </View>
-
-              {/* Only the product being restocked shows this box */}
-              {isRestocking ? (
-                <View style={styles.restockBox}>
-                  <TextInput
-                    placeholderTextColor={colors.textMuted}
-                    style={styles.restockInput}
-                    placeholder={t("home.howMany")}
-                    keyboardType="number-pad"
-                    autoFocus
-                    value={restockText}
-                    onChangeText={setRestockText}
-                  />
-                  {/* Optional: only if the supplier's price changed */}
-                  <TextInput
-                    placeholderTextColor={colors.textMuted}
-                    style={[styles.restockInput, styles.gapLeft]}
-                    // Shows the current cost as a hint; type only if it changed
-                    placeholder={item.cost !== null ? t("home.costHint", { cost: item.cost }) : t("home.costEmpty")}
-                    keyboardType="decimal-pad"
-                    value={restockCostText}
-                    onChangeText={setRestockCostText}
-                  />
-                  <Button title={t("home.addStock")} color="blue" size="small" style={styles.gapLeft} onPress={() => handleAddStock(item.id)} />
-                  <Button title={t("common.close")} color="grey" outline size="small" style={styles.gapLeft} onPress={closeRestock} />
+                  <Text style={styles.stepCount}>{quantity}</Text>
+                  <Pressable
+                    style={({ pressed }) => [styles.stepButton, styles.stepPlus, pressed ? styles.pressed : null]}
+                    onPress={() => changeQuantity(item, 1)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.more")}
+                  >
+                    <Icon name="add" size={font(18)} color={colors.green} />
+                  </Pressable>
                 </View>
               ) : null}
+              <Button
+                title={isSoldOut ? t("home.out") : t("home.sell")}
+                color="green"
+                size="small"
+                disabled={isSoldOut}
+                style={styles.sellButton}
+                onPress={() => handleSell(item, quantity)}
+              />
             </View>
           );
         }}
       />
 
-      {/* "✓ Sold 1 × Coke · ₱20.00" slides in at the top */}
+      {/* "✓ Sold 2 × Coke · ₱40.00" slides in at the top */}
       <Toast message={toast} onHide={() => setToast(null)} />
 
       {/* Restock tile: choose what arrived from the supplier */}
@@ -753,15 +784,19 @@ function makeStyles({ colors, font }: Theme) {
     flex1: {
       flex: 1,
     },
+    noMargin: {
+      marginBottom: 0,
+      marginTop: 0,
+    },
 
     // Search
     searchBar: {
       flexDirection: "row",
       alignItems: "center",
       minHeight: 52,
-      paddingLeft: 16,
-      paddingRight: 4,
-      borderRadius: 999, // a pill
+      paddingLeft: 14,
+      paddingRight: 6,
+      borderRadius: radius.medium + 2,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
@@ -772,35 +807,42 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       paddingHorizontal: 10,
       paddingVertical: 10,
-      fontSize: font(16),
+      fontSize: font(15),
+      fontFamily: fonts.body,
       color: colors.text,
     },
     clearButton: {
       padding: 6,
     },
-    scanCircle: {
-      width: 44,
-      height: 44,
-      borderRadius: 22, // half the width = a circle
-      backgroundColor: colors.green,
+    scanPill: {
+      flexDirection: "row",
       alignItems: "center",
-      justifyContent: "center",
+      gap: 4,
+      minHeight: 40,
+      paddingHorizontal: 12,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.green,
+      backgroundColor: colors.greenBg,
+    },
+    scanPillText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.green,
     },
 
     // Money card
-    todayCard: {
-      paddingVertical: 18,
-      paddingHorizontal: 18,
-      borderRadius: radius.large,
+    moneyCard: {
+      padding: 18,
+      borderRadius: radius.large + 4,
       backgroundColor: colors.green,
-      marginBottom: 14,
+      marginBottom: 18,
       ...cardShadow,
     },
-    todayLabelRow: {
+    moneyTopRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      marginBottom: 14,
     },
     liveDot: {
       width: 8,
@@ -808,49 +850,84 @@ function makeStyles({ colors, font }: Theme) {
       borderRadius: 4,
       backgroundColor: "#7dda9c", // a light green dot (Stitch)
     },
-    todayLabel: {
+    moneyLabel: {
       flex: 1,
       fontSize: font(12),
-      fontWeight: weight.semibold,
+      fontFamily: fonts.label,
       letterSpacing: 0.8,
-      textTransform: "uppercase", // "TODAY · TUESDAY, OCT 20"
+      textTransform: "uppercase",
       color: colors.white,
       opacity: 0.9,
     },
-    eyeButton: {
+    hidePill: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      minHeight: 32,
+      minHeight: 30,
       paddingHorizontal: 12,
       borderRadius: 999,
       backgroundColor: "rgba(255, 255, 255, 0.16)", // white, mostly see-through
     },
-    eyeText: {
+    hideText: {
       fontSize: font(13),
-      fontWeight: weight.semibold,
+      fontFamily: fonts.label,
       color: colors.white,
     },
-    todaySmallLabel: {
-      fontSize: font(14),
+    moneyMainRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      marginTop: 10,
+    },
+    drawerLink: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.white,
+      textDecorationLine: "underline",
+    },
+    miniRow: {
+      flexDirection: "row",
+      gap: 10,
+      marginTop: 14,
+      paddingTop: 14,
+      borderTopWidth: 1,
+      borderTopColor: "rgba(255, 255, 255, 0.18)",
+    },
+    miniCard: {
+      flex: 1,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: "rgba(0, 0, 0, 0.12)", // a little darker than the card
+    },
+    miniLabelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+    },
+    miniLabel: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
       color: colors.white,
       opacity: 0.85,
       marginBottom: 2,
     },
-    todayStats: {
-      flexDirection: "row",
-      marginTop: 14,
-      paddingTop: 14,
-      borderTopWidth: 1,
-      borderTopColor: "rgba(255, 255, 255, 0.2)",
-    },
-    todayStatText: {
-      fontSize: font(20),
-      fontWeight: weight.bold,
+    miniSub: {
+      fontSize: font(11),
+      fontFamily: fonts.body,
       color: colors.white,
+      opacity: 0.75,
+      marginTop: 2,
     },
-    scanToSell: {
-      marginBottom: 14,
+    dueBadge: {
+      fontSize: font(10),
+      fontFamily: fonts.label,
+      color: colors.white,
+      backgroundColor: colors.purple,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: 999,
+      overflow: "hidden",
     },
 
     // Undo bar
@@ -868,39 +945,71 @@ function makeStyles({ colors, font }: Theme) {
     undoText: {
       flex: 1,
       fontSize: font(14),
+      fontFamily: fonts.body,
       color: colors.text,
     },
 
-    // Quick actions
+    // Section titles
+    sectionCaps: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      color: colors.textSoft,
+      marginBottom: 10,
+    },
+    sectionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginBottom: 10,
+    },
+    sectionHint: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    resultsTitle: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginBottom: 8,
+      marginLeft: 4,
+    },
+
+    // Fast operations
     tileGrid: {
       flexDirection: "row",
-      flexWrap: "wrap", // 3 tiles per row, then the next row
-      paddingVertical: 10,
+      flexWrap: "wrap", // 4 tiles per row, then the next row
+      gap: 8,
+      marginBottom: 20,
+    },
+    tile: {
+      width: "23.4%", // 4 in a row with the gaps
+      alignItems: "center",
+      paddingVertical: 12,
+      paddingHorizontal: 2,
       borderRadius: radius.large,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
-      marginBottom: 18,
-      ...cardShadow,
     },
-    tile: {
-      width: "33.33%", // a third of the row
-      alignItems: "center",
-      paddingVertical: 10,
-      paddingHorizontal: 4,
+    tileHighlight: {
+      backgroundColor: colors.greenBg,
+      borderColor: colors.green,
     },
     tileIcon: {
-      width: 56,
-      height: 56,
-      borderRadius: 16, // a soft rounded square (Stitch)
+      width: 46,
+      height: 46,
+      borderRadius: 14, // a soft rounded square (Stitch)
       alignItems: "center",
       justifyContent: "center",
       marginBottom: 8,
     },
     countBubble: {
       position: "absolute",
-      top: -6,
-      right: -8,
+      top: 6,
+      right: 6,
       minWidth: 22,
       height: 22,
       borderRadius: 11,
@@ -912,132 +1021,107 @@ function makeStyles({ colors, font }: Theme) {
     },
     countText: {
       fontSize: font(11),
-      fontWeight: weight.bold,
+      fontFamily: fonts.label,
       color: colors.white,
     },
     tileTitle: {
-      fontSize: font(14),
-      color: colors.text,
-    },
-
-    // Section titles
-    sectionTitle: {
-      fontSize: font(18),
-      fontWeight: weight.semibold,
-      color: colors.text,
-      marginBottom: 10,
-    },
-    productsTitleRow: {
-      flexDirection: "row",
-      alignItems: "baseline",
-      gap: 6,
-      marginTop: 4,
-    },
-    sectionCount: {
-      fontSize: font(14),
-      color: colors.textMuted,
-    },
-    resultsTitle: {
       fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    tileSubtitle: {
+      fontSize: font(11),
+      fontFamily: fonts.body,
       color: colors.textMuted,
-      marginBottom: 8,
-      marginLeft: 4,
+      marginTop: 1,
     },
 
-    // Quick sell
-    quickRow: {
+    // 1-tap staples
+    stapleRow: {
       gap: 10,
-      paddingBottom: 18,
+      paddingBottom: 20,
       paddingHorizontal: 1, // room for the card outlines
     },
-    quickCard: {
-      width: 108,
+    stapleCard: {
+      width: 116,
       padding: 12,
-      gap: 6,
+      alignItems: "center",
+      gap: 4,
       borderRadius: radius.large,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
     },
-    quickSoldOut: {
+    soldOut: {
       opacity: 0.45,
     },
-    quickName: {
+    stapleName: {
       fontSize: font(14),
+      fontFamily: fonts.bodyMedium,
       color: colors.text,
+      marginTop: 4,
     },
-    quickPrice: {
-      fontSize: font(17),
-      fontWeight: weight.bold,
+    staplePrice: {
+      fontSize: font(16),
+      fontFamily: fonts.money,
+      color: colors.green,
+    },
+    staplePlus: {
+      alignSelf: "stretch",
+      alignItems: "center",
+      paddingVertical: 6,
+      marginTop: 4,
+      borderRadius: radius.small,
+      backgroundColor: colors.greenBg,
+    },
+    staplePlusText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
       color: colors.green,
     },
 
     // Chips
     chipRow: {
-      flexDirection: "row",
       gap: 8,
-      marginBottom: 12,
-    },
-    categoryRow: {
-      gap: 8,
-      marginBottom: 12,
+      paddingBottom: 12,
     },
     chip: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      minHeight: 40,
+      minHeight: 38,
       paddingHorizontal: 14,
       borderRadius: 999, // a pill
+      borderWidth: 1,
+    },
+    chipDot: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
     },
     chipText: {
       fontSize: font(14),
-      fontWeight: weight.semibold,
-    },
-    chipCount: {
-      minWidth: 22,
-      paddingHorizontal: 6,
-      paddingVertical: 1,
-      borderRadius: 999,
-      alignItems: "center",
-    },
-    chipCountText: {
-      fontSize: font(12),
-      fontWeight: weight.semibold,
+      fontFamily: fonts.label,
     },
     empty: {
-      fontSize: font(16),
+      fontSize: font(15),
+      fontFamily: fonts.body,
       textAlign: "center",
       marginTop: 30,
       color: colors.textSoft,
     },
 
-    // Product rows: together they look like one card
-    rowCard: {
-      paddingVertical: 12,
-      paddingHorizontal: 14,
-      backgroundColor: colors.card,
-      borderLeftWidth: 1,
-      borderRightWidth: 1,
-      borderColor: colors.border,
-    },
-    rowFirst: {
-      borderTopWidth: 1,
-      borderTopLeftRadius: radius.large,
-      borderTopRightRadius: radius.large,
-    },
-    rowLast: {
-      borderBottomWidth: 1,
-      borderBottomLeftRadius: radius.large,
-      borderBottomRightRadius: radius.large,
-    },
-    rowLine: {
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
-    },
-    row: {
+    // Product rows: one card each
+    productCard: {
       flexDirection: "row",
       alignItems: "center",
+      padding: 12,
+      marginBottom: 8,
+      borderRadius: radius.large,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      ...cardShadow,
     },
     details: {
       flex: 1, // take all the space the buttons don't use
@@ -1046,63 +1130,102 @@ function makeStyles({ colors, font }: Theme) {
     },
     thumb: {
       borderRadius: 12,
-      marginRight: 12,
+      marginRight: 10,
       alignItems: "center",
       justifyContent: "center",
     },
     thumbLetters: {
-      fontWeight: weight.semibold,
+      fontFamily: fonts.label,
     },
     nameBox: {
       flex: 1,
     },
     name: {
-      fontSize: font(16),
+      fontSize: font(15),
+      fontFamily: fonts.bodySemibold,
       color: colors.text,
     },
     infoRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      flexWrap: "wrap",
+      gap: 6,
       marginTop: 3,
     },
     price: {
-      fontSize: font(17),
-      fontWeight: weight.bold,
+      fontSize: font(16),
+      fontFamily: fonts.money,
       color: colors.text,
     },
-    plusButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+    stepper: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginLeft: 6,
+    },
+    stepButton: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
       backgroundColor: colors.greyBg,
       alignItems: "center",
       justifyContent: "center",
-      marginLeft: 8,
+    },
+    stepPlus: {
+      backgroundColor: colors.greenBg,
+    },
+    stepCount: {
+      minWidth: 26,
+      textAlign: "center",
+      fontSize: font(16),
+      fontFamily: fonts.label,
+      color: colors.text,
     },
     sellButton: {
       marginLeft: 8,
-      minWidth: 64,
+      minWidth: 58,
+      paddingHorizontal: 12,
     },
-    restockBox: {
+
+    // Reminder card under the list
+    reminder: {
       flexDirection: "row",
       alignItems: "center",
-      marginTop: 10,
-    },
-    restockInput: {
-      flex: 1,
-      minHeight: 44,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      borderRadius: radius.medium,
-      paddingHorizontal: 10,
-      paddingVertical: 8,
-      fontSize: font(16),
-      color: colors.text,
+      gap: 12,
+      padding: 14,
+      marginTop: 8,
+      borderRadius: radius.large,
+      borderWidth: 1,
+      borderColor: colors.purpleBg,
       backgroundColor: colors.card,
     },
-    gapLeft: {
-      marginLeft: 8,
+    reminderIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.purpleBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    reminderTitle: {
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    reminderSub: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    reminderButton: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: radius.medium,
+      backgroundColor: colors.purple,
+    },
+    reminderButtonText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.white,
     },
   });
 }

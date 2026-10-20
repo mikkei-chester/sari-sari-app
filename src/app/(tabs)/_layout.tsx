@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Icon, { MIconName } from "@/components/Icon";
 import Logo from "@/components/Logo";
-import { cardShadow } from "@/theme";
+import { cardShadow, fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The (tabs) folder: its brackets mean it's a GROUP. It doesn't change the
@@ -59,7 +59,7 @@ export default function TabsLayout() {
         // The header at the top of each tab: same look as the other screens
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
-        headerTitleStyle: { fontWeight: "600", color: colors.text, fontSize: font(18) },
+        headerTitleStyle: { fontFamily: fonts.title, color: colors.text, fontSize: font(18) },
         sceneStyle: { backgroundColor: colors.background },
         // The bar itself
         tabBarActiveTintColor: colors.green,
@@ -118,7 +118,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     tabLabel: {
       fontSize: font(11),
-      fontWeight: "600",
+      fontFamily: fonts.label,
     },
     scanWrap: {
       flex: 1,
@@ -141,7 +141,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     scanLabel: {
       fontSize: font(11),
-      fontWeight: "600",
+      fontFamily: fonts.label,
       color: colors.green,
       marginTop: 2,
     },

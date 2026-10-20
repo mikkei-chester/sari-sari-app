@@ -1,3 +1,10 @@
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  useFonts,
+} from "@expo-google-fonts/inter";
+import { PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold } from "@expo-google-fonts/plus-jakarta-sans";
 import { Stack } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
@@ -8,6 +15,7 @@ import CounterMode from "@/components/CounterMode";
 import { setUpDatabase } from "@/db";
 // Importing this file starts i18next (the translations) once, for the whole app
 import "@/i18n";
+import { fonts } from "@/theme";
 import { ThemeProvider, useTheme } from "@/useTheme";
 
 // All the screens, with headers in the theme's colors. It's its own component
@@ -41,7 +49,7 @@ function AppStack() {
           headerStyle: { backgroundColor: colors.background },
           headerShadowVisible: false, // no line between header and screen
           headerTintColor: colors.green, // the back arrow
-          headerTitleStyle: { fontWeight: "bold", color: colors.text, fontSize: font(18) },
+          headerTitleStyle: { fontFamily: fonts.title, color: colors.text, fontSize: font(18) },
         }}
       >
         {/* The 4 tab screens + the Scan button live in (tabs)/; the tab bar
@@ -72,6 +80,20 @@ function AppStack() {
 }
 
 export default function RootLayout() {
+  // Load the fonts (files inside the two @expo-google-fonts packages).
+  // useFonts gives back true once they're ready; until then show nothing
+  // (a split second at start), so no screen draws with the wrong font.
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+  });
+  if (!fontsLoaded) {
+    return null;
+  }
+
   // SQLiteProvider opens the database file once, runs setUpDatabase,
   // and then lets every screen inside it use the database.
   // ThemeProvider (inside it, because it reads the saved theme from the

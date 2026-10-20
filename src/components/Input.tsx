@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from "react-native";
 
-import { minTap, radius } from "@/theme";
+import { fonts, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // A text box with a label above it, an optional "₱" in front, and an error
@@ -49,7 +49,7 @@ function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     label: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textSoft,
       marginBottom: 4,
     },
@@ -76,6 +76,7 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       paddingVertical: 10,
       fontSize: font(16),
+      fontFamily: fonts.body,
       color: colors.text,
     },
     error: {

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import PressableScale from "@/components/PressableScale";
+import { fonts } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
 
 // A heading above a group of cards, e.g. "MONEY" or "History",
@@ -39,9 +40,9 @@ function makeStyles({ colors, font }: Theme) {
       marginHorizontal: 4,
     },
     title: {
-      fontSize: font(14),
-      fontWeight: "bold",
-      color: colors.textMuted,
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
       letterSpacing: 1,
       textTransform: "uppercase",
     },
@@ -52,7 +53,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     actionText: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.green,
     },
   });

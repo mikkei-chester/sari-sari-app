@@ -103,6 +103,19 @@ export const cardShadow = {
   elevation: 1,
 };
 
+// The app's fonts (Stitch design), loaded in src/app/_layout.tsx:
+// Plus Jakarta Sans for titles, labels, buttons and money; Inter for normal text.
+// With a custom font, the WEIGHT is a separate font file, so screens pick a
+// fontFamily below instead of setting fontWeight.
+export const fonts = {
+  body: "Inter_400Regular", // normal text
+  bodyMedium: "Inter_500Medium",
+  bodySemibold: "Inter_600SemiBold", // product / customer names
+  label: "PlusJakartaSans_600SemiBold", // buttons, chips, section titles
+  title: "PlusJakartaSans_700Bold", // screen titles
+  money: "PlusJakartaSans_700Bold", // peso amounts
+};
+
 // Text weights (Stitch design): regular for most text, semibold for labels
 // and buttons, bold ONLY for screen titles and money.
 export const weight = {

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { IconName } from "@/components/Button";
 import PressableScale from "@/components/PressableScale";
+import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One row of a list inside a Card: an icon in a colored circle, a title,
@@ -98,11 +99,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     title: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.bodySemibold,
       color: colors.text,
     },
     subtitle: {
       fontSize: font(13),
+      fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 2,
     },

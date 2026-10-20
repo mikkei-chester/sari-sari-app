@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleProp, Text, TextStyle } from "react-native";
 
-import { formatPeso } from "@/theme";
+import { fonts, formatPeso } from "@/theme";
 import { useTheme } from "@/useTheme";
 
 // A peso amount in bold (Design Brief: money is bold and easy to see).
@@ -14,6 +14,7 @@ type MoneyProps = {
   color?: string; // default: the normal text color
   countUp?: boolean;
   hidden?: boolean; // show "₱ ••••" instead (the 👁 hide-money setting)
+  smallCents?: boolean; // ".50" smaller and lighter, like "₱1,250.50" in the Stitch design
   style?: StyleProp<TextStyle>;
 };
 
@@ -60,13 +61,23 @@ export default function Money(props: MoneyProps) {
   return (
     <Text
       style={[
-        { fontSize: font(props.size ?? 17), fontWeight: "bold", color: props.color ?? colors.text },
+        { fontSize: font(props.size ?? 17), fontFamily: fonts.money, color: props.color ?? colors.text },
         props.style,
       ]}
       // A screen reader reads the real amount, not the rolling one
       accessibilityLabel={props.hidden ? "Amount hidden" : formatPeso(props.value)}
     >
-      {props.hidden ? "₱ ••••" : formatPeso(shown)}
+      {props.hidden ? "₱ ••••" : null}
+      {!props.hidden && !props.smallCents ? formatPeso(shown) : null}
+      {!props.hidden && props.smallCents ? (
+        <>
+          {/* "₱1,250.50" → "₱1,250" + a smaller ".50" (a Text inside a Text) */}
+          {formatPeso(shown).slice(0, -3)}
+          <Text style={{ fontSize: font((props.size ?? 17) * 0.62), opacity: 0.75 }}>
+            {formatPeso(shown).slice(-3)}
+          </Text>
+        </>
+      ) : null}
     </Text>
   );
 }

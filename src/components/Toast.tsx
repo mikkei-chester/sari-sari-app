@@ -4,7 +4,7 @@ import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Icon from "@/components/Icon";
-import { radius, weight } from "@/theme";
+import { fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // A small message that slides down from the top for 2.5 seconds, e.g.
@@ -99,7 +99,7 @@ function makeStyles({ colors, font }: Theme) {
     text: {
       flex: 1,
       fontSize: font(15),
-      fontWeight: weight.semibold,
+      fontFamily: fonts.bodySemibold,
       color: colors.white,
     },
   });
