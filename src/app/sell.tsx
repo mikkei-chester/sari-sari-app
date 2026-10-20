@@ -263,9 +263,10 @@ export default function SellScreen() {
     try {
       // The items are already sold (stock down, sales saved).
       // This only writes down who still has to pay for them.
-      await addUtangEntry(db, customer.id, describeItems(), total, true); // from a sale
-      // Also keep it as a receipt, marked with who owes it
-      await saveReceipt(db, items.map((item) => item.saleId), "cash", customer.id);
+      // Keep it as a receipt, marked with who owes it, and link the utang to
+      // that receipt (voiding the receipt then also removes the utang)
+      const receiptId = await saveReceipt(db, items.map((item) => item.saleId), "cash", customer.id);
+      await addUtangEntry(db, customer.id, describeItems(), total, true, receiptId); // from a sale
       setPickerOpen(false);
       Alert.alert(
         "Put on utang",

@@ -274,6 +274,12 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!salesReceiptCols.some((column) => column.name === "receipt_id")) {
     await db.execAsync("ALTER TABLE sales ADD COLUMN receipt_id INTEGER");
   }
+  // v10: utang_entries.receipt_id = the receipt this utang came from (Put on
+  // utang in Scan to sell), so voiding the receipt also removes the utang
+  const utangReceiptCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(utang_entries)");
+  if (!utangReceiptCols.some((column) => column.name === "receipt_id")) {
+    await db.execAsync("ALTER TABLE utang_entries ADD COLUMN receipt_id INTEGER");
+  }
   // v10: shopping_list.price = what one costs at the supplier (NULL = not
   // typed; products then use their saved puhunan)
   const shoppingCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(shopping_list)");
@@ -835,14 +841,16 @@ export async function addUtangEntry(
   customerId: number,
   description: string,
   amount: number,
-  fromSale: boolean
+  fromSale: boolean,
+  receiptId: number | null = null // the receipt it came from (Scan to sell), if any
 ) {
   await db.runAsync(
-    "INSERT INTO utang_entries (customer_id, description, amount, from_sale) VALUES (?, ?, ?, ?)",
+    "INSERT INTO utang_entries (customer_id, description, amount, from_sale, receipt_id) VALUES (?, ?, ?, ?, ?)",
     customerId,
     description,
     amount,
-    fromSale ? 1 : 0
+    fromSale ? 1 : 0,
+    receiptId
   );
 }
 
@@ -2003,6 +2011,10 @@ export async function voidReceipt(db: SQLiteDatabase, receiptId: number) {
       );
     }
     await db.runAsync("DELETE FROM sales WHERE receipt_id = ?", receiptId);
+    // Put on utang? Then the customer doesn't owe it any more either
+    // (otherwise they'd still owe for a sale that's gone, and the report's
+    // "put on utang" would be subtracted from a sale that doesn't exist)
+    await db.runAsync("DELETE FROM utang_entries WHERE receipt_id = ?", receiptId);
     await db.runAsync("DELETE FROM receipts WHERE id = ?", receiptId);
   });
 }
