@@ -93,6 +93,9 @@ function Tile(props: TileProps) {
   const tone = toneColors(colors, props.tone);
   const showCount = props.count !== undefined && props.count > 0;
   return (
+    // The fade-in is on this wrapper; the press-shrink is on the tile inside
+    // (Reanimated: two animations must not share one element's transform)
+    <Animated.View entering={FadeInDown.delay(props.index * 30).duration(260)} style={styles.tileOuter}>
     <PressableScale
       style={[
         styles.tile,
@@ -101,8 +104,6 @@ function Tile(props: TileProps) {
       ]}
       onPress={props.onPress}
       accessibilityLabel={`${props.title}, ${props.subtitle}`}
-      // Comes in from slightly below, one tile after another
-      entering={FadeInDown.delay(props.index * 35).duration(260)}
     >
       {props.highlight ? (
         <Gradient tone="green" style={styles.tileIcon}>
@@ -125,6 +126,7 @@ function Tile(props: TileProps) {
         {props.subtitle}
       </Text>
     </PressableScale>
+    </Animated.View>
   );
 }
 
@@ -580,6 +582,38 @@ export default function Index() {
               tone="blue"
               onPress={() => router.push("/today")}
             />
+            <Tile
+              index={8}
+              icon="point-of-sale"
+              title={t("home.counterTile")}
+              subtitle={t("home.counterSub")}
+              tone="green"
+              onPress={() => router.push("/security")}
+            />
+            <Tile
+              index={9}
+              icon="qr-code-2"
+              title={t("home.qrTile")}
+              subtitle={t("home.qrSub")}
+              tone="blue"
+              onPress={() => router.push("/payment-qr")}
+            />
+            <Tile
+              index={10}
+              icon="checklist"
+              title={t("home.shoppingTile")}
+              subtitle={t("home.shoppingSub")}
+              tone="yellow"
+              onPress={() => router.push("/shopping-list")}
+            />
+            <Tile
+              index={11}
+              icon="receipt"
+              title={t("home.transactionsTile")}
+              subtitle={t("home.transactionsSub")}
+              tone="purple"
+              onPress={() => router.push("/transactions")}
+            />
           </View>
 
           {/* 1-tap counter staples: the starred products, "+ Sell" sells 1 */}
@@ -730,8 +764,10 @@ export default function Index() {
           return (
             <Animated.View
               entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(280)}
-              style={[styles.gridCard, isSoldOut ? styles.soldOut : null]}
+              style={styles.gridCard}
             >
+              {/* Sold out = faded, on an inner box (the fade-in owns the outer one) */}
+              <View style={isSoldOut ? styles.soldOut : null}>
               {/* Tap the picture / name to open the product's own screen */}
               <Pressable
                 onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
@@ -794,6 +830,7 @@ export default function Index() {
                   {!isSoldOut ? <Gradient tone="green" style={StyleSheet.absoluteFill} /> : null}
                   <Text style={styles.sellText}>{isSoldOut ? t("home.out") : t("home.sell")}</Text>
                 </Pressable>
+              </View>
               </View>
             </Animated.View>
           );
@@ -1073,10 +1110,12 @@ function makeStyles({ colors, font }: Theme) {
       rowGap: 8,
       marginBottom: 16,
     },
-    tile: {
+    tileOuter: {
       // 4 × 23.5% = 94%; the other 6% is shared out as the gaps. (A fixed
       // 8px gap PLUS 23.5% was too wide, so only 3 fit in a row.)
       width: "23.5%",
+    },
+    tile: {
       alignItems: "center",
       paddingVertical: 10,
       paddingHorizontal: 2,
