@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -16,6 +17,7 @@ import { deletePhotoFile } from "@/photos";
 // This file is the route "/edit/[id]", e.g. "/edit/3" edits product 3.
 export default function EditProductScreen() {
   const db = useSQLiteContext();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string }>();
   const id = parseInt(params.id, 10);
 
@@ -69,7 +71,7 @@ export default function EditProductScreen() {
     <ProductForm
       initial={product}
       showStock={false}
-      saveLabel="Save Changes"
+      saveLabel={t("form.saveChanges")}
       onSave={handleSave}
     />
   );

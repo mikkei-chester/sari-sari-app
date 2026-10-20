@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
+import { useTranslation } from "react-i18next";
 
 import ProductForm from "@/components/ProductForm";
 import { addProduct, checkBarcodeIsFree, NewProduct } from "@/db";
@@ -9,6 +10,7 @@ import { addProduct, checkBarcodeIsFree, NewProduct } from "@/db";
 // The Scan screen can open "/add?barcode=4800..." to fill the barcode in.
 export default function AddProductScreen() {
   const db = useSQLiteContext();
+  const { t } = useTranslation();
 
   // All optional: `barcode` comes from the Scan screen; `name`, `category`
   // and `loose` from the Essentials list. Route params are always text.
@@ -31,7 +33,7 @@ export default function AddProductScreen() {
   return (
     <ProductForm
       showStock={true}
-      saveLabel="Save Product"
+      saveLabel={t("form.saveProduct")}
       startBarcode={params.barcode}
       startName={params.name}
       startCategory={params.category}

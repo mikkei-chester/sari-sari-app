@@ -1,6 +1,6 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Image,
@@ -13,14 +13,16 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
-import Card from "@/components/Card";
+import Icon from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { radius } from "@/theme";
+import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // Props = the settings a screen passes in, like attributes on an HTML tag:
@@ -43,26 +45,31 @@ type ProductFormProps = {
 };
 
 // One form used by both the Add and Edit screens, so the checks live in one place.
+// v9 look: photo box + name/barcode on top, a money card with a live tubo
+// line and a "bought by the pack" helper, compact category chips, a compact
+// stock card, and the Save button fixed at the bottom of the screen.
 export default function ProductForm(props: ProductFormProps) {
-  const { colors } = useTheme();
+  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  // Room for the phone's own bottom bar under the Save button
+  const insets = useSafeAreaInsets();
+
   // Fill the boxes from `initial` if we got one, otherwise start empty.
   // TextInputs need text, so numbers become strings with String(...)
-  const [name, setName] = useState(
-    props.initial ? props.initial.name : props.startName ?? ""
-  );
-  const [priceText, setPriceText] = useState(
-    props.initial ? String(props.initial.price) : ""
-  );
+  const [name, setName] = useState(props.initial ? props.initial.name : props.startName ?? "");
+  const [priceText, setPriceText] = useState(props.initial ? String(props.initial.price) : "");
   // Cost (puhunan): empty box = not entered yet (null)
   const [costText, setCostText] = useState(
     props.initial && props.initial.cost !== null ? String(props.initial.cost) : ""
   );
+  // "Bought by the pack?" helper: open or not, and the pack price / pieces
+  const [packOpen, setPackOpen] = useState(false);
+  const [packPriceText, setPackPriceText] = useState("");
+  const [packPiecesText, setPackPiecesText] = useState("");
   // The chosen category ("" = none)
   const [category, setCategory] = useState(
-    props.initial && props.initial.category !== null
-      ? props.initial.category
-      : props.startCategory ?? ""
+    props.initial && props.initial.category !== null ? props.initial.category : props.startCategory ?? ""
   );
   // Is the "type a new category" box open?
   const [customOpen, setCustomOpen] = useState(false);
@@ -91,12 +98,8 @@ export default function ProductForm(props: ProductFormProps) {
     setCustomOpen(false);
   }
 
-  const [stockText, setStockText] = useState(
-    props.initial ? String(props.initial.stock) : ""
-  );
-  const [lowStockText, setLowStockText] = useState(
-    props.initial ? String(props.initial.lowStockLevel) : "5"
-  );
+  const [stockText, setStockText] = useState(props.initial ? String(props.initial.stock) : "");
+  const [lowStockText, setLowStockText] = useState(props.initial ? String(props.initial.lowStockLevel) : "5");
   // Where the barcode box starts: the product's barcode (Edit),
   // or the scanned one (Add from the Scan screen), or empty.
   let firstBarcode = "";
@@ -107,13 +110,9 @@ export default function ProductForm(props: ProductFormProps) {
   }
   const [barcode, setBarcode] = useState(firstBarcode);
   // On = count the pieces (most products). Off = loose items like ice.
-  const [trackStock, setTrackStock] = useState(
-    props.initial ? props.initial.trackStock : props.startLoose !== true
-  );
+  const [trackStock, setTrackStock] = useState(props.initial ? props.initial.trackStock : props.startLoose !== true);
   // The photo's file name (null = no photo)
-  const [photo, setPhoto] = useState<string | null>(
-    props.initial ? props.initial.photo : null
-  );
+  const [photo, setPhoto] = useState<string | null>(props.initial ? props.initial.photo : null);
 
   // The product's saved photo when the form opened (Edit), or null (Add)
   const savedPhoto = props.initial ? props.initial.photo : null;
@@ -136,7 +135,7 @@ export default function ProductForm(props: ProductFormProps) {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      Alert.alert("Couldn't take a photo", message);
+      Alert.alert(t("form.couldntPhoto"), message);
     }
   }
 
@@ -148,6 +147,23 @@ export default function ProductForm(props: ProductFormProps) {
     setBarcode(code);
     setScannerOpen(false);
   }
+
+  // ─── Worked out while typing ────────────────────────────────────────
+
+  // Tubo each = price − puhunan (only when both are real numbers)
+  const priceNumber = parseFloat(priceText);
+  const costNumber = parseFloat(costText);
+  const hasBoth = !isNaN(priceNumber) && priceNumber > 0 && costText.trim() !== "" && !isNaN(costNumber);
+  const tuboEach = hasBoth ? Math.round((priceNumber - costNumber) * 100) / 100 : 0;
+  const tuboPercent = hasBoth ? Math.round((tuboEach / priceNumber) * 1000) / 10 : 0;
+
+  // The pack helper: pack price ÷ pieces = puhunan for one
+  const packPrice = parseFloat(packPriceText);
+  const packPieces = parseInt(packPiecesText, 10);
+  const packEach =
+    !isNaN(packPrice) && packPrice > 0 && !isNaN(packPieces) && packPieces > 0
+      ? Math.round((packPrice / packPieces) * 100) / 100
+      : null;
 
   async function handleSave() {
     // .trim() removes spaces at the start and end, so "   " counts as empty
@@ -166,11 +182,11 @@ export default function ProductForm(props: ProductFormProps) {
 
     // Check everything before saving. Stop at the first problem.
     if (cleanName === "") {
-      Alert.alert("Missing name", "Type the product name.");
+      Alert.alert(t("form.missingName"), t("form.missingNameMessage"));
       return;
     }
     if (isNaN(price) || price <= 0) {
-      Alert.alert("Invalid price", "Price must be a number bigger than 0.");
+      Alert.alert(t("form.invalidPrice"), t("form.invalidPriceMessage"));
       return;
     }
 
@@ -179,16 +195,16 @@ export default function ProductForm(props: ProductFormProps) {
     if (costText.trim() !== "") {
       cost = parseFloat(costText);
       if (isNaN(cost) || cost < 0) {
-        Alert.alert("Invalid cost", "Cost must be a number (0 or more), or leave it empty.");
+        Alert.alert(t("form.invalidCost"), t("form.invalidCostMessage"));
         return;
       }
     }
     if (isNaN(stock) || stock < 0) {
-      Alert.alert("Invalid stock", "Stock must be 0 or more.");
+      Alert.alert(t("form.invalidStock"), t("form.invalidStockMessage"));
       return;
     }
     if (isNaN(lowStockLevel) || lowStockLevel < 0) {
-      Alert.alert("Invalid low-stock alert", "Must be 0 or more.");
+      Alert.alert(t("form.invalidLow"), t("form.invalidLowMessage"));
       return;
     }
 
@@ -209,60 +225,205 @@ export default function ProductForm(props: ProductFormProps) {
       // `instanceof Error` checks it's a real Error object, so we can show
       // just its message ("This barcode is already on ...") without "Error:" in front
       const message = error instanceof Error ? error.message : String(error);
-      Alert.alert("Couldn't save", message);
+      Alert.alert(t("form.couldntSave"), message);
     }
   }
 
   return (
-    // ScrollView so the form can scroll when the keyboard covers it
     <KeyboardSafe>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
-        {/* ── Product: name and money ── */}
-        <Card>
-          <Text style={styles.cardTitle}>Product</Text>
-          <Text style={styles.label}>Name</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="e.g. Piattos Cheese"
-            placeholderTextColor={colors.textMuted}
-            value={name}
-            onChangeText={setName}
-          />
+        {/* ── Top: photo box + name + barcode ── */}
+        <View style={styles.card}>
+          <View style={styles.topRow}>
+            {/* The photo box: tap to take (or retake) a photo */}
+            <Pressable
+              style={styles.photoBox}
+              onPress={handleTakePhoto}
+              accessibilityRole="button"
+              accessibilityLabel={photo !== null ? t("form.retake") : t("form.addPhoto")}
+            >
+              {photo !== null ? (
+                <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
+              ) : (
+                <>
+                  <Icon name="add-a-photo" size={font(24)} color={colors.green} />
+                  <Text style={styles.photoText}>{t("form.addPhoto")}</Text>
+                </>
+              )}
+              {photo !== null ? (
+                <View style={styles.photoBadge}>
+                  <Icon name="photo-camera" size={font(12)} color={colors.white} />
+                </View>
+              ) : null}
+            </Pressable>
 
-          <View style={styles.twoColumns}>
             <View style={styles.flex1}>
-              <Text style={styles.label}>Price (₱)</Text>
+              <Text style={styles.label}>{t("form.name")}</Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. 18"
+                placeholder={t("form.namePlaceholder")}
                 placeholderTextColor={colors.textMuted}
-                keyboardType="decimal-pad"
-                value={priceText}
-                onChangeText={setPriceText}
+                value={name}
+                onChangeText={setName}
+                accessibilityLabel={t("form.name")}
               />
-            </View>
-            <View style={styles.flex1}>
-              <Text style={styles.label}>Puhunan (₱)</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="optional"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="decimal-pad"
-                value={costText}
-                onChangeText={setCostText}
-              />
+              <Text style={[styles.label, styles.labelGap]}>{t("form.barcode")}</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={[styles.input, styles.flex1, styles.inputWithButton]}
+                  placeholder={t("form.barcodePlaceholder")}
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="number-pad"
+                  value={barcode}
+                  onChangeText={setBarcode}
+                  accessibilityLabel={t("form.barcode")}
+                />
+                <Pressable
+                  style={styles.scanButton}
+                  onPress={() => setScannerOpen(true)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("form.scan")}
+                >
+                  <Icon name="qr-code-scanner" size={font(18)} color={colors.white} />
+                </Pressable>
+              </View>
             </View>
           </View>
-          <Text style={styles.hint}>Puhunan = what you pay the supplier for one. Used for tubo.</Text>
+          {photo !== null ? (
+            <Pressable
+              onPress={() => {
+                forgetUnsavedPhoto();
+                setPhoto(null);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Text style={styles.removePhoto}>{t("form.removePhoto")}</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
-          <Text style={styles.label}>Category (optional)</Text>
-          {/* A sideways-scrolling row of chips */}
+        {/* ── Money: selling price, puhunan, the tubo line, the pack helper ── */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>{t("form.money")}</Text>
+          <View style={styles.twoColumns}>
+            <View style={styles.flex1}>
+              <Text style={styles.label}>{t("form.price")}</Text>
+              <View style={styles.moneyBox}>
+                <Text style={styles.peso}>₱</Text>
+                <TextInput
+                  style={styles.moneyInput}
+                  placeholder="0.00"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="decimal-pad"
+                  value={priceText}
+                  onChangeText={setPriceText}
+                  accessibilityLabel={t("form.price")}
+                />
+              </View>
+            </View>
+            <View style={styles.flex1}>
+              <Text style={styles.label}>{t("form.cost")}</Text>
+              <View style={styles.moneyBox}>
+                <Text style={styles.peso}>₱</Text>
+                <TextInput
+                  style={styles.moneyInput}
+                  placeholder={t("form.costPlaceholder")}
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="decimal-pad"
+                  value={costText}
+                  onChangeText={setCostText}
+                  accessibilityLabel={t("form.cost")}
+                />
+              </View>
+            </View>
+          </View>
+
+          {/* Live: how much the store earns on one piece */}
+          {hasBoth ? (
+            <Animated.View
+              entering={FadeIn.duration(200)}
+              style={[styles.tuboPill, { backgroundColor: tuboEach >= 0 ? colors.greenBg : colors.redBg }]}
+            >
+              <Icon name={tuboEach >= 0 ? "trending-up" : "trending-down"} size={font(16)} color={tuboEach >= 0 ? colors.green : colors.red} />
+              <Text style={[styles.tuboText, { color: tuboEach >= 0 ? colors.green : colors.red }]}>
+                {tuboEach >= 0
+                  ? t("form.tuboEach", { amount: formatPeso(tuboEach), percent: tuboPercent })
+                  : t("form.belowCost", { amount: formatPeso(-tuboEach) })}
+              </Text>
+            </Animated.View>
+          ) : null}
+
+          <View style={styles.helpRow}>
+            <Icon name="info-outline" size={font(14)} color={colors.textMuted} />
+            <Text style={styles.help}>{t("form.costHelp")}</Text>
+          </View>
+
+          {/* Bought a pack? pack price ÷ pieces = puhunan for one */}
+          <Pressable style={styles.packToggle} onPress={() => setPackOpen(!packOpen)} accessibilityRole="button">
+            <Icon name="calculate" size={font(16)} color={colors.blue} />
+            <Text style={styles.packToggleText}>{t("form.packToggle")}</Text>
+            <Icon name={packOpen ? "expand-less" : "expand-more"} size={font(18)} color={colors.blue} />
+          </Pressable>
+          {packOpen ? (
+            <Animated.View entering={FadeIn.duration(200)} style={styles.packBox}>
+              <View style={styles.twoColumns}>
+                <View style={styles.flex1}>
+                  <Text style={styles.label}>{t("form.packPrice")}</Text>
+                  <View style={styles.moneyBox}>
+                    <Text style={styles.peso}>₱</Text>
+                    <TextInput
+                      style={styles.moneyInput}
+                      placeholder="150"
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="decimal-pad"
+                      value={packPriceText}
+                      onChangeText={setPackPriceText}
+                    />
+                  </View>
+                </View>
+                <View style={styles.flex1}>
+                  <Text style={styles.label}>{t("form.packPieces")}</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="10"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="number-pad"
+                    value={packPiecesText}
+                    onChangeText={setPackPiecesText}
+                  />
+                </View>
+              </View>
+              {packEach !== null ? (
+                <View style={styles.packResultRow}>
+                  <Text style={styles.packResult}>{t("form.packResult", { amount: formatPeso(packEach) })}</Text>
+                  <Button
+                    title={t("form.packUse")}
+                    color="blue"
+                    size="small"
+                    onPress={() => {
+                      setCostText(packEach.toFixed(2));
+                      setPackOpen(false);
+                    }}
+                  />
+                </View>
+              ) : null}
+            </Animated.View>
+          ) : null}
+        </View>
+
+        {/* ── Category: one sideways row of chips ── */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>{t("form.category")}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
             {categoryChoices.map((name) => (
               <Pressable
                 key={name}
                 style={[styles.chip, category === name ? styles.chipActive : null]}
                 onPress={() => chooseCategory(name)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: category === name }}
               >
                 <Text style={[styles.chipText, category === name ? styles.chipTextActive : null]}>{name}</Text>
               </Pressable>
@@ -273,154 +434,92 @@ export default function ProductForm(props: ProductFormProps) {
                 <Text style={[styles.chipText, styles.chipTextActive]}>{category}</Text>
               </View>
             ) : null}
-            <Pressable style={styles.chip} onPress={() => setCustomOpen(true)}>
-              <Text style={styles.chipText}>+ Other</Text>
+            <Pressable style={styles.chip} onPress={() => setCustomOpen(true)} accessibilityRole="button">
+              <Text style={styles.chipText}>{t("form.other")}</Text>
             </Pressable>
           </ScrollView>
           {customOpen ? (
             <TextInput
               style={[styles.input, styles.customInput]}
-              placeholder="New category, e.g. Frozen"
+              placeholder={t("form.newCategory")}
               placeholderTextColor={colors.textMuted}
               autoFocus
               value={categoryChoices.includes(category) ? "" : category}
               onChangeText={setCategory}
             />
           ) : null}
-        </Card>
+        </View>
 
         {/* ── Stock ── */}
-        <Card>
-          {/* A Switch is an on/off toggle. value = on or off,
-              onValueChange gets the new true/false when tapped. */}
+        <View style={styles.card}>
+          {/* A Switch is an on/off toggle */}
           <View style={styles.switchRow}>
-            <View style={styles.switchText}>
-              <Text style={styles.cardTitle}>Track stock</Text>
-              <Text style={styles.hint}>
-                Turn off for loose items like ice: sales are saved, but no stock count.
-              </Text>
+            <View style={styles.flex1}>
+              <Text style={styles.cardTitle}>{t("form.trackStock")}</Text>
+              <Text style={styles.help}>{t("form.trackStockHint")}</Text>
             </View>
             <Switch
               value={trackStock}
               onValueChange={setTrackStock}
               trackColor={{ true: colors.green, false: colors.disabled }}
               thumbColor={colors.white}
+              accessibilityLabel={t("form.trackStock")}
             />
           </View>
 
           {trackStock ? (
-            <View style={styles.twoColumns}>
-              {/* Only show the stock box when the screen asks for it (Add, not Edit) */}
-              {props.showStock ? (
+            <>
+              <View style={[styles.twoColumns, styles.stockRow]}>
+                {/* Only show the stock box when the screen asks for it (Add, not Edit) */}
+                {props.showStock ? (
+                  <View style={styles.flex1}>
+                    <Text style={styles.label}>{t("form.startingStock")}</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="0"
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="number-pad"
+                      value={stockText}
+                      onChangeText={setStockText}
+                    />
+                  </View>
+                ) : null}
                 <View style={styles.flex1}>
-                  <Text style={styles.label}>Starting stock</Text>
+                  <Text style={styles.label}>{t("form.lowAlert")}</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="0"
                     placeholderTextColor={colors.textMuted}
                     keyboardType="number-pad"
-                    value={stockText}
-                    onChangeText={setStockText}
+                    value={lowStockText}
+                    onChangeText={setLowStockText}
                   />
                 </View>
-              ) : null}
-              <View style={styles.flex1}>
-                <Text style={styles.label}>Low-stock alert at</Text>
-                <TextInput
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.input}
-                  keyboardType="number-pad"
-                  value={lowStockText}
-                  onChangeText={setLowStockText}
-                />
               </View>
-            </View>
+              <Text style={styles.help}>{t("form.lowAlertHint")}</Text>
+            </>
           ) : null}
-        </Card>
-
-        {/* ── Barcode and photo ── */}
-        <Card>
-          <Text style={styles.cardTitle}>Barcode and photo</Text>
-          <Text style={styles.label}>Barcode (optional)</Text>
-          <View style={styles.row}>
-            <TextInput
-              style={[styles.input, styles.flex1]}
-              placeholder="Scan or type"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="number-pad"
-              value={barcode}
-              onChangeText={setBarcode}
-            />
-            <Button
-              title="Scan"
-              icon="barcode-outline"
-              color="blue"
-              style={styles.gapLeft}
-              onPress={() => setScannerOpen(true)}
-            />
-          </View>
-
-          <Text style={styles.label}>Photo (optional)</Text>
-          <View style={styles.row}>
-            {/* <Image> shows a picture. `source={{ uri }}` = where the picture file is */}
-            {photo !== null ? (
-              <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
-            ) : (
-              <View style={styles.noPhoto}>
-                <Ionicons name="image-outline" size={28} color={colors.textMuted} />
-              </View>
-            )}
-            <Button
-              title={photo !== null ? "Retake" : "Take photo"}
-              icon="camera-outline"
-              color="blue"
-              outline
-              style={styles.gapLeft}
-              onPress={handleTakePhoto}
-            />
-            {photo !== null ? (
-              <Button
-                title=""
-                icon="trash-outline"
-                color="red"
-                outline
-                style={styles.gapLeft}
-                onPress={() => {
-                  forgetUnsavedPhoto();
-                  setPhoto(null);
-                }}
-              />
-            ) : null}
-          </View>
-        </Card>
-
-        <Button
-          title={props.saveLabel}
-          icon="checkmark-circle-outline"
-          color="green"
-          size="big"
-          onPress={handleSave}
-        />
-
-        {/* A Modal pops up over the whole screen while `visible` is true.
-            onRequestClose = the phone's back button closes it. */}
-        <Modal
-          visible={scannerOpen}
-          animationType="slide"
-          onRequestClose={() => setScannerOpen(false)}
-        >
-          <View style={styles.modal}>
-            <BarcodeScanner onScanned={handleScanned} />
-            <Button
-              title="Cancel"
-              color="grey"
-              size="big"
-              style={styles.cancelButton}
-              onPress={() => setScannerOpen(false)}
-            />
-          </View>
-        </Modal>
+        </View>
       </ScrollView>
+
+      {/* Save stays at the bottom of the screen, always in reach */}
+      <View style={[styles.saveBar, { paddingBottom: 10 + insets.bottom }]}>
+        <Button title={props.saveLabel} mIcon="check-circle" color="green" size="big" onPress={handleSave} />
+      </View>
+
+      {/* A Modal pops up over the whole screen while `visible` is true.
+          onRequestClose = the phone's back button closes it. */}
+      <Modal visible={scannerOpen} animationType="slide" onRequestClose={() => setScannerOpen(false)}>
+        <View style={styles.modal}>
+          <BarcodeScanner onScanned={handleScanned} />
+          <Button
+            title={t("form.cancel")}
+            color="grey"
+            size="big"
+            style={styles.cancelButton}
+            onPress={() => setScannerOpen(false)}
+          />
+        </View>
+      </Modal>
     </KeyboardSafe>
   );
 }
@@ -428,42 +527,198 @@ export default function ProductForm(props: ProductFormProps) {
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
-      padding: 16,
-      paddingBottom: 40,
+      padding: 14,
+      paddingBottom: 24,
+      gap: 10,
     },
-    cardTitle: {
-      fontSize: font(16),
-      fontWeight: "bold",
-      color: colors.text,
-    },
-    label: {
-      fontSize: font(14),
-      color: colors.textSoft,
-      marginTop: 12,
-      marginBottom: 6,
-    },
-    input: {
+    card: {
+      padding: 14,
+      borderRadius: radius.large,
       borderWidth: 1,
       borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    cardTitle: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    flex1: {
+      flex: 1,
+    },
+    topRow: {
+      flexDirection: "row",
+      gap: 12,
+    },
+    photoBox: {
+      width: 96,
+      height: 96,
       borderRadius: radius.medium,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      fontSize: font(16),
+      borderWidth: 1.5,
+      borderStyle: "dashed",
+      borderColor: colors.green,
+      backgroundColor: colors.greenBg,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      overflow: "hidden",
+    },
+    photo: {
+      width: "100%",
+      height: "100%",
+    },
+    photoText: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.green,
+    },
+    photoBadge: {
+      position: "absolute",
+      right: 6,
+      bottom: 6,
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      backgroundColor: "rgba(0, 0, 0, 0.55)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    removePhoto: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.red,
+      marginTop: 8,
+    },
+    label: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+      marginBottom: 4,
+    },
+    labelGap: {
+      marginTop: 8,
+    },
+    input: {
+      height: 42,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.small + 2,
+      paddingHorizontal: 10,
+      fontSize: font(15),
+      fontFamily: fonts.body,
       color: colors.text,
       backgroundColor: colors.card,
     },
-    hint: {
-      fontSize: font(13),
+    inputRow: {
+      flexDirection: "row",
+    },
+    inputWithButton: {
+      borderTopRightRadius: 0,
+      borderBottomRightRadius: 0,
+    },
+    scanButton: {
+      width: 44,
+      height: 42,
+      borderTopRightRadius: radius.small + 2,
+      borderBottomRightRadius: radius.small + 2,
+      backgroundColor: colors.green,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    twoColumns: {
+      flexDirection: "row",
+      gap: 10,
+      marginTop: 10,
+    },
+    moneyBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      height: 42,
+      paddingHorizontal: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.small + 2,
+      backgroundColor: colors.card,
+    },
+    peso: {
+      fontSize: font(15),
+      fontFamily: fonts.money,
+      color: colors.textSoft,
+      marginRight: 4,
+    },
+    moneyInput: {
+      flex: 1,
+      fontSize: font(16),
+      fontFamily: fonts.money,
+      color: colors.text,
+      paddingVertical: 0,
+    },
+    tuboPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      alignSelf: "flex-start",
+      marginTop: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 999,
+    },
+    tuboText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+    },
+    helpRow: {
+      flexDirection: "row",
+      gap: 6,
+      marginTop: 10,
+    },
+    help: {
+      flex: 1,
+      fontSize: font(12),
+      fontFamily: fonts.body,
       color: colors.textMuted,
-      marginTop: 6,
+      marginTop: 2,
+    },
+    packToggle: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      alignSelf: "flex-start",
+      marginTop: 10,
+      paddingVertical: 4,
+    },
+    packToggleText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.blue,
+    },
+    packBox: {
+      padding: 10,
+      marginTop: 4,
+      borderRadius: radius.medium,
+      backgroundColor: colors.blueBg,
+    },
+    packResultRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      marginTop: 10,
+    },
+    packResult: {
+      flex: 1,
+      fontSize: font(14),
+      fontFamily: fonts.money,
+      color: colors.blue,
     },
     chipRow: {
       gap: 6,
-      paddingVertical: 2,
+      paddingTop: 8,
     },
     chip: {
-      paddingVertical: 6,
+      height: 32,
       paddingHorizontal: 12,
+      justifyContent: "center",
       borderRadius: 999,
       borderWidth: 1,
       borderColor: colors.border,
@@ -474,8 +729,8 @@ function makeStyles({ colors, font }: Theme) {
       borderColor: colors.green,
     },
     chipText: {
-      fontSize: font(13),
-      fontWeight: "bold",
+      fontSize: font(12),
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
     chipTextActive: {
@@ -484,40 +739,20 @@ function makeStyles({ colors, font }: Theme) {
     customInput: {
       marginTop: 8,
     },
-    twoColumns: {
-      flexDirection: "row",
-      gap: 10,
-    },
-    flex1: {
-      flex: 1,
-    },
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    gapLeft: {
-      marginLeft: 8,
-    },
     switchRow: {
       flexDirection: "row",
       alignItems: "center",
+      gap: 8,
     },
-    switchText: {
-      flex: 1,
-      marginRight: 8,
+    stockRow: {
+      marginBottom: 4,
     },
-    photo: {
-      width: 64,
-      height: 64,
-      borderRadius: radius.medium,
-    },
-    noPhoto: {
-      width: 64,
-      height: 64,
-      borderRadius: radius.medium,
-      backgroundColor: colors.greyBg,
-      alignItems: "center",
-      justifyContent: "center",
+    saveBar: {
+      paddingHorizontal: 14,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      backgroundColor: colors.background,
     },
     modal: {
       flex: 1,
