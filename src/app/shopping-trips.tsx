@@ -1,0 +1,217 @@
+import { useFocusEffect } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
+
+import Button from "@/components/Button";
+import EmptyState from "@/components/EmptyState";
+import Icon from "@/components/Icon";
+import Sheet from "@/components/Sheet";
+import { getShoppingTripItems, getShoppingTrips, ShoppingTrip, ShoppingTripItem } from "@/db";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
+
+// This file is the route "/shopping-trips" (Shopping list → Past trips):
+// every finished trip to the supplier, newest first. Tap one to see what
+// was bought and for how much, or share it.
+export default function ShoppingTripsScreen() {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const db = useSQLiteContext();
+
+  const [trips, setTrips] = useState<ShoppingTrip[]>([]);
+  // The open trip (null = sheet closed) and what was bought on it
+  const [open, setOpen] = useState<ShoppingTrip | null>(null);
+  const [items, setItems] = useState<ShoppingTripItem[]>([]);
+
+  async function load() {
+    try {
+      setTrips(await getShoppingTrips(db));
+    } catch (error) {
+      console.log("Couldn't load shopping trips:", error);
+    }
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [])
+  );
+
+  async function openTrip(trip: ShoppingTrip) {
+    try {
+      setItems(await getShoppingTripItems(db, trip.id));
+      setOpen(trip);
+    } catch (error) {
+      Alert.alert(String(error));
+    }
+  }
+
+  async function shareTrip() {
+    if (open === null) {
+      return;
+    }
+    const lines = items.map((item) => {
+      const amount = item.price !== null ? `  ${formatPeso(item.price * item.quantity)}` : "";
+      return `${item.quantity} × ${item.name}${amount}`;
+    });
+    const message =
+      `${t("trips.shareTitle", { date: open.at.slice(0, 16) })}\n\n` +
+      `${lines.join("\n")}\n\n${t("trips.total")}: ${formatPeso(open.total)}`;
+    try {
+      await Share.share({ message: message });
+    } catch (error) {
+      Alert.alert(String(error));
+    }
+  }
+
+  return (
+    <View style={styles.screen}>
+      <FlatList
+        data={trips}
+        keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          trips.length > 0 ? <Text style={styles.summary}>{t("trips.count", { count: trips.length })}</Text> : null
+        }
+        ListEmptyComponent={
+          <EmptyState icon="cart-outline" title={t("trips.empty")} message={t("trips.emptyMessage")} />
+        }
+        renderItem={({ item }) => (
+          <Pressable
+            style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+            onPress={() => openTrip(item)}
+            accessibilityRole="button"
+          >
+            <View style={styles.icon}>
+              <Icon name="shopping-cart" size={font(20)} color={colors.orange} />
+            </View>
+            <View style={styles.flex1}>
+              <Text style={styles.title}>{item.at.slice(0, 16)}</Text>
+              <Text style={styles.sub} numberOfLines={1}>
+                {t("trips.items", { count: item.items })}
+                {item.noPrice > 0 ? ` · ${t("trips.noPrice", { count: item.noPrice })}` : ""}
+              </Text>
+            </View>
+            <Text style={styles.amount}>{formatPeso(item.total)}</Text>
+          </Pressable>
+        )}
+      />
+
+      {/* One trip */}
+      <Sheet visible={open !== null} title={open !== null ? open.at.slice(0, 16) : ""} onClose={() => setOpen(null)}>
+        {open !== null ? (
+          <View>
+            {items.map((item, index) => (
+              <View key={index} style={styles.line}>
+                <Text style={[styles.lineName, styles.flex1]} numberOfLines={2}>
+                  {item.quantity} × {item.name}
+                </Text>
+                <Text style={styles.lineAmount}>
+                  {item.price !== null ? formatPeso(item.price * item.quantity) : "—"}
+                </Text>
+              </View>
+            ))}
+            <View style={[styles.line, styles.totalLine]}>
+              <Text style={[styles.totalText, styles.flex1]}>{t("trips.total")}</Text>
+              <Text style={styles.totalText}>{formatPeso(open.total)}</Text>
+            </View>
+            <Button title={t("trips.share")} mIcon="share" color="blue" outline style={styles.gapTop} onPress={shareTrip} />
+          </View>
+        ) : null}
+      </Sheet>
+    </View>
+  );
+}
+
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
+    content: {
+      padding: 14,
+      paddingBottom: 32,
+    },
+    flex1: {
+      flex: 1,
+    },
+    gapTop: {
+      marginTop: 16,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    summary: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      marginBottom: 8,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 12,
+      marginBottom: 8,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    icon: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: colors.yellowBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    title: {
+      fontSize: font(15),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    sub: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    amount: {
+      fontSize: font(16),
+      fontFamily: fonts.money,
+      color: colors.text,
+    },
+    line: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingVertical: 6,
+    },
+    lineName: {
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.text,
+    },
+    lineAmount: {
+      fontSize: font(14),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    totalLine: {
+      marginTop: 6,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    totalText: {
+      fontSize: font(18),
+      fontFamily: fonts.money,
+      color: colors.text,
+    },
+  });
+}

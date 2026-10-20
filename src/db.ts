@@ -150,6 +150,21 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       customer_id INTEGER REFERENCES customers(id)
     );
 
+    -- v10: a finished trip to the supplier ("Done shopping" on the list),
+    -- and what was bought on it (a copy, so it stays when the list is cleared)
+    CREATE TABLE IF NOT EXISTS shopping_trips (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      done_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS shopping_trip_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      trip_id INTEGER NOT NULL REFERENCES shopping_trips(id),
+      product_id INTEGER REFERENCES products(id),
+      name TEXT NOT NULL,
+      quantity INTEGER NOT NULL,
+      price REAL
+    );
+
     -- v9: the shopping list. product_id NULL = a thing we don't sell yet
     -- (typed by hand). stocked = 1 once it was added to stock (restock).
     CREATE TABLE IF NOT EXISTS shopping_list (
@@ -1749,6 +1764,97 @@ export async function deleteShoppingItem(db: SQLiteDatabase, id: number) {
 // Remove everything that's bought (checked)
 export async function clearBoughtShopping(db: SQLiteDatabase) {
   await db.runAsync("DELETE FROM shopping_list WHERE checked = 1");
+}
+
+// ─── v10: shopping trips (history) ───────────────────────────────────
+
+export type ShoppingTrip = {
+  id: number;
+  at: string; // local time
+  items: number; // how many lines
+  total: number; // of the items that have a price
+  noPrice: number; // items without a price (not in the total)
+};
+
+export type ShoppingTripItem = {
+  name: string;
+  quantity: number;
+  price: number | null;
+};
+
+// "Done shopping": copy every bought (ticked) item into a new trip, then take
+// them off the list. Gives back the trip's id, or null if nothing was bought.
+export async function saveShoppingTrip(db: SQLiteDatabase): Promise<number | null> {
+  let tripId: number | null = null;
+  await db.withTransactionAsync(async () => {
+    // The price we count with: typed on the list, else the product's puhunan
+    const bought = await db.getAllAsync<{
+      product_id: number | null;
+      name: string;
+      quantity: number;
+      price: number | null;
+    }>(
+      `SELECT shopping_list.product_id, shopping_list.name, shopping_list.quantity,
+              COALESCE(shopping_list.price, products.cost) AS price
+       FROM shopping_list
+       LEFT JOIN products ON products.id = shopping_list.product_id
+       WHERE shopping_list.checked = 1
+       ORDER BY shopping_list.id`
+    );
+    if (bought.length === 0) {
+      return;
+    }
+    const result = await db.runAsync("INSERT INTO shopping_trips DEFAULT VALUES");
+    tripId = result.lastInsertRowId;
+    for (const item of bought) {
+      await db.runAsync(
+        "INSERT INTO shopping_trip_items (trip_id, product_id, name, quantity, price) VALUES (?, ?, ?, ?, ?)",
+        tripId,
+        item.product_id,
+        item.name,
+        item.quantity,
+        item.price
+      );
+    }
+    await db.runAsync("DELETE FROM shopping_list WHERE checked = 1");
+  });
+  return tripId;
+}
+
+// Every trip, newest first, with its total
+export async function getShoppingTrips(db: SQLiteDatabase): Promise<ShoppingTrip[]> {
+  const rows = await db.getAllAsync<{
+    id: number;
+    at: string;
+    items: number;
+    total: number | null;
+    no_price: number;
+  }>(
+    `SELECT shopping_trips.id, datetime(shopping_trips.done_at, 'localtime') AS at,
+            COUNT(shopping_trip_items.id) AS items,
+            SUM(shopping_trip_items.quantity * shopping_trip_items.price) AS total,
+            SUM(CASE WHEN shopping_trip_items.price IS NULL THEN 1 ELSE 0 END) AS no_price
+     FROM shopping_trips
+     JOIN shopping_trip_items ON shopping_trip_items.trip_id = shopping_trips.id
+     GROUP BY shopping_trips.id
+     ORDER BY shopping_trips.id DESC
+     LIMIT 200`
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    at: row.at,
+    items: row.items,
+    // SUM of nothing is NULL in SQL; ?? 0 turns that into 0
+    total: Math.round((row.total ?? 0) * 100) / 100,
+    noPrice: row.no_price,
+  }));
+}
+
+export async function getShoppingTripItems(db: SQLiteDatabase, tripId: number): Promise<ShoppingTripItem[]> {
+  return await db.getAllAsync<ShoppingTripItem>(
+    "SELECT name, quantity, price FROM shopping_trip_items WHERE trip_id = ? ORDER BY id",
+    tripId
+  );
 }
 
 // "Add bought items to stock": every ticked product that isn't in stock yet

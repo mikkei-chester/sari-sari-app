@@ -56,6 +56,7 @@ export const en = {
     shopping: "Shopping list",
     alerts: "Alerts",
     receipts: "Receipts",
+    shoppingTrips: "Past shopping trips",
   },
 
   form: {
@@ -168,6 +169,17 @@ export const en = {
     emptyMessage: "Each customer from Scan to sell (Done) or Counter Mode (Next customer) is saved here.",
   },
 
+  trips: {
+    count: "{{count}} trip(s)",
+    items: "{{count}} item(s)",
+    noPrice: "{{count}} without a price",
+    total: "TOTAL",
+    share: "Share",
+    shareTitle: "Bought on {{date}}",
+    empty: "No trips yet",
+    emptyMessage: "Tap \"Done shopping\" on the shopping list after buying. The trip is saved here.",
+  },
+
   shopping: {
     toBuy: "To buy",
     itemsLeft: "{{count}} items left to buy",
@@ -212,6 +224,12 @@ export const en = {
     clearPrice: "No price",
     badPrice: "Type a price like 12 or 12.50.",
     addAsProduct: "Add as product",
+    doneShopping: "Done shopping",
+    doneTitle: "Done shopping?",
+    doneMessage: "The ticked items ({{amount}}) are saved in Past trips and taken off the list.",
+    doneNotStocked: "{{count}} ticked item(s) are not in stock yet. Tap \"Add bought items to stock\" first, or they stay out of the stock. Save the trip anyway?",
+    tripSaved: "Trip saved in Past trips",
+    pastTrips: "Past trips",
     later: "Later",
     newProductsTitle: "{{count}} new item(s) to add",
     newProductsMessage: "\"{{name}}\" isn't a product yet. Add it now? Scan its barcode in the form, or switch off \"Count the stock\" if it's sold loose.",

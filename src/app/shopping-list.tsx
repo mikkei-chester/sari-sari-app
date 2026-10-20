@@ -16,11 +16,11 @@ import Toast from "@/components/Toast";
 import {
   addLowStockToList,
   addShoppingItem,
-  clearBoughtShopping,
   deleteShoppingItem,
   getAllProducts,
   getShoppingList,
   restockBoughtShopping,
+  saveShoppingTrip,
   setShoppingChecked,
   setShoppingPrice,
   setShoppingQuantity,
@@ -231,15 +231,25 @@ export default function ShoppingListScreen() {
     }
   }
 
-  function confirmClear() {
-    Alert.alert(t("shopping.clearTitle"), t("shopping.clearMessage"), [
+  // "Done shopping": save the ticked items as a trip (Past trips), then take
+  // them off the list. Warn first if some aren't in stock yet.
+  function confirmDone() {
+    const message =
+      toStockCount > 0
+        ? t("shopping.doneNotStocked", { count: toStockCount })
+        : t("shopping.doneMessage", { amount: formatPeso(spent) });
+    Alert.alert(t("shopping.doneTitle"), message, [
       { text: t("common.cancel"), style: "cancel" },
       {
-        text: t("shopping.clearBought"),
-        style: "destructive",
+        text: t("shopping.doneShopping"),
         onPress: async () => {
-          await clearBoughtShopping(db);
-          await load();
+          try {
+            await saveShoppingTrip(db);
+            await load();
+            setToast(t("shopping.tripSaved"));
+          } catch (error) {
+            Alert.alert(String(error));
+          }
         },
       },
     ]);
@@ -322,6 +332,15 @@ export default function ShoppingListScreen() {
         />
         <Button title={t("shopping.addItem")} mIcon="add" color="green" style={styles.flex1} onPress={() => setAddOpen(true)} />
       </View>
+      <Pressable
+        style={styles.tripsLink}
+        onPress={() => router.push("/shopping-trips")}
+        hitSlop={8}
+        accessibilityRole="link"
+      >
+        <Icon name="history" size={font(18)} color={colors.blue} />
+        <Text style={styles.tripsLinkText}>{t("shopping.pastTrips")} ›</Text>
+      </Pressable>
     </View>
   );
 
@@ -341,12 +360,12 @@ export default function ShoppingListScreen() {
           <Button title={t("shopping.share")} mIcon="share" color="blue" outline style={styles.flex1} onPress={handleShare} />
           {boughtCount > 0 ? (
             <Button
-              title={t("shopping.clearBought")}
-              mIcon="delete-sweep"
-              color="grey"
+              title={t("shopping.doneShopping")}
+              mIcon="task-alt"
+              color="green"
               outline
               style={styles.flex1}
-              onPress={confirmClear}
+              onPress={confirmDone}
             />
           ) : null}
         </View>
@@ -617,6 +636,18 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.orange,
       marginTop: 2,
+    },
+    tripsLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-end",
+      gap: 4,
+      marginBottom: 10,
+    },
+    tripsLinkText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.blue,
     },
     makeProduct: {
       flexDirection: "row",
