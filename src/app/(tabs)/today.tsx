@@ -38,7 +38,7 @@ import Money from "@/components/Money";
 import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { localDateText } from "@/dates";
-import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One line of a receipt-style list: label on the left, amount on the right.
@@ -152,7 +152,11 @@ export default function TodayScreen() {
     if (totals.expenses > 0) {
       lines.push(t("summary.expenses", { amount: formatPeso(totals.expenses) }));
     }
-    lines.push(t("summary.tubo", { amount: formatPeso(totals.netProfit) }));
+    if (totals.pesos > 0 && totals.pesosWithoutCost >= totals.pesos) {
+      lines.push(t("summary.noTubo"));
+    } else {
+      lines.push(t("summary.tubo", { amount: formatPeso(totals.netProfit) }));
+    }
     lines.push("");
     lines.push(t("summary.drawer", { amount: formatPeso(totals.cashExpected) }));
     if (isToday && closing !== null) {
@@ -344,7 +348,13 @@ export default function TodayScreen() {
               </View>
             ) : null}
           </View>
-          <Money value={totals.netProfit} size={32} color={colors.white} countUp smallCents />
+          {/* Sales, but none with a puhunan: tubo can't be worked out, so
+              say what to do instead of showing a wrong ₱0.00 */}
+          {totals.pesos > 0 && totals.pesosWithoutCost >= totals.pesos ? (
+            <Text style={styles.noTubo}>{t("report.addPuhunan")}</Text>
+          ) : (
+            <Money value={totals.netProfit} size={32} color={colors.white} countUp smallCents />
+          )}
           <Text style={styles.heroSub}>{t("report.afterExpenses", { amount: formatPeso(totals.expenses) })}</Text>
           <View style={styles.heroMiniRow}>
             <View style={styles.heroMini}>
@@ -384,7 +394,8 @@ export default function TodayScreen() {
                 </View>
                 <View style={styles.flowLegend}>
                   {parts.map((part) => (
-                    <View key={part.label} style={styles.flowItem}>
+                    // Nothing paid this way → dimmed, so the real ones stand out
+                    <View key={part.label} style={[styles.flowItem, part.amount === 0 ? styles.flowItemZero : null]}>
                       <View style={[styles.flowDot, { backgroundColor: part.color }]} />
                       <View>
                         <Text style={styles.flowLabel}>
@@ -604,6 +615,15 @@ export default function TodayScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    flowItemZero: {
+      opacity: 0.4,
+    },
+    noTubo: {
+      fontSize: font(17),
+      fontFamily: fonts.label,
+      color: colors.white,
+      marginVertical: 6,
+    },
     summaryButton: {
       marginBottom: 8,
     },
@@ -830,7 +850,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     content: {
       padding: 12,
-      paddingBottom: 32,
+      paddingBottom: tabBarClearance, // room above the raised Scan button
     },
     topRow: {
       flexDirection: "row",

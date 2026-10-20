@@ -138,6 +138,10 @@ export const weight = {
 // The smallest tap area for anything you can press (Design Brief: 48 px)
 export const minTap = 48;
 
+// Space at the end of a tab screen's list, so the round Scan button (it
+// sticks out above the tab bar) never covers the last row
+export const tabBarClearance = 64;
+
 // ─── Text size setting ────────────────────────────────────────────────
 
 export type TextSize = "normal" | "large" | "xlarge";

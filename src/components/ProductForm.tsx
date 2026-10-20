@@ -290,7 +290,7 @@ export default function ProductForm(props: ProductFormProps) {
                   accessibilityRole="button"
                   accessibilityLabel={t("form.scan")}
                 >
-                  <Icon name="qr-code-scanner" size={font(18)} color={colors.white} />
+                  <Icon name="barcode-reader" size={font(18)} color={colors.white} />
                 </Pressable>
               </View>
             </View>

@@ -9,7 +9,7 @@ import PressableScale from "@/components/PressableScale";
 import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting } from "@/db";
 import { daysSince, localDateText } from "@/dates";
 import { hasPin, isLockEnabled } from "@/lock";
-import { Colors, fonts, formatPeso, radius } from "@/theme";
+import { Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The soft color pairs for the icon tiles
@@ -298,7 +298,7 @@ function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
       padding: 14,
-      paddingBottom: 32,
+      paddingBottom: tabBarClearance, // room above the raised Scan button
     },
     flex1: {
       flex: 1,

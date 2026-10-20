@@ -13,7 +13,7 @@ Mikkei's plan (2026-10-21) to get Sarry ready for Nanay and Tatay. After this: [
 - [x] 1. Inventory: compact cards (many more fit), tap = sell 1, long-press / "⋯" = quantity sheet, no −/+ stepper, category icon instead of initials (Direction A: 3 per row, tested ✓ 2026-10-21)
 - [x] 2. Scan feedback: beep + haptic on every good scan; success haptic + animated ✓ on the Sold screen (expo-haptics + expo-audio, `src/feedback.ts`, Settings → Scan sound; ⚠ not tested yet)
 - [ ] 3. Home: remove tiles that repeat the tab bar (Fast Sell, More); badge only on Low stock; the bell = a plain dot
-- [ ] 4. Small fixes: plurals (1 item / 2 items), bottom padding above the tab bar, barcode icon for Scan, hide/dim 0% payment rows, "Add puhunan to see tubo" instead of ₱0.00
+- [x] 4. (⚠ not tested) Small fixes: plurals (1 item / 2 items), bottom padding above the tab bar, barcode icon for Scan, hide/dim 0% payment rows, "Add puhunan to see tubo" instead of ₱0.00
 - [ ] 5. Cards: soft shadow, no border; subtle press animation on cards and buttons
 - [ ] 6. Friendly empty states for empty lists
 

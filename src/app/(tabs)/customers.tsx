@@ -15,7 +15,7 @@ import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
 import Sheet from "@/components/Sheet";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
-import { Colors, fonts, formatPeso, radius } from "@/theme";
+import { Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate, smsLink } from "@/utang";
 
@@ -373,7 +373,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     content: {
       padding: 14,
-      paddingBottom: 32,
+      paddingBottom: tabBarClearance, // room above the raised Scan button
     },
     flex1: {
       flex: 1,

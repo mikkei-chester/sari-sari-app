@@ -37,7 +37,7 @@ import {
   undoSale,
 } from "@/db";
 import { photoUri } from "@/photos";
-import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 
@@ -433,7 +433,7 @@ export default function Index() {
   // on Home, change the order here.
   const fastOps: FastOp[] = [
     {
-      icon: "qr-code-scanner",
+      icon: "barcode-reader",
       title: t("home.fastSell"),
       subtitle: t("home.fastSellSub"),
       tone: "green",
@@ -577,7 +577,7 @@ export default function Index() {
           accessibilityRole="button"
           accessibilityLabel={t("home.findByBarcode")}
         >
-          <Icon name="qr-code-scanner" size={font(16)} color={colors.green} />
+          <Icon name="barcode-reader" size={font(16)} color={colors.green} />
           <Text style={styles.scanPillText}>{t("home.scanPill")}</Text>
         </Pressable>
       </View>
@@ -1039,7 +1039,7 @@ function makeStyles({ colors, font }: Theme) {
     content: {
       paddingHorizontal: 14,
       paddingTop: 2,
-      paddingBottom: 28,
+      paddingBottom: tabBarClearance, // room above the raised Scan button
     },
     pressed: {
       opacity: 0.7,

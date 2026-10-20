@@ -38,7 +38,7 @@ function ScanButton() {
         accessibilityLabel={t("tabs.scanToSell")}
       >
         <Gradient tone="green" style={styles.scanGradient}>
-          <Icon name="qr-code-scanner" size={30} color={colors.white} />
+          <Icon name="barcode-reader" size={30} color={colors.white} />
         </Gradient>
       </Pressable>
       <Text style={styles.scanLabel}>{t("tabs.scan")}</Text>

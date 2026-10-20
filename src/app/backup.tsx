@@ -49,10 +49,14 @@ function describePreview(preview: BackupPreview): string {
     preview.createdAt !== null
       ? `Backup from ${formatDateTime(preview.createdAt)}`
       : "An older backup (no date inside)";
+  // "1 product" but "2 products": add the "s" only when it's not 1
+  function countOf(count: number, word: string): string {
+    return `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
+  }
   const counts =
-    `${preview.products.toLocaleString()} products · ` +
-    `${preview.customers.toLocaleString()} customers · ` +
-    `${preview.sales.toLocaleString()} sales`;
+    `${countOf(preview.products, "product")} · ` +
+    `${countOf(preview.customers, "customer")} · ` +
+    `${countOf(preview.sales, "sale")}`;
   return `${when}\n${counts}`;
 }
 

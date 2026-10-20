@@ -16,7 +16,7 @@ What's in it since the 1.0 APK: v8 (payment methods, transactions, GCash/Maya QR
 **2026-10-21:** also built: [[Customer phone and utang limit]] (db v11), [[End-of-day summary]] (⚠ not tested).
 **2026-10-21: RELEASE 1.2.0 PLAN** (branch `release/1.2.0`): [[Release 1.2.0 - Ready for the store]] (14 items, in order). After it: [[Future Roadmap]] (feedback from real use first).
 **Saved for the next feature round:** [[Feedback 2026-10-21]] (restock from Low stock / sold-out, Counter receipt, reuse shopping lists, PIN once).
-▶ **Next:** item 2 of [[Release 1.2.0 - Ready for the store]] (scan beep + haptic, animated ✓): needs expo-haptics + expo-audio (ask, server stopped). Item 1 done ✓.
+▶ **Next (resume here):** branch `release/1.2.0`. Items 1 ✓ tested; 2 (beep/haptic) + 4 (small fixes) built, ⚠ NOT tested → Mikkei tests both. Items 3 (Home tiles: drop Fast Sell/Utang/More, fixed 6 tiles, badge only Low stock, bell = dot), 5 (no borders, soft shadow, press anim on rows), 6 (EmptyState on Expenses, Transactions, Removed, best sellers, Essentials, picker) are DESCRIBED, waiting for Mikkei's OK. Then 7–14. After the release: [[Feedback 2026-10-21]].
 (Older:) 1.1.0 is installed on the phone. [[Home and shopping feedback 2026-10-20]] steps 1–5 all built, ⚠ NOT TESTED (Home 5 tiles + More, product cards; shopping prices + total; new items → Add product; Receipts; Past trips). → Mikkei starts the server (new routes `/receipts`, `/shopping-trips` clear the tsc route errors), tests, sends screenshots. Then [[Notifications]] step 2 (stop the server first to install expo-notifications), Phase 5, Phase 6.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
