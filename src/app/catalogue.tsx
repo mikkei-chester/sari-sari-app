@@ -1,0 +1,394 @@
+import { router, useFocusEffect } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+
+import Badge from "@/components/Badge";
+import EmptyState from "@/components/EmptyState";
+import Icon from "@/components/Icon";
+import Toast from "@/components/Toast";
+import { getAllProducts, getUsedCategories, Product, setProductPhoto } from "@/db";
+import { photoUri, takeProductPhoto } from "@/photos";
+import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
+
+// Each product without a photo gets the same soft color, picked from its name
+function paleFor(colors: Colors, name: string): { background: string; color: string } {
+  const pairs = [
+    { background: colors.redBg, color: colors.red },
+    { background: colors.yellowBg, color: colors.orange },
+    { background: colors.blueBg, color: colors.blue },
+    { background: colors.purpleBg, color: colors.purple },
+    { background: colors.greenBg, color: colors.green },
+  ];
+  let sum = 0;
+  for (let i = 0; i < name.length; i++) {
+    sum = sum + name.charCodeAt(i);
+  }
+  return pairs[sum % pairs.length];
+}
+
+// "Lucky Me! Pancit Canton" → "LM"
+function initials(name: string): string {
+  const words = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/);
+  if (words.length >= 2 && words[0] !== "" && words[1] !== "") {
+    return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+  }
+  return name.charAt(0).toUpperCase();
+}
+
+// One product card: the photo (big, square) on top, then name and price.
+// No photo → a soft colored square with the initials and a "Take photo" button.
+type CardProps = {
+  product: Product;
+  index: number;
+  onTakePhoto: (product: Product) => void;
+};
+
+function ProductCard(props: CardProps) {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const product = props.product;
+  // true after the picture failed to load (e.g. a photo from another phone)
+  const [broken, setBroken] = useState(false);
+  const hasPhoto = product.photo !== null && !broken;
+  const pale = paleFor(colors, product.name);
+
+  const isLow = product.trackStock && product.stock <= product.lowStockLevel;
+  const isSoldOut = product.trackStock && product.stock === 0;
+
+  return (
+    <Animated.View entering={FadeInDown.delay(Math.min(props.index, 10) * 40).duration(280)} style={styles.card}>
+      <Pressable
+        onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id } })}
+        accessibilityRole="button"
+        accessibilityLabel={`${product.name}, ${formatPeso(product.price)}`}
+      >
+        {/* The picture: a square that fills the card's width */}
+        <View style={[styles.photoBox, { backgroundColor: hasPhoto ? colors.greyBg : pale.background }]}>
+          {hasPhoto && product.photo !== null ? (
+            <Image
+              source={{ uri: photoUri(product.photo) }}
+              style={styles.photo}
+              resizeMode="cover"
+              onError={() => setBroken(true)}
+            />
+          ) : (
+            <Text style={[styles.initials, { color: pale.color, fontSize: font(36) }]}>{initials(product.name)}</Text>
+          )}
+
+          {/* Stock in the top-left corner */}
+          <View style={styles.badgeCorner}>
+            {!product.trackStock ? (
+              <Badge text={t("home.loose")} tone="grey" />
+            ) : isSoldOut ? (
+              <Badge text={t("home.out")} tone="red" />
+            ) : isLow ? (
+              <Badge text={t("home.left", { count: product.stock })} tone="red" />
+            ) : (
+              <Badge text={t("home.left", { count: product.stock })} tone="green" />
+            )}
+          </View>
+
+          {/* No photo yet: take one right here */}
+          {!hasPhoto ? (
+            <Pressable
+              style={({ pressed }) => [styles.cameraButton, pressed ? styles.pressed : null]}
+              onPress={() => props.onTakePhoto(product)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`${t("catalogue.noPhoto")}: ${product.name}`}
+            >
+              <Icon name="photo-camera" size={font(16)} color={colors.white} />
+              <Text style={styles.cameraText}>{t("catalogue.noPhoto")}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View style={styles.info}>
+          <Text style={styles.name} numberOfLines={2}>
+            {product.name}
+          </Text>
+          <View style={styles.priceRow}>
+            <Text style={styles.price}>{formatPeso(product.price)}</Text>
+            {product.category !== null ? (
+              <Text style={styles.category} numberOfLines={1}>
+                {product.category}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+// This file is the route "/catalogue": every product as a big picture card,
+// 2 per row, with search and category chips. For finding things by sight.
+// Opened from Home: "See all ›" next to Inventory, and the Products tile.
+export default function CatalogueScreen() {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const db = useSQLiteContext();
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [search, setSearch] = useState("");
+  // null = All, "__low" = Low stock, or a category name
+  const [chip, setChip] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  async function load() {
+    try {
+      setProducts(await getAllProducts(db));
+      setCategories(await getUsedCategories(db));
+    } catch (error) {
+      console.log("Couldn't load the catalogue:", error);
+    }
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [])
+  );
+
+  // Camera → save the photo on that product → show it
+  async function handleTakePhoto(product: Product) {
+    try {
+      const fileName = await takeProductPhoto();
+      if (fileName === null) {
+        return; // cancelled
+      }
+      await setProductPhoto(db, product.id, fileName);
+      await load();
+      setToast(t("catalogue.photoSaved"));
+    } catch (error) {
+      Alert.alert(t("catalogue.couldntSave"), String(error));
+    }
+  }
+
+  // Search text first (it looks in ALL products), otherwise the chip
+  const searchText = search.trim().toLowerCase();
+  const shown = products.filter((product) => {
+    if (searchText !== "") {
+      return product.name.toLowerCase().includes(searchText);
+    }
+    if (chip === "__low") {
+      return product.trackStock && product.stock <= product.lowStockLevel;
+    }
+    if (chip !== null) {
+      return product.category === chip;
+    }
+    return true;
+  });
+
+  // A chip: green when chosen
+  function chipView(key: string | null, label: string) {
+    const active = chip === key;
+    return (
+      <Pressable
+        key={key ?? "__all"}
+        style={[styles.chip, active ? styles.chipOn : null]}
+        onPress={() => setChip(active ? null : key)}
+        accessibilityRole="button"
+        accessibilityState={{ selected: active }}
+      >
+        <Text style={[styles.chipText, active ? styles.chipTextOn : null]}>{label}</Text>
+      </Pressable>
+    );
+  }
+
+  const header = (
+    <View>
+      <View style={styles.searchBar}>
+        <Icon name="search" size={font(20)} color={colors.textMuted} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder={t("catalogue.search")}
+          placeholderTextColor={colors.textMuted}
+          value={search}
+          onChangeText={setSearch}
+          autoCorrect={false}
+          accessibilityLabel={t("catalogue.search")}
+        />
+        {search !== "" ? (
+          <Pressable onPress={() => setSearch("")} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("home.clearSearch")}>
+            <Icon name="cancel" size={font(20)} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+      </View>
+      {searchText === "" ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          {chipView(null, t("catalogue.all"))}
+          {chipView("__low", t("catalogue.lowStock"))}
+          {categories.map((name) => chipView(name, name))}
+        </ScrollView>
+      ) : null}
+      <Text style={styles.count}>{t("catalogue.count", { count: shown.length })}</Text>
+    </View>
+  );
+
+  return (
+    <View style={styles.screen}>
+      <FlatList
+        data={shown}
+        keyExtractor={(item) => item.id.toString()}
+        numColumns={2}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          <EmptyState icon="grid-outline" title={t("catalogue.empty")} message={t("catalogue.emptyMessage")} />
+        }
+        renderItem={({ item, index }) => <ProductCard product={item} index={index} onTakePhoto={handleTakePhoto} />}
+      />
+      <Toast message={toast} onHide={() => setToast(null)} />
+    </View>
+  );
+}
+
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: 14,
+      paddingTop: 4,
+      paddingBottom: 32,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    searchBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      height: 46,
+      paddingHorizontal: 12,
+      gap: 8,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      marginBottom: 10,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.text,
+    },
+    chipRow: {
+      gap: 6,
+      paddingBottom: 10,
+    },
+    chip: {
+      height: 30,
+      paddingHorizontal: 12,
+      justifyContent: "center",
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    chipOn: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    chipText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
+    chipTextOn: {
+      color: colors.white,
+    },
+    count: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginBottom: 8,
+      marginLeft: 2,
+    },
+    row: {
+      gap: 10,
+    },
+    card: {
+      flex: 1,
+      maxWidth: "48.5%", // the last card stays half width when the count is odd
+      marginBottom: 10,
+      borderRadius: radius.large,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      overflow: "hidden", // the photo follows the rounded corners
+      ...cardShadow,
+    },
+    photoBox: {
+      width: "100%",
+      aspectRatio: 1, // a square
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    photo: {
+      width: "100%",
+      height: "100%",
+    },
+    initials: {
+      fontFamily: fonts.title,
+    },
+    badgeCorner: {
+      position: "absolute",
+      top: 8,
+      left: 8,
+    },
+    cameraButton: {
+      position: "absolute",
+      bottom: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: "rgba(0, 0, 0, 0.55)",
+    },
+    cameraText: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.white,
+    },
+    info: {
+      padding: 10,
+    },
+    name: {
+      fontSize: font(13),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    priceRow: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      gap: 6,
+      marginTop: 4,
+    },
+    price: {
+      fontSize: font(15),
+      fontFamily: fonts.money,
+      color: colors.green,
+    },
+    category: {
+      flexShrink: 1,
+      fontSize: font(11),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+  });
+}

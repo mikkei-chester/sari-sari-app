@@ -566,11 +566,11 @@ export default function Index() {
             />
             <Tile
               index={6}
-              icon="shopping-basket"
-              title={t("home.essentials")}
-              subtitle={t("home.essentialsSub")}
+              icon="photo-library"
+              title={t("home.catalogueTile")}
+              subtitle={t("home.catalogueSub")}
               tone="teal"
-              onPress={() => router.push("/essentials")}
+              onPress={() => router.push("/catalogue")}
             />
             <Tile
               index={7}
@@ -620,6 +620,10 @@ export default function Index() {
           <View style={styles.sectionRow}>
             <Text style={[styles.sectionCaps, styles.flex1, styles.noMargin]}>{t("home.inventory")}</Text>
             <Text style={styles.sectionHint}>{t("home.totalItems", { count: products.length })}</Text>
+            {/* The Catalogue: all products as big picture cards */}
+            <Pressable onPress={() => router.push("/catalogue")} hitSlop={10} accessibilityRole="link">
+              <Text style={styles.seeAll}>{t("home.seeAll")} ›</Text>
+            </Pressable>
           </View>
         </>
       )}
@@ -1041,6 +1045,12 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 6,
       marginBottom: 8,
+    },
+    seeAll: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.green,
+      marginLeft: 8,
     },
     sectionHint: {
       fontSize: font(11),

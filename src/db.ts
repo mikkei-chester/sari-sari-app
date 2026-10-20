@@ -394,6 +394,12 @@ export async function updateProduct(db: SQLiteDatabase, id: number, product: New
   );
 }
 
+// Save a new photo for a product (the Catalogue's "Take photo" button).
+// `photo` = the file name from takeProductPhoto() in src/photos.ts.
+export async function setProductPhoto(db: SQLiteDatabase, id: number, photo: string) {
+  await db.runAsync("UPDATE products SET photo = ? WHERE id = ?", photo, id);
+}
+
 // "Remove" a product: hide it from every list, but keep the row so its
 // old sales and restocks still point at a real product (see vault decision).
 export async function archiveProduct(db: SQLiteDatabase, id: number) {

@@ -52,6 +52,19 @@ export const en = {
     backup: "Backup & Restore",
     settings: "Settings",
     security: "Lock & PIN",
+    catalogue: "All products",
+  },
+
+  catalogue: {
+    search: "Search a product…",
+    count: "{{count}} products",
+    all: "All",
+    lowStock: "Low stock",
+    noPhoto: "Take photo",
+    photoSaved: "Photo saved",
+    couldntSave: "Couldn't save the photo",
+    empty: "No products here",
+    emptyMessage: "Add products with the Add item tile on Home.",
   },
 
   settings: {
@@ -190,6 +203,9 @@ export const en = {
     owesReminder: "{{name}} owes {{amount}}",
     owesSince: "since {{date}} · {{days}}",
     open: "Open",
+    seeAll: "See all",
+    catalogueTile: "Products",
+    catalogueSub: "All items",
     less: "One less",
     more: "One more",
     chipAllLabel: "All",

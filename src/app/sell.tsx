@@ -2,22 +2,25 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
-import { Alert, FlatList, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
+import Gradient from "@/components/Gradient";
 import {
   addUtangEntry,
   CustomerWithBalance,
   getActiveProductByBarcode,
   getCustomersWithBalance,
+  getSetting,
   PAYMENT_METHODS,
   PaymentMethod,
   sell,
   setSalesMethod,
   undoSale,
 } from "@/db";
+import { photoUri } from "@/photos";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -64,6 +67,8 @@ export default function SellScreen() {
   const [receiptTime, setReceiptTime] = useState("");
   // How this customer paid (chips on the receipt). Every sale starts as "cash".
   const [receiptMethod, setReceiptMethod] = useState<PaymentMethod>("cash");
+  // My GCash / Maya QR picture for the chosen method (null = cash, or none saved)
+  const [receiptQr, setReceiptQr] = useState<string | null>(null);
 
   // After a pause, turn the camera back on.
   // setTimeout(fn, ms) asks JavaScript to run fn later. The app keeps running
@@ -157,6 +162,7 @@ export default function SellScreen() {
       new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })
     );
     setReceiptMethod("cash"); // new receipt: cash unless they tap GCash/Maya
+    setReceiptQr(null);
     setReceiptOpen(true);
   }
 
@@ -165,6 +171,12 @@ export default function SellScreen() {
     try {
       await setSalesMethod(db, items.map((item) => item.saleId), method);
       setReceiptMethod(method);
+      // GCash / Maya: show my QR on the receipt, so they can scan and pay now
+      if (method === "cash") {
+        setReceiptQr(null);
+      } else {
+        setReceiptQr(await getSetting(db, method === "maya" ? "qr_maya" : "qr_gcash"));
+      }
     } catch (error) {
       Alert.alert("Couldn't save the payment method", String(error));
     }
@@ -366,7 +378,9 @@ export default function SellScreen() {
 
       {/* The receipt after "Done", like GCash's: ✓ on top, the items, the total */}
       <Modal visible={receiptOpen} animationType="slide" onRequestClose={closeReceipt}>
-        <View style={styles.receiptScreen}>
+        {/* Green gradient behind; the receipt scrolls if the QR makes it tall */}
+        <Gradient tone="green" style={styles.flex1}>
+          <ScrollView contentContainerStyle={styles.receiptScreen}>
           <View style={styles.receiptCard}>
             {/* The ✓ sits half above the card */}
             <View style={styles.checkCircle}>
@@ -405,6 +419,19 @@ export default function SellScreen() {
                 </Pressable>
               ))}
             </View>
+            {/* GCash / Maya: my QR right here, for a walk-in customer to scan */}
+            {receiptMethod !== "cash" ? (
+              receiptQr !== null ? (
+                <View style={styles.receiptQrBox}>
+                  <Image source={{ uri: photoUri(receiptQr) }} style={styles.receiptQr} resizeMode="contain" />
+                  <Text style={styles.receiptQrHint}>
+                    Scan to pay {formatPeso(total)} · ask for the reference number
+                  </Text>
+                </View>
+              ) : (
+                <Text style={styles.receiptQrHint}>No QR saved yet: More → GCash / Maya QR</Text>
+              )
+            ) : null}
             <Text style={styles.receiptRef}>Ref. {receiptRef}</Text>
           </View>
 
@@ -420,7 +447,8 @@ export default function SellScreen() {
             />
             <Button title="Done" color="green" size="big" style={styles.flex1} onPress={closeReceipt} />
           </View>
-        </View>
+        </ScrollView>
+        </Gradient>
       </Modal>
 
       {/* Pick who takes these items on utang */}
@@ -566,10 +594,9 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 16,
     },
     receiptScreen: {
-      flex: 1,
+      flexGrow: 1, // at least the whole screen, more if it needs to scroll
       justifyContent: "center",
       padding: 20,
-      backgroundColor: colors.green, // green behind the white card, like GCash's blue
     },
     receiptCard: {
       paddingTop: 44, // room for the ✓ circle
@@ -646,6 +673,22 @@ function makeStyles({ colors, font }: Theme) {
       textAlign: "center",
       marginTop: 14,
       marginBottom: 6,
+    },
+    receiptQrBox: {
+      alignItems: "center",
+      marginTop: 12,
+    },
+    receiptQr: {
+      width: 180,
+      height: 180,
+      borderRadius: radius.medium,
+      backgroundColor: colors.white, // QR codes need white to scan
+    },
+    receiptQrHint: {
+      fontSize: font(12),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 6,
     },
     methodRow: {
       flexDirection: "row",
