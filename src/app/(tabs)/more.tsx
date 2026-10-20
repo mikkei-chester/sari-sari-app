@@ -119,6 +119,7 @@ export default function MoreScreen() {
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   const [pinSet, setPinSet] = useState(false);
   const [lockOn, setLockOn] = useState(false);
+  const [storeName, setStoreName] = useState<string | null>(null);
 
   async function load() {
     try {
@@ -138,6 +139,7 @@ export default function MoreScreen() {
       setLastBackupAt(await getSetting(db, "last_backup_at"));
       setPinSet(await hasPin());
       setLockOn(await isLockEnabled());
+      setStoreName(await getSetting(db, "store_name"));
     } catch (error) {
       console.log("Couldn't load the More screen:", error);
     }
@@ -169,7 +171,7 @@ export default function MoreScreen() {
           </View>
           <View style={styles.flex1}>
             <Text style={styles.storeName} numberOfLines={1}>
-              {t("more.myStore")}
+              {storeName !== null && storeName.trim() !== "" ? storeName : t("more.myStore")}
             </Text>
             <Text style={styles.storeSub} numberOfLines={1}>
               {t("more.storeSub")}

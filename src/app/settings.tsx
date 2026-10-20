@@ -1,13 +1,17 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { IconName } from "@/components/Button";
 import Card from "@/components/Card";
 import Header from "@/components/Header";
+import Input from "@/components/Input";
 import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
+import { getSetting, setSetting } from "@/db";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
 import { TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
@@ -48,6 +52,22 @@ export default function SettingsScreen() {
     setLanguageSetting,
   } = useTheme();
   const styles = useStyles(makeStyles);
+  const db = useSQLiteContext();
+  // The store's name (shown on Home and More); saved when you leave the box
+  const [storeName, setStoreName] = useState("");
+
+  useEffect(() => {
+    getSetting(db, "store_name")
+      .then((saved) => setStoreName(saved ?? ""))
+      .catch((error) => console.log("Couldn't load the store name:", error));
+  }, []);
+
+  function saveStoreName() {
+    const clean = storeName.trim();
+    setSetting(db, "store_name", clean === "" ? null : clean).catch((error) =>
+      console.log("Couldn't save the store name:", error)
+    );
+  }
   const { t } = useTranslation();
 
   // A ✓ on the chosen row
@@ -69,6 +89,20 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
+      <Header title={t("settings.store")} />
+      <Card>
+        <Input
+          label={t("settings.storeName")}
+          placeholder={t("settings.storeNamePlaceholder")}
+          value={storeName}
+          onChangeText={setStoreName}
+          onBlur={saveStoreName}
+          onSubmitEditing={saveStoreName}
+          returnKeyType="done"
+        />
+        <Text style={styles.note}>{t("settings.storeNameHint")}</Text>
+      </Card>
+
       <Header title={t("settings.theme")} />
       <Card>
         {THEME_CHOICES.map((choice, index) => (

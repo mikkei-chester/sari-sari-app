@@ -1,0 +1,148 @@
+// The in-app alerts (the 🔔 on Home): things that need attention, worked out
+// from what's already saved. No SQL here (that's in db.ts) and no words here
+// (each alert carries a translation KEY; the screen turns it into words).
+import { SQLiteDatabase } from "expo-sqlite";
+
+import { MIconName } from "@/components/Icon";
+import {
+  getAllProducts,
+  getCustomersWithBalance,
+  getSalesTotals,
+  getSetting,
+  getShoppingList,
+  getTodayDrawerCount,
+} from "@/db";
+import { daysSince, localDateText } from "@/dates";
+import { formatPeso } from "@/theme";
+import { daysOld, OLD_UTANG_DAYS } from "@/utang";
+
+// The exact translation keys (src/i18n/en.ts → alerts), so a typo is an error
+type AlertTitleKey =
+  | "alerts.soldOutTitle"
+  | "alerts.lowTitle"
+  | "alerts.overdueTitle"
+  | "alerts.shoppingTitle"
+  | "alerts.backupNeverTitle"
+  | "alerts.backupOldTitle"
+  | "alerts.closeTitle";
+type AlertMessageKey =
+  | "alerts.soldOutMessage"
+  | "alerts.lowMessage"
+  | "alerts.overdueMessage"
+  | "alerts.shoppingMessage"
+  | "alerts.backupMessage"
+  | "alerts.closeMessage";
+
+export type AppAlert = {
+  id: string; // stays the same for the same kind of alert
+  icon: MIconName;
+  tone: "red" | "orange" | "purple" | "blue" | "green";
+  titleKey: AlertTitleKey;
+  messageKey: AlertMessageKey;
+  params: Record<string, string | number>; // the blanks in the words
+  route: string; // where tapping it goes
+};
+
+// After this hour, an open (not closed) day with sales gets an alert
+const CLOSE_REMINDER_HOUR = 18; // 6 PM
+
+export async function getAlerts(db: SQLiteDatabase): Promise<AppAlert[]> {
+  const alerts: AppAlert[] = [];
+
+  // 1. Sold out and running low (products that track stock)
+  const products = await getAllProducts(db);
+  const soldOut = products.filter((p) => p.trackStock && p.stock === 0);
+  const low = products.filter((p) => p.trackStock && p.stock > 0 && p.stock <= p.lowStockLevel);
+  if (soldOut.length > 0) {
+    alerts.push({
+      id: "sold-out",
+      icon: "remove-shopping-cart",
+      tone: "red",
+      titleKey: "alerts.soldOutTitle",
+      messageKey: "alerts.soldOutMessage",
+      params: { count: soldOut.length, names: soldOut.slice(0, 3).map((p) => p.name).join(", ") },
+      route: "/low-stock",
+    });
+  }
+  if (low.length > 0) {
+    alerts.push({
+      id: "low",
+      icon: "warning",
+      tone: "orange",
+      titleKey: "alerts.lowTitle",
+      messageKey: "alerts.lowMessage",
+      params: { count: low.length, names: low.slice(0, 3).map((p) => p.name).join(", ") },
+      route: "/shopping-list",
+    });
+  }
+
+  // 2. Utang that's been unpaid for 30+ days
+  const customers = await getCustomersWithBalance(db);
+  const overdue = customers.filter(
+    (c) => c.balance > 0 && c.unpaidSince !== null && daysOld(c.unpaidSince) > OLD_UTANG_DAYS
+  );
+  if (overdue.length > 0) {
+    let total = 0;
+    for (const customer of overdue) {
+      total = total + customer.balance;
+    }
+    alerts.push({
+      id: "overdue",
+      icon: "menu-book",
+      tone: "purple",
+      titleKey: "alerts.overdueTitle",
+      messageKey: "alerts.overdueMessage",
+      params: { count: overdue.length, amount: formatPeso(total), days: OLD_UTANG_DAYS },
+      route: "/customers",
+    });
+  }
+
+  // 3. Bought on the shopping list, but not in stock yet
+  const shopping = await getShoppingList(db);
+  const notStocked = shopping.filter((item) => item.checked && !item.stocked && item.productId !== null);
+  if (notStocked.length > 0) {
+    alerts.push({
+      id: "shopping",
+      icon: "inventory",
+      tone: "blue",
+      titleKey: "alerts.shoppingTitle",
+      messageKey: "alerts.shoppingMessage",
+      params: { count: notStocked.length },
+      route: "/shopping-list",
+    });
+  }
+
+  // 4. No backup for a week (or never)
+  const lastBackup = await getSetting(db, "last_backup_at");
+  const backupDays = lastBackup === null ? null : daysSince(localDateText(new Date(lastBackup))) - 1;
+  if (backupDays === null || backupDays > 7) {
+    alerts.push({
+      id: "backup",
+      icon: "cloud-upload",
+      tone: "blue",
+      titleKey: backupDays === null ? "alerts.backupNeverTitle" : "alerts.backupOldTitle",
+      messageKey: "alerts.backupMessage",
+      params: { days: backupDays ?? 0 },
+      route: "/backup",
+    });
+  }
+
+  // 5. Evening, there were sales, and the day isn't closed yet
+  if (new Date().getHours() >= CLOSE_REMINDER_HOUR) {
+    const today = await getSalesTotals(db, 1);
+    const closing = await getTodayDrawerCount(db);
+    if (today.sales > 0 && closing === null) {
+      alerts.push({
+        id: "close",
+        icon: "lock-clock",
+        tone: "green",
+        titleKey: "alerts.closeTitle",
+        messageKey: "alerts.closeMessage",
+        params: {},
+        route: "/today",
+      });
+    }
+  }
+
+  return alerts;
+}

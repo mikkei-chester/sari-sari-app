@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "@/components/Gradient";
 import Icon, { MIconName } from "@/components/Icon";
-import Logo from "@/components/Logo";
 import { cardShadow, fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -80,7 +79,8 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Sarry",
-          headerTitle: () => <Logo size={22} />, // the price-tag logo instead of plain text
+          // Home draws its own header (logo + store name + 🔔 alerts)
+          headerShown: false,
           tabBarLabel: t("tabs.home"),
           tabBarIcon: tabIcon("home"),
         }}

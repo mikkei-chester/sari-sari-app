@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: v10
 ---
 # Notifications
@@ -22,8 +22,8 @@ Mikkei (2026-10-20): "add something like a notification feature". Busy days → 
    - ⚠ Check first: local notifications in Expo Go on Android (push notifications are NOT in Expo Go since SDK 53; local ones should be) — otherwise test in a development build / the APK.
 
 ## Done when
-- [ ] In-app alerts screen + bell with count on Home
-- [ ] Each alert opens the right screen
+- [x] In-app alerts screen (`/alerts`, `src/alerts.ts` → `getAlerts`: sold out, running low, utang overdue 30+, bought not stocked, no backup 7+ days, day not closed after 6 PM) + 🔔 with a red count in the new Home header. ⚠ NOT TESTED
+- [x] Each alert opens the right screen. ⚠ NOT TESTED
 - [ ] Phone notifications: close the day (evening), backup (weekly), low stock (morning), each on/off in Settings
 - [ ] Tested on the phone
 

@@ -275,10 +275,13 @@ export default function TodayScreen() {
           <View style={styles.heroTop}>
             <Icon name="savings" size={font(18)} color={colors.white} />
             <Text style={styles.heroLabel}>{t("report.netTubo")}</Text>
-            {totals.pesos > 0 ? (
+            {totals.pesos - totals.pesosWithoutCost > 0 ? (
               <View style={styles.marginPill}>
                 <Text style={styles.marginText}>
-                  {t("report.margin", { percent: Math.round((totals.profit / totals.pesos) * 1000) / 10 })}
+                  {t("report.margin", {
+                    // only the sales WITH a puhunan count for the margin
+                    percent: Math.round((totals.profit / (totals.pesos - totals.pesosWithoutCost)) * 1000) / 10,
+                  })}
                 </Text>
               </View>
             ) : null}
@@ -294,7 +297,7 @@ export default function TodayScreen() {
             <View style={styles.heroMini}>
               <Text style={styles.heroMiniLabel}>{isToday ? t("report.cashDrawer") : t("report.cashIn")}</Text>
               <Text style={styles.heroMiniValue}>{formatPeso(totals.cashExpected)}</Text>
-              <Text style={styles.heroMiniSub}>Cash − utang − GCash/Maya</Text>
+              <Text style={styles.heroMiniSub}>{t("report.cashSub")}</Text>
             </View>
           </View>
         </Gradient>
@@ -307,17 +310,17 @@ export default function TodayScreen() {
           {(() => {
             const cash = Math.max(0, totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya);
             const parts = [
-              { label: t("report.cash"), value: cash, color: colors.green },
-              { label: "GCash", value: totals.salesGcash, color: colors.blue },
-              { label: "Maya", value: totals.salesMaya, color: colors.purple },
-              { label: t("report.utang"), value: totals.putOnUtang, color: colors.orange },
+              { label: t("report.cash"), amount: cash, color: colors.green },
+              { label: "GCash", amount: totals.salesGcash, color: colors.blue },
+              { label: "Maya", amount: totals.salesMaya, color: colors.purple },
+              { label: t("report.utang"), amount: totals.putOnUtang, color: colors.orange },
             ];
             return (
               <>
                 <View style={styles.flowBar}>
                   {parts.map((part) =>
-                    part.value > 0 ? (
-                      <View key={part.label} style={{ flex: part.value, backgroundColor: part.color }} />
+                    part.amount > 0 ? (
+                      <View key={part.label} style={{ flex: part.amount, backgroundColor: part.color }} />
                     ) : null
                   )}
                 </View>
@@ -327,9 +330,9 @@ export default function TodayScreen() {
                       <View style={[styles.flowDot, { backgroundColor: part.color }]} />
                       <View>
                         <Text style={styles.flowLabel}>
-                          {part.label} · {Math.round((part.value / totals.pesos) * 100)}%
+                          {part.label} · {Math.round((part.amount / totals.pesos) * 100)}%
                         </Text>
-                        <Text style={styles.flowValue}>{formatPeso(part.value)}</Text>
+                        <Text style={styles.flowValue}>{formatPeso(part.amount)}</Text>
                       </View>
                     </View>
                   ))}

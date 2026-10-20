@@ -4,6 +4,10 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { getAlerts } from "@/alerts";
+import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
 import Badge from "@/components/Badge";
@@ -224,6 +228,11 @@ export default function Index() {
   const [toast, setToast] = useState<string | null>(null);
   // The Restock tile: pick several products and how many arrived
   const [restockPickerOpen, setRestockPickerOpen] = useState(false);
+  // The header: the store's name (Settings) and how many alerts (🔔)
+  const [storeName, setStoreName] = useState<string | null>(null);
+  const [alertCount, setAlertCount] = useState(0);
+  // Room for the phone's status bar (Home has no navigation header)
+  const insets = useSafeAreaInsets();
 
   // Read everything the screen shows from the database.
   // Called when the screen opens, and again after every sale or restock,
@@ -236,6 +245,8 @@ export default function Index() {
       setCategories(await getUsedCategories(db));
       setHideMoney((await getSetting(db, "hide_money")) === "1");
       setCustomers(await getCustomersWithBalance(db));
+      setStoreName(await getSetting(db, "store_name"));
+      setAlertCount((await getAlerts(db)).length);
     } catch (error) {
       console.log("Couldn't load the home screen:", error);
     }
@@ -734,6 +745,31 @@ export default function Index() {
 
   return (
     <KeyboardSafe style={styles.screen}>
+      {/* The header: logo + store name on the left, 🔔 alerts on the right */}
+      <View style={[styles.appBar, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.flex1}>
+          <Logo size={20} />
+          {storeName !== null && storeName.trim() !== "" ? (
+            <Text style={styles.storeName} numberOfLines={1}>
+              {storeName}
+            </Text>
+          ) : null}
+        </View>
+        <Pressable
+          style={({ pressed }) => [styles.bell, pressed ? styles.pressed : null]}
+          onPress={() => router.push("/alerts")}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={t("alerts.bell", { count: alertCount })}
+        >
+          <Icon name={alertCount > 0 ? "notifications" : "notifications-none"} size={font(22)} color={colors.text} />
+          {alertCount > 0 ? (
+            <View style={styles.bellBadge}>
+              <Text style={styles.bellBadgeText}>{alertCount}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
       <FlatList
         data={shownProducts}
         keyExtractor={(item) => item.id.toString()}
@@ -875,6 +911,50 @@ function makeStyles({ colors, font }: Theme) {
     noMargin: {
       marginBottom: 0,
       marginTop: 0,
+    },
+
+    // Header
+    appBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingHorizontal: 16,
+      paddingBottom: 10,
+    },
+    storeName: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    bell: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    bellBadge: {
+      position: "absolute",
+      top: -3,
+      right: -3,
+      minWidth: 18,
+      height: 18,
+      borderRadius: 9,
+      paddingHorizontal: 4,
+      borderWidth: 1.5,
+      borderColor: colors.background,
+      backgroundColor: colors.red,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    bellBadgeText: {
+      fontSize: font(10),
+      fontFamily: fonts.label,
+      color: colors.white,
     },
 
     // Search
