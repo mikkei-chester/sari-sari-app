@@ -28,3 +28,10 @@ The real app has its **own** database, separate from Expo Go. Nothing moves by i
 - Code changes after that need a **new build** (or later: `eas update` for small changes).
 - Keep developing with Expo Go as before; build a new APK when a version is ready for the store.
 - The Expo SDK stays 57 ([[Pin Expo SDK 57]]).
+
+## Updates (a new version over the installed app)
+- Version **1.1.0** / versionCode **3** (2026-10-20). Every new build needs a HIGHER versionCode, or Android won't install it over the old one.
+- Same package name + the same signing key (EAS keeps it) → it installs as an update and **the app's data stays**.
+- Still: **back up first** in the installed app (More → Backup & restore → Back up now), just in case.
+- Build: `eas build -p android --profile preview` (run it yourself: it uses your Expo login and takes 10–30 min). Download the APK from the link → install → open.
+- After installing: check the APK size (Settings → Apps → Sarry) for [[APK is 188 MB]], and that the app opens. If it closes right away at start, R8 minify is the first suspect: set `enableMinifyInReleaseBuilds` to false in `app.json` and build again.

@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-20
-last_commit: ce8f327 Home rebuilt from the Google Stitch design (filled Material icons, Stitch colors, Sold toast)
+last_commit: (see git log) version 1.1.0 ready to build
 ---
 # Roadmap & Checkpoint
 
@@ -9,10 +9,9 @@ last_commit: ce8f327 Home rebuilt from the Google Stitch design (filled Material
 > **Update it after every finished step** (tick the box, move the ▶ marker, fix the code map).
 
 ## Where we are
-**v1–v8 built; v9 Phases 0–4 built** (backup preview/undo, design system + dark mode + text size + i18n, Home, Utang, app lock + Counter Mode), all ⚠ not tested on the phone. Look = Direction A from Google Stitch mockups (`design/stitch/`); Home rebuilt from them. **Sarry is a real Android app** (EAS, `com.mikkei.sarry`).
-**2026-10-20 later:** Home (Stitch Compact POS, grid, 12 tiles, gradients), More (tool cards), Utang + Report redesigned, Pay online, QR on receipts, Catalogue, Shopping list — all ⚠ not tested. Ideas parked in [[Future features]] and [[Notifications]].
-▶ **Next session = FIX THE UI FIRST.** Mikkei (2026-10-20): "the UI still looks quite awful". Mikkei has Google Stitch designs + references to use (Stitch MCP, `design/stitch/`, [[Design References]]). Follow [[Design ownership and process]]: 2 directions → pick → build → screenshot critique. Then the new [[Product Catalogue]] (all products showcased, maybe a grid). Then Phase 5, 6.
-**Next: v9, the Sarry upgrade for my parents** ([[Week 2 Plan]], [[Design Brief]]), ▶ Phase 0 backup/restore. Still open: **v8 is all built** (⚠ not tested): bottom bar + keyboard fixes, smaller-APK settings, utang product picker, payment methods, transaction history, GCash/Maya QR, essentials. ▶ test, then build APK v1.0.1. Earlier list: APK size, then utang product picker, payment methods + transaction history, GCash/Maya QR for utang, essentials catalog.
+**Version 1.1.0 is ready to build** (2026-10-20, `app.json` version 1.1.0 / versionCode 3). Mikkei tested the redesign on the phone in Expo Go ("all good").
+What's in it since the 1.0 APK: v8 (payment methods, transactions, GCash/Maya QR, essentials, keyboard + 3-button fixes, smaller-APK settings) and v9: backup preview/undo, light/dark + text size + language (English; Tagalog/Bisaya TODO), app lock + Counter Mode, and the Stitch "Clean & light" redesign (Plus Jakarta Sans + Inter, filled icons, gradients): Home (alerts bell, store name, money card, 12 fast operations, product grid), Catalogue, Shopping list, Alerts, Utang (paid bars, overdue, reminders, Pay online QR), Sales Report (Ulat Kita), More (tool cards), new product form (pack calculator, live tubo).
+▶ **Next:** Mikkei builds the APK: `eas build -p android --profile preview` → install over the old app (same package + signing, data kept) → check the size ([[APK is 188 MB]]) and that it starts (if it crashes at start: turn off R8 minify in `app.json`). Then: [[Notifications]] step 2, [[Future features]], Phase 5 (Tagalog/Bisaya), Phase 6 (size trim).
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
 ## Code map (what exists right now)

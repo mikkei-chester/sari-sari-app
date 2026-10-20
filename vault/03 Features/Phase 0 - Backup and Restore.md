@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: v9
 phase: 0
 ---
@@ -36,7 +36,7 @@ Before the big redesign and before my parents use the app, nothing may get lost.
 - [x] Restore shows the preview first; older backups (no `backup_info`) still restore (counts the rows instead). ⚠ NOT TESTED yet
 - [x] A safety copy is saved before every restore (`Paths.document/before-restore.db`), and "Undo last restore" brings it back (tap again = switch back). ⚠ NOT TESTED yet
 - [x] `/backup` screen with the last backup date (red after 7 days / never); More has one "Backup & restore" row (Export moved there too). ⚠ NOT TESTED yet
-- [ ] Tested on the phone: back up → change something → restore → the change is gone → undo restore → it's back
+- [x] Tested on the phone (Mikkei, 2026-10-20: "all good"): back up → change something → restore → the change is gone → undo restore → it's back
 
 ## Notes / links
 - [[Week 2 Plan]] · [[Backup before barcode and utang]] · [[Files and sharing]]

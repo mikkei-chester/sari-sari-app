@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: v9
 ---
 # Shopping List
@@ -23,7 +23,7 @@ Mikkei (2026-10-20): "generate a shopping list, especially for what's running ou
 - [x] Add products or typed items; − / + quantity; delete. ⚠ NOT TESTED
 - [x] Tick while buying; restock ticks it; "Add bought items to stock" restocks all ticked. ⚠ NOT TESTED
 - [x] Share as text, clear bought. ⚠ NOT TESTED
-- [ ] Tested on the phone
+- [x] Tested on the phone (Mikkei, 2026-10-20: "all good")
 
 ## Notes / links
 - Later: scan a supplier receipt with the camera to tick items (needs text recognition = a bigger library) → [[Future features]].

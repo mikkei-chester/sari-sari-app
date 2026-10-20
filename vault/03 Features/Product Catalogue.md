@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: v9
 ---
 # Product Catalogue
@@ -20,7 +20,7 @@ Browsing products should feel nicer and be easier to scan by eye than a long lis
 ## Done when
 - [x] 2 directions shown, Mikkei picks: **big photo cards, 2 per row**; opened from Home "See all ›" + a Fast Operations tile ("Products", took Essentials' spot — Essentials is still in More); camera button on cards without a photo
 - [x] Catalogue screen built: `/catalogue` (`src/app/catalogue.tsx`): search, chips (All, Low stock, categories), square photo cards (stock badge in the corner, initials + "Take photo" when there's no photo → `setProductPhoto`), name, green price, category; tap → product screen; cards fade in. ⚠ NOT TESTED
-- [ ] Tested on the phone
+- [x] Tested on the phone (Mikkei, 2026-10-20: "all good")
 
 ## Notes / links
 - Comes AFTER fixing the UI ([[Roadmap]] → "Next session").
