@@ -140,6 +140,18 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       spent_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
+    -- v9: the shopping list. product_id NULL = a thing we don't sell yet
+    -- (typed by hand). stocked = 1 once it was added to stock (restock).
+    CREATE TABLE IF NOT EXISTS shopping_list (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER REFERENCES products(id),
+      name TEXT NOT NULL,
+      quantity INTEGER NOT NULL DEFAULT 1,
+      checked INTEGER NOT NULL DEFAULT 0,
+      stocked INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
     -- v5: app settings as key → value pairs (e.g. key "owner_pin")
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
@@ -614,6 +626,12 @@ export async function restock(
     if (newCost !== undefined) {
       await db.runAsync("UPDATE products SET cost = ? WHERE id = ?", newCost, productId);
     }
+
+    // It arrived: tick it on the shopping list (and mark it as in stock)
+    await db.runAsync(
+      "UPDATE shopping_list SET checked = 1, stocked = 1 WHERE product_id = ? AND stocked = 0",
+      productId
+    );
   });
 }
 
@@ -1543,4 +1561,147 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
       reference: row.reference,
     };
   });
+}
+
+// ─── v9: shopping list ────────────────────────────────────────────────
+
+export type ShoppingItem = {
+  id: number;
+  productId: number | null; // null = typed by hand (not a product yet)
+  name: string;
+  quantity: number;
+  checked: boolean; // bought
+  stocked: boolean; // already added to stock
+  stock: number | null; // how many are on the shelf now (products only)
+  cost: number | null; // puhunan each, if known
+  photo: string | null;
+};
+
+// The whole list: still to buy first, then the bought ones; oldest first
+export async function getShoppingList(db: SQLiteDatabase): Promise<ShoppingItem[]> {
+  // LEFT JOIN: items typed by hand have no product, but must still show
+  const rows = await db.getAllAsync<{
+    id: number;
+    product_id: number | null;
+    name: string;
+    quantity: number;
+    checked: number;
+    stocked: number;
+    stock: number | null;
+    cost: number | null;
+    photo: string | null;
+  }>(
+    `SELECT shopping_list.id, shopping_list.product_id, shopping_list.name,
+            shopping_list.quantity, shopping_list.checked, shopping_list.stocked,
+            products.stock, products.cost, products.photo
+     FROM shopping_list
+     LEFT JOIN products ON products.id = shopping_list.product_id
+     ORDER BY shopping_list.checked, shopping_list.id`
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    productId: row.product_id,
+    name: row.name,
+    quantity: row.quantity,
+    checked: row.checked === 1,
+    stocked: row.stocked === 1,
+    stock: row.stock,
+    cost: row.cost,
+    photo: row.photo,
+  }));
+}
+
+// Add one thing. A product that's already on the list (not bought yet) just
+// gets the new quantity, so it never shows twice.
+export async function addShoppingItem(
+  db: SQLiteDatabase,
+  name: string,
+  quantity: number,
+  productId: number | null
+) {
+  if (productId !== null) {
+    const existing = await db.getFirstAsync<{ id: number }>(
+      "SELECT id FROM shopping_list WHERE product_id = ? AND checked = 0",
+      productId
+    );
+    if (existing !== null) {
+      await db.runAsync("UPDATE shopping_list SET quantity = ? WHERE id = ?", quantity, existing.id);
+      return;
+    }
+  }
+  await db.runAsync(
+    "INSERT INTO shopping_list (product_id, name, quantity) VALUES (?, ?, ?)",
+    productId,
+    name,
+    quantity
+  );
+}
+
+// How many to buy of a product that's running low: enough for about a week
+// at its speed of the last 14 days, and at least back to twice its alert
+// level. Always at least 1.
+export function suggestedQuantity(movement: ProductMovement): number {
+  const perDay = movement.sold14 / 14;
+  const forAWeek = Math.ceil(perDay * 7) - movement.stock;
+  const backToSafe = movement.lowStockLevel * 2 - movement.stock;
+  return Math.max(1, forAWeek, backToSafe);
+}
+
+// Put every low-stock product on the list (not the ones already on it).
+// Gives back how many were added.
+export async function addLowStockToList(db: SQLiteDatabase): Promise<number> {
+  const movements = await getProductMovement(db);
+  let added = 0;
+  for (const movement of movements) {
+    const isLow = movement.trackStock && movement.stock <= movement.lowStockLevel;
+    if (!isLow) {
+      continue;
+    }
+    const onList = await db.getFirstAsync<{ id: number }>(
+      "SELECT id FROM shopping_list WHERE product_id = ? AND checked = 0",
+      movement.id
+    );
+    if (onList !== null) {
+      continue;
+    }
+    await db.runAsync(
+      "INSERT INTO shopping_list (product_id, name, quantity) VALUES (?, ?, ?)",
+      movement.id,
+      movement.name,
+      suggestedQuantity(movement)
+    );
+    added = added + 1;
+  }
+  return added;
+}
+
+export async function setShoppingChecked(db: SQLiteDatabase, id: number, checked: boolean) {
+  await db.runAsync("UPDATE shopping_list SET checked = ? WHERE id = ?", checked ? 1 : 0, id);
+}
+
+export async function setShoppingQuantity(db: SQLiteDatabase, id: number, quantity: number) {
+  await db.runAsync("UPDATE shopping_list SET quantity = ? WHERE id = ?", Math.max(1, quantity), id);
+}
+
+export async function deleteShoppingItem(db: SQLiteDatabase, id: number) {
+  await db.runAsync("DELETE FROM shopping_list WHERE id = ?", id);
+}
+
+// Remove everything that's bought (checked)
+export async function clearBoughtShopping(db: SQLiteDatabase) {
+  await db.runAsync("DELETE FROM shopping_list WHERE checked = 1");
+}
+
+// "Add bought items to stock": every ticked product that isn't in stock yet
+// gets restocked with its list quantity (restock() then marks it stocked).
+// Gives back how many products were restocked.
+export async function restockBoughtShopping(db: SQLiteDatabase): Promise<number> {
+  const rows = await db.getAllAsync<{ product_id: number; quantity: number }>(
+    `SELECT product_id, quantity FROM shopping_list
+     WHERE checked = 1 AND stocked = 0 AND product_id IS NOT NULL`
+  );
+  for (const row of rows) {
+    await restock(db, row.product_id, row.quantity);
+  }
+  return rows.length;
 }
