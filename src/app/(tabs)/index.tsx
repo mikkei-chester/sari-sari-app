@@ -90,7 +90,11 @@ function Tile(props: TileProps) {
   const showCount = props.count !== undefined && props.count > 0;
   return (
     <PressableScale
-      style={[styles.tile, props.highlight ? styles.tileHighlight : null]}
+      style={[
+        styles.tile,
+        showCount && !props.highlight ? { backgroundColor: tone.background, borderColor: tone.background } : null,
+        props.highlight ? styles.tileHighlight : null,
+      ]}
       onPress={props.onPress}
       accessibilityLabel={`${props.title}, ${props.subtitle}`}
     >
@@ -414,6 +418,9 @@ export default function Index() {
           {/* The money card, like GCash's balance card */}
           {today !== null ? (
             <View style={styles.moneyCard}>
+              {/* Decoration: two see-through circles in the corner */}
+              <View style={styles.circleBig} pointerEvents="none" />
+              <View style={styles.circleSmall} pointerEvents="none" />
               <View style={styles.moneyTopRow}>
                 <View style={styles.liveDot} />
                 <Text style={styles.moneyLabel} numberOfLines={1}>
@@ -852,6 +859,30 @@ function makeStyles({ colors, font }: Theme) {
       borderRadius: radius.large + 2,
       backgroundColor: colors.green,
       marginBottom: 14,
+      overflow: "hidden", // the circles stay inside the rounded card
+      shadowColor: colors.green,
+      shadowOpacity: 0.3,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 6,
+    },
+    circleBig: {
+      position: "absolute",
+      width: 220,
+      height: 220,
+      borderRadius: 110,
+      top: -90,
+      right: -70,
+      backgroundColor: "rgba(255, 255, 255, 0.07)",
+    },
+    circleSmall: {
+      position: "absolute",
+      width: 120,
+      height: 120,
+      borderRadius: 60,
+      bottom: -50,
+      right: 40,
+      backgroundColor: "rgba(0, 0, 0, 0.08)",
     },
     moneyTopRow: {
       flexDirection: "row",
@@ -1005,11 +1036,14 @@ function makeStyles({ colors, font }: Theme) {
     tileGrid: {
       flexDirection: "row",
       flexWrap: "wrap", // 4 tiles per row, then the next row
-      gap: 8,
+      justifyContent: "space-between", // the leftover space becomes the gaps
+      rowGap: 8,
       marginBottom: 16,
     },
     tile: {
-      width: "23.5%", // 4 in a row with the gaps
+      // 4 × 23.5% = 94%; the other 6% is shared out as the gaps. (A fixed
+      // 8px gap PLUS 23.5% was too wide, so only 3 fit in a row.)
+      width: "23.5%",
       alignItems: "center",
       paddingVertical: 10,
       paddingHorizontal: 2,
@@ -1144,10 +1178,11 @@ function makeStyles({ colors, font }: Theme) {
       maxWidth: "49%", // ...also the last one when the count is odd
       padding: 10,
       marginBottom: 8,
-      borderRadius: radius.medium,
+      borderRadius: radius.medium + 2,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow,
     },
     gridTop: {
       flexDirection: "row",
