@@ -22,6 +22,7 @@ import {
   getShoppingList,
   restockBoughtShopping,
   setShoppingChecked,
+  setShoppingPrice,
   setShoppingQuantity,
   ShoppingItem,
 } from "@/db";
@@ -50,6 +51,10 @@ export default function ShoppingListScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newQuantity, setNewQuantity] = useState("1");
+  const [newPrice, setNewPrice] = useState("");
+  // The price sheet: which item it's for (null = closed) and the typed price
+  const [priceItem, setPriceItem] = useState<ShoppingItem | null>(null);
+  const [priceText, setPriceText] = useState("");
 
   async function load() {
     try {
@@ -137,15 +142,55 @@ export default function ShoppingListScreen() {
       Alert.alert(t("shopping.missing"));
       return;
     }
+    // The price is optional: empty = no price yet
+    let price: number | null = null;
+    if (newPrice.trim() !== "") {
+      price = parseFloat(newPrice);
+      if (isNaN(price) || price < 0) {
+        Alert.alert(t("shopping.badPrice"));
+        return;
+      }
+    }
     try {
-      await addShoppingItem(db, name, isNaN(quantity) || quantity < 1 ? 1 : quantity, null);
+      await addShoppingItem(db, name, isNaN(quantity) || quantity < 1 ? 1 : quantity, null, price);
       setNewName("");
       setNewQuantity("1");
+      setNewPrice("");
       setAddOpen(false);
       await load();
     } catch (error) {
       Alert.alert(String(error));
     }
+  }
+
+  // ─── The price sheet ────────────────────────────────────────────────
+
+  function openPrice(item: ShoppingItem) {
+    setPriceItem(item);
+    // Start with the price we count with now (typed, or the puhunan)
+    setPriceText(item.priceEach !== null ? String(item.priceEach) : "");
+  }
+
+  async function savePrice(price: number | null) {
+    if (priceItem === null) {
+      return;
+    }
+    try {
+      await setShoppingPrice(db, priceItem.id, price);
+      setPriceItem(null);
+      await load();
+    } catch (error) {
+      Alert.alert(String(error));
+    }
+  }
+
+  function handleSavePrice() {
+    const price = parseFloat(priceText);
+    if (isNaN(price) || price < 0) {
+      Alert.alert(t("shopping.badPrice"));
+      return;
+    }
+    savePrice(price);
   }
 
   async function handleStockBought() {
@@ -184,12 +229,22 @@ export default function ShoppingListScreen() {
     }
   }
 
-  // The numbers for the top card
+  // The numbers for the top card: what's left to buy costs `toSpend`,
+  // the ticked ones cost `spent`. Items without a price can't be counted,
+  // so we say how many there are instead of hiding them.
   const toBuy = items.filter((item) => !item.checked);
-  let estimate = 0;
-  for (const item of toBuy) {
-    if (item.cost !== null) {
-      estimate = estimate + item.cost * item.quantity;
+  let toSpend = 0;
+  let spent = 0;
+  let noPrice = 0;
+  for (const item of items) {
+    if (item.priceEach === null) {
+      if (!item.checked) {
+        noPrice = noPrice + 1;
+      }
+    } else if (item.checked) {
+      spent = spent + item.priceEach * item.quantity;
+    } else {
+      toSpend = toSpend + item.priceEach * item.quantity;
     }
   }
   const boughtNotStocked = items.filter((item) => item.checked && !item.stocked && item.productId !== null);
@@ -204,13 +259,24 @@ export default function ShoppingListScreen() {
             <Icon name="shopping-cart" size={font(22)} color={colors.white} />
           </View>
           <View style={styles.flex1}>
-            <Text style={styles.topLabel}>{t("shopping.toBuy")}</Text>
-            <Text style={styles.topValue}>{t("shopping.itemsLeft", { count: toBuy.length })}</Text>
-            {estimate > 0 ? (
-              <Text style={styles.topSub}>{t("shopping.estimate", { amount: formatPeso(estimate) })}</Text>
-            ) : null}
+            <Text style={styles.topLabel}>{t("shopping.totalToSpend")}</Text>
+            <Text style={styles.topValue}>{formatPeso(toSpend)}</Text>
+            <Text style={styles.topSub}>{t("shopping.itemsLeft", { count: toBuy.length })}</Text>
           </View>
         </View>
+        {spent > 0 || noPrice > 0 ? (
+          <View style={styles.topExtra}>
+            {spent > 0 ? (
+              <Text style={styles.topExtraText}>{t("shopping.spentSoFar", { amount: formatPeso(spent) })}</Text>
+            ) : null}
+            {noPrice > 0 ? (
+              <View style={styles.noPriceRow}>
+                <Icon name="info" size={font(14)} color={colors.white} />
+                <Text style={styles.topExtraText}>{t("shopping.noPriceCount", { count: noPrice })}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </Gradient>
 
       <View style={styles.actions}>
@@ -297,7 +363,8 @@ export default function ShoppingListScreen() {
                 </View>
               )}
 
-              <Pressable style={styles.flex1} onLongPress={() => confirmDelete(item)} onPress={() => toggle(item)}>
+              <View style={styles.flex1}>
+              <Pressable onLongPress={() => confirmDelete(item)} onPress={() => toggle(item)}>
                 <Text style={[styles.name, item.checked ? styles.nameChecked : null]} numberOfLines={1}>
                   {item.name}
                 </Text>
@@ -309,6 +376,25 @@ export default function ShoppingListScreen() {
                       : t("shopping.newItem")}
                 </Text>
               </Pressable>
+              {/* The price: tap to type / change it */}
+              <Pressable
+                onPress={() => openPrice(item)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t("shopping.priceTitle")}
+              >
+                {item.priceEach !== null ? (
+                  <Text style={styles.priceLine} numberOfLines={1}>
+                    {t("shopping.eachAndTotal", {
+                      each: formatPeso(item.priceEach),
+                      total: formatPeso(item.priceEach * item.quantity),
+                    })}
+                  </Text>
+                ) : (
+                  <Text style={styles.addPrice}>{t("shopping.addPrice")}</Text>
+                )}
+              </Pressable>
+              </View>
 
               {/* How many to buy */}
               {!item.checked ? (
@@ -358,7 +444,48 @@ export default function ShoppingListScreen() {
             containerStyle={styles.quantityInput}
           />
         </View>
+        <Input
+          label={t("shopping.priceEach")}
+          prefix="₱"
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          value={newPrice}
+          onChangeText={setNewPrice}
+        />
         <Button title={t("shopping.add")} mIcon="playlist-add" color="green" outline style={styles.gapTop} onPress={handleAddTyped} />
+      </Sheet>
+
+      {/* The price of one list item */}
+      <Sheet
+        visible={priceItem !== null}
+        title={priceItem !== null ? priceItem.name : t("shopping.priceTitle")}
+        onClose={() => setPriceItem(null)}
+      >
+        <Text style={styles.priceHint}>{t("shopping.priceHint")}</Text>
+        <Input
+          label={t("shopping.priceEach")}
+          prefix="₱"
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          value={priceText}
+          onChangeText={setPriceText}
+          autoFocus
+        />
+        <Button title={t("shopping.savePrice")} mIcon="check" color="green" style={styles.gapTop} onPress={handleSavePrice} />
+        {priceItem !== null && priceItem.price !== null ? (
+          // A typed price can be taken away again: back to the puhunan (or no price)
+          <Button
+            title={
+              priceItem.cost !== null
+                ? t("shopping.usePuhunan", { amount: formatPeso(priceItem.cost) })
+                : t("shopping.clearPrice")
+            }
+            color="grey"
+            outline
+            style={styles.gapTop}
+            onPress={() => savePrice(null)}
+          />
+        ) : null}
       </Sheet>
 
       <ProductPicker
@@ -416,9 +543,44 @@ function makeStyles({ colors, font }: Theme) {
       opacity: 0.85,
     },
     topValue: {
-      fontSize: font(20),
+      fontSize: font(26),
       fontFamily: fonts.title,
       color: colors.white,
+    },
+    topExtra: {
+      marginTop: 12,
+      paddingTop: 10,
+      gap: 4,
+      borderTopWidth: 1,
+      borderTopColor: "rgba(255, 255, 255, 0.25)",
+    },
+    topExtraText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.white,
+    },
+    noPriceRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    priceLine: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.green,
+      marginTop: 2,
+    },
+    addPrice: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.orange,
+      marginTop: 2,
+    },
+    priceHint: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      marginBottom: 10,
     },
     topSub: {
       fontSize: font(12),
@@ -480,8 +642,8 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
     },
     stepButton: {
-      width: 28,
-      height: 28,
+      width: 36,
+      height: 36,
       borderRadius: 8,
       backgroundColor: colors.greyBg,
       alignItems: "center",

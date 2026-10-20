@@ -181,6 +181,18 @@ export const en = {
     pickTitle: "What to buy? (+ adds to the list)",
     pickConfirm: "Add to list",
     missing: "Type what to buy.",
+    totalToSpend: "Total to spend",
+    spentSoFar: "Bought so far: {{amount}}",
+    noPriceCount: "{{count}} item(s) have no price yet",
+    eachAndTotal: "{{each}} each · {{total}}",
+    addPrice: "+ Add price",
+    priceEach: "Price each",
+    priceTitle: "Price at the supplier",
+    priceHint: "What one piece costs where you buy it. When you add it to stock, this becomes the product's puhunan.",
+    savePrice: "Save price",
+    usePuhunan: "Use saved puhunan ({{amount}})",
+    clearPrice: "No price",
+    badPrice: "Type a price like 12 or 12.50.",
   },
 
   catalogue: {

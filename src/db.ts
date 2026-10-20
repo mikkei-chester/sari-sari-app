@@ -149,7 +149,8 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       quantity INTEGER NOT NULL DEFAULT 1,
       checked INTEGER NOT NULL DEFAULT 0,
       stocked INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      price REAL
     );
 
     -- v5: app settings as key → value pairs (e.g. key "owner_pin")
@@ -241,6 +242,12 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   }
   if (!paymentCols.some((column) => column.name === "reference")) {
     await db.execAsync("ALTER TABLE utang_payments ADD COLUMN reference TEXT");
+  }
+  // v10: shopping_list.price = what one costs at the supplier (NULL = not
+  // typed; products then use their saved puhunan)
+  const shoppingCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(shopping_list)");
+  if (!shoppingCols.some((column) => column.name === "price")) {
+    await db.execAsync("ALTER TABLE shopping_list ADD COLUMN price REAL");
   }
 
   // Count the products. If there are none yet, add the fake ones.
@@ -1583,7 +1590,9 @@ export type ShoppingItem = {
   checked: boolean; // bought
   stocked: boolean; // already added to stock
   stock: number | null; // how many are on the shelf now (products only)
-  cost: number | null; // puhunan each, if known
+  cost: number | null; // the product's saved puhunan each, if known
+  price: number | null; // price each typed on the list (null = not typed)
+  priceEach: number | null; // what we count with: typed price, else puhunan
   photo: string | null;
 };
 
@@ -1599,11 +1608,12 @@ export async function getShoppingList(db: SQLiteDatabase): Promise<ShoppingItem[
     stocked: number;
     stock: number | null;
     cost: number | null;
+    price: number | null;
     photo: string | null;
   }>(
     `SELECT shopping_list.id, shopping_list.product_id, shopping_list.name,
             shopping_list.quantity, shopping_list.checked, shopping_list.stocked,
-            products.stock, products.cost, products.photo
+            shopping_list.price, products.stock, products.cost, products.photo
      FROM shopping_list
      LEFT JOIN products ON products.id = shopping_list.product_id
      ORDER BY shopping_list.checked, shopping_list.id`
@@ -1617,6 +1627,9 @@ export async function getShoppingList(db: SQLiteDatabase): Promise<ShoppingItem[
     stocked: row.stocked === 1,
     stock: row.stock,
     cost: row.cost,
+    price: row.price,
+    // ?? = "use the right side when the left is null"
+    priceEach: row.price ?? row.cost,
     photo: row.photo,
   }));
 }
@@ -1627,7 +1640,8 @@ export async function addShoppingItem(
   db: SQLiteDatabase,
   name: string,
   quantity: number,
-  productId: number | null
+  productId: number | null,
+  price: number | null = null
 ) {
   if (productId !== null) {
     const existing = await db.getFirstAsync<{ id: number }>(
@@ -1640,10 +1654,11 @@ export async function addShoppingItem(
     }
   }
   await db.runAsync(
-    "INSERT INTO shopping_list (product_id, name, quantity) VALUES (?, ?, ?)",
+    "INSERT INTO shopping_list (product_id, name, quantity, price) VALUES (?, ?, ?, ?)",
     productId,
     name,
-    quantity
+    quantity,
+    price
   );
 }
 
@@ -1693,6 +1708,11 @@ export async function setShoppingQuantity(db: SQLiteDatabase, id: number, quanti
   await db.runAsync("UPDATE shopping_list SET quantity = ? WHERE id = ?", Math.max(1, quantity), id);
 }
 
+// The price each for one list item (null = clear it, use the puhunan again)
+export async function setShoppingPrice(db: SQLiteDatabase, id: number, price: number | null) {
+  await db.runAsync("UPDATE shopping_list SET price = ? WHERE id = ?", price, id);
+}
+
 export async function deleteShoppingItem(db: SQLiteDatabase, id: number) {
   await db.runAsync("DELETE FROM shopping_list WHERE id = ?", id);
 }
@@ -1706,12 +1726,17 @@ export async function clearBoughtShopping(db: SQLiteDatabase) {
 // gets restocked with its list quantity (restock() then marks it stocked).
 // Gives back how many products were restocked.
 export async function restockBoughtShopping(db: SQLiteDatabase): Promise<number> {
-  const rows = await db.getAllAsync<{ product_id: number; quantity: number }>(
-    `SELECT product_id, quantity FROM shopping_list
+  const rows = await db.getAllAsync<{ product_id: number; quantity: number; price: number | null }>(
+    `SELECT product_id, quantity, price FROM shopping_list
      WHERE checked = 1 AND stocked = 0 AND product_id IS NOT NULL`
   );
   for (const row of rows) {
-    await restock(db, row.product_id, row.quantity);
+    if (row.price !== null) {
+      // A price typed on the list = what we really paid → the new puhunan
+      await restock(db, row.product_id, row.quantity, row.price);
+    } else {
+      await restock(db, row.product_id, row.quantity);
+    }
   }
   return rows.length;
 }
