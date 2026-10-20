@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
 import Gradient from "@/components/Gradient";
 import Badge from "@/components/Badge";
@@ -10,6 +11,7 @@ import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import PressableScale from "@/components/PressableScale";
+import PulseDot from "@/components/PulseDot";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Toast from "@/components/Toast";
 import {
@@ -75,6 +77,7 @@ function toneForName(name: string): Tone {
 // square, a name and a short line under it, maybe a count bubble.
 // `highlight` = the main one (Fast Sell), drawn in green.
 type TileProps = {
+  index: number; // its place in the grid, for the fade-in delay
   icon: MIconName;
   title: string;
   subtitle: string;
@@ -98,6 +101,8 @@ function Tile(props: TileProps) {
       ]}
       onPress={props.onPress}
       accessibilityLabel={`${props.title}, ${props.subtitle}`}
+      // Comes in from slightly below, one tile after another
+      entering={FadeInDown.delay(props.index * 35).duration(260)}
     >
       {props.highlight ? (
         <Gradient tone="green" style={styles.tileIcon}>
@@ -429,7 +434,7 @@ export default function Index() {
               <View style={styles.circleBig} pointerEvents="none" />
               <View style={styles.circleSmall} pointerEvents="none" />
               <View style={styles.moneyTopRow}>
-                <View style={styles.liveDot} />
+                <PulseDot color="#7dda9c" size={7} />
                 <Text style={styles.moneyLabel} numberOfLines={1}>
                   {t("home.cashCaps")}
                 </Text>
@@ -509,6 +514,7 @@ export default function Index() {
           <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
           <View style={styles.tileGrid}>
             <Tile
+              index={0}
               icon="qr-code-scanner"
               title={t("home.fastSell")}
               subtitle={t("home.fastSellSub")}
@@ -517,6 +523,7 @@ export default function Index() {
               onPress={() => router.push("/sell")}
             />
             <Tile
+              index={1}
               icon="add-circle"
               title={t("home.addItem")}
               subtitle={t("home.addItemSub")}
@@ -524,6 +531,7 @@ export default function Index() {
               onPress={() => router.push("/add")}
             />
             <Tile
+              index={2}
               icon="menu-book"
               title={t("home.tileUtang")}
               subtitle={t("home.utangSub")}
@@ -532,6 +540,7 @@ export default function Index() {
               onPress={() => router.push("/customers")}
             />
             <Tile
+              index={3}
               icon="warning"
               title={t("home.tileLowStock")}
               subtitle={t("home.lowStockSub")}
@@ -540,6 +549,7 @@ export default function Index() {
               onPress={() => router.push("/low-stock")}
             />
             <Tile
+              index={4}
               icon="inventory-2"
               title={t("home.tileRestock")}
               subtitle={t("home.restockSub")}
@@ -547,6 +557,7 @@ export default function Index() {
               onPress={() => setRestockPickerOpen(true)}
             />
             <Tile
+              index={5}
               icon="receipt-long"
               title={t("home.tileExpenses")}
               subtitle={t("home.expensesSub")}
@@ -554,6 +565,7 @@ export default function Index() {
               onPress={() => router.push("/expenses")}
             />
             <Tile
+              index={6}
               icon="shopping-basket"
               title={t("home.essentials")}
               subtitle={t("home.essentialsSub")}
@@ -561,6 +573,7 @@ export default function Index() {
               onPress={() => router.push("/essentials")}
             />
             <Tile
+              index={7}
               icon="bar-chart"
               title={t("home.summary")}
               subtitle={t("home.summarySub")}
@@ -704,14 +717,17 @@ export default function Index() {
         // cards and reference pictures 5 and 6
         numColumns={2}
         columnWrapperStyle={styles.gridRow}
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           // Loose items (trackStock false) are never low or sold out
           const isLow = item.trackStock && item.stock <= item.lowStockLevel;
           const isSoldOut = item.trackStock && item.stock === 0;
           const quantity = quantityOf(item);
 
           return (
-            <View style={[styles.gridCard, isSoldOut ? styles.soldOut : null]}>
+            <Animated.View
+              entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(280)}
+              style={[styles.gridCard, isSoldOut ? styles.soldOut : null]}
+            >
               {/* Tap the picture / name to open the product's own screen */}
               <Pressable
                 onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
@@ -775,7 +791,7 @@ export default function Index() {
                   <Text style={styles.sellText}>{isSoldOut ? t("home.out") : t("home.sell")}</Text>
                 </Pressable>
               </View>
-            </View>
+            </Animated.View>
           );
         }}
       />
@@ -1210,7 +1226,6 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontFamily: fonts.bodySemibold,
       color: colors.text,
-      minHeight: font(13) * 2.6, // room for 2 lines, so the cards line up
     },
     gridPrice: {
       fontSize: font(15),

@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import * as Sharing from "expo-sharing";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +20,7 @@ import {
   sell,
 } from "@/db";
 import Gradient from "@/components/Gradient";
+import Icon from "@/components/Icon";
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -66,7 +68,7 @@ export default function CustomerScreen() {
   const [loaded, setLoaded] = useState(false);
 
   // Which sheet is open: "bayad", "utang" or none (null)
-  const [sheet, setSheet] = useState<"bayad" | "utang" | null>(null);
+  const [sheet, setSheet] = useState<"bayad" | "utang" | "online" | null>(null);
 
   // The "new utang" boxes
   const [description, setDescription] = useState("");
@@ -79,6 +81,11 @@ export default function CustomerScreen() {
   const [referenceText, setReferenceText] = useState("");
   // The QR popup: the picture's file name (null = closed)
   const [qrFile, setQrFile] = useState<string | null>(null);
+  // "Pay online": which wallet, my two QR pictures (file names, null = none
+  // saved), and the amount to ask for
+  const [onlineWallet, setOnlineWallet] = useState<"gcash" | "maya">("gcash");
+  const [myQrs, setMyQrs] = useState<{ gcash: string | null; maya: string | null }>({ gcash: null, maya: null });
+  const [onlineAmountText, setOnlineAmountText] = useState("");
 
   async function loadAll() {
     try {
@@ -235,6 +242,71 @@ export default function CustomerScreen() {
     }
   }
 
+  // ─── Pay online (GCash / Maya QR) ───────────────────────────────────
+  // For when the customer pays the utang by phone: in the store (they scan
+  // the QR on this screen) or from home (we send the QR in chat).
+
+  async function openOnline() {
+    try {
+      const gcash = await getSetting(db, "qr_gcash");
+      const maya = await getSetting(db, "qr_maya");
+      setMyQrs({ gcash: gcash, maya: maya });
+      // Start with a wallet that has a QR
+      setOnlineWallet(gcash === null && maya !== null ? "maya" : "gcash");
+      setOnlineAmountText(balance.toFixed(2));
+      setSheet("online");
+    } catch (error) {
+      Alert.alert(t("customer.noQr"), String(error));
+    }
+  }
+
+  const onlineQrFile = onlineWallet === "maya" ? myQrs.maya : myQrs.gcash;
+  const onlineWalletName = onlineWallet === "maya" ? "Maya" : "GCash";
+  const onlineTyped = parseFloat(onlineAmountText);
+  const onlineAmount = !isNaN(onlineTyped) && onlineTyped > 0 ? onlineTyped : balance;
+
+  // Send the QR picture to Messenger / Viber / SMS (the phone's share menu)
+  async function sendQrInChat() {
+    if (onlineQrFile === null) {
+      return;
+    }
+    try {
+      await Sharing.shareAsync(photoUri(onlineQrFile), {
+        mimeType: "image/jpeg",
+        dialogTitle: t("customer.sendQr"),
+      });
+    } catch (error) {
+      Alert.alert(t("customer.couldntShare"), String(error));
+    }
+  }
+
+  // Send a short text with the amount and what to do
+  async function sendOnlineMessage() {
+    if (customer === null) {
+      return;
+    }
+    try {
+      await Share.share({
+        message: t("customer.onlineMessage", {
+          name: customer.name,
+          amount: formatPeso(onlineAmount),
+          wallet: onlineWalletName,
+        }),
+      });
+    } catch (error) {
+      Alert.alert(t("customer.couldntShare"), String(error));
+    }
+  }
+
+  // They paid: open Bayad already filled in (wallet + amount); they only
+  // type the reference number from their receipt
+  function recordOnline() {
+    setPayMethod(onlineWallet);
+    setPaymentText(onlineAmount.toFixed(2));
+    setReferenceText("");
+    setSheet("bayad");
+  }
+
   // ─── History ────────────────────────────────────────────────────────
 
   // Tap a history row → ask first, then delete it
@@ -344,19 +416,37 @@ export default function CustomerScreen() {
               ) : null}
             </Gradient>
 
-            {/* THE main action: Bayad (only when they owe something) */}
-            {balance > 0 ? (
-              <Button title={t("customer.bayadButton")} icon="cash-outline" color="green" size="big" onPress={openBayad} />
-            ) : null}
-            <Button
-              title={t("customer.addUtang")}
-              icon="add"
-              color="purple"
-              outline={balance > 0}
-              size={balance > 0 ? "normal" : "big"}
-              style={styles.gapTop}
-              onPress={() => setSheet("utang")}
-            />
+            {/* The actions in one row: Bayad (THE main one, filled), Pay online
+                (QR), Add utang. Without a balance, only Add utang. */}
+            <View style={styles.actionRow}>
+              {balance > 0 ? (
+                <>
+                  <Button
+                    title={t("customer.bayadShort")}
+                    mIcon="payments"
+                    color="green"
+                    style={styles.flex1}
+                    onPress={openBayad}
+                  />
+                  <Button
+                    title={t("customer.payOnline")}
+                    mIcon="qr-code-2"
+                    color="blue"
+                    outline
+                    style={styles.flex1}
+                    onPress={openOnline}
+                  />
+                </>
+              ) : null}
+              <Button
+                title={t("customer.utangShort")}
+                mIcon="add"
+                color="purple"
+                outline={balance > 0}
+                style={styles.flex1}
+                onPress={() => setSheet("utang")}
+              />
+            </View>
 
             <Header title={t("customer.history")} />
             {history.length > 0 ? (
@@ -495,6 +585,85 @@ export default function CustomerScreen() {
         />
       </Sheet>
 
+      {/* Pay online: my GCash / Maya QR, show it or send it in chat */}
+      <Sheet visible={sheet === "online"} title={t("customer.payOnlineTitle")} onClose={() => setSheet(null)}>
+        {myQrs.gcash === null && myQrs.maya === null ? (
+          <View style={styles.noQrBox}>
+            <Icon name="qr-code-2" size={font(40)} color={colors.textMuted} />
+            <Text style={styles.noQrTitle}>{t("customer.noQrYet")}</Text>
+            <Text style={styles.noQrText}>{t("customer.noQrYetMessage")}</Text>
+            <Button
+              title={t("customer.addMyQr")}
+              mIcon="add-photo-alternate"
+              color="blue"
+              onPress={() => {
+                setSheet(null);
+                router.push("/payment-qr");
+              }}
+            />
+          </View>
+        ) : (
+          <>
+            <Text style={styles.onlineHint}>{t("customer.payOnlineHint")}</Text>
+            {/* Which wallet (only the ones with a saved QR can be picked) */}
+            <View style={styles.methodRow}>
+              {(["gcash", "maya"] as const).map((wallet) => {
+                const hasQr = wallet === "maya" ? myQrs.maya !== null : myQrs.gcash !== null;
+                const chosen = onlineWallet === wallet;
+                return (
+                  <Pressable
+                    key={wallet}
+                    disabled={!hasQr}
+                    style={[styles.methodChip, chosen ? styles.methodChipOn : null, !hasQr ? styles.disabledChip : null]}
+                    onPress={() => setOnlineWallet(wallet)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: chosen, disabled: !hasQr }}
+                  >
+                    <Text style={[styles.methodText, chosen ? styles.methodTextOn : null]}>
+                      {wallet === "maya" ? "Maya" : "GCash"}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={styles.onlineRow}>
+              {onlineQrFile !== null ? (
+                <Pressable onPress={() => setQrFile(onlineQrFile)} accessibilityLabel={t("customer.showBig")}>
+                  <Image source={{ uri: photoUri(onlineQrFile) }} style={styles.onlineQr} resizeMode="contain" />
+                </Pressable>
+              ) : null}
+              <View style={styles.flex1}>
+                <Input
+                  label={t("customer.amountToPay")}
+                  prefix="₱"
+                  keyboardType="decimal-pad"
+                  value={onlineAmountText}
+                  onChangeText={setOnlineAmountText}
+                />
+                <Button
+                  title={t("customer.showBig")}
+                  mIcon="fullscreen"
+                  color="blue"
+                  outline
+                  size="small"
+                  style={styles.gapTop}
+                  onPress={() => {
+                    setPayMethod(onlineWallet);
+                    setPaymentText(onlineAmount.toFixed(2));
+                    setQrFile(onlineQrFile);
+                  }}
+                />
+              </View>
+            </View>
+            <View style={styles.actionRow}>
+              <Button title={t("customer.sendQr")} mIcon="send" color="blue" outline style={styles.flex1} onPress={sendQrInChat} />
+              <Button title={t("customer.sendMessage")} mIcon="chat" color="blue" outline style={styles.flex1} onPress={sendOnlineMessage} />
+            </View>
+            <Button title={t("customer.theyPaid")} mIcon="check-circle" color="green" size="big" style={styles.gapTop} onPress={recordOnline} />
+          </>
+        )}
+      </Sheet>
+
       {/* Add utang: choose products, or type it in */}
       <Sheet visible={sheet === "utang"} title={t("customer.addUtang")} onClose={() => setSheet(null)}>
         <Button
@@ -569,6 +738,47 @@ function makeStyles({ colors, font }: Theme) {
     },
     gapTop: {
       marginTop: 10,
+    },
+    actionRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 2,
+    },
+    onlineHint: {
+      fontSize: font(13),
+      color: colors.textSoft,
+      marginBottom: 10,
+    },
+    onlineRow: {
+      flexDirection: "row",
+      gap: 12,
+      alignItems: "flex-start",
+      marginBottom: 12,
+    },
+    onlineQr: {
+      width: 132,
+      height: 132,
+      borderRadius: radius.medium,
+      backgroundColor: colors.white, // QR codes need a white background to scan
+    },
+    disabledChip: {
+      opacity: 0.4,
+    },
+    noQrBox: {
+      alignItems: "center",
+      gap: 8,
+      paddingVertical: 16,
+    },
+    noQrTitle: {
+      fontSize: font(16),
+      fontWeight: "600",
+      color: colors.text,
+    },
+    noQrText: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginBottom: 6,
     },
     gapBottom: {
       marginBottom: 10,

@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
-import { AccessibilityRole, Pressable, StyleProp, ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { AccessibilityRole, Insets, Pressable, StyleProp, ViewStyle } from "react-native";
+import Animated, { EntryOrExitLayoutType, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 // Something you can press that shrinks a tiny bit while your finger is on it
 // (the "press feedback" from the Design Brief). Button, ListRow and Card use it.
@@ -19,6 +19,11 @@ type PressableScaleProps = {
   // What a screen reader says, e.g. "Back up now"
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole; // "button" by default
+  // Extra tap area around it (default 6 on every side), so a small-looking
+  // button is still easy to hit (Design Brief: 48px to TAP)
+  hitSlop?: number | Insets;
+  // A Reanimated "entering" animation, e.g. FadeInDown.delay(100)
+  entering?: EntryOrExitLayoutType;
 };
 
 // A Pressable that Reanimated can animate (made once, outside the component)
@@ -38,6 +43,8 @@ export default function PressableScale(props: PressableScaleProps) {
       onPress={props.onPress}
       onLongPress={props.onLongPress}
       disabled={props.disabled}
+      hitSlop={props.hitSlop ?? 6}
+      entering={props.entering}
       onPressIn={() => {
         scale.value = withTiming(0.97, { duration: 80 });
       }}

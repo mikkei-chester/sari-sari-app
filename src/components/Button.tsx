@@ -105,20 +105,23 @@ export default function Button(props: ButtonProps) {
 function makeStyles({ font }: Theme) {
   return StyleSheet.create({
     base: {
-      minHeight: minTap, // 48: big enough for any thumb
+      // 42 tall to look at; PressableScale's hitSlop adds 6 on each side,
+      // so the TAP area is still 48+ (Design Brief)
+      minHeight: minTap - 6,
       paddingHorizontal: 14,
       borderRadius: radius.medium,
-      borderWidth: 2,
+      borderWidth: 1.5,
       flexDirection: "row", // icon and title side by side
       alignItems: "center",
       justifyContent: "center",
     },
     big: {
-      minHeight: 58,
+      minHeight: 50,
       paddingHorizontal: 18,
     },
     small: {
-      // Still 48 tall (to tap), just less padding on the sides and smaller text
+      // Looks small; still easy to tap (hitSlop)
+      minHeight: 34,
       paddingHorizontal: 10,
     },
     icon: {
@@ -128,12 +131,12 @@ function makeStyles({ font }: Theme) {
       overflow: "hidden", // keeps the gradient inside the rounded corners
     },
     text: {
-      fontSize: font(15),
+      fontSize: font(14),
       fontFamily: fonts.label, // Plus Jakarta Sans SemiBold (Stitch design)
       textAlign: "center",
     },
     bigText: {
-      fontSize: font(17),
+      fontSize: font(16),
     },
     smallText: {
       fontSize: font(13),

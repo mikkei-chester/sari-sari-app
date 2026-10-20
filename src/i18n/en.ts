@@ -303,6 +303,22 @@ export const en = {
     someNotAdded: "Some items were not added",
     notEnoughStock: "Not enough stock: {{names}}.",
     couldntSave: "Couldn't save",
+    bayadShort: "Bayad",
+    payOnline: "Pay online",
+    utangShort: "Add utang",
+    payOnlineTitle: "Pay online (GCash / Maya)",
+    payOnlineHint: "They scan your QR, here or in chat, then send you the reference number.",
+    noQrYet: "No QR picture yet",
+    noQrYetMessage: "Save a screenshot of your GCash or Maya QR once, then it shows here.",
+    addMyQr: "Add my QR",
+    amountToPay: "Amount to pay",
+    showBig: "Show big",
+    sendQr: "Send QR in chat",
+    sendMessage: "Send message",
+    theyPaid: "They paid · record it",
+    onlineMessage:
+      "Hi {{name}}! Your utang at the store is {{amount}}.\nYou can pay by {{wallet}}: scan the QR I sent, then reply with the reference number.\nSalamat po!",
+    couldntShare: "Couldn't share",
   },
 
   // The PIN popup, the lock screen, the Security screen
