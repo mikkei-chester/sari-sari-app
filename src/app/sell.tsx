@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
+import ChangeCalculator from "@/components/ChangeCalculator";
 import Gradient from "@/components/Gradient";
 import {
   addUtangEntry,
@@ -437,6 +438,8 @@ export default function SellScreen() {
                 </Pressable>
               ))}
             </View>
+            {/* Cash: how much change to give back */}
+            {receiptMethod === "cash" ? <ChangeCalculator total={total} /> : null}
             {/* GCash / Maya: my QR right here, for a walk-in customer to scan */}
             {receiptMethod !== "cash" ? (
               receiptQr !== null ? (

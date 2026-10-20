@@ -640,6 +640,15 @@ export const en = {
     exit: "Exit",
     exitLabel: "Exit Counter Mode (needs the PIN)",
   },
+  sukli: {
+    gave: "Customer gave",
+    exact: "Sakto",
+    other: "Other",
+    typeHint: "How much did they give?",
+    change: "Sukli",
+    short: "Kulang",
+    none: "Exact amount: no change.",
+  },
 };
 
 // The shape of the translations: other languages must use these same keys
