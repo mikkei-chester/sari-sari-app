@@ -2,40 +2,69 @@ import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
-import Gradient from "@/components/Gradient";
-import Badge from "@/components/Badge";
 import Button from "@/components/Button";
-import Card from "@/components/Card";
 import EmptyState from "@/components/EmptyState";
-import Header from "@/components/Header";
+import Gradient from "@/components/Gradient";
+import Icon from "@/components/Icon";
 import Input from "@/components/Input";
 import Money from "@/components/Money";
 import PressableScale from "@/components/PressableScale";
+import ProgressBar from "@/components/ProgressBar";
 import Sheet from "@/components/Sheet";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import { Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 
-// This file is the route "/customers" (the Utang tab): everyone who owes the
-// store, the biggest amount first, with the total on top.
+// Every customer gets their own avatar color, picked from their name
+function avatarColors(colors: Colors, name: string): { background: string; color: string } {
+  const pairs = [
+    { background: colors.purpleBg, color: colors.purple },
+    { background: colors.blueBg, color: colors.blue },
+    { background: colors.greenBg, color: colors.green },
+    { background: colors.yellowBg, color: colors.orange },
+    { background: colors.redBg, color: colors.red },
+  ];
+  let sum = 0;
+  for (let i = 0; i < name.length; i++) {
+    sum = sum + name.charCodeAt(i);
+  }
+  return pairs[sum % pairs.length];
+}
+
+// "Aling Nena" → "AN", "Boy" → "B"
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  if (words.length >= 2) {
+    return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+  }
+  return name.charAt(0).toUpperCase();
+}
+
+type Filter = "all" | "overdue" | "paid";
+
+// This file is the route "/customers" (the Utang tab), laid out like the
+// Stitch "Utang Ledger": a purple card with the total and an overdue strip,
+// filter chips, and one compact row per person (colored avatar, since when,
+// a bar of how much is already paid, a 💬 reminder button).
 export default function CustomersScreen() {
-  const { colors } = useTheme();
+  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
   // The "New customer" sheet
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState("");
 
   async function loadCustomers() {
     try {
-      const loaded = await getCustomersWithBalance(db);
-      setCustomers(loaded);
+      setCustomers(await getCustomersWithBalance(db));
     } catch (error) {
       console.log("Couldn't load customers:", error);
     }
@@ -54,16 +83,26 @@ export default function CustomersScreen() {
       Alert.alert(t("utang.missingName"), t("utang.missingNameMessage"));
       return;
     }
-
     try {
       await addCustomer(db, cleanName);
-      setNewName(""); // empty the box for the next one
+      setNewName("");
       setAddOpen(false);
       await loadCustomers();
     } catch (error) {
       // Show just the message ("... is already on the list.")
       const message = error instanceof Error ? error.message : String(error);
       Alert.alert(t("utang.couldntAdd"), message);
+    }
+  }
+
+  // 💬: a polite reminder by SMS / Messenger (the phone's share menu)
+  async function remind(customer: CustomerWithBalance) {
+    try {
+      await Share.share({
+        message: t("utang.remindMessage", { name: customer.name, amount: formatPeso(customer.balance) }),
+      });
+    } catch (error) {
+      Alert.alert(String(error));
     }
   }
 
@@ -78,81 +117,138 @@ export default function CustomersScreen() {
     return t("common.daysCount", { count: days });
   }
 
-  // All utang still outside the store, how many people owe, and how many
-  // have had unpaid utang for more than 30 days
+  function isOverdue(customer: CustomerWithBalance): boolean {
+    return customer.balance > 0 && customer.unpaidSince !== null && daysOld(customer.unpaidSince) > OLD_UTANG_DAYS;
+  }
+
+  // The totals for the purple card and the chips
   let totalOutside = 0;
   let peopleOwing = 0;
-  let peopleOld = 0;
+  let overdueCount = 0;
+  let overdueTotal = 0;
+  let paidUpCount = 0;
   for (const customer of customers) {
     if (customer.balance > 0) {
       totalOutside = totalOutside + customer.balance;
       peopleOwing = peopleOwing + 1;
-      if (customer.unpaidSince !== null && daysOld(customer.unpaidSince) > OLD_UTANG_DAYS) {
-        peopleOld = peopleOld + 1;
+      if (isOverdue(customer)) {
+        overdueCount = overdueCount + 1;
+        overdueTotal = overdueTotal + customer.balance;
       }
+    } else {
+      paidUpCount = paidUpCount + 1;
     }
   }
 
-  // Biggest utang first; people who owe nothing at the bottom, A to Z.
-  // [...customers] makes a COPY first: sort() changes the list it's called on,
-  // and we must never change state directly.
+  // Search, then the chip, then biggest utang first (people who owe nothing
+  // at the bottom, A to Z). [...] makes a copy: sort() changes its list.
   const searchText = search.trim().toLowerCase();
-  const sorted = [...customers]
+  const shown = [...customers]
     .filter((customer) => customer.name.toLowerCase().includes(searchText))
+    .filter((customer) => {
+      if (filter === "overdue") return isOverdue(customer);
+      if (filter === "paid") return customer.balance <= 0;
+      return true;
+    })
     .sort((a, b) => {
       if (b.balance !== a.balance) {
-        return b.balance - a.balance; // bigger balance → earlier in the list
+        return b.balance - a.balance;
       }
-      return a.name.localeCompare(b.name); // same balance → A to Z
+      return a.name.localeCompare(b.name);
     });
+
+  function chip(key: Filter, label: string, tone: "purple" | "red" | "green") {
+    const active = filter === key;
+    const strong = tone === "red" ? colors.red : tone === "green" ? colors.green : colors.purple;
+    const pale = tone === "red" ? colors.redBg : tone === "green" ? colors.greenBg : colors.purpleBg;
+    return (
+      <Pressable
+        key={key}
+        style={[styles.chip, { backgroundColor: active ? strong : pale }]}
+        onPress={() => setFilter(key)}
+        accessibilityRole="button"
+        accessibilityState={{ selected: active }}
+      >
+        <Text style={[styles.chipText, { color: active ? colors.white : strong }]}>{label}</Text>
+      </Pressable>
+    );
+  }
+
+  const header = (
+    <View>
+      {/* The purple card: total outside, how many owe, the overdue strip */}
+      <Gradient tone="purple" style={styles.totalCard}>
+        <View style={styles.circle} pointerEvents="none" />
+        <Text style={styles.totalLabel}>{t("utang.outside")}</Text>
+        <Money value={totalOutside} size={30} color={colors.white} countUp smallCents />
+        <View style={styles.totalSubRow}>
+          <Icon name="groups" size={font(16)} color={colors.white} />
+          <Text style={styles.totalSub}>
+            {peopleOwing === 1 ? t("utang.peopleOweOne") : t("utang.peopleOweMany", { count: peopleOwing })}
+          </Text>
+        </View>
+        {overdueCount > 0 ? (
+          <Pressable style={styles.overdueStrip} onPress={() => setFilter("overdue")} accessibilityRole="button">
+            <Icon name="warning" size={font(18)} color={colors.yellow} />
+            <View style={styles.flex1}>
+              <Text style={styles.overdueTitle}>
+                {t("utang.overdueStrip", { count: overdueCount, amount: formatPeso(overdueTotal) })}
+              </Text>
+              <Text style={styles.overdueSub}>{t("utang.overdueSub", { days: OLD_UTANG_DAYS })}</Text>
+            </View>
+            <Icon name="chevron-right" size={font(20)} color={colors.white} />
+          </Pressable>
+        ) : null}
+      </Gradient>
+
+      {/* Search + New customer side by side */}
+      <View style={styles.toolsRow}>
+        <View style={styles.searchBar}>
+          <Icon name="search" size={font(18)} color={colors.textMuted} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder={t("utang.searchPlaceholder")}
+            placeholderTextColor={colors.textMuted}
+            value={search}
+            onChangeText={setSearch}
+            accessibilityLabel={t("utang.searchPlaceholder")}
+          />
+        </View>
+        <Pressable
+          style={({ pressed }) => [styles.addButton, pressed ? styles.pressed : null]}
+          onPress={() => setAddOpen(true)}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={t("utang.newCustomer")}
+        >
+          <Icon name="person-add" size={font(18)} color={colors.white} />
+          <Text style={styles.addText}>{t("utang.newCustomer")}</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+        {chip("all", t("utang.filterAll", { count: customers.length }), "purple")}
+        {chip("overdue", t("utang.filterOverdue", { count: overdueCount }), "red")}
+        {chip("paid", t("utang.filterPaid", { count: paidUpCount }), "green")}
+      </ScrollView>
+    </View>
+  );
 
   return (
     <View style={styles.screen}>
       <FlatList
-        data={sorted}
+        data={shown}
         keyExtractor={(item) => item.id.toString()}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
-        // Everything above the list scrolls with it
-        ListHeaderComponent={
-          <View>
-            {/* Purple total card, like the green money card on Home */}
-            <Gradient tone="purple" style={styles.totalCard}>
-              <Text style={styles.totalLabel}>{t("utang.outside")}</Text>
-              <Money value={totalOutside} size={34} color={colors.white} countUp />
-              <Text style={styles.totalSub}>
-                {peopleOwing === 1 ? t("utang.peopleOweOne") : t("utang.peopleOweMany", { count: peopleOwing })}
-              </Text>
-              {peopleOld > 0 ? (
-                <Text style={styles.totalOld}>
-                  {peopleOld === 1
-                    ? t("utang.oldOne", { days: OLD_UTANG_DAYS })
-                    : t("utang.oldMany", { count: peopleOld, days: OLD_UTANG_DAYS })}
-                </Text>
-              ) : null}
-            </Gradient>
-
-            <Button
-              title={t("utang.newCustomer")}
-              icon="person-add-outline"
-              color="purple"
-              outline
-              onPress={() => setAddOpen(true)}
-            />
-
-            {customers.length > 0 ? (
-              <>
-                <Header title={t("utang.customers")} />
-                <Input
-                  placeholder={t("utang.searchPlaceholder")}
-                  value={search}
-                  onChangeText={setSearch}
-                  accessibilityLabel={t("utang.searchPlaceholder")}
-                  containerStyle={styles.search}
-                />
-              </>
-            ) : null}
-          </View>
+        ListHeaderComponent={header}
+        ListFooterComponent={
+          peopleOwing > 0 ? (
+            <View style={styles.hintRow}>
+              <Icon name="chat" size={font(16)} color={colors.textMuted} />
+              <Text style={styles.hintText}>{t("utang.remindHint")}</Text>
+            </View>
+          ) : null
         }
         ListEmptyComponent={
           customers.length === 0 ? (
@@ -167,44 +263,82 @@ export default function CustomersScreen() {
             <EmptyState icon="search-outline" title={t("utang.nobodyFound")} />
           )
         }
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           const owes = item.balance > 0;
+          const overdue = isOverdue(item);
           const days = item.unpaidSince !== null ? daysOld(item.unpaidSince) : 0;
-          const isOld = owes && days > OLD_UTANG_DAYS;
+          const avatar = avatarColors(colors, item.name);
+          const paidShare = item.taken > 0 ? item.paid / item.taken : 1;
+
           return (
-            // Tapping a customer opens their utang screen
-            <PressableScale
-              style={[styles.row, isOld ? styles.rowOld : null]}
-              onPress={() => router.push({ pathname: "/customer/[id]", params: { id: item.id } })}
-              accessibilityLabel={
-                owes
-                  ? t("utang.owesLabel", { name: item.name, amount: formatPeso(item.balance) })
-                  : t("utang.paidLabel", { name: item.name })
-              }
-            >
-              {/* A round "avatar" with the first letter of the name */}
-              <View style={styles.avatar}>
-                <Text style={styles.avatarLetter}>{item.name.charAt(0).toUpperCase()}</Text>
-              </View>
-              <View style={styles.flex1}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {item.name}
-                </Text>
-                {owes && item.unpaidSince !== null ? (
-                  <Text style={[styles.since, isOld ? styles.sinceOld : null]} numberOfLines={1}>
-                    {t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
-                  </Text>
-                ) : null}
-              </View>
-              {owes ? (
-                <View style={styles.right}>
-                  <Money value={item.balance} size={17} color={colors.purple} />
-                  {isOld ? <Badge text={t("utang.oldBadge", { days: OLD_UTANG_DAYS })} tone="red" /> : null}
+            // Fade in one after another; the press-shrink is on the row inside
+            <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 35).duration(260)}>
+              <PressableScale
+                style={[styles.row, overdue ? styles.rowOverdue : null]}
+                onPress={() => router.push({ pathname: "/customer/[id]", params: { id: item.id } })}
+                accessibilityLabel={
+                  owes
+                    ? t("utang.owesLabel", { name: item.name, amount: formatPeso(item.balance) })
+                    : t("utang.paidLabel", { name: item.name })
+                }
+              >
+                {/* A red bar on the left of overdue people (Stitch) */}
+                {overdue ? <View style={styles.overdueBar} /> : null}
+                <View style={[styles.avatar, { backgroundColor: avatar.background }]}>
+                  <Text style={[styles.avatarText, { color: avatar.color }]}>{initials(item.name)}</Text>
                 </View>
-              ) : (
-                <Badge text={t("utang.paid")} tone="green" />
-              )}
-            </PressableScale>
+
+                <View style={styles.flex1}>
+                  <View style={styles.nameRow}>
+                    <Text style={[styles.name, styles.flex1]} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    {owes ? (
+                      <Text style={styles.amount}>{formatPeso(item.balance)}</Text>
+                    ) : (
+                      <View style={styles.paidPill}>
+                        <Icon name="check" size={font(12)} color={colors.green} />
+                        <Text style={styles.paidPillText}>{t("utang.paid")}</Text>
+                      </View>
+                    )}
+                  </View>
+                  {owes && item.unpaidSince !== null ? (
+                    <Text style={[styles.since, overdue ? styles.sinceOverdue : null]} numberOfLines={1}>
+                      {overdue ? `⚠ ${t("utang.overdueLabel")} · ` : ""}
+                      {t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
+                    </Text>
+                  ) : null}
+                  {/* How much of everything they took is already paid */}
+                  {owes ? (
+                    <View style={styles.progressRow}>
+                      <View style={styles.flex1}>
+                        <ProgressBar
+                          value={paidShare}
+                          color={overdue ? colors.red : colors.green}
+                          track={colors.greyBg}
+                          height={5}
+                        />
+                      </View>
+                      <Text style={styles.percent}>
+                        {t("utang.paidPercent", { percent: Math.round(paidShare * 100) })}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                {owes ? (
+                  <Pressable
+                    style={styles.remindButton}
+                    onPress={() => remind(item)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t("utang.remind")}: ${item.name}`}
+                  >
+                    <Icon name="chat" size={font(16)} color={colors.purple} />
+                  </Pressable>
+                ) : null}
+              </PressableScale>
+            </Animated.View>
           );
         }}
       />
@@ -222,7 +356,7 @@ export default function CustomersScreen() {
           returnKeyType="done"
           containerStyle={styles.sheetInput}
         />
-        <Button title={t("utang.addCustomer")} icon="person-add-outline" color="purple" size="big" onPress={handleAdd} />
+        <Button title={t("utang.addCustomer")} mIcon="person-add" color="purple" size="big" onPress={handleAdd} />
       </Sheet>
     </View>
   );
@@ -234,84 +368,236 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
     },
     content: {
-      padding: 16,
-      paddingBottom: 40,
+      padding: 14,
+      paddingBottom: 32,
     },
     flex1: {
       flex: 1,
     },
+    pressed: {
+      opacity: 0.75,
+    },
+
+    // Purple card
     totalCard: {
       padding: 16,
-      borderRadius: radius.large,
+      borderRadius: radius.large + 2,
       marginBottom: 12,
-      ...cardShadow,
+      overflow: "hidden",
+    },
+    circle: {
+      position: "absolute",
+      width: 200,
+      height: 200,
+      borderRadius: 100,
+      top: -80,
+      right: -60,
+      backgroundColor: "rgba(255, 255, 255, 0.08)",
     },
     totalLabel: {
-      fontSize: font(14),
-      fontWeight: "bold",
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      letterSpacing: 0.8,
+      textTransform: "uppercase",
       color: colors.white,
-      opacity: 0.9,
+      opacity: 0.85,
+      marginBottom: 2,
+    },
+    totalSubRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 4,
     },
     totalSub: {
-      fontSize: font(14),
+      fontSize: font(13),
+      fontFamily: fonts.body,
       color: colors.white,
       opacity: 0.9,
     },
-    totalOld: {
-      fontSize: font(14),
-      fontWeight: "bold",
-      color: colors.yellow,
-      marginTop: 6,
+    overdueStrip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      marginTop: 12,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: radius.medium,
+      backgroundColor: "rgba(0, 0, 0, 0.2)",
     },
-    search: {
+    overdueTitle: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.white,
+    },
+    overdueSub: {
+      fontSize: font(11),
+      fontFamily: fonts.body,
+      color: colors.white,
+      opacity: 0.8,
+    },
+
+    // Search + new customer
+    toolsRow: {
+      flexDirection: "row",
+      gap: 8,
       marginBottom: 10,
     },
+    searchBar: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      height: 42,
+      paddingHorizontal: 12,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.text,
+    },
+    addButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      height: 42,
+      paddingHorizontal: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.purple,
+    },
+    addText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.white,
+    },
+
+    // Chips
+    chipRow: {
+      gap: 6,
+      paddingBottom: 12,
+    },
+    chip: {
+      height: 30,
+      paddingHorizontal: 12,
+      justifyContent: "center",
+      borderRadius: 999,
+    },
+    chipText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+    },
+
+    // One person
     row: {
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
-      minHeight: 64,
-      padding: 12,
-      borderRadius: radius.medium,
-      borderWidth: 1.5,
-      borderColor: colors.card, // invisible, so old rows can turn it red without moving
-      backgroundColor: colors.card,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
       marginBottom: 8,
-      ...cardShadow,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      overflow: "hidden", // the red bar follows the rounded corner
     },
-    rowOld: {
-      borderColor: colors.red,
+    rowOverdue: {
+      borderColor: colors.redBg,
+    },
+    overdueBar: {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      bottom: 0,
+      width: 4,
+      backgroundColor: colors.red,
     },
     avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarText: {
+      fontSize: font(14),
+      fontFamily: fonts.title,
+    },
+    nameRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    name: {
+      fontSize: font(14),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    amount: {
+      fontSize: font(15),
+      fontFamily: fonts.money,
+      color: colors.purple,
+    },
+    paidPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 2,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 999,
+      backgroundColor: colors.greenBg,
+    },
+    paidPillText: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.green,
+    },
+    since: {
+      fontSize: font(11),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginTop: 1,
+    },
+    sinceOverdue: {
+      color: colors.red,
+      fontFamily: fonts.label,
+    },
+    progressRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 6,
+    },
+    percent: {
+      fontSize: font(10),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
+    },
+    remindButton: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       backgroundColor: colors.purpleBg,
       alignItems: "center",
       justifyContent: "center",
     },
-    avatarLetter: {
-      fontSize: font(18),
-      fontWeight: "bold",
-      color: colors.purple,
+    hintRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 6,
+      paddingHorizontal: 4,
     },
-    name: {
-      fontSize: font(17),
-      fontWeight: "bold",
-      color: colors.text,
-    },
-    since: {
-      fontSize: font(13),
+    hintText: {
+      flex: 1,
+      fontSize: font(12),
+      fontFamily: fonts.body,
       color: colors.textMuted,
-      marginTop: 2,
-    },
-    sinceOld: {
-      color: colors.red,
-      fontWeight: "bold",
-    },
-    right: {
-      alignItems: "flex-end",
-      gap: 4,
     },
     sheetInput: {
       marginBottom: 14,

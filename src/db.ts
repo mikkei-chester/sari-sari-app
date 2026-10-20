@@ -651,6 +651,8 @@ export type CustomerWithBalance = {
   // Local time of the oldest utang that isn't paid yet (null = owes nothing).
   // Payments pay off the oldest utang first (see findUnpaidEntries in src/utang.ts).
   unpaidSince: string | null;
+  taken: number; // all utang ever (v9: for the "how much is paid" bar)
+  paid: number; // all payments ever
 };
 
 // Every customer with their balance (utang − payments), A to Z.
@@ -693,7 +695,15 @@ export async function getCustomersWithBalance(
         unpaidSince = unpaid[0].at;
       }
     }
-    return { id: row.id, name: row.name, balance: row.balance, unpaidSince: unpaidSince };
+    return {
+      id: row.id,
+      name: row.name,
+      balance: row.balance,
+      unpaidSince: unpaidSince,
+      // balance = taken − paid, so taken = balance + paid
+      taken: Math.round((row.balance + row.paid) * 100) / 100,
+      paid: row.paid,
+    };
   });
 }
 

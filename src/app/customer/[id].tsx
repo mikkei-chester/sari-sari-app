@@ -31,7 +31,7 @@ import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Sheet from "@/components/Sheet";
 import { photoUri } from "@/photos";
-import { cardShadow, formatPeso, minTap, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, findUnpaidEntries, OLD_UTANG_DAYS } from "@/utang";
 
@@ -393,7 +393,7 @@ export default function CustomerScreen() {
             {/* Balance card: purple while they owe, green when all paid */}
             <Gradient tone={balance > 0 ? "purple" : "green"} style={styles.balanceCard}>
               <Text style={styles.balanceLabel}>{balance > 0 ? t("customer.stillOwes") : t("customer.allPaid")}</Text>
-              <Money value={balance} size={36} color={colors.white} countUp />
+              <Money value={balance} size={30} color={colors.white} countUp smallCents />
               <Text style={styles.balanceSub}>
                 {t("customer.tookPaid", { took: formatPeso(totalTaken), paid: formatPeso(totalPaid) })}
               </Text>
@@ -793,8 +793,10 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.green,
     },
     balanceLabel: {
-      fontSize: font(14),
-      fontWeight: "bold",
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      letterSpacing: 0.8,
+      textTransform: "uppercase",
       color: colors.white,
       opacity: 0.9,
     },
@@ -829,14 +831,17 @@ function makeStyles({ colors, font }: Theme) {
       fontWeight: "bold",
     },
     hint: {
-      fontSize: font(13),
+      fontSize: font(12),
+      fontFamily: fonts.body,
       color: colors.textMuted,
       marginBottom: 6,
       marginLeft: 4,
     },
     dayTitle: {
-      fontSize: font(14),
-      fontWeight: "bold",
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      letterSpacing: 0.6,
+      textTransform: "uppercase",
       color: colors.textSoft,
       marginTop: 8,
       marginBottom: 6,
@@ -850,12 +855,12 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
     },
     dot: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
+      width: 24,
+      height: 24,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
-      marginTop: 12,
+      marginTop: 10,
     },
     railLine: {
       flex: 1, // stretches down to the next line
@@ -865,7 +870,8 @@ function makeStyles({ colors, font }: Theme) {
     },
     entry: {
       flex: 1,
-      padding: 12,
+      paddingVertical: 9,
+      paddingHorizontal: 12,
       borderRadius: radius.medium,
       borderWidth: 1.5,
       borderColor: colors.card, // invisible; red for old unpaid utang
@@ -891,19 +897,21 @@ function makeStyles({ colors, font }: Theme) {
     },
     description: {
       flex: 1,
-      fontSize: font(16),
+      fontSize: font(14),
+      fontFamily: fonts.body,
       color: colors.text,
     },
     descriptionPaid: {
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.green,
     },
     amount: {
-      fontSize: font(16),
-      fontWeight: "bold",
+      fontSize: font(15),
+      fontFamily: fonts.money,
     },
     time: {
-      fontSize: font(13),
+      fontSize: font(11),
+      fontFamily: fonts.body,
       color: colors.textMuted,
     },
     sheetOwes: {

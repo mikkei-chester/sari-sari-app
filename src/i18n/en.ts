@@ -309,6 +309,16 @@ export const en = {
     missingName: "Missing name",
     missingNameMessage: "Type the customer's name.",
     couldntAdd: "Couldn't add",
+    filterAll: "All ({{count}})",
+    filterOverdue: "Overdue 30d+ ({{count}})",
+    filterPaid: "Paid up ({{count}})",
+    overdueStrip: "{{count}} overdue · {{amount}}",
+    overdueSub: "No payment for more than {{days}} days",
+    paidPercent: "{{percent}}% paid",
+    overdueLabel: "Overdue",
+    remind: "Send a reminder",
+    remindMessage: "Hi {{name}}! Paalala lang po: your utang at the store is {{amount}}. You can pay in cash, or by GCash / Maya. Salamat po!",
+    remindHint: "Tap 💬 on a person to send a polite reminder by SMS or chat.",
   },
 
   customer: {
