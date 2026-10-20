@@ -15,7 +15,6 @@ import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import PressableScale from "@/components/PressableScale";
-import PulseDot from "@/components/PulseDot";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Toast from "@/components/Toast";
 import {
@@ -447,7 +446,7 @@ export default function Index() {
               <View style={styles.circleBig} pointerEvents="none" />
               <View style={styles.circleSmall} pointerEvents="none" />
               <View style={styles.moneyTopRow}>
-                <PulseDot color="#7dda9c" size={7} />
+                <View style={styles.liveDot} />
                 <Text style={styles.moneyLabel} numberOfLines={1}>
                   {t("home.cashCaps")}
                 </Text>

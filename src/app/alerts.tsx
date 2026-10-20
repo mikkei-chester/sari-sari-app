@@ -65,23 +65,29 @@ export default function AlertsScreen() {
       }
       renderItem={({ item, index }) => {
         const tone = toneOf(item);
+        // All the alerts sit in ONE box: round corners on the first and last
+        // row only, a thin line between rows
+        const isFirst = index === 0;
+        const isLast = index === alerts.length - 1;
         return (
-          <Animated.View entering={FadeInDown.delay(index * 50).duration(260)}>
+          <Animated.View
+            entering={FadeInDown.delay(index * 40).duration(240)}
+            style={[styles.boxPart, isFirst ? styles.boxTop : null, isLast ? styles.boxBottom : null]}
+          >
             <PressableScale
-              style={styles.card}
+              style={[styles.row, isLast ? null : styles.rowLine]}
               // The routes in alerts.ts are real screens; Href = "an address Expo Router knows"
               onPress={() => router.push(item.route as Href)}
               accessibilityLabel={`${t(item.titleKey, item.params)}. ${t(item.messageKey, item.params)}`}
             >
-              <View style={[styles.stripe, { backgroundColor: tone.color }]} />
               <View style={[styles.icon, { backgroundColor: tone.background }]}>
-                <Icon name={item.icon} size={font(22)} color={tone.color} />
+                <Icon name={item.icon} size={font(18)} color={tone.color} />
               </View>
               <View style={styles.flex1}>
                 <Text style={styles.title}>{t(item.titleKey, item.params)}</Text>
                 <Text style={styles.message}>{t(item.messageKey, item.params)}</Text>
               </View>
-              <Icon name="chevron-right" size={font(22)} color={colors.textMuted} />
+              <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
             </PressableScale>
           </Animated.View>
         );
@@ -100,40 +106,48 @@ function makeStyles({ colors, font }: Theme) {
     flex1: {
       flex: 1,
     },
-    card: {
+    // The one box: each row is a slice of it
+    boxPart: {
+      backgroundColor: colors.card,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 12,
+    },
+    boxTop: {
+      borderTopWidth: 1,
+      borderTopLeftRadius: radius.large,
+      borderTopRightRadius: radius.large,
+    },
+    boxBottom: {
+      borderBottomWidth: 1,
+      borderBottomLeftRadius: radius.large,
+      borderBottomRightRadius: radius.large,
+    },
+    row: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      padding: 14,
-      paddingLeft: 16,
-      marginBottom: 10,
-      borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.card,
-      overflow: "hidden",
+      gap: 10,
+      paddingVertical: 10,
     },
-    stripe: {
-      position: "absolute",
-      left: 0,
-      top: 0,
-      bottom: 0,
-      width: 4,
+    rowLine: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
     },
     icon: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
+      width: 34,
+      height: 34,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
     },
     title: {
-      fontSize: font(15),
+      fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
     },
     message: {
-      fontSize: font(12),
+      fontSize: font(11),
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 2,

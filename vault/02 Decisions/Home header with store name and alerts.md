@@ -20,3 +20,7 @@ Option 2 (Claude's recommendation; Mikkei: "go ahead").
 - The bell is step 1 of [[Notifications]] (no library). Phone notifications come later.
 
 Also fixed: Reanimated "shared value's .value inside inline style" warning (the Report's payment parts had a field named `value` used in an inline style → renamed `amount`); the margin pill now uses only sales with a puhunan and hides otherwise.
+
+## Later the same day (Mikkei)
+- The pulsing "live" dot on the money card is removed (a still dot); `PulseDot` deleted.
+- Alerts: no colored left stripe; all alerts are compact rows inside ONE box with thin lines between them.
