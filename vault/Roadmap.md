@@ -14,7 +14,9 @@ What's in it since the 1.0 APK: v8 (payment methods, transactions, GCash/Maya QR
 **2026-10-21:** [[Change calculator (sukli)]] step 1 built on the cash receipt (⚠ not tested). Step 2: Counter Mode.
 **2026-10-21:** also built: sukli in Counter Mode, [[Undo in the Sold toast]], [[Daily goal]] (⚠ not tested). Next idea: beep + vibrate on scan (#4, needs `npx expo install expo-haptics` with the server stopped).
 **2026-10-21:** also built: [[Customer phone and utang limit]] (db v11), [[End-of-day summary]] (⚠ not tested).
-▶ **Next:** 1.1.0 is installed on the phone. [[Home and shopping feedback 2026-10-20]] steps 1–5 all built, ⚠ NOT TESTED (Home 5 tiles + More, product cards; shopping prices + total; new items → Add product; Receipts; Past trips). → Mikkei starts the server (new routes `/receipts`, `/shopping-trips` clear the tsc route errors), tests, sends screenshots. Then [[Notifications]] step 2 (stop the server first to install expo-notifications), Phase 5, Phase 6.
+**2026-10-21: RELEASE 1.2.0 PLAN** (branch `release/1.2.0`): [[Release 1.2.0 - Ready for the store]] (14 items, in order). After it: [[Future Roadmap]] (feedback from real use first).
+▶ **Next:** item 1 of [[Release 1.2.0 - Ready for the store]] (compact inventory cards): plan shown, waiting for Mikkei's go.
+(Older:) 1.1.0 is installed on the phone. [[Home and shopping feedback 2026-10-20]] steps 1–5 all built, ⚠ NOT TESTED (Home 5 tiles + More, product cards; shopping prices + total; new items → Add product; Receipts; Past trips). → Mikkei starts the server (new routes `/receipts`, `/shopping-trips` clear the tsc route errors), tests, sends screenshots. Then [[Notifications]] step 2 (stop the server first to install expo-notifications), Phase 5, Phase 6.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
 ## Code map (what exists right now)

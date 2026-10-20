@@ -1,0 +1,41 @@
+---
+updated: 2026-10-21
+---
+# Future Roadmap
+
+What comes **after** release 1.2.0 ([[Release 1.2.0 - Ready for the store]]). Don't build these yet.
+Day-to-day checkpoint: [[Roadmap]]. Ideas pool: [[Future features]].
+
+## Feedback from real use
+What Nanay and Tatay say while using Sarry in the store. **This comes first**, before anything below.
+Write: date · who · what they said · which screen. Then turn it into a fix or a feature note.
+
+- (nothing yet)
+
+## Next (after real use in the store)
+- Whatever my parents complain about comes first (the section above).
+- [[End-of-day close]]: Shows at night if the drawer money matches the sales, and gives the family one summary to read.
+- [[Bilihin list]]: Shopping for the store gets faster and nothing gets forgotten at the supplier.
+- [[Utang reminders and credit limit]]: Gets utang paid back without awkward talks, and stops one customer from owing too much.
+- [[Shareable receipt image]]: A receipt picture looks more trustworthy in chat than plain text.
+
+## Later
+- [[Expiry dates]]: Stops selling expired goods and losing money on things that went bad.
+- [[Home screen widget]]: See today's sales and cash without opening the app.
+- [[Price change history]]: Shows when the supplier raised prices, so selling prices can follow.
+
+## Play Store release
+- [[Crash reporting]]: When the app breaks on someone else's phone, we find out what happened.
+- [[Accessibility pass]]: Older users and screen-reader users can use every screen.
+- [[Privacy policy and Data safety]]: Google requires both; they also tell users their data stays on the phone.
+- [[Store build format]]: The Play Store needs an AAB, not the APK we install by hand.
+- [[Store listing in English Tagalog Bisaya]]: People find and trust the app in their own language.
+- [[Closed testing]]: Google asks new developer accounts to test with real testers before going public (check the current rules).
+
+## Only if users ask
+- [[Multiple phones syncing]]: Two phones see the same stock and sales.
+- [[Staff accounts]]: Each helper has their own login and history.
+- [[Separate scanner phone]]: One phone scans at the counter while another shows the total.
+
+## Not planned
+- E-load, online ordering, AI features.
