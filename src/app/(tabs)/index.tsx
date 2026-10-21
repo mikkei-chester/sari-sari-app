@@ -1278,9 +1278,8 @@ function makeStyles({ colors, font }: Theme) {
       paddingVertical: 14,
       paddingHorizontal: 4,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     tileHighlight: {
       backgroundColor: colors.greenBg,
@@ -1336,9 +1335,8 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 2,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     soldOut: {
       opacity: 0.5,
@@ -1412,8 +1410,6 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       padding: 8,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
       ...cardShadow,
     },

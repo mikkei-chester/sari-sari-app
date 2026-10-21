@@ -324,8 +324,6 @@ function makeStyles({ colors, font }: Theme) {
       maxWidth: "48.5%", // the last card stays half width when the count is odd
       marginBottom: 10,
       borderRadius: radius.large,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
       overflow: "hidden", // the photo follows the rounded corners
       ...cardShadow,

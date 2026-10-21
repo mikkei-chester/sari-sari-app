@@ -734,8 +734,6 @@ function makeStyles({ colors, font }: Theme) {
       padding: 14,
       marginBottom: 12,
       borderRadius: radius.large,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
       ...cardShadow,
     },
@@ -792,9 +790,8 @@ function makeStyles({ colors, font }: Theme) {
       gap: 8,
       padding: 12,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     linkCardText: {
       flex: 1,
@@ -809,9 +806,8 @@ function makeStyles({ colors, font }: Theme) {
       padding: 12,
       marginBottom: 12,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     expenseIcon: {
       width: 34,
@@ -1036,9 +1032,8 @@ function makeStyles({ colors, font }: Theme) {
       padding: 10,
       marginBottom: 6,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     rank: {
       fontSize: font(13),

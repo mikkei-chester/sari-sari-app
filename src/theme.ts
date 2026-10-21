@@ -106,12 +106,16 @@ export const spacing = {
 
 // A soft shadow for cards (Stitch design: very light, plus a 1px outline on
 // the card itself). Android uses `elevation`, iPhone uses the shadow* values.
+// Cards have NO border line: this soft shadow alone lifts them off the
+// background. (Android draws `elevation`; iOS uses the shadow* values.)
+// In dark mode the shadow hardly shows, but cards are a lighter grey than
+// the background, so they still stand out.
 export const cardShadow = {
   shadowColor: "#191c1b",
-  shadowOpacity: 0.05,
-  shadowRadius: 8,
-  shadowOffset: { width: 0, height: 2 },
-  elevation: 1,
+  shadowOpacity: 0.07,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 3 },
+  elevation: 2,
 };
 
 // The app's fonts (Stitch design), loaded in src/app/_layout.tsx:

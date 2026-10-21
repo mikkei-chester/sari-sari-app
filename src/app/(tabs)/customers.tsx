@@ -15,7 +15,7 @@ import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
 import Sheet from "@/components/Sheet";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
-import { Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
+import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate, smsLink } from "@/utang";
 
@@ -505,10 +505,9 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 12,
       marginBottom: 8,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
       overflow: "hidden", // the red bar follows the rounded corner
+      ...cardShadow, // a soft shadow instead of a border
     },
     rowOverdue: {
       borderColor: colors.redBg,

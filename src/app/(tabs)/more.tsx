@@ -9,7 +9,7 @@ import PressableScale from "@/components/PressableScale";
 import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting } from "@/db";
 import { daysSince, localDateText } from "@/dates";
 import { hasPin, isLockEnabled } from "@/lock";
-import { Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
+import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The soft color pairs for the icon tiles
@@ -309,10 +309,9 @@ function makeStyles({ colors, font }: Theme) {
       padding: 14,
       gap: 12,
       borderRadius: radius.large,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
       marginBottom: 18,
+      ...cardShadow, // a soft shadow instead of a border
     },
     storeTop: {
       flexDirection: "row",
@@ -390,9 +389,8 @@ function makeStyles({ colors, font }: Theme) {
       width: "49%",
       padding: 12,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     toolTop: {
       flexDirection: "row",
@@ -440,9 +438,8 @@ function makeStyles({ colors, font }: Theme) {
     settingsCard: {
       paddingHorizontal: 12,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     settingRow: {
       flexDirection: "row",

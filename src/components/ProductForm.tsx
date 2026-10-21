@@ -23,7 +23,7 @@ import KeyboardSafe from "@/components/KeyboardSafe";
 import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
 import { scanOk } from "@/feedback";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // Props = the settings a screen passes in, like attributes on an HTML tag:
@@ -539,9 +539,8 @@ function makeStyles({ colors, font }: Theme) {
     card: {
       padding: 14,
       borderRadius: radius.large,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     cardTitle: {
       fontSize: font(14),

@@ -43,8 +43,6 @@ function makeStyles({ colors }: Theme) {
       padding: 14,
       borderRadius: radius.large,
       backgroundColor: colors.card,
-      borderWidth: 1, // a thin outline keeps the edge crisp (Stitch design)
-      borderColor: colors.border,
       marginBottom: 10,
       ...cardShadow,
     },

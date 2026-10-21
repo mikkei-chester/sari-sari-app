@@ -8,6 +8,7 @@ import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
+import PressableScale from "@/components/PressableScale";
 import { usePinGate } from "@/components/PinGate";
 import Sheet from "@/components/Sheet";
 import {
@@ -181,8 +182,8 @@ export default function ReceiptsScreen() {
           return (
             <View>
               {newDay ? <Text style={styles.dayHeader}>{day}</Text> : null}
-              <Pressable
-                style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+              <PressableScale
+                style={styles.row}
                 onPress={() => openReceipt(item)}
                 accessibilityRole="button"
               >
@@ -205,7 +206,7 @@ export default function ReceiptsScreen() {
                     <Badge text={methodLabel(item.method)} tone={METHOD_TONE[item.method]} />
                   )}
                 </View>
-              </Pressable>
+              </PressableScale>
             </View>
           );
         }}
@@ -336,8 +337,6 @@ function makeStyles({ colors, font }: Theme) {
       padding: 12,
       marginBottom: 8,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
       ...cardShadow,
     },
