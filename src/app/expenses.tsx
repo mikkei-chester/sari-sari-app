@@ -1,5 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
+import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import {
   Alert,
@@ -12,6 +13,7 @@ import {
   View,
 } from "react-native";
 
+import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
@@ -24,6 +26,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 export default function ExpensesScreen() {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   // Owner PIN: askPin(action) asks for the PIN first, if one is set
   const { askPin, pinModal } = usePinGate();
@@ -139,7 +142,7 @@ export default function ExpensesScreen() {
         data={expenses}
         keyExtractor={(item) => item.id.toString()}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<Text style={styles.empty}>No expenses yet.</Text>}
+        ListEmptyComponent={<EmptyState icon="receipt-outline" title={t("empty.expensesTitle")} message={t("empty.expensesMessage")} />}
         renderItem={({ item }) => (
           <Pressable
             style={({ pressed }) => [styles.listRow, pressed ? styles.pressed : null]}
@@ -245,12 +248,6 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(16),
       fontWeight: "bold",
       color: colors.darkRed,
-    },
-    empty: {
-      fontSize: font(16),
-      textAlign: "center",
-      marginTop: 20,
-      color: colors.textSoft,
     },
   });
 }

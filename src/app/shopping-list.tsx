@@ -28,7 +28,7 @@ import {
 } from "@/db";
 import { localDateText } from "@/dates";
 import { photoUri } from "@/photos";
-import { fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/shopping-list" (Home → Shopping tile):
@@ -686,7 +686,7 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
       gap: 6,
-      height: 38,
+      minHeight: 38, // grows with Large / Extra large text
       borderRadius: radius.medium,
     },
     navText: {
@@ -751,9 +751,8 @@ function makeStyles({ colors, font }: Theme) {
       padding: 10,
       marginBottom: 8,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     rowChecked: {
       backgroundColor: colors.greyBg,

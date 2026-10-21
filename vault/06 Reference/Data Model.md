@@ -134,3 +134,6 @@ Prices change. Saving the price at the time of sale keeps old sales totals corre
 ## v11: customer phone and utang limit
 - `customers.phone` TEXT (NULL = none): SMS reminders go straight to it.
 - `customers.utang_limit` REAL (NULL = no limit): warn before utang goes above it.
+
+## v12: packs
+- `products.pack_name` TEXT (NULL = none), `products.pack_size` INTEGER: restock by the pack; stock stays in pieces.

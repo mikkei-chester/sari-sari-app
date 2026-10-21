@@ -31,6 +31,7 @@ import {
 } from "@/db";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
+import EmptyState from "@/components/EmptyState";
 import BarChart, { Bar } from "@/components/BarChart";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
@@ -38,7 +39,7 @@ import Money from "@/components/Money";
 import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { localDateText } from "@/dates";
-import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One line of a receipt-style list: label on the left, amount on the right.
@@ -152,7 +153,11 @@ export default function TodayScreen() {
     if (totals.expenses > 0) {
       lines.push(t("summary.expenses", { amount: formatPeso(totals.expenses) }));
     }
-    lines.push(t("summary.tubo", { amount: formatPeso(totals.netProfit) }));
+    if (totals.pesos > 0 && totals.pesosWithoutCost >= totals.pesos) {
+      lines.push(t("summary.noTubo"));
+    } else {
+      lines.push(t("summary.tubo", { amount: formatPeso(totals.netProfit) }));
+    }
     lines.push("");
     lines.push(t("summary.drawer", { amount: formatPeso(totals.cashExpected) }));
     if (isToday && closing !== null) {
@@ -344,7 +349,13 @@ export default function TodayScreen() {
               </View>
             ) : null}
           </View>
-          <Money value={totals.netProfit} size={32} color={colors.white} countUp smallCents />
+          {/* Sales, but none with a puhunan: tubo can't be worked out, so
+              say what to do instead of showing a wrong ₱0.00 */}
+          {totals.pesos > 0 && totals.pesosWithoutCost >= totals.pesos ? (
+            <Text style={styles.noTubo}>{t("report.addPuhunan")}</Text>
+          ) : (
+            <Money value={totals.netProfit} size={32} color={colors.white} countUp smallCents />
+          )}
           <Text style={styles.heroSub}>{t("report.afterExpenses", { amount: formatPeso(totals.expenses) })}</Text>
           <View style={styles.heroMiniRow}>
             <View style={styles.heroMini}>
@@ -384,7 +395,8 @@ export default function TodayScreen() {
                 </View>
                 <View style={styles.flowLegend}>
                   {parts.map((part) => (
-                    <View key={part.label} style={styles.flowItem}>
+                    // Nothing paid this way → dimmed, so the real ones stand out
+                    <View key={part.label} style={[styles.flowItem, part.amount === 0 ? styles.flowItemZero : null]}>
                       <View style={[styles.flowDot, { backgroundColor: part.color }]} />
                       <View>
                         <Text style={styles.flowLabel}>
@@ -520,7 +532,7 @@ export default function TodayScreen() {
         data={byProduct}
         keyExtractor={(item) => item.productId.toString()}
         ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={styles.empty}>Nothing sold yet.</Text>}
+        ListEmptyComponent={<EmptyState icon="bar-chart-outline" title={t("empty.noSalesTitle")} message={t("empty.noSalesMessage")} />}
         contentContainerStyle={styles.content}
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 30).duration(240)} style={styles.row}>
@@ -604,6 +616,15 @@ export default function TodayScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    flowItemZero: {
+      opacity: 0.4,
+    },
+    noTubo: {
+      fontSize: font(17),
+      fontFamily: fonts.label,
+      color: colors.white,
+      marginVertical: 6,
+    },
     summaryButton: {
       marginBottom: 8,
     },
@@ -617,7 +638,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     segmentItem: {
       flex: 1,
-      height: 34,
+      minHeight: 34, // grows with Large / Extra large text
       borderRadius: 999,
       alignItems: "center",
       justifyContent: "center",
@@ -714,8 +735,6 @@ function makeStyles({ colors, font }: Theme) {
       padding: 14,
       marginBottom: 12,
       borderRadius: radius.large,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
       ...cardShadow,
     },
@@ -772,9 +791,8 @@ function makeStyles({ colors, font }: Theme) {
       gap: 8,
       padding: 12,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     linkCardText: {
       flex: 1,
@@ -789,9 +807,8 @@ function makeStyles({ colors, font }: Theme) {
       padding: 12,
       marginBottom: 12,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     expenseIcon: {
       width: 34,
@@ -830,7 +847,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     content: {
       padding: 12,
-      paddingBottom: 32,
+      paddingBottom: tabBarClearance, // room above the raised Scan button
     },
     topRow: {
       flexDirection: "row",
@@ -1016,9 +1033,8 @@ function makeStyles({ colors, font }: Theme) {
       padding: 10,
       marginBottom: 6,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     rank: {
       fontSize: font(13),
@@ -1039,12 +1055,6 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(15),
       fontFamily: fonts.money,
       color: colors.green,
-    },
-    empty: {
-      fontSize: font(16),
-      textAlign: "center",
-      marginTop: 20,
-      color: colors.textSoft,
     },
     modal: {
       flexGrow: 1, // in a ScrollView: at least full height, can grow longer

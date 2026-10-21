@@ -198,7 +198,7 @@ export default function InsightsScreen() {
                 {item.name}
               </Text>
               <Text style={[styles.pill, item.daysLeft < 2 ? styles.pillRed : styles.pillOrange]}>
-                {item.daysLeft < 1 ? "today" : `${Math.floor(item.daysLeft)} days`}
+                {item.daysLeft < 1 ? "today" : Math.floor(item.daysLeft) === 1 ? "1 day" : `${Math.floor(item.daysLeft)} days`}
               </Text>
               <Text style={styles.order}>order {item.order}</Text>
             </Pressable>

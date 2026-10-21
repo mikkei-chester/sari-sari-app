@@ -26,6 +26,11 @@ export type Product = {
   category: string | null;
   // true = shown in "Quick sell" on Home (one tap sells 1)
   favorite: boolean;
+  // How it comes from the supplier, e.g. packName "case", packSize 24.
+  // Stock is ALWAYS counted in pieces; the pack is only for restocking.
+  // null = no pack (bought by the piece).
+  packName: string | null;
+  packSize: number | null;
 };
 
 // The shape of a row coming out of SQLite.
@@ -42,11 +47,13 @@ type ProductRow = {
   cost: number | null;
   category: string | null;
   favorite: number; // 1 = favorite, 0 = not
+  pack_name: string | null;
+  pack_size: number | null;
 };
 
 // The columns every product query reads, written once so they all match.
 const PRODUCT_COLUMNS =
-  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, favorite";
+  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, favorite, pack_name, pack_size";
 
 // Put into the database only the very first time, so the list isn't empty.
 const fakeProducts = [
@@ -297,6 +304,16 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     await db.execAsync("ALTER TABLE customers ADD COLUMN utang_limit REAL");
   }
 
+  // v12: products.pack_name ("case") + products.pack_size (24 pieces), for
+  // restocking by the pack. NULL = no pack. Stock stays in pieces.
+  const productCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(products)");
+  if (!productCols.some((column) => column.name === "pack_name")) {
+    await db.execAsync("ALTER TABLE products ADD COLUMN pack_name TEXT");
+  }
+  if (!productCols.some((column) => column.name === "pack_size")) {
+    await db.execAsync("ALTER TABLE products ADD COLUMN pack_size INTEGER");
+  }
+
   // Count the products. If there are none yet, add the fake ones.
   const result = await db.getFirstAsync<{ count: number }>(
     "SELECT COUNT(*) AS count FROM products"
@@ -330,6 +347,8 @@ function rowToProduct(row: ProductRow): Product {
     cost: row.cost,
     category: row.category,
     favorite: row.favorite === 1,
+    packName: row.pack_name,
+    packSize: row.pack_size,
   };
 }
 
@@ -426,12 +445,14 @@ export type NewProduct = {
   photo: string | null;
   cost: number | null;
   category: string | null;
+  packName: string | null;
+  packSize: number | null;
 };
 
 // Gives back the new product's id (shopping list: to link the list row)
 export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promise<number> {
   const result = await db.runAsync(
-    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, pack_name, pack_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     product.name,
     product.price,
     product.stock,
@@ -440,7 +461,9 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promi
     product.trackStock ? 1 : 0, // true → 1, false → 0
     product.photo,
     product.cost,
-    product.category
+    product.category,
+    product.packName,
+    product.packSize
   );
   // lastInsertRowId = the id SQLite just gave the new row
   return result.lastInsertRowId;
@@ -450,7 +473,7 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promi
 // Stock is left alone on purpose: it only changes through sell and restock.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
   await db.runAsync(
-    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ? WHERE id = ?",
+    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ? WHERE id = ?",
     product.name,
     product.price,
     product.lowStockLevel,
@@ -459,6 +482,8 @@ export async function updateProduct(db: SQLiteDatabase, id: number, product: New
     product.photo,
     product.cost,
     product.category,
+    product.packName,
+    product.packSize,
     id
   );
 }

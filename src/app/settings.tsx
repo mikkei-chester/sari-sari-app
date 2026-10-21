@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import { IconName } from "@/components/Button";
 import Card from "@/components/Card";
@@ -11,9 +11,11 @@ import Header from "@/components/Header";
 import Input from "@/components/Input";
 import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
+import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
+import { scanOk, setScanSoundOn } from "@/feedback";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
-import { TextSize } from "@/theme";
+import { fonts, TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
 
 // The choices, as lists, so the screen can draw one row per choice.
@@ -50,22 +52,47 @@ export default function SettingsScreen() {
     setTextSize,
     languageSetting,
     setLanguageSetting,
+    simpleMode,
+    setSimpleMode,
   } = useTheme();
+  // Turning Simple mode OFF needs the owner's PIN (if one is set)
+  const { askPin, pinModal } = usePinGate();
   const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // The store's name (shown on Home and More); saved when you leave the box
   const [storeName, setStoreName] = useState("");
   // Today's sales goal, as typed ("" = no goal)
   const [goalText, setGoalText] = useState("");
+  // Beep on a good scan (the vibration is always on)
+  const [soundOn, setSoundOn] = useState(true);
+  // When the last automatic backup was made (UTC text, null = never)
+  const [autoBackupAt, setAutoBackupAt] = useState<string | null>(null);
 
   useEffect(() => {
     getSetting(db, "store_name")
       .then((saved) => setStoreName(saved ?? ""))
       .catch((error) => console.log("Couldn't load the store name:", error));
+    getSetting(db, "auto_backup_at")
+      .then(setAutoBackupAt)
+      .catch((error) => console.log("Couldn't load the backup time:", error));
+    getSetting(db, "scan_sound")
+      .then((saved) => setSoundOn(saved !== "0"))
+      .catch((error) => console.log("Couldn't load the scan sound:", error));
     getSetting(db, "daily_goal")
       .then((saved) => setGoalText(saved ?? ""))
       .catch((error) => console.log("Couldn't load the goal:", error));
   }, []);
+
+  function toggleSound(on: boolean) {
+    setSoundOn(on);
+    setScanSoundOn(on);
+    if (on) {
+      scanOk(); // let them hear it
+    }
+    setSetting(db, "scan_sound", on ? "1" : "0").catch((error) =>
+      console.log("Couldn't save the scan sound:", error)
+    );
+  }
 
   // Empty, 0 or not a number → no goal (the bar on Home hides)
   function saveGoal() {
@@ -133,6 +160,47 @@ export default function SettingsScreen() {
         <Text style={styles.note}>{t("settings.dailyGoalHint")}</Text>
       </Card>
 
+      <Header title={t("settings.simpleTitle")} />
+      <Card>
+        <View style={styles.switchRow}>
+          <View style={styles.switchText}>
+            <Text style={styles.switchTitle}>{t("settings.simpleMode")}</Text>
+            <Text style={styles.note}>{t("settings.simpleHint")}</Text>
+          </View>
+          <Switch
+            value={simpleMode}
+            onValueChange={(on) => {
+              if (on) {
+                setSimpleMode(true);
+              } else {
+                // askPin runs this right away when no PIN is set
+                askPin(() => setSimpleMode(false));
+              }
+            }}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel={t("settings.simpleMode")}
+          />
+        </View>
+      </Card>
+
+      <Header title={t("settings.scanning")} />
+      <Card>
+        <View style={styles.switchRow}>
+          <View style={styles.switchText}>
+            <Text style={styles.switchTitle}>{t("settings.scanSound")}</Text>
+            <Text style={styles.note}>{t("settings.scanSoundHint")}</Text>
+          </View>
+          <Switch
+            value={soundOn}
+            onValueChange={toggleSound}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel={t("settings.scanSound")}
+          />
+        </View>
+      </Card>
+
       <Header title={t("settings.theme")} />
       <Card>
         {THEME_CHOICES.map((choice, index) => (
@@ -183,6 +251,29 @@ export default function SettingsScreen() {
         <Text style={styles.note}>{t("settings.translationNote")}</Text>
       </View>
 
+      <Header title={t("settings.backup")} />
+      <Card>
+        <ListRow
+          icon="cloud-done-outline"
+          tone="green"
+          title={t("settings.backup")}
+          subtitle={
+            autoBackupAt !== null
+              ? t("settings.lastAutoBackup", {
+                  when: new Date(autoBackupAt).toLocaleString("en-PH", {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  }),
+                })
+              : t("settings.noAutoBackup")
+          }
+          onPress={() => router.push("/backup")}
+          last
+        />
+      </Card>
+
       <Header title={t("settings.security")} />
       <Card>
         <ListRow
@@ -191,6 +282,13 @@ export default function SettingsScreen() {
           title={t("settings.security")}
           subtitle={t("settings.securityHint")}
           onPress={() => router.push("/security")}
+        />
+        <ListRow
+          icon="school-outline"
+          tone="green"
+          title={t("settings.setupGuide")}
+          subtitle={t("settings.setupGuideHint")}
+          onPress={() => router.push("/welcome")}
           last
         />
       </Card>
@@ -202,12 +300,26 @@ export default function SettingsScreen() {
         <Money value={1250.5} size={30} color={colors.green} />
         <Text style={styles.sampleText}>{t("settings.previewText")}</Text>
       </Card>
+      {pinModal}
     </ScrollView>
   );
 }
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    switchRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    switchText: {
+      flex: 1,
+    },
+    switchTitle: {
+      fontSize: font(15),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
     goalInput: {
       marginTop: 14,
     },

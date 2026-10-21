@@ -2,9 +2,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import {
+  autoBackupIfDue,
+  AutoBackup,
+  listAutoBackups,
+  shareBackupFile,
   backUpDatabase,
   BackupPreview,
   hasUndoRestore,
@@ -16,7 +20,7 @@ import {
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import { usePinGate } from "@/components/PinGate";
-import { getSetting } from "@/db";
+import { getSetting, setSetting } from "@/db";
 import { daysSince, localDateText } from "@/dates";
 import { exportDailySummaryCsv, exportProductsCsv, exportSalesCsv } from "@/export";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -49,14 +53,35 @@ function describePreview(preview: BackupPreview): string {
     preview.createdAt !== null
       ? `Backup from ${formatDateTime(preview.createdAt)}`
       : "An older backup (no date inside)";
+  // "1 product" but "2 products": add the "s" only when it's not 1
+  function countOf(count: number, word: string): string {
+    return `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
+  }
   const counts =
-    `${preview.products.toLocaleString()} products · ` +
-    `${preview.customers.toLocaleString()} customers · ` +
-    `${preview.sales.toLocaleString()} sales`;
+    `${countOf(preview.products, "product")} · ` +
+    `${countOf(preview.customers, "customer")} · ` +
+    `${countOf(preview.sales, "sale")}`;
   return `${when}\n${counts}`;
 }
 
 // This file is the route "/backup": everything about keeping the data safe.
+// "2026-10-22" → "Today", "Yesterday" or "Mon, Oct 20"
+function autoDateText(date: string): string {
+  const today = localDateText(new Date());
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (date === today) {
+    return "Today";
+  }
+  if (date === localDateText(yesterday)) {
+    return "Yesterday";
+  }
+  // new Date(year, month - 1, day): a local date (months count from 0)
+  const parts = date.split("-");
+  const local = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  return local.toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric" });
+}
+
 export default function BackupScreen() {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
@@ -66,11 +91,16 @@ export default function BackupScreen() {
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   // Is there a safety copy from before the last restore?
   const [canUndo, setCanUndo] = useState(false);
+  // The daily automatic backups: on/off, and the copies on this phone
+  const [autoOn, setAutoOn] = useState(true);
+  const [autoBackups, setAutoBackups] = useState<AutoBackup[]>([]);
 
   async function load() {
     try {
       setLastBackupAt(await getSetting(db, "last_backup_at"));
       setCanUndo(hasUndoRestore());
+      setAutoOn((await getSetting(db, "auto_backup")) !== "0");
+      setAutoBackups(listAutoBackups());
     } catch (error) {
       console.log("Couldn't load the backup info:", error);
     }
@@ -89,6 +119,38 @@ export default function BackupScreen() {
       await load(); // show the new "Last backup" time
     } catch (error) {
       Alert.alert("Couldn't back up", String(error));
+    }
+  }
+
+  async function toggleAuto(on: boolean) {
+    setAutoOn(on);
+    try {
+      await setSetting(db, "auto_backup", on ? "1" : "0");
+      if (on) {
+        await autoBackupIfDue(db); // make today's right away
+      }
+      await load();
+    } catch (error) {
+      Alert.alert("Couldn't save", String(error));
+    }
+  }
+
+  // Restore one of the automatic copies: same checks and warning as a file
+  async function restoreAuto(backup: AutoBackup) {
+    try {
+      const preview = await readBackupPreview(backup.uri);
+      confirmRestore(backup.uri, preview);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      Alert.alert("Couldn't open the backup", message);
+    }
+  }
+
+  async function saveAutoTo(backup: AutoBackup) {
+    try {
+      await shareBackupFile(backup.uri);
+    } catch (error) {
+      Alert.alert("Couldn't share", String(error));
     }
   }
 
@@ -233,6 +295,41 @@ export default function BackupScreen() {
         <Button title="Back up now" icon="cloud-upload-outline" color="green" size="big" onPress={handleBackup} />
       </Card>
 
+      {/* Daily automatic copies on this phone (the newest 7) */}
+      <Text style={styles.group}>AUTOMATIC</Text>
+      <Card>
+        <View style={styles.autoRow}>
+          <View style={styles.flex1}>
+            <Text style={styles.autoTitle}>Daily automatic backup</Text>
+            <Text style={styles.hint}>
+              Every day when Sarry opens, a copy is saved on this phone (the last 7 days). If the phone
+              is lost they're lost too: send one to Google Drive with "Save to…".
+            </Text>
+          </View>
+          <Switch
+            value={autoOn}
+            onValueChange={toggleAuto}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel="Daily automatic backup"
+          />
+        </View>
+        {autoBackups.map((backup, index) => (
+          <View key={backup.uri} style={[styles.autoItem, index === 0 ? styles.autoItemFirst : null]}>
+            <Ionicons name="time-outline" size={20} color={colors.textSoft} />
+            <Text style={styles.autoDate}>{autoDateText(backup.date)}</Text>
+            <Button title="Save to…" color="blue" outline size="small" onPress={() => saveAutoTo(backup)} />
+            <Button
+              title="Restore"
+              color="red"
+              outline
+              size="small"
+              onPress={() => askPin(() => restoreAuto(backup))}
+            />
+          </View>
+        ))}
+      </Card>
+
       {/* Restoring = replacing everything, so it needs the PIN */}
       <Text style={styles.group}>RESTORE</Text>
       <Card>
@@ -274,6 +371,34 @@ export default function BackupScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    autoRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    autoTitle: {
+      fontSize: font(16),
+      fontWeight: "600",
+      color: colors.text,
+      marginBottom: 2,
+    },
+    autoItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingTop: 10,
+      marginTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    autoItemFirst: {
+      marginTop: 14,
+    },
+    autoDate: {
+      flex: 1,
+      fontSize: font(15),
+      color: colors.text,
+    },
     screen: {
       padding: 16,
       paddingBottom: 40,

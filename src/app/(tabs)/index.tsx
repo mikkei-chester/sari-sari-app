@@ -1,16 +1,19 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getAlerts } from "@/alerts";
+import { categoryIcon } from "@/categoryIcon";
+import { autoBackupIfDue } from "@/backup";
+import { needsSetup } from "@/setup";
 import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
-import Badge from "@/components/Badge";
+import Button from "@/components/Button";
 import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
@@ -36,7 +39,7 @@ import {
   undoSale,
 } from "@/db";
 import { photoUri } from "@/photos";
-import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 
@@ -53,16 +56,6 @@ function toneColors(colors: Colors, tone: Tone): { background: string; color: st
   if (tone === "red") return { background: colors.redBg, color: colors.red };
   if (tone === "teal") return { background: colors.blueBg, color: colors.green };
   return { background: colors.greyBg, color: colors.textSoft };
-}
-
-// "Lucky Me! Pancit Canton" → "LM", "Egg" → "E" (for products without a photo)
-function initials(name: string): string {
-  // Keep letters, numbers and spaces; then split into words
-  const words = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/);
-  if (words.length >= 2 && words[0] !== "" && words[1] !== "") {
-    return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
-  }
-  return name.charAt(0).toUpperCase();
 }
 
 // Each product always gets the same tile color, picked from its name
@@ -92,6 +85,7 @@ type TileProps = {
   tone: Tone;
   count?: number; // shown as a bubble when above 0
   highlight?: boolean;
+  advanced?: boolean; // money/report tools: hidden in Simple mode
   onPress: () => void;
 };
 
@@ -144,9 +138,10 @@ function Tile(props: TileProps) {
 }
 
 // A product's picture: the photo, or (no photo / the file is missing, e.g.
-// after a restore) a colored tile with its initials
-function Thumb(props: { photo: string | null; name: string; size: number }) {
-  const { colors, font } = useTheme();
+// after a restore) its category's icon on a soft colored tile.
+// Products in the same category get the same color.
+function Thumb(props: { photo: string | null; name: string; category: string | null; size: number }) {
+  const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const [broken, setBroken] = useState(false); // true after the picture failed to load
   const box = { width: props.size, height: props.size };
@@ -155,15 +150,89 @@ function Thumb(props: { photo: string | null; name: string; size: number }) {
       <Image source={{ uri: photoUri(props.photo) }} style={[styles.thumb, box]} onError={() => setBroken(true)} />
     );
   }
-  const tone = toneColors(colors, toneForName(props.name));
+  const tone = toneColors(colors, toneForName(props.category ?? props.name));
   return (
     <View style={[styles.thumb, box, { backgroundColor: tone.background }]}>
-      <Text style={[styles.thumbLetters, { color: tone.color, fontSize: font(props.size * 0.32) }]}>
-        {initials(props.name)}
-      </Text>
+      <Icon name={categoryIcon(props.category)} size={Math.round(props.size * 0.55)} color={tone.color} />
     </View>
   );
 }
+
+// One product card in the 3-per-row grid.
+// memo(...) = React skips redrawing this card when its props are the SAME as
+// last time. With 500 products, a sale then redraws ONE card, not 500.
+// That only works if the props really stay the same: `item` is the same
+// object unless that product changed, and onSell / onMore never change
+// (see the useCallback + useRef in HomeScreen).
+type ProductCardProps = {
+  item: Product;
+  index: number;
+  onSell: (product: Product) => void;
+  onMore: (product: Product) => void;
+};
+
+const ProductCard = memo(function ProductCard(props: ProductCardProps) {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const item = props.item;
+
+  // Loose items (trackStock false) are never low or sold out
+  const isLow = item.trackStock && item.stock <= item.lowStockLevel;
+  const isSoldOut = item.trackStock && item.stock === 0;
+
+  let stockText = t("home.left", { count: item.stock });
+  let stockColor = colors.textSoft;
+  if (!item.trackStock) {
+    stockText = t("home.loose");
+  } else if (isSoldOut) {
+    stockText = t("home.out");
+    stockColor = colors.red;
+  } else if (isLow) {
+    stockColor = colors.red;
+  }
+
+  return (
+    // Only the first 12 cards fade in (the first screen). Cards that appear
+    // while scrolling just show: animating hundreds of them made it slow.
+    <Animated.View
+      entering={props.index < 12 ? FadeInDown.delay(props.index * 25).duration(260) : undefined}
+      style={styles.gridCard}
+    >
+      {/* Tap = sell 1. Hold (or ⋯) = choose how many / open the product.
+          Scrolling never counts as a tap. */}
+      <PressableScale
+        style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
+        onPress={() => props.onSell(item)}
+        onLongPress={() => props.onMore(item)}
+        accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
+      >
+        <View style={styles.gridTop}>
+          <Thumb photo={item.photo} name={item.name} category={item.category} size={36} />
+          <Pressable
+            style={styles.moreButton}
+            onPress={() => props.onMore(item)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t("home.moreOptions", { name: item.name })}
+          >
+            <Icon name="more-horiz" size={font(18)} color={colors.textMuted} />
+          </Pressable>
+        </View>
+        <Text style={styles.gridName} numberOfLines={2}>
+          {item.name}
+        </Text>
+        {/* adjustsFontSizeToFit: a long price shrinks a little instead of being cut */}
+        <Text style={styles.gridPrice} numberOfLines={1} adjustsFontSizeToFit>
+          {formatPeso(item.price)}
+        </Text>
+        <Text style={[styles.gridStock, { color: stockColor }]} numberOfLines={1}>
+          {stockText}
+        </Text>
+      </PressableScale>
+    </Animated.View>
+  );
+});
 
 // A filter chip, e.g. "All (124)" or "● Low stock (4)"
 type ChipProps = {
@@ -209,7 +278,7 @@ type Filter = "all" | "low" | "loose";
 // sales and utang, 8 fast operations, 1-tap staples, then the inventory where
 // every product card (2 per row, a grid) can sell a quantity (− 1 + Sell).
 export default function Index() {
-  const { colors, font } = useTheme();
+  const { colors, font, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   // The database opened by SQLiteProvider in _layout.tsx
@@ -231,10 +300,12 @@ export default function Index() {
   // Categories that products use (for the chips), and the chosen one (null = all)
   const [categories, setCategories] = useState<string[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-  // How many to sell, per product row: { productId: quantity } (missing = 1)
-  const [quantities, setQuantities] = useState<Record<number, number>>({});
+  // The quantity sheet (long-press or ⋯ on a card): which product, how many
+  const [qtyProduct, setQtyProduct] = useState<Product | null>(null);
+  const [qtyCount, setQtyCount] = useState(1);
   // The "✓ Sold 2 × Coke" message at the top (null = hidden)
   const [toast, setToast] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<"success" | "error">("success");
   // The sale that toast is about, for its UNDO button (null = no button)
   const [toastSale, setToastSale] = useState<RecentSale | null>(null);
   // Today's sales goal from Settings (null = no goal, the bar is hidden)
@@ -276,6 +347,22 @@ export default function Index() {
       loadAll();
     }, [])
   );
+
+  // The very first time: open the first-time setup (once; it saves
+  // "setup_done" when finished or skipped). useEffect with [] = only when
+  // Home first appears, not every time you come back to it.
+  useEffect(() => {
+    needsSetup(db)
+      .then((needed) => {
+        if (needed) {
+          router.push("/welcome");
+        }
+      })
+      .catch((error) => console.log("Couldn't check the setup:", error));
+    // Today's automatic backup (does nothing if there already is one).
+    // No await on purpose: it runs in the background while Home shows.
+    autoBackupIfDue(db).catch((error) => console.log("Automatic backup failed:", error));
+  }, []);
 
   async function toggleHideMoney() {
     const newValue = !hideMoney;
@@ -320,30 +407,73 @@ export default function Index() {
 
   // ─── Selling with − 1 + ─────────────────────────────────────────────
 
-  function quantityOf(product: Product): number {
-    return quantities[product.id] ?? 1; // ?? 1 = "1 if nothing chosen yet"
+  // Tap on a card = sell 1. Sold out → a red message, nothing sold.
+  function quickSell(product: Product) {
+    if (product.trackStock && product.stock === 0) {
+      setToastSale(null);
+      setToastTone("error");
+      setToast(t("home.outToast", { name: product.name }));
+      return;
+    }
+    handleSell(product, 1);
   }
 
-  // − / + on a row. A NEW object each time (never change state directly).
-  function changeQuantity(product: Product, by: number) {
-    let next = quantityOf(product) + by;
-    if (next < 1) {
-      next = 1;
+  // The cards get onSell / onMore functions that NEVER change, so memo can
+  // skip them. useRef holds the newest quickSell / openQuantity (they change
+  // on every redraw); the stable function just calls whatever is in the ref.
+  const quickSellRef = useRef(quickSell);
+  quickSellRef.current = quickSell;
+  const openQuantityRef = useRef(openQuantity);
+  openQuantityRef.current = openQuantity;
+  const onSellCard = useCallback((product: Product) => quickSellRef.current(product), []);
+  const onMoreCard = useCallback((product: Product) => openQuantityRef.current(product), []);
+
+  // Long-press / ⋯ → the sheet, starting at 1
+  function openQuantity(product: Product) {
+    setQtyCount(1);
+    setQtyProduct(product);
+  }
+
+  // − / + / the chips in the sheet. Never below 1, never more than the shelf has.
+  function setQuantity(next: number) {
+    if (qtyProduct === null) {
+      return;
     }
-    if (product.trackStock && next > product.stock) {
-      next = Math.max(1, product.stock); // can't sell more than the shelf has
+    let count = next;
+    if (count < 1) {
+      count = 1;
     }
-    setQuantities({ ...quantities, [product.id]: next });
+    if (qtyProduct.trackStock && count > qtyProduct.stock) {
+      count = Math.max(1, qtyProduct.stock);
+    }
+    setQtyCount(count);
+  }
+
+  function sellFromSheet() {
+    if (qtyProduct === null) {
+      return;
+    }
+    const product = qtyProduct;
+    setQtyProduct(null);
+    handleSell(product, qtyCount);
   }
 
   async function handleSell(product: Product, quantity: number) {
     try {
       // sell() gives back null if there isn't enough stock
       const saleId = await sell(db, product, quantity);
-      // The row goes back to 1 for the next customer
-      setQuantities({ ...quantities, [product.id]: 1 });
-      await loadAll();
       if (saleId !== null) {
+        // Show the new stock right away: a NEW object for this one product
+        // (so its card redraws); the other products stay the same objects
+        // (so their cards don't). No need to reload all products.
+        if (product.trackStock) {
+          setProducts((current) =>
+            current.map((p) => (p.id === product.id ? { ...p, stock: p.stock - quantity } : p))
+          );
+        }
+        // The rest (today's money, undo bar, 🔔) in the background: no await
+        refreshAfterSale();
+        setToastTone("success");
         setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
         setToast(
           t("home.soldManyToast", {
@@ -355,6 +485,17 @@ export default function Index() {
       }
     } catch (error) {
       Alert.alert(t("home.couldntSell"), String(error));
+    }
+  }
+
+  // After a sale: only what a sale changes besides the stock
+  async function refreshAfterSale() {
+    try {
+      setRecentSale(await getRecentSale(db));
+      setToday(await getSalesTotals(db, 1));
+      setAlertCount((await getAlerts(db)).length);
+    } catch (error) {
+      console.log("Couldn't refresh after the sale:", error);
     }
   }
 
@@ -417,7 +558,7 @@ export default function Index() {
   // on Home, change the order here.
   const fastOps: FastOp[] = [
     {
-      icon: "qr-code-scanner",
+      icon: "barcode-reader",
       title: t("home.fastSell"),
       subtitle: t("home.fastSellSub"),
       tone: "green",
@@ -436,7 +577,6 @@ export default function Index() {
       title: t("home.tileUtang"),
       subtitle: t("home.utangSub"),
       tone: "purple",
-      count: peopleOwing,
       onPress: () => router.push("/customers"),
     },
     {
@@ -466,6 +606,7 @@ export default function Index() {
       title: t("home.tileExpenses"),
       subtitle: t("home.expensesSub"),
       tone: "red",
+      advanced: true,
       onPress: () => router.push("/expenses"),
     },
     {
@@ -480,6 +621,7 @@ export default function Index() {
       title: t("home.summary"),
       subtitle: t("home.summarySub"),
       tone: "blue",
+      advanced: true,
       onPress: () => router.push("/today"),
     },
     {
@@ -487,6 +629,7 @@ export default function Index() {
       title: t("home.transactionsTile"),
       subtitle: t("home.transactionsSub"),
       tone: "purple",
+      advanced: true,
       onPress: () => router.push("/transactions"),
     },
     {
@@ -505,6 +648,9 @@ export default function Index() {
     },
   ];
 
+  // Simple mode: leave out the money/report tools
+  const shownOps = simpleMode ? fastOps.filter((op) => op.advanced !== true) : fastOps;
+
   // A tile tapped inside the More sheet: close the sheet, then do its job
   function runFromSheet(op: FastOp) {
     setMoreOpen(false);
@@ -513,7 +659,10 @@ export default function Index() {
 
   // What the list shows: first the chip, then the search text.
   // While searching, look in ALL products (ignore the chips), so nothing is missed.
-  const searchText = search.trim().toLowerCase();
+  // useDeferredValue: the search BOX updates at once (typing stays smooth);
+  // the LIST follows a moment later, when the phone has time
+  const deferredSearch = useDeferredValue(search);
+  const searchText = deferredSearch.trim().toLowerCase();
   const isSearching = searchText !== "";
   let chipProducts = products;
   if (!isSearching && filter === "low") {
@@ -561,7 +710,7 @@ export default function Index() {
           accessibilityRole="button"
           accessibilityLabel={t("home.findByBarcode")}
         >
-          <Icon name="qr-code-scanner" size={font(16)} color={colors.green} />
+          <Icon name="barcode-reader" size={font(16)} color={colors.green} />
           <Text style={styles.scanPillText}>{t("home.scanPill")}</Text>
         </Pressable>
       </View>
@@ -596,7 +745,8 @@ export default function Index() {
 
               <View style={styles.moneyMainRow}>
                 <Money value={today.cashExpected} size={30} color={colors.white} countUp smallCents hidden={hideMoney} />
-                {/* Close the day lives on the Report screen */}
+                {/* Close the day lives on the Report screen (not in Simple mode) */}
+                {simpleMode ? null : (
                 <Pressable
                   onPress={() => router.push("/today")}
                   hitSlop={8}
@@ -605,6 +755,7 @@ export default function Index() {
                 >
                   <Text style={styles.drawerLink}>{t("home.drawerCount")} ›</Text>
                 </Pressable>
+                )}
               </View>
 
               {/* Two small cards: today's sales, and the utang outside */}
@@ -676,7 +827,7 @@ export default function Index() {
           {/* Fast operations: the first 5 tiles + "More", 3 per row */}
           <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
           <View style={styles.tileGrid}>
-            {fastOps.slice(0, HOME_TILES).map((op, index) => (
+            {shownOps.slice(0, HOME_TILES).map((op, index) => (
               <Tile key={op.title} index={index} {...op} />
             ))}
             <Tile
@@ -708,7 +859,7 @@ export default function Index() {
                       onLongPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
                       accessibilityLabel={t("home.quickSellLabel", { name: item.name, price: formatPeso(item.price) })}
                     >
-                      <Thumb photo={item.photo} name={item.name} size={40} />
+                      <Thumb photo={item.photo} name={item.name} category={item.category} size={40} />
                       <Text style={styles.stapleName} numberOfLines={1}>
                         {item.name}
                       </Text>
@@ -824,11 +975,8 @@ export default function Index() {
           accessibilityLabel={t("alerts.bell", { count: alertCount })}
         >
           <Icon name={alertCount > 0 ? "notifications" : "notifications-none"} size={font(22)} color={colors.text} />
-          {alertCount > 0 ? (
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>{alertCount}</Text>
-            </View>
-          ) : null}
+          {/* Something to look at → a small red dot (no number to read) */}
+          {alertCount > 0 ? <View style={styles.bellDot} /> : null}
         </Pressable>
       </View>
       <FlatList
@@ -848,103 +996,94 @@ export default function Index() {
                 : t("home.nothingHere")}
           </Text>
         }
-        // 2 product cards side by side (a grid), like the Stitch staples
-        // cards and reference pictures 5 and 6
-        numColumns={2}
+        // 3 small cards per row: many products fit on one screen.
+        // (key: React Native can't change numColumns on a list that's
+        // already showing, so a new key = a new list.)
+        key="grid-3"
+        numColumns={3}
         columnWrapperStyle={styles.gridRow}
-        renderItem={({ item, index }) => {
-          // Loose items (trackStock false) are never low or sold out
-          const isLow = item.trackStock && item.stock <= item.lowStockLevel;
-          const isSoldOut = item.trackStock && item.stock === 0;
-          const quantity = quantityOf(item);
+        renderItem={({ item, index }) => (
+          <ProductCard item={item} index={index} onSell={onSellCard} onMore={onMoreCard} />
+        )}
+        // Draw about 2 screens of rows at first, then a few more at a time;
+        // rows far off screen are let go (big lists stay light)
+        initialNumToRender={18}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        removeClippedSubviews
+      />
 
-          return (
-            <Animated.View
-              entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(280)}
-              style={styles.gridCard}
-            >
-              {/* Sold out = faded, on an inner box (the fade-in owns the outer one) */}
-              {/* gridInner fills the card and pushes the buttons to the
-                  bottom, so both cards in a row line up even when one name
-                  is longer */}
-              <View style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}>
-              {/* Tap the picture / name to open the product's own screen */}
+      {/* Long-press / ⋯ on a card: how many, then Sell (or open the product) */}
+      <Sheet visible={qtyProduct !== null} title={qtyProduct !== null ? qtyProduct.name : ""} onClose={() => setQtyProduct(null)}>
+        {qtyProduct !== null ? (
+          <View>
+            <Text style={styles.qtyInfo}>
+              {qtyProduct.trackStock
+                ? t("home.eachLeft", { price: formatPeso(qtyProduct.price), count: qtyProduct.stock })
+                : t("home.each", { price: formatPeso(qtyProduct.price) })}
+            </Text>
+            <View style={styles.qtyRow}>
               <Pressable
-                onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+                style={({ pressed }) => [styles.qtyButton, pressed ? styles.pressed : null]}
+                onPress={() => setQuantity(qtyCount - 1)}
+                hitSlop={6}
                 accessibilityRole="button"
-                accessibilityLabel={`${item.name}, ${formatPeso(item.price)}`}
+                accessibilityLabel={t("home.less")}
               >
-                <View style={styles.gridTop}>
-                  <Thumb photo={item.photo} name={item.name} size={44} />
-                  {!item.trackStock ? (
-                    <Badge text={t("home.loose")} tone="grey" />
-                  ) : isSoldOut ? (
-                    <Badge text={t("home.out")} tone="red" />
-                  ) : isLow ? (
-                    <Badge text={t("home.left", { count: item.stock })} tone="red" />
-                  ) : (
-                    <Badge text={t("home.left", { count: item.stock })} tone="green" />
-                  )}
-                </View>
-                <Text style={styles.gridName} numberOfLines={2}>
-                  {item.name}
-                </Text>
-                <Text style={styles.gridPrice}>{formatPeso(item.price)}</Text>
+                <Icon name="remove" size={font(26)} color={colors.textSoft} />
               </Pressable>
-
-              {/* − 1 + on one row, then a full-width Sell under it (one
-                  row was too tight: long names / big text pushed Sell out) */}
-              <View style={styles.gridActions}>
-                <View style={styles.stepRow}>
-                  <Pressable
-                    style={({ pressed }) => [styles.stepButton, pressed ? styles.pressed : null]}
-                    onPress={() => changeQuantity(item, -1)}
-                    disabled={isSoldOut}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("home.less")}
-                  >
-                    <Icon name="remove" size={font(20)} color={colors.textSoft} />
-                  </Pressable>
-                  <Text style={styles.stepCount}>{quantity}</Text>
-                  <Pressable
-                    style={({ pressed }) => [styles.stepButton, styles.stepPlus, pressed ? styles.pressed : null]}
-                    onPress={() => changeQuantity(item, 1)}
-                    disabled={isSoldOut}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("home.more")}
-                  >
-                    <Icon name="add" size={font(20)} color={colors.green} />
-                  </Pressable>
-                </View>
+              <Text style={styles.qtyCount}>{qtyCount}</Text>
+              <Pressable
+                style={({ pressed }) => [styles.qtyButton, styles.qtyPlus, pressed ? styles.pressed : null]}
+                onPress={() => setQuantity(qtyCount + 1)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t("home.more")}
+              >
+                <Icon name="add" size={font(26)} color={colors.green} />
+              </Pressable>
+            </View>
+            <View style={styles.qtyChips}>
+              {[2, 3, 5, 10].map((count) => (
                 <Pressable
-                  style={({ pressed }) => [
-                    styles.sellButton,
-                    isSoldOut ? styles.sellDisabled : null,
-                    pressed ? styles.pressed : null,
-                  ]}
-                  onPress={() => handleSell(item, quantity)}
-                  disabled={isSoldOut}
-                  hitSlop={6}
+                  key={count}
+                  style={[styles.qtyChip, qtyCount === count ? styles.qtyChipOn : null]}
+                  onPress={() => setQuantity(count)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${t("home.sell")} ${quantity} ${item.name}`}
                 >
-                  {!isSoldOut ? <Gradient tone="green" style={StyleSheet.absoluteFill} /> : null}
-                  <Text style={styles.sellText} numberOfLines={1}>
-                    {isSoldOut ? t("home.out") : t("home.sell")}
+                  <Text style={[styles.qtyChipText, qtyCount === count ? styles.qtyChipTextOn : null]}>
+                    ×{count}
                   </Text>
                 </Pressable>
-              </View>
-              </View>
-            </Animated.View>
-          );
-        }}
-      />
+              ))}
+            </View>
+            <Button
+              title={t("home.sellQty", { count: qtyCount, price: formatPeso(qtyProduct.price * qtyCount) })}
+              color="green"
+              size="big"
+              disabled={qtyProduct.trackStock && qtyProduct.stock === 0}
+              onPress={sellFromSheet}
+            />
+            <Pressable
+              style={styles.openProduct}
+              onPress={() => {
+                const id = qtyProduct.id;
+                setQtyProduct(null);
+                router.push({ pathname: "/product/[id]", params: { id: id } });
+              }}
+              hitSlop={8}
+              accessibilityRole="link"
+            >
+              <Text style={styles.openProductText}>{t("home.openProduct")} ›</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </Sheet>
 
       {/* "✓ Sold 2 × Coke · ₱40.00" slides in at the top */}
       <Toast
         message={toast}
+        tone={toastTone}
         onHide={() => {
           setToast(null);
           setToastSale(null);
@@ -964,10 +1103,11 @@ export default function Index() {
         onConfirm={handleRestockPicked}
       />
 
+
       {/* The More tile: every fast operation, same big tiles */}
       <Sheet visible={moreOpen} title={t("home.allOps")} onClose={() => setMoreOpen(false)}>
         <View style={styles.tileGrid}>
-          {fastOps.map((op, index) => (
+          {shownOps.map((op, index) => (
             <Tile key={op.title} index={index} {...op} onPress={() => runFromSheet(op)} />
           ))}
         </View>
@@ -987,7 +1127,7 @@ function makeStyles({ colors, font }: Theme) {
     content: {
       paddingHorizontal: 14,
       paddingTop: 2,
-      paddingBottom: 28,
+      paddingBottom: tabBarClearance, // room above the raised Scan button
     },
     pressed: {
       opacity: 0.7,
@@ -1024,31 +1164,23 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
     },
-    bellBadge: {
+    bellDot: {
       position: "absolute",
-      top: -3,
-      right: -3,
-      minWidth: 18,
-      height: 18,
-      borderRadius: 9,
-      paddingHorizontal: 4,
+      top: 0,
+      right: 1,
+      width: 10,
+      height: 10,
+      borderRadius: 5,
       borderWidth: 1.5,
       borderColor: colors.background,
       backgroundColor: colors.red,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    bellBadgeText: {
-      fontSize: font(10),
-      fontFamily: fonts.label,
-      color: colors.white,
     },
 
     // Search
     searchBar: {
       flexDirection: "row",
       alignItems: "center",
-      height: 46,
+      minHeight: 46, // grows with Large / Extra large text
       paddingLeft: 12,
       paddingRight: 5,
       borderRadius: radius.medium,
@@ -1072,7 +1204,7 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      height: 34,
+      minHeight: 34, // grows with Large / Extra large text
       paddingHorizontal: 10,
       borderRadius: radius.small + 2,
       borderWidth: 1,
@@ -1307,9 +1439,8 @@ function makeStyles({ colors, font }: Theme) {
       paddingVertical: 14,
       paddingHorizontal: 4,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     tileHighlight: {
       backgroundColor: colors.greenBg,
@@ -1365,9 +1496,8 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 2,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     soldOut: {
       opacity: 0.5,
@@ -1406,7 +1536,7 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
-      height: 30,
+      minHeight: 30, // grows with Large / Extra large text
       paddingHorizontal: 11,
       borderRadius: 999, // a pill
       borderWidth: 1,
@@ -1433,13 +1563,14 @@ function makeStyles({ colors, font }: Theme) {
       gap: 8,
     },
     gridCard: {
-      flex: 1, // each card takes half the row
-      maxWidth: "49%", // ...also the last one when the count is odd
-      padding: 10,
+      flex: 1, // each card takes a third of the row
+      maxWidth: "32%", // ...also the last ones when the row isn't full
       marginBottom: 8,
-      borderRadius: radius.medium + 2,
-      borderWidth: 1,
-      borderColor: colors.border,
+    },
+    gridInner: {
+      flex: 1,
+      padding: 8,
+      borderRadius: radius.medium,
       backgroundColor: colors.card,
       ...cardShadow,
     },
@@ -1447,77 +1578,99 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "flex-start",
       justifyContent: "space-between",
-      gap: 4,
-      marginBottom: 8,
+      marginBottom: 6,
+    },
+    moreButton: {
+      paddingHorizontal: 2,
     },
     thumb: {
       borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
     },
-    thumbLetters: {
-      fontFamily: fonts.label,
-    },
-    gridInner: {
-      flex: 1,
-      justifyContent: "space-between", // name on top, buttons at the bottom
-    },
     gridName: {
-      fontSize: font(13),
-      lineHeight: font(18),
-      minHeight: font(18) * 2, // always room for 2 lines, short names too
+      fontSize: font(12),
+      lineHeight: font(16),
+      minHeight: font(16) * 2, // always room for 2 lines, so the cards line up
       fontFamily: fonts.bodySemibold,
       color: colors.text,
     },
     gridPrice: {
-      fontSize: font(15),
+      fontSize: font(14),
       fontFamily: fonts.money,
       color: colors.green,
-      marginTop: 2,
+      marginTop: 4,
     },
-    gridActions: {
-      gap: 8,
-      marginTop: 10,
+    gridStock: {
+      fontSize: font(11),
+      fontFamily: fonts.bodyMedium,
     },
-    stepRow: {
+
+    // The quantity sheet
+    qtyInfo: {
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      marginBottom: 14,
+    },
+    qtyRow: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
+      justifyContent: "center",
+      gap: 24,
+      marginBottom: 14,
     },
-    stepButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 10,
+    qtyButton: {
+      width: 56,
+      height: 56,
+      borderRadius: 16,
       backgroundColor: colors.greyBg,
       alignItems: "center",
       justifyContent: "center",
     },
-    stepPlus: {
+    qtyPlus: {
       backgroundColor: colors.greenBg,
     },
-    stepCount: {
-      minWidth: 28,
+    qtyCount: {
+      minWidth: 56,
       textAlign: "center",
-      fontSize: font(16),
+      fontSize: font(34),
+      fontFamily: fonts.money,
+      color: colors.text,
+    },
+    qtyChips: {
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 8,
+      marginBottom: 16,
+    },
+    qtyChip: {
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    qtyChipOn: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    qtyChipText: {
+      fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
     },
-    sellButton: {
-      height: 44,
-      paddingHorizontal: 6,
-      borderRadius: 10,
-      overflow: "hidden", // keeps the gradient inside the corners
-      backgroundColor: colors.green,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    sellDisabled: {
-      backgroundColor: colors.disabled,
-    },
-    sellText: {
-      fontSize: font(15),
-      fontFamily: fonts.label,
+    qtyChipTextOn: {
       color: colors.white,
+    },
+    openProduct: {
+      alignSelf: "center",
+      marginTop: 14,
+    },
+    openProductText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.blue,
     },
 
     // Reminder card under the list

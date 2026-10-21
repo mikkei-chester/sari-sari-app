@@ -21,8 +21,10 @@ import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
+import { scanOk } from "@/feedback";
+import { PACK_NAMES } from "@/packs";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // Props = the settings a screen passes in, like attributes on an HTML tag:
@@ -52,7 +54,7 @@ type ProductFormProps = {
 // line and a "bought by the pack" helper, compact category chips, a compact
 // stock card, and the Save button fixed at the bottom of the screen.
 export default function ProductForm(props: ProductFormProps) {
-  const { colors, font } = useTheme();
+  const { colors, font, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   // Room for the phone's own bottom bar under the Save button
@@ -66,10 +68,18 @@ export default function ProductForm(props: ProductFormProps) {
   const [costText, setCostText] = useState(
     props.initial && props.initial.cost !== null ? String(props.initial.cost) : props.startCost ?? ""
   );
-  // "Bought by the pack?" helper: open or not, and the pack price / pieces
-  const [packOpen, setPackOpen] = useState(false);
+  // "Bought by the pack?": open or not, the pack's name ("case"), how many
+  // pieces are in it (saved with the product, for restocking by the pack),
+  // and the pack price (only to work out the puhunan per piece)
+  const initialHasPack = props.initial !== undefined && props.initial.packSize !== null;
+  const [packOpen, setPackOpen] = useState(initialHasPack);
+  const [packName, setPackName] = useState(
+    props.initial !== undefined && props.initial.packName !== null ? props.initial.packName : "case"
+  );
   const [packPriceText, setPackPriceText] = useState("");
-  const [packPiecesText, setPackPiecesText] = useState("");
+  const [packPiecesText, setPackPiecesText] = useState(
+    props.initial !== undefined && props.initial.packSize !== null ? String(props.initial.packSize) : ""
+  );
   // The chosen category ("" = none)
   const [category, setCategory] = useState(
     props.initial && props.initial.category !== null ? props.initial.category : props.startCategory ?? ""
@@ -147,6 +157,7 @@ export default function ProductForm(props: ProductFormProps) {
 
   // The scanner calls this with the code it read
   function handleScanned(code: string) {
+    scanOk();
     setBarcode(code);
     setScannerOpen(false);
   }
@@ -211,6 +222,14 @@ export default function ProductForm(props: ProductFormProps) {
       return;
     }
 
+    // The pack: saved only with 2 or more pieces in it (empty = no pack)
+    let savedPackName: string | null = null;
+    let savedPackSize: number | null = null;
+    if (trackStock && !isNaN(packPieces) && packPieces >= 2 && packName.trim() !== "") {
+      savedPackName = packName.trim().toLowerCase();
+      savedPackSize = packPieces;
+    }
+
     try {
       await props.onSave({
         name: cleanName,
@@ -223,6 +242,8 @@ export default function ProductForm(props: ProductFormProps) {
         photo: photo,
         cost: cost,
         category: category.trim() === "" ? null : category.trim(),
+        packName: savedPackName,
+        packSize: savedPackSize,
       });
     } catch (error) {
       // `instanceof Error` checks it's a real Error object, so we can show
@@ -288,7 +309,7 @@ export default function ProductForm(props: ProductFormProps) {
                   accessibilityRole="button"
                   accessibilityLabel={t("form.scan")}
                 >
-                  <Icon name="qr-code-scanner" size={font(18)} color={colors.white} />
+                  <Icon name="barcode-reader" size={font(18)} color={colors.white} />
                 </Pressable>
               </View>
             </View>
@@ -326,6 +347,8 @@ export default function ProductForm(props: ProductFormProps) {
                 />
               </View>
             </View>
+            {/* Simple mode: no puhunan box (the saved puhunan stays as it is) */}
+            {simpleMode ? null : (
             <View style={styles.flex1}>
               <Text style={styles.label}>{t("form.cost")}</Text>
               <View style={styles.moneyBox}>
@@ -341,10 +364,11 @@ export default function ProductForm(props: ProductFormProps) {
                 />
               </View>
             </View>
+            )}
           </View>
 
           {/* Live: how much the store earns on one piece */}
-          {hasBoth ? (
+          {hasBoth && !simpleMode ? (
             <Animated.View
               entering={FadeIn.duration(200)}
               style={[styles.tuboPill, { backgroundColor: tuboEach >= 0 ? colors.greenBg : colors.redBg }]}
@@ -358,10 +382,12 @@ export default function ProductForm(props: ProductFormProps) {
             </Animated.View>
           ) : null}
 
-          <View style={styles.helpRow}>
-            <Icon name="info-outline" size={font(14)} color={colors.textMuted} />
-            <Text style={styles.help}>{t("form.costHelp")}</Text>
-          </View>
+          {simpleMode ? null : (
+            <View style={styles.helpRow}>
+              <Icon name="info-outline" size={font(14)} color={colors.textMuted} />
+              <Text style={styles.help}>{t("form.costHelp")}</Text>
+            </View>
+          )}
 
           {/* Bought a pack? pack price ÷ pieces = puhunan for one */}
           <Pressable style={styles.packToggle} onPress={() => setPackOpen(!packOpen)} accessibilityRole="button">
@@ -371,7 +397,23 @@ export default function ProductForm(props: ProductFormProps) {
           </Pressable>
           {packOpen ? (
             <Animated.View entering={FadeIn.duration(200)} style={styles.packBox}>
+              {/* What the supplier calls one pack: case, box, dozen... */}
+              <Text style={styles.label}>{t("form.packName")}</Text>
+              <View style={styles.packNames}>
+                {PACK_NAMES.map((name) => (
+                  <Pressable
+                    key={name}
+                    style={[styles.packChip, packName === name ? styles.packChipOn : null]}
+                    onPress={() => setPackName(name)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: packName === name }}
+                  >
+                    <Text style={[styles.packChipText, packName === name ? styles.packChipTextOn : null]}>{name}</Text>
+                  </Pressable>
+                ))}
+              </View>
               <View style={styles.twoColumns}>
+                {simpleMode ? null : (
                 <View style={styles.flex1}>
                   <Text style={styles.label}>{t("form.packPrice")}</Text>
                   <View style={styles.moneyBox}>
@@ -386,6 +428,7 @@ export default function ProductForm(props: ProductFormProps) {
                     />
                   </View>
                 </View>
+                )}
                 <View style={styles.flex1}>
                   <Text style={styles.label}>{t("form.packPieces")}</Text>
                   <TextInput
@@ -398,7 +441,12 @@ export default function ProductForm(props: ProductFormProps) {
                   />
                 </View>
               </View>
-              {packEach !== null ? (
+              {!isNaN(packPieces) && packPieces >= 2 ? (
+                <Text style={styles.packSaved}>
+                  {t("form.packSaved", { name: packName, count: packPieces })}
+                </Text>
+              ) : null}
+              {packEach !== null && !simpleMode ? (
                 <View style={styles.packResultRow}>
                   <Text style={styles.packResult}>{t("form.packResult", { amount: formatPeso(packEach) })}</Text>
                   <Button
@@ -537,9 +585,8 @@ function makeStyles({ colors, font }: Theme) {
     card: {
       padding: 14,
       borderRadius: radius.large,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
+      ...cardShadow, // a soft shadow instead of a border
     },
     cardTitle: {
       fontSize: font(14),
@@ -602,7 +649,7 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 8,
     },
     input: {
-      height: 42,
+      minHeight: 42, // grows with Large / Extra large text
       borderWidth: 1,
       borderColor: colors.border,
       borderRadius: radius.small + 2,
@@ -636,7 +683,7 @@ function makeStyles({ colors, font }: Theme) {
     moneyBox: {
       flexDirection: "row",
       alignItems: "center",
-      height: 42,
+      minHeight: 42, // grows with Large / Extra large text
       paddingHorizontal: 10,
       borderWidth: 1,
       borderColor: colors.border,
@@ -701,6 +748,35 @@ function makeStyles({ colors, font }: Theme) {
       borderRadius: radius.medium,
       backgroundColor: colors.blueBg,
     },
+    packNames: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 6,
+      marginBottom: 10,
+    },
+    packChip: {
+      paddingVertical: 5,
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      backgroundColor: colors.card,
+    },
+    packChipOn: {
+      backgroundColor: colors.blue,
+    },
+    packChipText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    packChipTextOn: {
+      color: colors.white,
+    },
+    packSaved: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.blue,
+      marginTop: 8,
+    },
     packResultRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -719,7 +795,7 @@ function makeStyles({ colors, font }: Theme) {
       paddingTop: 8,
     },
     chip: {
-      height: 32,
+      minHeight: 32, // grows with Large / Extra large text
       paddingHorizontal: 12,
       justifyContent: "center",
       borderRadius: 999,

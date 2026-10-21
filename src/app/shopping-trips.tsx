@@ -7,6 +7,7 @@ import { Alert, FlatList, Pressable, Share, StyleSheet, Text, View } from "react
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
+import PressableScale from "@/components/PressableScale";
 import Sheet from "@/components/Sheet";
 import { getShoppingTripItems, getShoppingTrips, ShoppingTrip, ShoppingTripItem } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
@@ -80,8 +81,8 @@ export default function ShoppingTripsScreen() {
           <EmptyState icon="cart-outline" title={t("trips.empty")} message={t("trips.emptyMessage")} />
         }
         renderItem={({ item }) => (
-          <Pressable
-            style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+          <PressableScale
+            style={styles.row}
             onPress={() => openTrip(item)}
             accessibilityRole="button"
           >
@@ -96,7 +97,7 @@ export default function ShoppingTripsScreen() {
               </Text>
             </View>
             <Text style={styles.amount}>{formatPeso(item.total)}</Text>
-          </Pressable>
+          </PressableScale>
         )}
       />
 
@@ -157,8 +158,6 @@ function makeStyles({ colors, font }: Theme) {
       padding: 12,
       marginBottom: 8,
       borderRadius: radius.medium,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
       ...cardShadow,
     },

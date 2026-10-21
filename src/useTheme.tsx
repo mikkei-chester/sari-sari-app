@@ -13,6 +13,7 @@ import { createContext, ReactNode, useContext, useEffect, useMemo, useState } fr
 import { Appearance, useColorScheme } from "react-native";
 
 import { getSetting, setSetting } from "@/db";
+import { setScanSoundOn } from "@/feedback";
 import i18n, { LanguageSetting, resolveLanguage } from "@/i18n";
 import { Colors, darkColors, lightColors, textScales, TextSize } from "@/theme";
 
@@ -32,6 +33,9 @@ export type Theme = {
   // The language is kept here too (same idea: an app-wide setting)
   languageSetting: LanguageSetting;
   setLanguageSetting: (setting: LanguageSetting) => void;
+  // Simple mode: hides reports, puhunan/tubo and expenses (Settings)
+  simpleMode: boolean;
+  setSimpleMode: (on: boolean) => void;
 };
 
 // The context itself. `null` until a ThemeProvider gives it a value.
@@ -42,6 +46,7 @@ export function ThemeProvider(props: { children: ReactNode }) {
   const [themeSetting, setThemeSettingState] = useState<ThemeSetting>("system");
   const [textSize, setTextSizeState] = useState<TextSize>("normal");
   const [languageSetting, setLanguageState] = useState<LanguageSetting>("system");
+  const [simpleMode, setSimpleModeState] = useState(false);
 
   // The phone's own light/dark choice. It's also changed by
   // Appearance.setColorScheme below, so it always matches what we show.
@@ -59,6 +64,9 @@ export function ThemeProvider(props: { children: ReactNode }) {
         if (savedSize === "normal" || savedSize === "large" || savedSize === "xlarge") {
           setTextSizeState(savedSize);
         }
+        setSimpleModeState((await getSetting(db, "simple_mode")) === "1");
+        // Not a theme setting, but it's loaded here with the others at start
+        setScanSoundOn((await getSetting(db, "scan_sound")) !== "0");
         const savedLanguage = await getSetting(db, "language");
         if (savedLanguage === "en" || savedLanguage === "tl" || savedLanguage === "ceb") {
           setLanguageState(savedLanguage);
@@ -99,6 +107,11 @@ export function ThemeProvider(props: { children: ReactNode }) {
     setSetting(db, "language", setting).catch((error) => console.log("Couldn't save language:", error));
   }
 
+  function setSimpleMode(on: boolean) {
+    setSimpleModeState(on);
+    setSetting(db, "simple_mode", on ? "1" : "0").catch((error) => console.log("Couldn't save simple mode:", error));
+  }
+
   // Work out the mode: the owner's choice, or the phone's for "System"
   let mode: "light" | "dark" = "light";
   if (themeSetting === "dark") {
@@ -122,8 +135,10 @@ export function ThemeProvider(props: { children: ReactNode }) {
       setTextSize,
       languageSetting,
       setLanguageSetting,
+      simpleMode,
+      setSimpleMode,
     }),
-    [mode, scale, themeSetting, textSize, languageSetting]
+    [mode, scale, themeSetting, textSize, languageSetting, simpleMode]
   );
 
   return <ThemeContext.Provider value={theme}>{props.children}</ThemeContext.Provider>;

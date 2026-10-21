@@ -269,7 +269,7 @@ function makeStyles({ colors, font }: Theme) {
     searchBar: {
       flexDirection: "row",
       alignItems: "center",
-      height: 46,
+      minHeight: 46, // grows with Large / Extra large text
       paddingHorizontal: 12,
       gap: 8,
       borderRadius: radius.medium,
@@ -289,7 +289,7 @@ function makeStyles({ colors, font }: Theme) {
       paddingBottom: 10,
     },
     chip: {
-      height: 30,
+      minHeight: 30, // grows with Large / Extra large text
       paddingHorizontal: 12,
       justifyContent: "center",
       borderRadius: 999,
@@ -324,8 +324,6 @@ function makeStyles({ colors, font }: Theme) {
       maxWidth: "48.5%", // the last card stays half width when the count is odd
       marginBottom: 10,
       borderRadius: radius.large,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.card,
       overflow: "hidden", // the photo follows the rounded corners
       ...cardShadow,
