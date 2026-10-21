@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -157,6 +157,81 @@ function Thumb(props: { photo: string | null; name: string; category: string | n
     </View>
   );
 }
+
+// One product card in the 3-per-row grid.
+// memo(...) = React skips redrawing this card when its props are the SAME as
+// last time. With 500 products, a sale then redraws ONE card, not 500.
+// That only works if the props really stay the same: `item` is the same
+// object unless that product changed, and onSell / onMore never change
+// (see the useCallback + useRef in HomeScreen).
+type ProductCardProps = {
+  item: Product;
+  index: number;
+  onSell: (product: Product) => void;
+  onMore: (product: Product) => void;
+};
+
+const ProductCard = memo(function ProductCard(props: ProductCardProps) {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const item = props.item;
+
+  // Loose items (trackStock false) are never low or sold out
+  const isLow = item.trackStock && item.stock <= item.lowStockLevel;
+  const isSoldOut = item.trackStock && item.stock === 0;
+
+  let stockText = t("home.left", { count: item.stock });
+  let stockColor = colors.textSoft;
+  if (!item.trackStock) {
+    stockText = t("home.loose");
+  } else if (isSoldOut) {
+    stockText = t("home.out");
+    stockColor = colors.red;
+  } else if (isLow) {
+    stockColor = colors.red;
+  }
+
+  return (
+    // Only the first 12 cards fade in (the first screen). Cards that appear
+    // while scrolling just show: animating hundreds of them made it slow.
+    <Animated.View
+      entering={props.index < 12 ? FadeInDown.delay(props.index * 25).duration(260) : undefined}
+      style={styles.gridCard}
+    >
+      {/* Tap = sell 1. Hold (or ⋯) = choose how many / open the product.
+          Scrolling never counts as a tap. */}
+      <PressableScale
+        style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
+        onPress={() => props.onSell(item)}
+        onLongPress={() => props.onMore(item)}
+        accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
+      >
+        <View style={styles.gridTop}>
+          <Thumb photo={item.photo} name={item.name} category={item.category} size={36} />
+          <Pressable
+            style={styles.moreButton}
+            onPress={() => props.onMore(item)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t("home.moreOptions", { name: item.name })}
+          >
+            <Icon name="more-horiz" size={font(18)} color={colors.textMuted} />
+          </Pressable>
+        </View>
+        <Text style={styles.gridName} numberOfLines={2}>
+          {item.name}
+        </Text>
+        <Text style={styles.gridPrice} numberOfLines={1}>
+          {formatPeso(item.price)}
+        </Text>
+        <Text style={[styles.gridStock, { color: stockColor }]} numberOfLines={1}>
+          {stockText}
+        </Text>
+      </PressableScale>
+    </Animated.View>
+  );
+});
 
 // A filter chip, e.g. "All (124)" or "● Low stock (4)"
 type ChipProps = {
@@ -342,6 +417,16 @@ export default function Index() {
     handleSell(product, 1);
   }
 
+  // The cards get onSell / onMore functions that NEVER change, so memo can
+  // skip them. useRef holds the newest quickSell / openQuantity (they change
+  // on every redraw); the stable function just calls whatever is in the ref.
+  const quickSellRef = useRef(quickSell);
+  quickSellRef.current = quickSell;
+  const openQuantityRef = useRef(openQuantity);
+  openQuantityRef.current = openQuantity;
+  const onSellCard = useCallback((product: Product) => quickSellRef.current(product), []);
+  const onMoreCard = useCallback((product: Product) => openQuantityRef.current(product), []);
+
   // Long-press / ⋯ → the sheet, starting at 1
   function openQuantity(product: Product) {
     setQtyCount(1);
@@ -376,8 +461,17 @@ export default function Index() {
     try {
       // sell() gives back null if there isn't enough stock
       const saleId = await sell(db, product, quantity);
-      await loadAll();
       if (saleId !== null) {
+        // Show the new stock right away: a NEW object for this one product
+        // (so its card redraws); the other products stay the same objects
+        // (so their cards don't). No need to reload all products.
+        if (product.trackStock) {
+          setProducts((current) =>
+            current.map((p) => (p.id === product.id ? { ...p, stock: p.stock - quantity } : p))
+          );
+        }
+        // The rest (today's money, undo bar, 🔔) in the background: no await
+        refreshAfterSale();
         setToastTone("success");
         setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
         setToast(
@@ -390,6 +484,17 @@ export default function Index() {
       }
     } catch (error) {
       Alert.alert(t("home.couldntSell"), String(error));
+    }
+  }
+
+  // After a sale: only what a sale changes besides the stock
+  async function refreshAfterSale() {
+    try {
+      setRecentSale(await getRecentSale(db));
+      setToday(await getSalesTotals(db, 1));
+      setAlertCount((await getAlerts(db)).length);
+    } catch (error) {
+      console.log("Couldn't refresh after the sale:", error);
     }
   }
 
@@ -553,7 +658,10 @@ export default function Index() {
 
   // What the list shows: first the chip, then the search text.
   // While searching, look in ALL products (ignore the chips), so nothing is missed.
-  const searchText = search.trim().toLowerCase();
+  // useDeferredValue: the search BOX updates at once (typing stays smooth);
+  // the LIST follows a moment later, when the phone has time
+  const deferredSearch = useDeferredValue(search);
+  const searchText = deferredSearch.trim().toLowerCase();
   const isSearching = searchText !== "";
   let chipProducts = products;
   if (!isSearching && filter === "low") {
@@ -893,60 +1001,15 @@ export default function Index() {
         key="grid-3"
         numColumns={3}
         columnWrapperStyle={styles.gridRow}
-        renderItem={({ item, index }) => {
-          // Loose items (trackStock false) are never low or sold out
-          const isLow = item.trackStock && item.stock <= item.lowStockLevel;
-          const isSoldOut = item.trackStock && item.stock === 0;
-
-          let stockText = t("home.left", { count: item.stock });
-          let stockColor = colors.textSoft;
-          if (!item.trackStock) {
-            stockText = t("home.loose");
-          } else if (isSoldOut) {
-            stockText = t("home.out");
-            stockColor = colors.red;
-          } else if (isLow) {
-            stockColor = colors.red;
-          }
-
-          return (
-            <Animated.View
-              entering={FadeInDown.delay(Math.min(index, 12) * 25).duration(260)}
-              style={styles.gridCard}
-            >
-              {/* Tap = sell 1. Hold (or ⋯) = choose how many / open the product.
-                  Scrolling never counts as a tap. */}
-              <PressableScale
-                style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
-                onPress={() => quickSell(item)}
-                onLongPress={() => openQuantity(item)}
-                accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
-              >
-                <View style={styles.gridTop}>
-                  <Thumb photo={item.photo} name={item.name} category={item.category} size={36} />
-                  <Pressable
-                    style={styles.moreButton}
-                    onPress={() => openQuantity(item)}
-                    hitSlop={10}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("home.moreOptions", { name: item.name })}
-                  >
-                    <Icon name="more-horiz" size={font(18)} color={colors.textMuted} />
-                  </Pressable>
-                </View>
-                <Text style={styles.gridName} numberOfLines={2}>
-                  {item.name}
-                </Text>
-                <Text style={styles.gridPrice} numberOfLines={1}>
-                  {formatPeso(item.price)}
-                </Text>
-                <Text style={[styles.gridStock, { color: stockColor }]} numberOfLines={1}>
-                  {stockText}
-                </Text>
-              </PressableScale>
-            </Animated.View>
-          );
-        }}
+        renderItem={({ item, index }) => (
+          <ProductCard item={item} index={index} onSell={onSellCard} onMore={onMoreCard} />
+        )}
+        // Draw about 2 screens of rows at first, then a few more at a time;
+        // rows far off screen are let go (big lists stay light)
+        initialNumToRender={18}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        removeClippedSubviews
       />
 
       {/* Long-press / ⋯ on a card: how many, then Sell (or open the product) */}
