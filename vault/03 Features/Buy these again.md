@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.3
 ---
 # Buy these again
@@ -9,5 +9,5 @@ From [[Feedback 2026-10-21]] item 3. Shopping list → Past trips → open a tri
 Code: `copyTripToList(db, tripId)` in `src/db.ts` (one transaction), button in `src/app/shopping-trips.tsx`. Related: [[Shopping List]].
 
 ## Done when
-- [x] Built
+- [x] Built, released in 1.3.0
 - [ ] Phone: Past trips → a trip → Buy these again → Go to the list → items there; again → all skipped

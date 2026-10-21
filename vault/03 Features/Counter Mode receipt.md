@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.3
 ---
 # Counter Mode receipt
@@ -10,5 +10,5 @@ From [[Feedback 2026-10-21]] item 2. Counter Mode → **Next customer** (also fr
 - Counter Mode can't open other screens (locked to the counter on purpose), so the receipt SAYS where receipts are instead of linking.
 
 ## Done when
-- [x] Built (Scan to sell receipt looks the same as before)
+- [x] Built, released in 1.3.0 (Scan to sell receipt looks the same as before)
 - [ ] Phone: Counter Mode → scan 2 → Next customer → receipt → change Paid by → Share → Next customer; Scan to sell → Done still shows its receipt

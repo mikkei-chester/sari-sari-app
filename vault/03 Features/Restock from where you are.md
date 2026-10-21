@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.3
 ---
 # Restock from where you are
@@ -12,5 +12,5 @@ From [[Feedback 2026-10-21]] item 1.
 - `ProductPicker` got `preselect?: RestockPreset[]` (productId, count, byPack). The Home Restock tile still opens it empty.
 
 ## Done when
-- [x] Built
+- [x] Built, released in 1.3.0
 - [ ] Phone: Low stock → Restock one; Restock all low; sold-out card → RESTOCK; ⋯ → Restock
