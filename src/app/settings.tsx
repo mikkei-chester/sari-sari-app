@@ -3,9 +3,9 @@ import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
-import Button, { IconName } from "@/components/Button";
+import { IconName } from "@/components/Button";
 import Card from "@/components/Card";
 import Header from "@/components/Header";
 import Input from "@/components/Input";
@@ -13,7 +13,6 @@ import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
-import { addTestProducts, removeTestProducts } from "@/devTools";
 import { scanOk, setScanSoundOn } from "@/feedback";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
 import { fonts, TextSize } from "@/theme";
@@ -301,36 +300,6 @@ export default function SettingsScreen() {
         <Money value={1250.5} size={30} color={colors.green} />
         <Text style={styles.sampleText}>{t("settings.previewText")}</Text>
       </Card>
-      {/* TEMPORARY (release item 11): only while developing, never in the APK */}
-      {__DEV__ ? (
-        <>
-          <Header title="Test data (dev only)" />
-          <Card>
-            <Text style={styles.note}>Adds fake products named "TEST …" to check speed. Remove them after.</Text>
-            <Button
-              title="Add 500 test products"
-              color="blue"
-              outline
-              onPress={() => {
-                addTestProducts(db, 500)
-                  .then(() => Alert.alert("Added", "500 test products. Go to Home and scroll / search."))
-                  .catch((error) => Alert.alert("Couldn't add", String(error)));
-              }}
-            />
-            <Button
-              title="Remove all test products"
-              color="red"
-              outline
-              style={styles.goalInput}
-              onPress={() => {
-                removeTestProducts(db)
-                  .then((count) => Alert.alert("Removed", `${count} test products and their sales are gone.`))
-                  .catch((error) => Alert.alert("Couldn't remove", String(error)));
-              }}
-            />
-          </Card>
-        </>
-      ) : null}
       {pinModal}
     </ScrollView>
   );
