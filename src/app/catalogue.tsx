@@ -269,7 +269,7 @@ function makeStyles({ colors, font }: Theme) {
     searchBar: {
       flexDirection: "row",
       alignItems: "center",
-      height: 46,
+      minHeight: 46, // grows with Large / Extra large text
       paddingHorizontal: 12,
       gap: 8,
       borderRadius: radius.medium,
@@ -289,7 +289,7 @@ function makeStyles({ colors, font }: Theme) {
       paddingBottom: 10,
     },
     chip: {
-      height: 30,
+      minHeight: 30, // grows with Large / Extra large text
       paddingHorizontal: 12,
       justifyContent: "center",
       borderRadius: 999,

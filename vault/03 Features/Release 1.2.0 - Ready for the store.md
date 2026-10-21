@@ -24,7 +24,7 @@ Mikkei's plan (2026-10-21) to get Sarry ready for Nanay and Tatay. After this: [
 - [x] 10. (⚠ not tested) Simple mode: hides reports, puhunan/tubo, expenses; turning it off needs the PIN
 
 ## Before Nanay and Tatay use it
-- [ ] 11. Test with hundreds of fake products (smooth scroll + search), then remove all test data
-- [ ] 12. Every screen in dark mode and the largest text size
+- [x] 11. (speed fix accepted without a re-test; ⚠ test products: tap Remove, then delete `src/devTools.ts` + its Settings card) Test with hundreds of fake products (smooth scroll + search), then remove all test data
+- [x] 12. (code check done; ⚠ phone look pending) Every screen in dark mode and the largest text size
 - [ ] 13. Trim the release build size; same package `com.mikkei.sarry` + same signing (installs over 1.1.0, keeps data); version 1.2.0 / versionCode 4
 - [ ] 14. Git tag `v1.2.0` (release)

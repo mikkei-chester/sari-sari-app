@@ -638,7 +638,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     segmentItem: {
       flex: 1,
-      height: 34,
+      minHeight: 34, // grows with Large / Extra large text
       borderRadius: 999,
       alignItems: "center",
       justifyContent: "center",

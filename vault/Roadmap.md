@@ -16,7 +16,7 @@ What's in it since the 1.0 APK: v8 (payment methods, transactions, GCash/Maya QR
 **2026-10-21:** also built: [[Customer phone and utang limit]] (db v11), [[End-of-day summary]] (⚠ not tested).
 **2026-10-21: RELEASE 1.2.0 PLAN** (branch `release/1.2.0`): [[Release 1.2.0 - Ready for the store]] (14 items, in order). After it: [[Future Roadmap]] (feedback from real use first).
 **Saved for the next feature round:** [[Feedback 2026-10-21]] (restock from Low stock / sold-out, Counter receipt, reuse shopping lists, PIN once).
-▶ **Next (resume here):** branch `release/1.2.0`. Items 1 ✓ tested; 2–10 built, ⚠ NOT tested → Mikkei tests (item 3's tile removal undone: [[Keep all fast operations on Home]]). Then item 11 (hundreds of fake products: smooth? then remove them). After the release: [[Feedback 2026-10-21]].
+▶ **Next (resume here):** branch `release/1.2.0`. Items 1 ✓ tested; 2–12 built, ⚠ NOT tested → Mikkei tests (item 3's tile removal undone: [[Keep all fast operations on Home]]). Then: remove test products + delete `src/devTools.ts`; item 13 (release build) + 14 (tag). After the release: [[Feedback 2026-10-21]].
 (Older:) 1.1.0 is installed on the phone. [[Home and shopping feedback 2026-10-20]] steps 1–5 all built, ⚠ NOT TESTED (Home 5 tiles + More, product cards; shopping prices + total; new items → Add product; Receipts; Past trips). → Mikkei starts the server (new routes `/receipts`, `/shopping-trips` clear the tsc route errors), tests, sends screenshots. Then [[Notifications]] step 2 (stop the server first to install expo-notifications), Phase 5, Phase 6.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 

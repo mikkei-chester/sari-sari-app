@@ -452,7 +452,7 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      height: 42,
+      minHeight: 42, // grows with Large / Extra large text
       paddingHorizontal: 12,
       borderRadius: radius.medium,
       borderWidth: 1,
@@ -469,7 +469,7 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      height: 42,
+      minHeight: 42, // grows with Large / Extra large text
       paddingHorizontal: 12,
       borderRadius: radius.medium,
       backgroundColor: colors.purple,
@@ -486,7 +486,7 @@ function makeStyles({ colors, font }: Theme) {
       paddingBottom: 12,
     },
     chip: {
-      height: 30,
+      minHeight: 30, // grows with Large / Extra large text
       paddingHorizontal: 12,
       justifyContent: "center",
       borderRadius: 999,

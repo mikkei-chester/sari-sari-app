@@ -222,7 +222,8 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
         <Text style={styles.gridName} numberOfLines={2}>
           {item.name}
         </Text>
-        <Text style={styles.gridPrice} numberOfLines={1}>
+        {/* adjustsFontSizeToFit: a long price shrinks a little instead of being cut */}
+        <Text style={styles.gridPrice} numberOfLines={1} adjustsFontSizeToFit>
           {formatPeso(item.price)}
         </Text>
         <Text style={[styles.gridStock, { color: stockColor }]} numberOfLines={1}>
@@ -1179,7 +1180,7 @@ function makeStyles({ colors, font }: Theme) {
     searchBar: {
       flexDirection: "row",
       alignItems: "center",
-      height: 46,
+      minHeight: 46, // grows with Large / Extra large text
       paddingLeft: 12,
       paddingRight: 5,
       borderRadius: radius.medium,
@@ -1203,7 +1204,7 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      height: 34,
+      minHeight: 34, // grows with Large / Extra large text
       paddingHorizontal: 10,
       borderRadius: radius.small + 2,
       borderWidth: 1,
@@ -1535,7 +1536,7 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
-      height: 30,
+      minHeight: 30, // grows with Large / Extra large text
       paddingHorizontal: 11,
       borderRadius: 999, // a pill
       borderWidth: 1,

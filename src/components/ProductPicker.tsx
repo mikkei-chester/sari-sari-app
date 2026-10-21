@@ -275,7 +275,7 @@ function makeStyles({ colors, font }: Theme) {
       borderColor: colors.blue,
     },
     unitText: {
-      fontSize: 12,
+      fontSize: font(12),
       fontWeight: "600",
       color: colors.textSoft,
     },
@@ -283,7 +283,7 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.white,
     },
     unitPieces: {
-      fontSize: 12,
+      fontSize: font(12),
       color: colors.blue,
     },
     row: {

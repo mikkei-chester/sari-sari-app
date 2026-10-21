@@ -649,7 +649,7 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 8,
     },
     input: {
-      height: 42,
+      minHeight: 42, // grows with Large / Extra large text
       borderWidth: 1,
       borderColor: colors.border,
       borderRadius: radius.small + 2,
@@ -683,7 +683,7 @@ function makeStyles({ colors, font }: Theme) {
     moneyBox: {
       flexDirection: "row",
       alignItems: "center",
-      height: 42,
+      minHeight: 42, // grows with Large / Extra large text
       paddingHorizontal: 10,
       borderWidth: 1,
       borderColor: colors.border,
@@ -795,7 +795,7 @@ function makeStyles({ colors, font }: Theme) {
       paddingTop: 8,
     },
     chip: {
-      height: 32,
+      minHeight: 32, // grows with Large / Extra large text
       paddingHorizontal: 12,
       justifyContent: "center",
       borderRadius: 999,

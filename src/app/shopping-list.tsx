@@ -686,7 +686,7 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
       gap: 6,
-      height: 38,
+      minHeight: 38, // grows with Large / Extra large text
       borderRadius: radius.medium,
     },
     navText: {
