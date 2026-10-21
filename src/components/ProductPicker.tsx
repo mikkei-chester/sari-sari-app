@@ -1,8 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import { getAllProducts, Product } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
@@ -30,6 +32,7 @@ type ProductPickerProps = {
 export default function ProductPicker(props: ProductPickerProps) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
@@ -117,7 +120,7 @@ export default function ProductPicker(props: ProductPickerProps) {
           data={shown}
           keyExtractor={(item) => item.id.toString()}
           keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<Text style={styles.empty}>No products found.</Text>}
+          ListEmptyComponent={<EmptyState icon="search-outline" title={t("empty.noMatchTitle")} message={t("empty.pickerMessage")} />}
           renderItem={({ item }) => {
             const quantity = quantityOf(item);
             const soldOut = !isRestock && item.trackStock && item.stock === 0;
@@ -252,12 +255,6 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.text,
       minWidth: 26,
       textAlign: "center",
-    },
-    empty: {
-      fontSize: font(15),
-      color: colors.textMuted,
-      textAlign: "center",
-      marginTop: 20,
     },
     footer: {
       flexDirection: "row",

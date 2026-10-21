@@ -31,6 +31,7 @@ import {
 } from "@/db";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
+import EmptyState from "@/components/EmptyState";
 import BarChart, { Bar } from "@/components/BarChart";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
@@ -531,7 +532,7 @@ export default function TodayScreen() {
         data={byProduct}
         keyExtractor={(item) => item.productId.toString()}
         ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={styles.empty}>Nothing sold yet.</Text>}
+        ListEmptyComponent={<EmptyState icon="bar-chart-outline" title={t("empty.noSalesTitle")} message={t("empty.noSalesMessage")} />}
         contentContainerStyle={styles.content}
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 30).duration(240)} style={styles.row}>
@@ -1054,12 +1055,6 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(15),
       fontFamily: fonts.money,
       color: colors.green,
-    },
-    empty: {
-      fontSize: font(16),
-      textAlign: "center",
-      marginTop: 20,
-      color: colors.textSoft,
     },
     modal: {
       flexGrow: 1, // in a ScrollView: at least full height, can grow longer

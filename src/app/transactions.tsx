@@ -1,9 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
+import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import EmptyState from "@/components/EmptyState";
 import { usePinGate } from "@/components/PinGate";
 import {
   deleteHistoryItem,
@@ -35,6 +37,7 @@ export default function TransactionsScreen() {
   const { colors } = useTheme();
   const METHOD_STYLE = methodStyles(colors);
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   // Owner PIN: voiding and deleting need it (if one is set)
   const { askPin, pinModal } = usePinGate();
@@ -196,7 +199,7 @@ export default function TransactionsScreen() {
             <Text style={styles.hint}>Tap a line to change how it was paid, or to void it.</Text>
           </View>
         }
-        ListEmptyComponent={<Text style={styles.empty}>Nothing here yet.</Text>}
+        ListEmptyComponent={<EmptyState icon="time-outline" title={t("empty.transactionsTitle")} message={t("empty.transactionsMessage")} />}
         renderItem={({ item, index }) => {
           // A date header when the day changes from the row above
           const day = item.at.slice(0, 10);
@@ -366,12 +369,6 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 8,
       borderRadius: 999,
       overflow: "hidden",
-    },
-    empty: {
-      fontSize: font(15),
-      color: colors.textMuted,
-      textAlign: "center",
-      marginTop: 20,
     },
   });
 }

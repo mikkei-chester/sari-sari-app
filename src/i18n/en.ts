@@ -128,6 +128,21 @@ export const en = {
     closeMessage: "Count the drawer and close today's sales.",
   },
 
+  // Friendly empty states (an icon, a title, what to do)
+  empty: {
+    expensesTitle: "No expenses yet",
+    expensesMessage: "Write down what you pay for the store, like ice, a bill or the jeep fare to the supplier.",
+    transactionsTitle: "Nothing here yet",
+    transactionsMessage: "Sales, utang and payments show up here as they happen.",
+    removedTitle: "No removed products",
+    removedMessage: "Products you remove are kept here, so you can bring them back.",
+    noMatchTitle: "Nothing matches",
+    noMatchMessage: "Try a shorter word, or check the spelling.",
+    pickerMessage: "Try a shorter word, or add the product first.",
+    noSalesTitle: "Nothing sold yet",
+    noSalesMessage: "The best sellers show up here after the first sale.",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",

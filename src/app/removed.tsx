@@ -1,8 +1,10 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
+import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
 
+import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import { getArchivedProducts, Product, unarchiveProduct } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
@@ -11,6 +13,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 // This file is the route "/removed": products that were removed (archived).
 export default function RemovedProductsScreen() {
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   const [products, setProducts] = useState<Product[]>([]);
 
@@ -43,7 +46,7 @@ export default function RemovedProductsScreen() {
       <FlatList
         data={products}
         keyExtractor={(item) => item.id.toString()}
-        ListEmptyComponent={<Text style={styles.empty}>No removed products.</Text>}
+        ListEmptyComponent={<EmptyState icon="archive-outline" title={t("empty.removedTitle")} message={t("empty.removedMessage")} />}
         renderItem={({ item }) => (
           <View style={styles.row}>
             <View style={styles.details}>
@@ -94,12 +97,6 @@ function makeStyles({ colors, font }: Theme) {
     info: {
       fontSize: font(14),
       color: colors.textMuted,
-    },
-    empty: {
-      fontSize: font(16),
-      textAlign: "center",
-      marginTop: 40,
-      color: colors.textSoft,
     },
   });
 }

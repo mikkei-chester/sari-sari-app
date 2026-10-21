@@ -1,9 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
+import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
 
+import EmptyState from "@/components/EmptyState";
 import { getAllProducts } from "@/db";
 import { Essential, ESSENTIALS } from "@/essentials";
 import { cardShadow, radius } from "@/theme";
@@ -15,6 +17,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 export default function EssentialsScreen() {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   // Names (lowercase) of products already in the store, to show "✓ added"
   const [haveNames, setHaveNames] = useState<string[]>([]);
@@ -85,7 +88,7 @@ export default function EssentialsScreen() {
         </View>
       }
       renderSectionHeader={({ section }) => <Text style={styles.sectionTitle}>{section.title}</Text>}
-      ListEmptyComponent={<Text style={styles.empty}>Nothing matches.</Text>}
+      ListEmptyComponent={<EmptyState icon="search-outline" title={t("empty.noMatchTitle")} message={t("empty.noMatchMessage")} />}
       renderItem={({ item }) => {
         const have = haveNames.includes(item.name.toLowerCase());
         return (
@@ -175,12 +178,6 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontWeight: "bold",
       color: colors.green,
-    },
-    empty: {
-      fontSize: font(15),
-      color: colors.textMuted,
-      textAlign: "center",
-      marginTop: 20,
     },
   });
 }
