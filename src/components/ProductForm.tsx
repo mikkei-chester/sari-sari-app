@@ -22,6 +22,7 @@ import Icon from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
 import { scanOk } from "@/feedback";
+import { PACK_NAMES } from "@/packs";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -67,10 +68,18 @@ export default function ProductForm(props: ProductFormProps) {
   const [costText, setCostText] = useState(
     props.initial && props.initial.cost !== null ? String(props.initial.cost) : props.startCost ?? ""
   );
-  // "Bought by the pack?" helper: open or not, and the pack price / pieces
-  const [packOpen, setPackOpen] = useState(false);
+  // "Bought by the pack?": open or not, the pack's name ("case"), how many
+  // pieces are in it (saved with the product, for restocking by the pack),
+  // and the pack price (only to work out the puhunan per piece)
+  const initialHasPack = props.initial !== undefined && props.initial.packSize !== null;
+  const [packOpen, setPackOpen] = useState(initialHasPack);
+  const [packName, setPackName] = useState(
+    props.initial !== undefined && props.initial.packName !== null ? props.initial.packName : "case"
+  );
   const [packPriceText, setPackPriceText] = useState("");
-  const [packPiecesText, setPackPiecesText] = useState("");
+  const [packPiecesText, setPackPiecesText] = useState(
+    props.initial !== undefined && props.initial.packSize !== null ? String(props.initial.packSize) : ""
+  );
   // The chosen category ("" = none)
   const [category, setCategory] = useState(
     props.initial && props.initial.category !== null ? props.initial.category : props.startCategory ?? ""
@@ -213,6 +222,14 @@ export default function ProductForm(props: ProductFormProps) {
       return;
     }
 
+    // The pack: saved only with 2 or more pieces in it (empty = no pack)
+    let savedPackName: string | null = null;
+    let savedPackSize: number | null = null;
+    if (trackStock && !isNaN(packPieces) && packPieces >= 2 && packName.trim() !== "") {
+      savedPackName = packName.trim().toLowerCase();
+      savedPackSize = packPieces;
+    }
+
     try {
       await props.onSave({
         name: cleanName,
@@ -225,6 +242,8 @@ export default function ProductForm(props: ProductFormProps) {
         photo: photo,
         cost: cost,
         category: category.trim() === "" ? null : category.trim(),
+        packName: savedPackName,
+        packSize: savedPackSize,
       });
     } catch (error) {
       // `instanceof Error` checks it's a real Error object, so we can show
@@ -373,6 +392,21 @@ export default function ProductForm(props: ProductFormProps) {
           </Pressable>
           {packOpen ? (
             <Animated.View entering={FadeIn.duration(200)} style={styles.packBox}>
+              {/* What the supplier calls one pack: case, box, dozen... */}
+              <Text style={styles.label}>{t("form.packName")}</Text>
+              <View style={styles.packNames}>
+                {PACK_NAMES.map((name) => (
+                  <Pressable
+                    key={name}
+                    style={[styles.packChip, packName === name ? styles.packChipOn : null]}
+                    onPress={() => setPackName(name)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: packName === name }}
+                  >
+                    <Text style={[styles.packChipText, packName === name ? styles.packChipTextOn : null]}>{name}</Text>
+                  </Pressable>
+                ))}
+              </View>
               <View style={styles.twoColumns}>
                 <View style={styles.flex1}>
                   <Text style={styles.label}>{t("form.packPrice")}</Text>
@@ -400,6 +434,11 @@ export default function ProductForm(props: ProductFormProps) {
                   />
                 </View>
               </View>
+              {!isNaN(packPieces) && packPieces >= 2 ? (
+                <Text style={styles.packSaved}>
+                  {t("form.packSaved", { name: packName, count: packPieces })}
+                </Text>
+              ) : null}
               {packEach !== null ? (
                 <View style={styles.packResultRow}>
                   <Text style={styles.packResult}>{t("form.packResult", { amount: formatPeso(packEach) })}</Text>
@@ -701,6 +740,35 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 4,
       borderRadius: radius.medium,
       backgroundColor: colors.blueBg,
+    },
+    packNames: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 6,
+      marginBottom: 10,
+    },
+    packChip: {
+      paddingVertical: 5,
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      backgroundColor: colors.card,
+    },
+    packChipOn: {
+      backgroundColor: colors.blue,
+    },
+    packChipText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    packChipTextOn: {
+      color: colors.white,
+    },
+    packSaved: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.blue,
+      marginTop: 8,
     },
     packResultRow: {
       flexDirection: "row",

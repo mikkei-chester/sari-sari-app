@@ -20,6 +20,7 @@ import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import { photoUri } from "@/photos";
 import { formatPeso, radius } from "@/theme";
+import { packBreakdown } from "@/packs";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/product/[id]".
@@ -322,6 +323,10 @@ export default function ProductDetailScreen() {
                 <Text style={[styles.statValue, isLow ? { color: colors.red } : null]}>
                   {product.stock}
                 </Text>
+                {/* Bought by the pack: how many full packs that is */}
+                {packBreakdown(product.stock, product.packName, product.packSize) !== null ? (
+                  <Text style={styles.statSub}>{packBreakdown(product.stock, product.packName, product.packSize)}</Text>
+                ) : null}
               </View>
             ) : null}
             {product.trackStock ? (
@@ -413,6 +418,11 @@ export default function ProductDetailScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    statSub: {
+      fontSize: font(11),
+      color: colors.textSoft,
+      marginTop: 2,
+    },
     screen: {
       padding: 16,
       paddingBottom: 40,

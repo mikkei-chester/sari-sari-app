@@ -7,10 +7,12 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "r
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import { getAllProducts, Product } from "@/db";
+import { packWord } from "@/packs";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
-// One chosen product and how many
+// One chosen product and how many (always in PIECES, also when restocking
+// by the pack: 2 cases of 24 → quantity 48)
 export type PickedItem = {
   product: Product;
   quantity: number;
@@ -39,6 +41,9 @@ export default function ProductPicker(props: ProductPickerProps) {
   // How many of each product: { productId: quantity }.
   // Record<number, number> = an object whose keys and values are numbers.
   const [quantities, setQuantities] = useState<Record<number, number>>({});
+  // Restocking: which products are counted in packs instead of pieces
+  // ({ productId: true } = the − / + count cases)
+  const [byPack, setByPack] = useState<Record<number, boolean>>({});
 
   // Each time the popup opens: load the products and start with an empty cart
   useEffect(() => {
@@ -47,6 +52,7 @@ export default function ProductPicker(props: ProductPickerProps) {
     }
     setSearch("");
     setQuantities({});
+    setByPack({});
     async function load() {
       try {
         setProducts(await getAllProducts(db));
@@ -56,6 +62,25 @@ export default function ProductPicker(props: ProductPickerProps) {
     }
     load();
   }, [props.visible]);
+
+  // Is this product being counted in packs (restock only, and it has a pack)?
+  function countsPacks(product: Product): boolean {
+    return isRestock && product.packSize !== null && byPack[product.id] === true;
+  }
+
+  // The count on screen → pieces (2 cases of 24 = 48 pieces)
+  function piecesFor(product: Product, count: number): number {
+    if (countsPacks(product) && product.packSize !== null) {
+      return count * product.packSize;
+    }
+    return count;
+  }
+
+  // Pcs ⇄ Case. The count starts again at 0, so 5 pieces never become 5 cases.
+  function toggleUnit(product: Product) {
+    setByPack({ ...byPack, [product.id]: !byPack[product.id] });
+    setQuantities({ ...quantities, [product.id]: 0 });
+  }
 
   function quantityOf(product: Product): number {
     return quantities[product.id] ?? 0; // ?? 0 = "0 if there's nothing yet"
@@ -82,7 +107,7 @@ export default function ProductPicker(props: ProductPickerProps) {
   for (const product of products) {
     const quantity = quantityOf(product);
     if (quantity > 0) {
-      picked.push({ product: product, quantity: quantity });
+      picked.push({ product: product, quantity: piecesFor(product, quantity) });
       total = total + product.price * quantity;
     }
   }
@@ -134,6 +159,32 @@ export default function ProductPicker(props: ProductPickerProps) {
                     {formatPeso(item.price)}
                     {item.trackStock ? ` · ${item.stock} left` : " · loose"}
                   </Text>
+                  {/* Restocking a product with a pack: count pieces or packs */}
+                  {isRestock && item.packName !== null && item.packSize !== null ? (
+                    <View style={styles.unitRow}>
+                      <Pressable
+                        style={[styles.unitChip, !countsPacks(item) ? styles.unitChipOn : null]}
+                        onPress={() => (countsPacks(item) ? toggleUnit(item) : null)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: !countsPacks(item) }}
+                      >
+                        <Text style={[styles.unitText, !countsPacks(item) ? styles.unitTextOn : null]}>pcs</Text>
+                      </Pressable>
+                      <Pressable
+                        style={[styles.unitChip, countsPacks(item) ? styles.unitChipOn : null]}
+                        onPress={() => (countsPacks(item) ? null : toggleUnit(item))}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: countsPacks(item) }}
+                      >
+                        <Text style={[styles.unitText, countsPacks(item) ? styles.unitTextOn : null]}>
+                          {item.packName} ({item.packSize})
+                        </Text>
+                      </Pressable>
+                      {countsPacks(item) && quantity > 0 ? (
+                        <Text style={styles.unitPieces}>= {piecesFor(item, quantity)} pcs</Text>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
                 {soldOut ? (
                   <Text style={styles.out}>out</Text>
@@ -205,6 +256,35 @@ function makeStyles({ colors, font }: Theme) {
       paddingVertical: 9,
       fontSize: font(15),
       color: colors.text,
+    },
+    unitRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 6,
+    },
+    unitChip: {
+      paddingVertical: 3,
+      paddingHorizontal: 10,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    unitChipOn: {
+      backgroundColor: colors.blue,
+      borderColor: colors.blue,
+    },
+    unitText: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.textSoft,
+    },
+    unitTextOn: {
+      color: colors.white,
+    },
+    unitPieces: {
+      fontSize: 12,
+      color: colors.blue,
     },
     row: {
       flexDirection: "row",
