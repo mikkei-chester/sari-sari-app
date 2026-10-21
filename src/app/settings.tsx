@@ -60,11 +60,16 @@ export default function SettingsScreen() {
   const [goalText, setGoalText] = useState("");
   // Beep on a good scan (the vibration is always on)
   const [soundOn, setSoundOn] = useState(true);
+  // When the last automatic backup was made (UTC text, null = never)
+  const [autoBackupAt, setAutoBackupAt] = useState<string | null>(null);
 
   useEffect(() => {
     getSetting(db, "store_name")
       .then((saved) => setStoreName(saved ?? ""))
       .catch((error) => console.log("Couldn't load the store name:", error));
+    getSetting(db, "auto_backup_at")
+      .then(setAutoBackupAt)
+      .catch((error) => console.log("Couldn't load the backup time:", error));
     getSetting(db, "scan_sound")
       .then((saved) => setSoundOn(saved !== "0"))
       .catch((error) => console.log("Couldn't load the scan sound:", error));
@@ -216,6 +221,29 @@ export default function SettingsScreen() {
         <Ionicons name="information-circle-outline" size={font(16)} color={colors.textMuted} />
         <Text style={styles.note}>{t("settings.translationNote")}</Text>
       </View>
+
+      <Header title={t("settings.backup")} />
+      <Card>
+        <ListRow
+          icon="cloud-done-outline"
+          tone="green"
+          title={t("settings.backup")}
+          subtitle={
+            autoBackupAt !== null
+              ? t("settings.lastAutoBackup", {
+                  when: new Date(autoBackupAt).toLocaleString("en-PH", {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  }),
+                })
+              : t("settings.noAutoBackup")
+          }
+          onPress={() => router.push("/backup")}
+          last
+        />
+      </Card>
 
       <Header title={t("settings.security")} />
       <Card>

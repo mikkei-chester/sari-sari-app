@@ -2,10 +2,11 @@
 // so I can send it to Google Drive, Messenger or email.
 import Constants from "expo-constants";
 import * as DocumentPicker from "expo-document-picker";
-import { File, Paths } from "expo-file-system";
+import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { backupDatabaseAsync, deserializeDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
 
+import { localDateText } from "@/dates";
 import { getSetting, setSetting, setUpDatabase } from "@/db";
 import { readPhotoBytes, savePhotoBytes } from "@/photos";
 
@@ -23,13 +24,9 @@ function nowText(): string {
   return `${year}-${month}-${day}-${hours}${minutes}`;
 }
 
-export async function backUpDatabase(db: SQLiteDatabase) {
-  // Some phones can't share files (rare). Check first.
-  const canShare = await Sharing.isAvailableAsync();
-  if (!canShare) {
-    throw new Error("Sharing isn't available on this phone.");
-  }
-
+// The whole backup (database + photos + a label) as bytes, ready to be
+// written to a file. Used by "Back up now" AND the daily automatic copy.
+async function makeBackupBytes(db: SQLiteDatabase): Promise<Uint8Array> {
   // 1. Get the whole database as bytes (a Uint8Array = a list of numbers 0–255).
   //    This includes changes SQLite hasn't moved into the main file yet.
   const dbBytes = await db.serializeAsync();
@@ -91,6 +88,17 @@ export async function backUpDatabase(db: SQLiteDatabase) {
   } finally {
     await copy.closeAsync();
   }
+  return bytes;
+}
+
+export async function backUpDatabase(db: SQLiteDatabase) {
+  // Some phones can't share files (rare). Check first.
+  const canShare = await Sharing.isAvailableAsync();
+  if (!canShare) {
+    throw new Error("Sharing isn't available on this phone.");
+  }
+
+  const bytes = await makeBackupBytes(db);
 
   // 2. Save the bytes as a file in the app's cache folder (a temporary place).
   const file = new File(Paths.cache, `sarry-backup-${nowText()}.db`);
@@ -110,6 +118,83 @@ export async function backUpDatabase(db: SQLiteDatabase) {
   //    (Android doesn't tell us if the share menu was cancelled, so this
   //    means "the backup file was made and offered".)
   await setSetting(db, "last_backup_at", new Date().toISOString());
+}
+
+// ─── Automatic daily backup ───────────────────────────────────────────
+// Once a day (the first time Sarry opens that day), a backup is saved in
+// the app's OWN folder on this phone: sarry-auto-2026-10-22.db. Only the
+// newest 7 are kept. They protect against mistakes (wrong restore, deleted
+// things), NOT against losing the phone: "Save to…" sends one to Google
+// Drive. (Uninstalling Sarry deletes this folder too.)
+
+const AUTO_KEEP = 7;
+
+function autoFolder(): Directory {
+  return new Directory(Paths.document, "auto-backups");
+}
+
+export type AutoBackup = {
+  date: string; // "2026-10-22" (local date)
+  uri: string; // the file, for Save to… and Restore
+};
+
+// The automatic backups on this phone, newest first
+export function listAutoBackups(): AutoBackup[] {
+  const folder = autoFolder();
+  if (!folder.exists) {
+    return [];
+  }
+  const backups: AutoBackup[] = [];
+  for (const item of folder.list()) {
+    // Only our files: "sarry-auto-" + a date + ".db"
+    const match = /^sarry-auto-(\d{4}-\d{2}-\d{2})\.db$/.exec(item.name);
+    if (item instanceof File && match !== null) {
+      backups.push({ date: match[1], uri: item.uri });
+    }
+  }
+  // "2026-10-22" > "2026-10-21" as text too, so a text sort works for dates.
+  // b vs a (not a vs b) = newest first.
+  backups.sort((a, b) => b.date.localeCompare(a.date));
+  return backups;
+}
+
+// Make today's automatic backup if there isn't one yet (and it's switched on).
+// Gives back true when a new one was made.
+export async function autoBackupIfDue(db: SQLiteDatabase): Promise<boolean> {
+  if ((await getSetting(db, "auto_backup")) === "0") {
+    return false; // switched off in Backup
+  }
+  const today = localDateText(new Date());
+  const folder = autoFolder();
+  if (!folder.exists) {
+    folder.create({ intermediates: true });
+  }
+  const file = new File(folder, `sarry-auto-${today}.db`);
+  if (file.exists) {
+    return false; // already done today
+  }
+
+  const bytes = await makeBackupBytes(db);
+  file.create();
+  file.write(bytes);
+
+  // Keep only the newest 7: delete the rest
+  const all = listAutoBackups();
+  for (const old of all.slice(AUTO_KEEP)) {
+    new File(old.uri).delete();
+  }
+
+  await setSetting(db, "auto_backup_at", new Date().toISOString());
+  return true;
+}
+
+// "Save to…": the phone's share menu with one automatic backup
+// (Google Drive, Messenger, Files…)
+export async function shareBackupFile(uri: string) {
+  await Sharing.shareAsync(uri, {
+    dialogTitle: "Save the backup somewhere safe",
+    mimeType: "application/octet-stream",
+  });
 }
 
 // ─── Restore ──────────────────────────────────────────────────────────

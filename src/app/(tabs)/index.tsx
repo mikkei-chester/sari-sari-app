@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getAlerts } from "@/alerts";
 import { categoryIcon } from "@/categoryIcon";
+import { autoBackupIfDue } from "@/backup";
 import { needsSetup } from "@/setup";
 import Logo from "@/components/Logo";
 
@@ -281,6 +282,9 @@ export default function Index() {
         }
       })
       .catch((error) => console.log("Couldn't check the setup:", error));
+    // Today's automatic backup (does nothing if there already is one).
+    // No await on purpose: it runs in the background while Home shows.
+    autoBackupIfDue(db).catch((error) => console.log("Automatic backup failed:", error));
   }, []);
 
   async function toggleHideMoney() {
