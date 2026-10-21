@@ -10,7 +10,7 @@
 // useTheme() draws itself again with the new colors.
 import { useSQLiteContext } from "expo-sqlite";
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
-import { Appearance, useColorScheme } from "react-native";
+import { Appearance, useColorScheme, useWindowDimensions } from "react-native";
 
 import { getSetting, setSetting } from "@/db";
 import { setScanSoundOn } from "@/feedback";
@@ -19,6 +19,11 @@ import { Colors, darkColors, lightColors, textScales, TextSize } from "@/theme";
 
 // What the owner picked in Settings
 export type ThemeSetting = "system" | "light" | "dark";
+
+// The biggest text can get: our text size setting AND the phone's own font
+// size together. 1.6 = 60% bigger than normal; past that, rows and buttons
+// start to break on small phones.
+const MAX_TEXT_SCALE = 1.6;
 
 // What every screen gets from useTheme()
 export type Theme = {
@@ -120,7 +125,12 @@ export function ThemeProvider(props: { children: ReactNode }) {
     mode = "dark";
   }
 
-  const scale = textScales[textSize];
+  // React Native ALSO makes every text bigger by the phone's own text size
+  // (Settings → Display → Font size), `fontScale`: 1 = normal, up to ~2 on
+  // some phones. Our Extra large (1.3) × a phone at 2 = 2.6×: layouts break.
+  // So the two together never go above MAX_TEXT_SCALE.
+  const { fontScale } = useWindowDimensions();
+  const scale = Math.min(textScales[textSize], MAX_TEXT_SCALE / fontScale);
 
   // useMemo: build the theme object again ONLY when one of these changes.
   // Otherwise every screen would think "new theme!" on every redraw.

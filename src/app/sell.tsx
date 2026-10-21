@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
@@ -45,6 +45,10 @@ export default function SellScreen() {
   const db = useSQLiteContext();
   // Room for the phone's own bottom bar (◁ ○ □ buttons), so our buttons stay visible
   const insets = useSafeAreaInsets();
+  // The camera box: 280 high, but at most 36% of the screen (small phones
+  // still see the list and the buttons). useWindowDimensions = screen size.
+  const { height: screenHeight } = useWindowDimensions();
+  const cameraHeight = Math.min(280, Math.round(screenHeight * 0.36));
 
   // Is the camera looking for a code right now?
   const [scanning, setScanning] = useState(true);
@@ -265,7 +269,7 @@ export default function SellScreen() {
   return (
     <View style={[styles.screen, { paddingBottom: 16 + insets.bottom }]}>
       {/* Camera in a rounded frame. While it rests: a ✓ (sold) or ✕ (problem) */}
-      <View style={styles.cameraArea}>
+      <View style={[styles.cameraArea, { height: cameraHeight }]}>
         {scanning ? (
           <BarcodeScanner onScanned={handleScanned} />
         ) : (

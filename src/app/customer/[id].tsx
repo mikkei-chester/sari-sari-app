@@ -1124,8 +1124,12 @@ function makeStyles({ colors, font }: Theme) {
       marginVertical: 8,
     },
     qrImage: {
+      // A square as wide as the screen, at most 380 high, and it may shrink
+      // (flexShrink) so Done always fits on short phones
       width: "100%",
-      height: 380,
+      aspectRatio: 1,
+      maxHeight: 380,
+      flexShrink: 1,
     },
     qrHint: {
       fontSize: font(14),

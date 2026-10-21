@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "@/components/Gradient";
@@ -50,6 +50,10 @@ export default function CounterMode() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  // The camera: 190 high, at most 26% of the screen (small phones keep the
+  // total, the list and Next customer in view)
+  const { height: screenHeight } = useWindowDimensions();
+  const cameraHeight = Math.min(190, Math.round(screenHeight * 0.26));
   const { exitCounterMode } = useAppLock();
   const { askPin, pinModal } = usePinGate();
 
@@ -263,7 +267,7 @@ export default function CounterMode() {
       </View>
 
       {/* Camera (rests 2 seconds after each scan) */}
-      <View style={styles.cameraArea}>
+      <View style={[styles.cameraArea, { height: cameraHeight }]}>
         {scanning && !pickerOpen ? (
           <BarcodeScanner
             onScanned={handleScanned}
