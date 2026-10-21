@@ -15,6 +15,7 @@ Sarry is a POS + inventory app for a real sari-sari store. Users: Mikkei and the
 5. **Selling stays 1 tap:** tap a product card = sell 1; scan = sell 1. Nothing decorative may slow this down.
 
 ## Before any design work (read, in this order)
+0. **`design/DESIGN.md`**: the design system (colors, type, spacing, elevation, icons, components, motion, words, do's and don'ts). Keep it in sync with the code: a design change that changes a token or component updates DESIGN.md in the same commit.
 1. `vault/06 Reference/Design Brief.md` (users, text sizes, tapping, motion, words)
 2. `vault/06 Reference/Design References.md` (what Mikkei liked; Stitch mockups in `design/stitch/`)
 3. `vault/02 Decisions/` notes on look: Look - Direction A, Home - Compact POS and Stitch fonts, Stitch sizes..., Compact product cards - 3 per row, Cards without borders, Keep all fast operations on Home, Sukli look - chips row

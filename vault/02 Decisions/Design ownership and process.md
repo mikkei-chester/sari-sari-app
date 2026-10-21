@@ -27,3 +27,6 @@ Option 2, with Option A for the toolkit: our own design system, no NativeWind or
 
 ## Update 2026-10-22: the sarry-design skill
 The rules above, the look tokens, the shared components and the lessons from past design decisions are now one project skill: `.claude/skills/sarry-design/SKILL.md` (made from Mikkei's general "mobile-app-design" skill, tailored to Sarry). Claude uses it for any review / polish / new screen / motion work. It overrides the general skill for this project.
+
+## Update 2026-10-22: design/DESIGN.md
+One file for the whole design system: `design/DESIGN.md` (extracted from `src/theme.ts`, the components and the decisions). The sarry-design skill reads it first and keeps it in sync. Next: upload it to Google Stitch as Sarry's design system and generate comparison mockups (after Mikkei rotates the Stitch API key). Figma MCP: not now (no Figma files to read); revisit if designs move to Figma.
