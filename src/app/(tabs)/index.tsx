@@ -70,6 +70,9 @@ function toneForName(name: string): Tone {
 
 // ─── Small parts of the screen ────────────────────────────────────────
 
+// How many fast operations sit on Home (the 6th tile is "More")
+const HOME_TILES = 5;
+
 // One of the "Fast operations" tiles: a filled icon in a soft rounded
 // square, a name and a short line under it, maybe a count bubble.
 // `highlight` = the main one (Fast Sell), drawn in green.
@@ -231,6 +234,8 @@ export default function Index() {
   const [dailyGoal, setDailyGoal] = useState<number | null>(null);
   // The Restock tile: pick several products and how many arrived
   const [restockPickerOpen, setRestockPickerOpen] = useState(false);
+  // The "More" tile: a sheet with all 12 fast operations
+  const [moreOpen, setMoreOpen] = useState(false);
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
@@ -437,11 +442,18 @@ export default function Index() {
     }
   }
 
-  // The fast operations on Home: 6 tiles, 2 rows of 3. Only things the tab
-  // bar does NOT already have (Scan, Utang, Report and More are tabs;
-  // Transactions, Counter Mode and the QR live on the More tab).
-  // Only Low stock gets a count bubble: it's the one that needs action.
+  // All 12 fast operations in ONE list. Home shows the first HOME_TILES of
+  // them + a "More" tile; More opens a sheet with all 12. To change what's
+  // on Home, change the order here.
   const fastOps: FastOp[] = [
+    {
+      icon: "barcode-reader",
+      title: t("home.fastSell"),
+      subtitle: t("home.fastSellSub"),
+      tone: "green",
+      highlight: true,
+      onPress: () => router.push("/sell"),
+    },
     {
       icon: "add-circle",
       title: t("home.addItem"),
@@ -450,11 +462,11 @@ export default function Index() {
       onPress: () => router.push("/add"),
     },
     {
-      icon: "inventory-2",
-      title: t("home.tileRestock"),
-      subtitle: t("home.restockSub"),
-      tone: "yellow",
-      onPress: () => setRestockPickerOpen(true),
+      icon: "menu-book",
+      title: t("home.tileUtang"),
+      subtitle: t("home.utangSub"),
+      tone: "purple",
+      onPress: () => router.push("/customers"),
     },
     {
       icon: "warning",
@@ -463,6 +475,13 @@ export default function Index() {
       tone: "red",
       count: lowProducts.length,
       onPress: () => router.push("/low-stock"),
+    },
+    {
+      icon: "inventory-2",
+      title: t("home.tileRestock"),
+      subtitle: t("home.restockSub"),
+      tone: "yellow",
+      onPress: () => setRestockPickerOpen(true),
     },
     {
       icon: "checklist",
@@ -485,7 +504,41 @@ export default function Index() {
       tone: "teal",
       onPress: () => router.push("/catalogue"),
     },
+    {
+      icon: "bar-chart",
+      title: t("home.summary"),
+      subtitle: t("home.summarySub"),
+      tone: "blue",
+      onPress: () => router.push("/today"),
+    },
+    {
+      icon: "receipt",
+      title: t("home.transactionsTile"),
+      subtitle: t("home.transactionsSub"),
+      tone: "purple",
+      onPress: () => router.push("/transactions"),
+    },
+    {
+      icon: "point-of-sale",
+      title: t("home.counterTile"),
+      subtitle: t("home.counterSub"),
+      tone: "green",
+      onPress: () => router.push("/security"),
+    },
+    {
+      icon: "qr-code-2",
+      title: t("home.qrTile"),
+      subtitle: t("home.qrSub"),
+      tone: "blue",
+      onPress: () => router.push("/payment-qr"),
+    },
   ];
+
+  // A tile tapped inside the More sheet: close the sheet, then do its job
+  function runFromSheet(op: FastOp) {
+    setMoreOpen(false);
+    op.onPress();
+  }
 
   // What the list shows: first the chip, then the search text.
   // While searching, look in ALL products (ignore the chips), so nothing is missed.
@@ -649,12 +702,20 @@ export default function Index() {
             </View>
           ) : null}
 
-          {/* Fast operations: 6 tiles, 3 per row */}
+          {/* Fast operations: the first 5 tiles + "More", 3 per row */}
           <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
           <View style={styles.tileGrid}>
-            {fastOps.map((op, index) => (
+            {fastOps.slice(0, HOME_TILES).map((op, index) => (
               <Tile key={op.title} index={index} {...op} />
             ))}
+            <Tile
+              index={HOME_TILES}
+              icon="apps"
+              title={t("home.moreTile")}
+              subtitle={t("home.moreSub")}
+              tone="grey"
+              onPress={() => setMoreOpen(true)}
+            />
           </View>
 
           {/* 1-tap counter staples: the starred products, "+ Sell" sells 1 */}
@@ -965,6 +1026,15 @@ export default function Index() {
         onConfirm={handleRestockPicked}
       />
 
+
+      {/* The More tile: every fast operation, same big tiles */}
+      <Sheet visible={moreOpen} title={t("home.allOps")} onClose={() => setMoreOpen(false)}>
+        <View style={styles.tileGrid}>
+          {fastOps.map((op, index) => (
+            <Tile key={op.title} index={index} {...op} onPress={() => runFromSheet(op)} />
+          ))}
+        </View>
+      </Sheet>
     </KeyboardSafe>
   );
 }

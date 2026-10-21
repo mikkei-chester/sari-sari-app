@@ -12,14 +12,14 @@ Mikkei's plan (2026-10-21) to get Sarry ready for Nanay and Tatay. After this: [
 ## Polish
 - [x] 1. Inventory: compact cards (many more fit), tap = sell 1, long-press / "⋯" = quantity sheet, no −/+ stepper, category icon instead of initials (Direction A: 3 per row, tested ✓ 2026-10-21)
 - [x] 2. Scan feedback: beep + haptic on every good scan; success haptic + animated ✓ on the Sold screen (expo-haptics + expo-audio, `src/feedback.ts`, Settings → Scan sound; ⚠ not tested yet)
-- [x] 3. (⚠ not tested) Home: remove tiles that repeat the tab bar (Fast Sell, More); badge only on Low stock; the bell = a plain dot
+- [x] 3. (⚠ not tested) Home: badge only on Low stock; the bell = a plain dot. ~~Remove Fast Sell / More tiles~~ → **undone 2026-10-22**: Mikkei wants all 12 fast operations back (5 tiles + More sheet) for convenience
 - [x] 4. (⚠ not tested) Small fixes: plurals (1 item / 2 items), bottom padding above the tab bar, barcode icon for Scan, hide/dim 0% payment rows, "Add puhunan to see tubo" instead of ₱0.00
 - [x] 5. (⚠ not tested) Cards: soft shadow, no border; subtle press animation on cards and buttons
 - [x] 6. (⚠ not tested) Friendly empty states for empty lists
 
 ## New features
 - [x] 7. (⚠ not tested) First-time setup: store name, language, optional PIN, short "how to sell" guide (skippable, reopen from Settings)
-- [ ] 8. Tingi / per-pack: pack unit (case, pack), restock by pack or piece, stock in pieces, puhunan per pack → per piece
+- [x] 8. (⚠ not tested) Tingi / per-pack: pack unit (case, pack), restock by pack or piece, stock in pieces, puhunan per pack → per piece
 - [ ] 9. Automatic daily backup (Google Drive or another place), last backup time in Settings, restore tested (options first)
 - [ ] 10. Simple mode: hides reports, puhunan/tubo, expenses; turning it off needs the PIN
 
