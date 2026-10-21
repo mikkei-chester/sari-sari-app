@@ -692,6 +692,7 @@ export const en = {
   },
 
   security: {
+    pinOnce: "After the PIN, Sarry doesn't ask again for {{minutes}} minutes (until you leave the app for a minute). Leaving Counter Mode always asks.",
     pinGroup: "Owner PIN",
     pinSet: "A PIN is set",
     pinNotSet: "No PIN yet",

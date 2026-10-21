@@ -4,14 +4,25 @@ import { useTranslation } from "react-i18next";
 import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
-import { askBiometrics, canUseBiometrics, checkPin, getBiometricsOn, hasPin, redeemRecoveryCode } from "@/lock";
+import {
+  askBiometrics,
+  canUseBiometrics,
+  checkPin,
+  getBiometricsOn,
+  hasPin,
+  pinRecentlyOk,
+  redeemRecoveryCode,
+  rememberPinOk,
+} from "@/lock";
 import { minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // A CUSTOM HOOK: a function whose name starts with "use" and that uses other
 // hooks (useState, useRef...) inside. Any screen can call it to get:
-//   askPin(action) → runs `action` right away if no PIN is set,
-//                    otherwise asks for the fingerprint or PIN first
+//   askPin(action) → runs `action` right away if no PIN is set, or if the
+//                    PIN was entered in the last few minutes ("PIN once");
+//                    otherwise asks for the fingerprint or PIN first.
+//   askPin(action, { always: true }) → always asks (leaving Counter Mode)
 //   pinModal       → the PIN popup; the screen must put {pinModal} in its JSX
 //
 // Example in a screen:
@@ -39,6 +50,7 @@ export function usePinGate() {
   const pendingAction = useRef<(() => void) | null>(null);
 
   function runPending() {
+    rememberPinOk(); // the next few minutes: no PIN again
     setVisible(false);
     const action = pendingAction.current;
     pendingAction.current = null;
@@ -54,10 +66,17 @@ export function usePinGate() {
     }
   }
 
-  async function askPin(action: () => void) {
+  // `options?` = an optional second argument; { always?: boolean } = an
+  // object that may have `always` in it
+  async function askPin(action: () => void, options?: { always?: boolean }) {
     try {
       if (!(await hasPin())) {
         action(); // no PIN set: nothing is locked
+        return;
+      }
+      const always = options !== undefined && options.always === true;
+      if (!always && pinRecentlyOk()) {
+        action(); // the PIN was entered a moment ago
         return;
       }
       pendingAction.current = action;

@@ -138,6 +138,28 @@ export async function setLockEnabled(enabled: boolean) {
   }
 }
 
+// ─── PIN once ─────────────────────────────────────────────────────────
+// After the right PIN (or fingerprint), protected actions don't ask again
+// for a few minutes, so editing 5 products asks once, not 5 times.
+// A plain variable OUTSIDE any component: every screen shares it, and it
+// lives as long as the app is open. (useState would belong to one screen.)
+export const PIN_GRACE_MINUTES = 5;
+let pinOkUntil = 0; // a time in milliseconds; 0 = locked
+
+export function rememberPinOk() {
+  pinOkUntil = Date.now() + PIN_GRACE_MINUTES * 60 * 1000;
+}
+
+export function pinRecentlyOk(): boolean {
+  return Date.now() < pinOkUntil;
+}
+
+// Back to "ask every time": after 1+ minute away from the app, and when
+// Counter Mode starts (a helper takes the phone)
+export function forgetPinOk() {
+  pinOkUntil = 0;
+}
+
 export async function getRelockMinutes(db: SQLiteDatabase): Promise<number> {
   const saved = await getSetting(db, "relock_minutes");
   const minutes = saved !== null ? parseInt(saved, 10) : NaN;

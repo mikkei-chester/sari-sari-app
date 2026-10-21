@@ -195,11 +195,15 @@ export default function CounterMode() {
     }
   }
 
-  // Leaving Counter Mode needs the owner's PIN (or fingerprint)
+  // Leaving Counter Mode ALWAYS needs the owner's PIN (or fingerprint),
+  // even if it was entered a minute ago: a helper has the phone
   function handleExit() {
-    askPin(() => {
-      exitCounterMode().catch((error) => Alert.alert(String(error)));
-    });
+    askPin(
+      () => {
+        exitCounterMode().catch((error) => Alert.alert(String(error)));
+      },
+      { always: true }
+    );
   }
 
   let total = 0;
