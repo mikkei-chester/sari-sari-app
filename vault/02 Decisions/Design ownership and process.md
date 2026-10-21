@@ -24,3 +24,6 @@ Option 2, with Option A for the toolkit: our own design system, no NativeWind or
 - gluestack-ui docs: component variants, states, accessibility.
 - rnui.dev: motion and interaction. Say which libraries an entry needs before using it; no Skia without Mikkei's OK.
 - New links or screenshots from Mikkei → [[Design References]] with one line on what Mikkei liked.
+
+## Update 2026-10-22: the sarry-design skill
+The rules above, the look tokens, the shared components and the lessons from past design decisions are now one project skill: `.claude/skills/sarry-design/SKILL.md` (made from Mikkei's general "mobile-app-design" skill, tailored to Sarry). Claude uses it for any review / polish / new screen / motion work. It overrides the general skill for this project.
