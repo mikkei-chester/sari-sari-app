@@ -11,12 +11,14 @@ import {
   checkPin,
   getBiometricsOn,
   getCounterMode,
+  forgetPinOk,
   getRelockMinutes,
   isAskingBiometrics,
   isLockEnabled,
   moveOldPin,
   redeemRecoveryCode,
   setCounterMode,
+  rememberPinOk,
 } from "@/lock";
 import { minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -80,6 +82,11 @@ export function AppLockProvider(props: { children: ReactNode }) {
       }
       const since = backgroundAt.current;
       backgroundAt.current = null;
+      // Away for a minute or more → protected actions ask for the PIN again
+      // (a quick trip to the camera or the share menu doesn't count)
+      if (since !== null && Date.now() - since >= 60 * 1000) {
+        forgetPinOk();
+      }
       if (since === null || counterModeRef.current) {
         return;
       }
@@ -104,6 +111,7 @@ export function AppLockProvider(props: { children: ReactNode }) {
   }
 
   async function startCounterMode() {
+    forgetPinOk(); // a helper takes the phone: ask for the PIN again
     await setCounterMode(db, true);
     counterModeRef.current = true;
     setCounterModeState(true);
@@ -122,7 +130,14 @@ export function AppLockProvider(props: { children: ReactNode }) {
   return (
     <AppLockContext.Provider value={{ counterMode, startCounterMode, exitCounterMode }}>
       {props.children}
-      <LockScreen visible={locked} onUnlock={() => setLocked(false)} />
+      {/* Unlocking the app with the PIN counts for "PIN once" too */}
+      <LockScreen
+        visible={locked}
+        onUnlock={() => {
+          rememberPinOk();
+          setLocked(false);
+        }}
+      />
     </AppLockContext.Provider>
   );
 }

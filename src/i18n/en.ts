@@ -168,6 +168,29 @@ export const en = {
     tipUtangText: "Open Utang, tap the person, then + Utang. Tap Bayad when they pay.",
   },
 
+  lowStock: {
+    restockAll: "Restock all low ({{count}})",
+    share: "Share",
+    restock: "Restock",
+    out: "OUT",
+    alertAt: "alert at {{count}}",
+    allGood: "Everything is stocked 👍",
+  },
+
+  // The receipt after a basket (Scan to sell, Counter Mode)
+  receipt: {
+    sold: "Sold",
+    total: "Total",
+    paidBy: "Paid by",
+    share: "Share",
+    done: "Done",
+    scanToPay: "Scan to pay {{amount}} · ask for the reference number",
+    noQr: "No QR saved yet: More → GCash / Maya QR",
+    couldntSaveMethod: "Couldn't save the payment method",
+    couldntShare: "Couldn't share",
+    savedWhere: "Saved in More → Receipts",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",
@@ -231,6 +254,13 @@ export const en = {
   },
 
   trips: {
+    buyAgain: "Buy these again",
+    buyAgainDone: "On the shopping list",
+    addedToList: "{{count}} items added to the shopping list.",
+    addedToList_one: "1 item added to the shopping list.",
+    alreadyOnList: "{{count}} were already on it (skipped).",
+    alreadyOnList_one: "1 was already on it (skipped).",
+    goToList: "Go to the list",
     count: "{{count}} trips",
     count_one: "1 trip",
     items: "{{count}} items",
@@ -537,6 +567,8 @@ export const en = {
     addStock: "Add",
     restockPickerTitle: "What arrived? (+ adds to stock)",
     restockPickerConfirm: "Add to stock",
+    restockCaps: "RESTOCK",
+    restockThis: "Restock",
     addedToStock: "Added to stock",
     addedToStockMessage: "{{pieces}} pcs for {{count}} products.",
     addedToStockMessage_one: "{{pieces}} pcs for 1 product.",
@@ -692,6 +724,7 @@ export const en = {
   },
 
   security: {
+    pinOnce: "After the PIN, Sarry doesn't ask again for {{minutes}} minutes (until you leave the app for a minute). Leaving Counter Mode always asks.",
     pinGroup: "Owner PIN",
     pinSet: "A PIN is set",
     pinNotSet: "No PIN yet",

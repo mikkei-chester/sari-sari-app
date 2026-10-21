@@ -1,0 +1,182 @@
+# Sarry Design System (DESIGN.md)
+
+The single source of truth for how Sarry looks and feels. It matches the code (`src/theme.ts`, `src/useTheme.tsx`, `src/components/`). If the code and this file disagree, fix one of them the same day.
+For how design work is DONE (review / polish / new, process, checklist), see `.claude/skills/sarry-design/SKILL.md`.
+
+**What decides the design, in order:** 1. what the real users (Mikkei's parents, helpers) say after using it in the store → 2. Mikkei's screenshots and references → 3. this file → 4. outside references (Stitch mockups, other apps, UI kits). Feedback is collected in `vault/Future Roadmap.md` → "Feedback from real use", and this file is updated when it changes something.
+
+---
+
+## 1. Overview
+
+**Sarry** is an offline point-of-sale and inventory app for a Philippine sari-sari store (Expo / React Native, Android first).
+
+- **Users:** the owner (Mikkei) and their parents, ages 18–50. **One shared phone** at a busy counter, often used with one hand, sometimes in bright light, sometimes with reading glasses.
+- **Personality:** clean, warm, trustworthy, quick. Like a good e-wallet (GCash / Maya) crossed with a tidy store notebook. Never flashy, never childish.
+- **Priority:** speed at the counter beats decoration. Selling is **1 tap** (tap a product card, or scan).
+- **Look name:** Direction A "Clean & light" (Google Stitch v2 mockups in `design/stitch/v2/`).
+
+## 2. Color
+
+Every color comes from the theme (`useTheme().colors`); screens never write hex codes. Two sets with the same names: light and dark.
+
+### Semantic roles
+| Role | Token | Light | Dark | Used for |
+|---|---|---|---|---|
+| Brand / selling / money in | `green` | `#1B7F4B` | `#2FA067` | Sell buttons, prices, money card, success |
+| Normal action | `blue` | `#1E6FD9` | `#478DF2` | Open, save, restock, links |
+| Danger / low stock | `red` | `#D93636` | `#E55B5B` | Low / out of stock, short, remove |
+| Expenses | `darkRed` | `#C0392B` | `#E2675A` | Money going out |
+| Utang (credit) | `purple` | `#7B3FB8` | `#A86CE4` | Everything utang |
+| Cash drawer | `orange` | `#E8710A` | `#F39243` | Drawer, closing the day, undo bar |
+| Warm accent | `yellow` | `#F6B93B` | `#F8C863` | Highlights, daily goal bar |
+
+### Soft tints (icon tiles, badges, chips)
+| Token | Light | Dark |
+|---|---|---|
+| `greenBg` | `#E8F5EE` | `#1D3A2B` |
+| `blueBg` | `#EBF3FD` | `#1D2E45` |
+| `redBg` | `#FDEBEB` | `#432526` |
+| `purpleBg` | `#F3EAFD` | `#33284A` |
+| `yellowBg` | `#FEF8EC` | `#3D3320` |
+| `greyBg` | `#EEF0EF` | `#2C302E` |
+
+### Neutrals
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `background` | `#F8F5EF` (warm, not white) | `#1B1E1D` (dark grey, never black) | Screen |
+| `card` | `#FFFFFF` | `#262A28` | Cards, sheets |
+| `text` | `#191C1B` | `#F0F4F1` | Main text |
+| `textSoft` | `#5E6360` | `#C3CCC7` | Secondary text |
+| `textMuted` | `#7D8380` | `#9EA5A1` | Hints, labels, captions |
+| `border` | `#E8E5DD` | `#343A37` | Inputs, search bars, unselected chips only |
+| `divider` | `#ECE9E2` | `#363B39` | Lines between rows |
+| `disabled` | `#B9C0BC` | `#5A615D` | Disabled buttons |
+| `white` | `#FFFFFF` | `#FFFFFF` | Text / icons ON colored fills |
+
+### Gradients (hero only)
+- Green hero: `gradGreenFrom` → `gradGreenTo` (light `#23995A` → `#0F5C35`, dark `#2FA067` → `#145A37`), top-left to bottom-right.
+- Purple hero (utang): `#9356D6` → `#5B2696` (dark `#A86CE4` → `#5E2F94`).
+
+### Rules
+- Color means something. Status colors (red / green on stock) only where it IS status; product tiles are colored by **category**, not by name.
+- Never color alone: "3 left" in red text, not just a red dot.
+- Contrast ≥ 4.5:1 for text in light AND dark.
+
+## 3. Typography
+
+Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, never `fontWeight` (each weight is its own font file).
+
+| Token | Font | Use |
+|---|---|---|
+| `fonts.body` | Inter 400 | Normal text |
+| `fonts.bodyMedium` | Inter 500 | Small emphasis |
+| `fonts.bodySemibold` | Inter 600 | Product and customer names |
+| `fonts.label` | Plus Jakarta Sans 600 | Buttons, chips, section titles, badges |
+| `fonts.title` | Plus Jakarta Sans 700 | Screen titles |
+| `fonts.money` | Plus Jakarta Sans 700 | Peso amounts |
+
+**Bold = money and titles only.**
+
+### Sizes (before scaling)
+| Use | Size |
+|---|---|
+| Hero money (money card, receipt total) | 30–38 |
+| Screen title | 18–24 |
+| Card money / list price | 14–17 |
+| Body, names | 13–16 |
+| Labels, chips, buttons | 12–15 |
+| Captions, badges, tile subtitles | 10–12 |
+| Section caps ("FAST OPERATIONS") | 12, letter-spaced |
+
+- Every size goes through `font(n)`: the text-size setting (Normal 1×, Large 1.15×, Extra large 1.3×) times the phone's own font size, **capped at 1.6× together**.
+- About 4 sizes per screen at most.
+- Money: `formatPeso()` → `₱1,250.50`. The `Money` component can show smaller cents (`smallCents`), count up (`countUp`) and hide (`hidden` → `₱ ••••`). Long money never wraps: `numberOfLines={1}` + `adjustsFontSizeToFit`.
+
+## 4. Layout and spacing
+
+- **Spacing scale:** 4 · 6 · 8 · 10 · 12 · 14 · 16 · 24 · 32. Screens pad 14–16, gaps 6–10 between cards.
+- **Radius:** `radius.small` 8 · `radius.medium` 12 · `radius.large` 18 · pills 999. Icon tiles 12–16.
+- **Grids:** Home products 3 per row (`maxWidth 32%`), Home fast-op tiles 3 per row (`32%`), Catalogue 2 per row. Widths in %, never fixed.
+- **Safe areas:** content clears the status bar, Android's bottom buttons, and the raised Scan button (`tabBarClearance` 64 at the end of tab lists).
+- **Thumb zone:** the main action of a screen sits in the bottom half.
+- **Portrait only.** Heights that can crowd short phones scale with the screen (`useWindowDimensions`): Scan to sell camera ≤ 36% of the height, Counter Mode camera ≤ 26%.
+
+## 5. Elevation
+
+- Cards, tiles and rows: **soft shadow, no border** (`cardShadow`: color `#191C1B`, opacity 0.07, radius 12, offset 0/3, Android elevation 2).
+- Borders only on things you type in or choose: inputs, search bars, unselected chips.
+- Dark mode: shadows barely show; cards stand out because `card` is lighter than `background`.
+- Sheets and modals: a dimmed backdrop (`rgba(0,0,0,0.45)`), sheet slides up from the bottom.
+
+## 6. Iconography and imagery
+
+- **Icons:** filled Material Icons (`Icon` component, `MIconName`). In a soft tinted rounded square (icon tile, 36–48 px) or alone at 16–24 px. Some older parts still use outline Ionicons (moving to Material when touched).
+- **Scan** = `barcode-reader` (never a QR icon). The GCash / Maya QR feature = `qr-code-2`.
+- **Products:** the photo (square, `cover`), or the **category icon** on a soft tile (`src/categoryIcon.ts`: Drinks `local-drink`, Snacks `cookie`, Noodles `ramen-dining`, Canned `inventory-2`, Rice `rice-bowl`, Condiments `soup-kitchen`, Coffee & milk `coffee`, Household `cleaning-services`, Personal care `soap`, Loose items `scale`, none `shopping-basket`). Never initials.
+- **Logo:** `Logo` component (green tag + "Sarry"), on Home's header and the first-time setup.
+
+## 7. Components
+
+All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ colors, font }: Theme)`.
+
+| Component | What it is | Key rules |
+|---|---|---|
+| `Button` | Filled / outline, sizes big (50) · normal (42) · small (34), colors green / blue / red / purple / orange / grey, `icon` (Ionicons) or `mIcon` (Material) | One filled button per screen; the rest outline or small. `minHeight`, grows with text |
+| `PressableScale` | Anything pressable that shrinks to 0.97 while pressed | Default `hitSlop` 6. Entering animations go on a wrapper, not on it |
+| `Card` | White / dark-grey rounded box with `cardShadow` | No border |
+| `Input` | Label above, optional ₱ prefix, error line below | `minHeight` 48, border |
+| `Badge` | Small pill: green / blue / red / purple / orange / grey tones | "12 left", "out", "loose" |
+| `ListRow` | Icon circle + title + subtitle + › or a right value | For settings-like lists |
+| `Sheet` | Bottom sheet with a handle, title and Close | For quick tasks (quantity, Bayad, details) |
+| `Header` | Section title | — |
+| `EmptyState` | Icon in a soft circle + title + one line of what to do (+ optional button) | Every empty list |
+| `Toast` | Slides from the top, success (green) / error (red), optional action (UNDO, RESTOCK) | 2.5 s, 4.5 s with an action |
+| `Gradient` | Green or purple gradient | Hero cards only (money card, balance card, receipt background) |
+| `Money` | Bold peso amount | See Typography |
+| `ProgressBar` | Thin bar that slides to its value | Utang paid, daily goal |
+| `ReceiptModal` | The receipt after a basket: ✓ pop, items, total, Paid by chips, sukli / QR, Share + Done | Same in Scan to sell and Counter Mode |
+| `ChangeCalculator` | "Customer gave" chips → Sukli + which bills, or Kulang | Cash only |
+| `ProductPicker` | Pick products + quantities (sell / restock, `preselect`, pcs ⇄ pack) | — |
+
+### Key screens (heroes)
+- **Home:** header (logo, store name, 🔔 dot) → search with Scan pill → **green money card** (today's cash, Hide, Drawer count ›, two mini cards) → daily goal bar → **fast operations** (5 tiles + More sheet with all 12) → quick-sell staples → product grid (tap = sell 1, hold / ⋯ = quantity sheet).
+- **Utang:** purple summary, list with paid bars and 💬 remind. **Customer:** purple / green balance card, Bayad · Pay online · + Utang.
+- **Receipt:** green gradient screen, white card with the ✓ half above it.
+- **Counter Mode:** camera, big green total, the basket, Paid by, Next customer.
+
+## 8. Motion
+
+Reanimated only.
+- Feedback 150–250 ms; sheets up to 350 ms; ease-out in, ease-in out; springs for press and the receipt ✓ pop (`ZoomIn.springify().damping(9)`).
+- Only `transform` and `opacity`.
+- Lists fade in the first screen only (≤ 12 items, 25–40 ms stagger), nothing while scrolling.
+- Money counts up when it changes (`Money countUp`, 500 ms).
+- Delight only at peaks (sale done ✓ + haptic, goal reached).
+- New animations respect reduce motion (`useReducedMotion()`).
+
+## 9. Feedback (haptics and sound)
+
+`src/feedback.ts`: `scanOk()` = short beep (Settings → Scan sound) + medium buzz; `scanError()` = error buzz, no beep; `saleDone()` = success buzz. Every action answers within ~100 ms (press shrink, buzz, or toast).
+
+## 10. Words
+
+- All text via i18n keys (`src/i18n/en.ts`; Tagalog and Bisaya to come). Counts have a `_one` key ("1 item").
+- Store words stay the same in every language: **utang, puhunan, tubo, bayad, sukli, kulang, sakto**.
+- Short, friendly, plain: "Sold 1 × Coke · ₱20.00", "Everything is stocked 👍", "Add puhunan to see tubo".
+
+## 11. Do's and don'ts
+
+**Do**
+- Keep selling 1 tap; offer the next step after a task (UNDO, RESTOCK, Where to next?).
+- Use undo for reversible actions; confirm (and PIN) only destructive ones.
+- Put extra options behind ⋯ or a More sheet.
+- Hide money / report details in **Simple mode**.
+- Check every change in light + dark, Normal + Extra large.
+
+**Don't**
+- Don't remove or hide a feature, tile or shortcut without asking (lesson: the fast-op tiles).
+- Don't use pure black, hex codes in screens, `fontWeight`, fixed `height` on boxes with text, or initials for products.
+- Don't add borders to cards, or a second hero.
+- Don't add a UI library (no gluestack, NativeWind, Skia) or any dependency without asking.
+- Don't link out of Counter Mode (it's locked to one screen).

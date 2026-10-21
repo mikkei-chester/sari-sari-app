@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "@/components/Gradient";
@@ -10,6 +10,7 @@ import { useAppLock } from "@/components/AppLock";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
+import ReceiptModal, { ReceiptLine } from "@/components/ReceiptModal";
 import { saleDone, scanError, scanOk } from "@/feedback";
 import Sheet from "@/components/Sheet";
 import Money from "@/components/Money";
@@ -49,6 +50,10 @@ export default function CounterMode() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  // The camera: 190 high, at most 26% of the screen (small phones keep the
+  // total, the list and Next customer in view)
+  const { height: screenHeight } = useWindowDimensions();
+  const cameraHeight = Math.min(190, Math.round(screenHeight * 0.26));
   const { exitCounterMode } = useAppLock();
   const { askPin, pinModal } = usePinGate();
 
@@ -60,6 +65,13 @@ export default function CounterMode() {
   const [pickerOpen, setPickerOpen] = useState(false);
   // The change calculator sheet (cash only)
   const [sukliOpen, setSukliOpen] = useState(false);
+  // The receipt shown after "Next customer": the saved receipt, its time,
+  // and a COPY of the basket (the list itself is cleared for the next one)
+  const [receiptId, setReceiptId] = useState<number | null>(null);
+  const [receiptTime, setReceiptTime] = useState("");
+  const [receiptLines, setReceiptLines] = useState<ReceiptLine[]>([]);
+  const [receiptTotal, setReceiptTotal] = useState(0);
+  const [receiptMethod, setReceiptMethod] = useState<PaymentMethod>("cash");
   // Which camera (kept here, because the scanner is made again after each scan)
   const [facing, setFacing] = useState<"back" | "front">("back");
   // The last product sold, for "Again +1" (many of the same item: no rescanning)
@@ -179,27 +191,55 @@ export default function CounterMode() {
   }
 
   // Save this customer's basket as a receipt (with how they paid), then start over
+  // Save this basket as a receipt and SHOW it; the counter starts over
+  // when the receipt's "Next customer" is tapped (startOver)
   async function handleNext() {
+    if (items.length === 0) {
+      startOver();
+      return;
+    }
     try {
-      if (items.length > 0) {
-        await saveReceipt(db, items.map((item) => item.saleId), method);
-        saleDone();
+      const id = await saveReceipt(db, items.map((item) => item.saleId), method);
+      // Same name twice → one line with the counts added up
+      const lines: ReceiptLine[] = [];
+      for (const item of items) {
+        const existing = lines.find((line) => line.name === item.name);
+        if (existing !== undefined) {
+          existing.count = existing.count + item.quantity;
+        } else {
+          lines.push({ name: item.name, count: item.quantity, price: item.price });
+        }
       }
-      setItems([]);
-      setLastProduct(null);
-      setMethod("cash");
-      setMessage(t("counter.scanHint"));
-      setMessageIsError(false);
+      setReceiptLines(lines);
+      setReceiptTotal(total);
+      setReceiptMethod(method);
+      setReceiptTime(new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }));
+      setReceiptId(id);
+      saleDone();
     } catch (error) {
       Alert.alert(String(error));
     }
   }
 
-  // Leaving Counter Mode needs the owner's PIN (or fingerprint)
+  // The receipt's "Next customer": close it and clear the counter
+  function startOver() {
+    setReceiptId(null);
+    setItems([]);
+    setLastProduct(null);
+    setMethod("cash");
+    setMessage(t("counter.scanHint"));
+    setMessageIsError(false);
+  }
+
+  // Leaving Counter Mode ALWAYS needs the owner's PIN (or fingerprint),
+  // even if it was entered a minute ago: a helper has the phone
   function handleExit() {
-    askPin(() => {
-      exitCounterMode().catch((error) => Alert.alert(String(error)));
-    });
+    askPin(
+      () => {
+        exitCounterMode().catch((error) => Alert.alert(String(error)));
+      },
+      { always: true }
+    );
   }
 
   let total = 0;
@@ -227,7 +267,7 @@ export default function CounterMode() {
       </View>
 
       {/* Camera (rests 2 seconds after each scan) */}
-      <View style={styles.cameraArea}>
+      <View style={[styles.cameraArea, { height: cameraHeight }]}>
         {scanning && !pickerOpen ? (
           <BarcodeScanner
             onScanned={handleScanned}
@@ -368,6 +408,18 @@ export default function CounterMode() {
           }}
         />
       </Sheet>
+      {/* The receipt after Next customer (the same one Scan to sell shows) */}
+      <ReceiptModal
+        visible={receiptId !== null}
+        receiptId={receiptId}
+        time={receiptTime}
+        lines={receiptLines}
+        total={receiptTotal}
+        startMethod={receiptMethod}
+        doneLabel={t("counter.next")}
+        note={t("receipt.savedWhere")}
+        onDone={startOver}
+      />
       {pinModal}
     </View>
   );

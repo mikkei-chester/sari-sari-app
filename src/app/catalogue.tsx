@@ -9,6 +9,7 @@ import Badge from "@/components/Badge";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
 import Toast from "@/components/Toast";
+import { categoryIcon } from "@/categoryIcon";
 import { getAllProducts, getUsedCategories, Product, setProductPhoto } from "@/db";
 import { photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
@@ -30,17 +31,9 @@ function paleFor(colors: Colors, name: string): { background: string; color: str
   return pairs[sum % pairs.length];
 }
 
-// "Lucky Me! Pancit Canton" → "LM"
-function initials(name: string): string {
-  const words = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/);
-  if (words.length >= 2 && words[0] !== "" && words[1] !== "") {
-    return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
-  }
-  return name.charAt(0).toUpperCase();
-}
-
 // One product card: the photo (big, square) on top, then name and price.
-// No photo → a soft colored square with the initials and a "Take photo" button.
+// No photo → a calm grey square with the category's icon in a soft colored
+// circle (same color for the whole category), and a small 📷 button.
 type CardProps = {
   product: Product;
   index: number;
@@ -55,7 +48,8 @@ function ProductCard(props: CardProps) {
   // true after the picture failed to load (e.g. a photo from another phone)
   const [broken, setBroken] = useState(false);
   const hasPhoto = product.photo !== null && !broken;
-  const pale = paleFor(colors, product.name);
+  // Colored by CATEGORY, not by name: a red tile shouldn't look like "low stock"
+  const pale = paleFor(colors, product.category ?? product.name);
 
   const isLow = product.trackStock && product.stock <= product.lowStockLevel;
   const isSoldOut = product.trackStock && product.stock === 0;
@@ -68,7 +62,7 @@ function ProductCard(props: CardProps) {
         accessibilityLabel={`${product.name}, ${formatPeso(product.price)}`}
       >
         {/* The picture: a square that fills the card's width */}
-        <View style={[styles.photoBox, { backgroundColor: hasPhoto ? colors.greyBg : pale.background }]}>
+        <View style={[styles.photoBox, { backgroundColor: colors.greyBg }]}>
           {hasPhoto && product.photo !== null ? (
             <Image
               source={{ uri: photoUri(product.photo) }}
@@ -77,7 +71,9 @@ function ProductCard(props: CardProps) {
               onError={() => setBroken(true)}
             />
           ) : (
-            <Text style={[styles.initials, { color: pale.color, fontSize: font(36) }]}>{initials(product.name)}</Text>
+            <View style={[styles.iconCircle, { backgroundColor: pale.background }]}>
+              <Icon name={categoryIcon(product.category)} size={font(36)} color={pale.color} />
+            </View>
           )}
 
           {/* Stock in the top-left corner */}
@@ -98,12 +94,11 @@ function ProductCard(props: CardProps) {
             <Pressable
               style={({ pressed }) => [styles.cameraButton, pressed ? styles.pressed : null]}
               onPress={() => props.onTakePhoto(product)}
-              hitSlop={6}
+              hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel={`${t("catalogue.noPhoto")}: ${product.name}`}
             >
-              <Icon name="photo-camera" size={font(16)} color={colors.white} />
-              <Text style={styles.cameraText}>{t("catalogue.noPhoto")}</Text>
+              <Icon name="add-a-photo" size={font(17)} color={colors.white} />
             </Pressable>
           ) : null}
         </View>
@@ -338,29 +333,30 @@ function makeStyles({ colors, font }: Theme) {
       width: "100%",
       height: "100%",
     },
-    initials: {
-      fontFamily: fonts.title,
+    iconCircle: {
+      width: 76,
+      height: 76,
+      borderRadius: 38,
+      alignItems: "center",
+      justifyContent: "center",
     },
     badgeCorner: {
       position: "absolute",
       top: 8,
       left: 8,
     },
+    // A small round 📷 in the corner (the big "Take photo" pill on every
+    // card was noisy); hitSlop keeps it easy to tap
     cameraButton: {
       position: "absolute",
-      bottom: 8,
-      flexDirection: "row",
+      top: 8,
+      right: 8,
+      width: 34,
+      height: 34,
+      borderRadius: 17,
       alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 10,
-      paddingVertical: 5,
-      borderRadius: 999,
-      backgroundColor: "rgba(0, 0, 0, 0.55)",
-    },
-    cameraText: {
-      fontSize: font(11),
-      fontFamily: fonts.label,
-      color: colors.white,
+      justifyContent: "center",
+      backgroundColor: "rgba(0, 0, 0, 0.45)",
     },
     info: {
       padding: 10,

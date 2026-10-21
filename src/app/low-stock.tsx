@@ -1,18 +1,27 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Share, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
-import { getLowStockProducts, Product } from "@/db";
-import { cardShadow, radius } from "@/theme";
-import { Theme, useStyles, useTheme } from "@/useTheme";
+import EmptyState from "@/components/EmptyState";
+import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import { getLowStockProducts, Product, restock } from "@/db";
+import { RestockPreset, suggestRestock } from "@/packs";
+import { cardShadow, fonts, radius } from "@/theme";
+import { Theme, useStyles } from "@/useTheme";
 
-// This file is the route "/low-stock".
+// This file is the route "/low-stock": what's running low, with Restock
+// right here (one product, or all of them at once).
 export default function LowStockScreen() {
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   const [products, setProducts] = useState<Product[]>([]);
+  // The restock picker: open or not, and what's already picked in it
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [preset, setPreset] = useState<RestockPreset[]>([]);
 
   async function loadProducts() {
     try {
@@ -29,6 +38,33 @@ export default function LowStockScreen() {
       loadProducts();
     }, [])
   );
+
+  // One product → the picker with just that one picked
+  function restockOne(product: Product) {
+    setPreset([suggestRestock(product)]);
+    setPickerOpen(true);
+  }
+
+  // Every low product → all picked, each with its suggested amount
+  function restockAll() {
+    setPreset(products.map((product) => suggestRestock(product)));
+    setPickerOpen(true);
+  }
+
+  async function handleRestockPicked(items: PickedItem[]) {
+    setPickerOpen(false);
+    try {
+      let pieces = 0;
+      for (const item of items) {
+        await restock(db, item.product.id, item.quantity); // quantity is in pieces
+        pieces = pieces + item.quantity;
+      }
+      await loadProducts(); // restocked products leave the list
+      Alert.alert(t("home.addedToStock"), t("home.addedToStockMessage", { pieces: pieces, count: items.length }));
+    } catch (error) {
+      Alert.alert(t("home.couldntRestock"), String(error));
+    }
+  }
 
   // Send the list as a text message (Messenger, SMS...) for the supplier trip.
   // Share is built into React Native: it shares TEXT, no file needed.
@@ -53,33 +89,54 @@ export default function LowStockScreen() {
     <View style={styles.screen}>
       {/* Only when there's something to buy */}
       {products.length > 0 ? (
-        <Button
-          title={`Share shopping list (${products.length})`}
-          icon="share-social-outline"
-          color="blue"
-          style={styles.shareButton}
-          onPress={handleShare}
-        />
+        <View style={styles.topButtons}>
+          <Button
+            title={t("lowStock.restockAll", { count: products.length })}
+            mIcon="inventory-2"
+            color="green"
+            style={styles.flex1}
+            onPress={restockAll}
+          />
+          <Button
+            title={t("lowStock.share")}
+            icon="share-social-outline"
+            color="blue"
+            outline
+            onPress={handleShare}
+          />
+        </View>
       ) : null}
 
       <FlatList
         data={products}
         keyExtractor={(item) => item.id.toString()}
         // Shown instead of the list when there are no items
-        ListEmptyComponent={
-          <Text style={styles.empty}>Everything is stocked. 👍</Text>
-        }
+        ListEmptyComponent={<EmptyState icon="checkmark-circle-outline" title={t("lowStock.allGood")} />}
         renderItem={({ item }) => (
           <View style={styles.row}>
-            <Text style={styles.name}>{item.name}</Text>
-            <View style={styles.right}>
-              <Text style={styles.stock}>
-                {item.stock === 0 ? "OUT" : `${item.stock} left`}
+            <View style={styles.flex1}>
+              <Text style={styles.name} numberOfLines={2}>
+                {item.name}
               </Text>
-              <Text style={styles.level}>alert at {item.lowStockLevel}</Text>
+              <Text style={styles.level}>
+                <Text style={styles.stock}>{item.stock === 0 ? t("lowStock.out") : t("home.left", { count: item.stock })}</Text>
+                {"  ·  "}
+                {t("lowStock.alertAt", { count: item.lowStockLevel })}
+              </Text>
             </View>
+            <Button title={t("lowStock.restock")} color="green" outline size="small" onPress={() => restockOne(item)} />
           </View>
         )}
+      />
+
+      <ProductPicker
+        visible={pickerOpen}
+        mode="restock"
+        preselect={preset}
+        title={t("home.restockPickerTitle")}
+        confirmLabel={t("home.restockPickerConfirm")}
+        onCancel={() => setPickerOpen(false)}
+        onConfirm={handleRestockPicked}
       />
     </View>
   );
@@ -91,13 +148,17 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       padding: 16,
     },
-    shareButton: {
+    flex1: {
+      flex: 1,
+    },
+    topButtons: {
+      flexDirection: "row",
+      gap: 8,
       marginBottom: 12,
     },
     row: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
       gap: 10,
       padding: 12,
       borderRadius: radius.medium,
@@ -108,25 +169,16 @@ function makeStyles({ colors, font }: Theme) {
     name: {
       color: colors.text, // dark mode: never the default black
       fontSize: font(16),
-      flex: 1,
-    },
-    right: {
-      alignItems: "flex-end",
+      fontFamily: fonts.bodySemibold,
     },
     stock: {
-      fontSize: font(16),
       fontWeight: "bold",
       color: colors.red,
     },
     level: {
-      fontSize: font(12),
+      fontSize: font(13),
       color: colors.textMuted,
-    },
-    empty: {
-      fontSize: font(16),
-      textAlign: "center",
-      marginTop: 40,
-      color: colors.textSoft,
+      marginTop: 2,
     },
   });
 }

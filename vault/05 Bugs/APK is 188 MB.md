@@ -1,6 +1,6 @@
 ---
 date: 2026-10-19
-status: open
+status: fixed
 ---
 # APK is 188 MB
 
@@ -22,6 +22,10 @@ Original plan:
 - Turn on R8 minify + shrink resources for release builds (`expo-build-properties`)
 - Check: is 188 MB the download (APK) or the size after installing (Settings → Apps → Sarry)?
 - Expected: about 30–60 MB
+
+## Result (2026-10-22, release 1.2.0)
+Mikkei: **101 MB** for 1.2.0 (read on the phone; likely Settings → Apps = installed size, which is bigger than the download). Down from 188 MB, about −46%, with: 2 chip types only, R8 minify + shrink resources, and 6 unused template libraries removed ([[Remove unused template libraries]]).
+Possible next steps (only if size matters again): **arm64-v8a only** (drops the 32-bit copy, roughly another third; check the parents' phone is 64-bit first: Settings → About phone), and the Play Store's AAB (Google sends each phone only its own parts) in [[Store build format]].
 
 ## Lesson
 A "preview" APK is made to install anywhere, so it carries code for every kind of phone. For one store phone, build for that phone's processor only.

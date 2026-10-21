@@ -16,6 +16,7 @@ import {
   checkPin,
   getBiometricsOn,
   getRelockMinutes,
+  PIN_GRACE_MINUTES,
   hasPin,
   hasRecoveryCode,
   isLockEnabled,
@@ -198,6 +199,7 @@ export default function SecurityScreen() {
           {pinIsSet ? `✓ ${t("security.pinSet")}` : t("security.pinNotSet")}
         </Text>
         <Text style={styles.hint}>{t("security.pinHint")}</Text>
+        {pinIsSet ? <Text style={styles.hint}>{t("security.pinOnce", { minutes: PIN_GRACE_MINUTES })}</Text> : null}
         {pinIsSet ? (
           <>
             <Button

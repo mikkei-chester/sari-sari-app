@@ -1,3 +1,5 @@
+import { Product } from "@/db";
+
 // Small helpers for products bought by the pack (case of 24, box of 10...).
 // Stock is always counted in PIECES; these only turn it into words.
 
@@ -31,4 +33,24 @@ export function packBreakdown(stock: number, packName: string | null, packSize: 
     parts.push(`${loose} pcs`);
   }
   return parts.join(" + ");
+}
+
+// One product already picked in the restock picker, and how many
+// (count = cases when byPack, else pieces)
+export type RestockPreset = {
+  productId: number;
+  count: number;
+  byPack: boolean;
+};
+
+// A suggested restock: enough to reach DOUBLE the alert level.
+// Alert at 5, 2 left → 8 pieces. Bought by the case → whole cases
+// (Math.ceil rounds UP: 8 pieces with cases of 24 → 1 case).
+export function suggestRestock(product: Product): RestockPreset {
+  const target = Math.max(product.lowStockLevel * 2, 1);
+  const need = Math.max(1, target - product.stock);
+  if (product.packSize !== null && product.packSize >= 2) {
+    return { productId: product.id, count: Math.max(1, Math.ceil(need / product.packSize)), byPack: true };
+  }
+  return { productId: product.id, count: need, byPack: false };
 }

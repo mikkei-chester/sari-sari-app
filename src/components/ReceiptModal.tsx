@@ -1,0 +1,317 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useSQLiteContext } from "expo-sqlite";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
+
+import Button from "@/components/Button";
+import ChangeCalculator from "@/components/ChangeCalculator";
+import Gradient from "@/components/Gradient";
+import { changeReceiptMethod, getSetting, PAYMENT_METHODS, PaymentMethod, receiptNumber } from "@/db";
+import { photoUri } from "@/photos";
+import { cardShadow, formatPeso, radius } from "@/theme";
+import { Theme, useStyles, useTheme } from "@/useTheme";
+
+// One line on the receipt: "2 × Coke Mismo  ₱40.00"
+export type ReceiptLine = {
+  name: string;
+  count: number;
+  price: number; // for ONE
+};
+
+type ReceiptModalProps = {
+  visible: boolean;
+  receiptId: number | null; // the saved receipt (More → Receipts); null = not saved
+  time: string; // e.g. "Oct 22, 2026, 2:05 PM"
+  lines: ReceiptLine[];
+  total: number;
+  startMethod: PaymentMethod; // how they paid when it opens (can be changed here)
+  doneLabel: string; // "Done" / "Next customer"
+  note?: string; // a small line under the Ref, e.g. "Saved in More → Receipts"
+  onDone: () => void;
+};
+
+// The receipt after a basket is paid, like GCash's: a ✓ that pops in, the
+// items, the total, how they paid (tap to change: saved right away), the
+// change calculator for cash or my QR for GCash / Maya, Share and Done.
+// Used by Scan to sell AND Counter Mode, so both look the same.
+export default function ReceiptModal(props: ReceiptModalProps) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const db = useSQLiteContext();
+  const [method, setMethod] = useState<PaymentMethod>(props.startMethod);
+  // GCash / Maya: my QR picture's file name (null = none saved)
+  const [qr, setQr] = useState<string | null>(null);
+
+  // Every new receipt starts with the method it was paid with
+  useEffect(() => {
+    if (props.visible) {
+      setMethod(props.startMethod);
+      loadQr(props.startMethod);
+    }
+  }, [props.visible, props.receiptId]);
+
+  async function loadQr(chosen: PaymentMethod) {
+    if (chosen === "cash") {
+      setQr(null);
+      return;
+    }
+    try {
+      setQr(await getSetting(db, chosen === "maya" ? "qr_maya" : "qr_gcash"));
+    } catch (error) {
+      console.log("Couldn't load the QR:", error);
+    }
+  }
+
+  // Tap Cash / GCash / Maya: save it on the receipt and its sales
+  async function chooseMethod(chosen: PaymentMethod) {
+    if (props.receiptId === null) {
+      return;
+    }
+    try {
+      await changeReceiptMethod(db, props.receiptId, chosen);
+      setMethod(chosen);
+      await loadQr(chosen);
+    } catch (error) {
+      Alert.alert(t("receipt.couldntSaveMethod"), String(error));
+    }
+  }
+
+  const receiptRef = props.receiptId !== null ? receiptNumber(props.receiptId) : "";
+  const methodName = PAYMENT_METHODS.find((m) => m.method === method)?.label ?? method;
+
+  // Send the receipt as text (Messenger, SMS...). "\n" = a new line.
+  async function shareReceipt() {
+    const lines = props.lines.map((line) => `${line.count} × ${line.name}  ${formatPeso(line.count * line.price)}`);
+    const message =
+      `Sarry · Receipt\n${props.time}\n\n` +
+      `${lines.join("\n")}\n\n` +
+      `TOTAL: ${formatPeso(props.total)}\n` +
+      `Paid by: ${methodName}\n` +
+      `Ref. ${receiptRef}\n\nSalamat po!`;
+    try {
+      await Share.share({ message: message });
+    } catch (error) {
+      Alert.alert(t("receipt.couldntShare"), String(error));
+    }
+  }
+
+  return (
+    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onDone}>
+      {/* Green gradient behind; the receipt scrolls if the QR makes it tall */}
+      <Gradient tone="green" style={styles.flex1}>
+        <ScrollView contentContainerStyle={styles.receiptScreen}>
+          <View style={styles.receiptCard}>
+            {/* The ✓ pops in: grows, goes a bit too big, settles (a "spring") */}
+            <Animated.View entering={ZoomIn.springify().damping(9).delay(150)} style={styles.checkCircle}>
+              <Ionicons name="checkmark" size={34} color={colors.green} />
+            </Animated.View>
+            <Text style={styles.receiptTitle}>{t("receipt.sold")}</Text>
+            <Text style={styles.receiptTime}>{props.time}</Text>
+
+            <View style={styles.receiptLines}>
+              {props.lines.map((line) => (
+                <View key={line.name} style={styles.receiptLine}>
+                  <Text style={styles.receiptItem} numberOfLines={1}>
+                    {line.count} × {line.name}
+                  </Text>
+                  <Text style={styles.receiptAmount}>{formatPeso(line.count * line.price)}</Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.receiptTotalRow}>
+              <Text style={styles.receiptTotalLabel}>{t("receipt.total")}</Text>
+              <Text style={styles.receiptTotal}>{formatPeso(props.total)}</Text>
+            </View>
+            {/* How did they pay? Tap to change (saved right away) */}
+            <Text style={styles.methodLabel}>{t("receipt.paidBy")}</Text>
+            <View style={styles.methodRow}>
+              {PAYMENT_METHODS.map((m) => (
+                <Pressable
+                  key={m.method}
+                  style={[styles.methodChip, method === m.method ? styles.methodChipOn : null]}
+                  onPress={() => chooseMethod(m.method)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: method === m.method }}
+                >
+                  <Text style={[styles.methodText, method === m.method ? styles.methodTextOn : null]}>{m.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {/* Cash: how much change to give back */}
+            {method === "cash" ? <ChangeCalculator total={props.total} /> : null}
+            {/* GCash / Maya: my QR right here, for a walk-in customer to scan */}
+            {method !== "cash" ? (
+              qr !== null ? (
+                <View style={styles.receiptQrBox}>
+                  <Image source={{ uri: photoUri(qr) }} style={styles.receiptQr} resizeMode="contain" />
+                  <Text style={styles.receiptQrHint}>{t("receipt.scanToPay", { amount: formatPeso(props.total) })}</Text>
+                </View>
+              ) : (
+                <Text style={styles.receiptQrHint}>{t("receipt.noQr")}</Text>
+              )
+            ) : null}
+            <Text style={styles.receiptRef}>Ref. {receiptRef}</Text>
+            {props.note !== undefined ? <Text style={styles.receiptQrHint}>{props.note}</Text> : null}
+          </View>
+
+          <View style={styles.buttons}>
+            <Button
+              title={t("receipt.share")}
+              icon="share-social-outline"
+              color="green"
+              outline
+              size="big"
+              style={styles.flex1}
+              onPress={shareReceipt}
+            />
+            <Button title={props.doneLabel} color="green" size="big" style={styles.flex1} onPress={props.onDone} />
+          </View>
+        </ScrollView>
+      </Gradient>
+    </Modal>
+  );
+}
+
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    flex1: {
+      flex: 1,
+    },
+    buttons: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 10,
+    },
+    receiptScreen: {
+      flexGrow: 1, // at least the whole screen, more if it needs to scroll
+      justifyContent: "center",
+      padding: 20,
+    },
+    receiptCard: {
+      paddingTop: 44, // room for the ✓ circle
+      paddingHorizontal: 18,
+      paddingBottom: 18,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      marginBottom: 16,
+    },
+    checkCircle: {
+      position: "absolute",
+      top: -34, // half of it sticks out above the card
+      alignSelf: "center",
+      width: 68,
+      height: 68,
+      borderRadius: 34,
+      borderWidth: 4,
+      borderColor: colors.green,
+      backgroundColor: colors.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    receiptTitle: {
+      fontSize: font(22),
+      fontWeight: "bold",
+      color: colors.text,
+      textAlign: "center",
+    },
+    receiptTime: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginBottom: 12,
+    },
+    receiptLines: {
+      paddingVertical: 8,
+      borderTopWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: colors.dividerLight,
+    },
+    receiptLine: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingVertical: 4,
+    },
+    receiptItem: {
+      flex: 1,
+      fontSize: font(15),
+      color: colors.text,
+    },
+    receiptAmount: {
+      fontSize: font(15),
+      color: colors.text,
+    },
+    receiptTotalRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: 10,
+    },
+    receiptTotalLabel: {
+      fontSize: font(16),
+      fontWeight: "bold",
+      color: colors.text,
+    },
+    receiptTotal: {
+      fontSize: font(26),
+      fontWeight: "bold",
+      color: colors.green,
+    },
+    methodLabel: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 14,
+      marginBottom: 6,
+    },
+    receiptQrBox: {
+      alignItems: "center",
+      marginTop: 12,
+    },
+    receiptQr: {
+      width: 180,
+      height: 180,
+      borderRadius: radius.medium,
+      backgroundColor: colors.white, // QR codes need white to scan
+    },
+    receiptQrHint: {
+      fontSize: font(12),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 6,
+    },
+    methodRow: {
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 8,
+    },
+    methodChip: {
+      paddingVertical: 7,
+      paddingHorizontal: 16,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    methodChipOn: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    methodText: {
+      fontSize: font(14),
+      fontWeight: "bold",
+      color: colors.textSoft,
+    },
+    methodTextOn: {
+      color: colors.white,
+    },
+    receiptRef: {
+      fontSize: font(12),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 10,
+    },
+  });
+}

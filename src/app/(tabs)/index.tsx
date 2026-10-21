@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getAlerts } from "@/alerts";
 import { categoryIcon } from "@/categoryIcon";
 import { autoBackupIfDue } from "@/backup";
+import { RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
 import Logo from "@/components/Logo";
 
@@ -104,21 +105,20 @@ function Tile(props: TileProps) {
     // (Reanimated: two animations must not share one element's transform)
     <Animated.View entering={FadeInDown.delay(props.index * 30).duration(260)} style={styles.tileOuter}>
     <PressableScale
-      style={[
-        styles.tile,
-        showCount && !props.highlight ? { backgroundColor: tone.background, borderColor: tone.background } : null,
-        props.highlight ? styles.tileHighlight : null,
-      ]}
+      // Every tile looks the same: the count bubble alone says "look here"
+      // (a whole red tile looked like an error), and Fast Sell stands out by
+      // its green icon only
+      style={styles.tile}
       onPress={props.onPress}
       accessibilityLabel={`${props.title}, ${props.subtitle}`}
     >
       {props.highlight ? (
         <Gradient tone="green" style={styles.tileIcon}>
-          <Icon name={props.icon} size={font(24)} color={colors.white} />
+          <Icon name={props.icon} size={font(21)} color={colors.white} />
         </Gradient>
       ) : (
         <View style={[styles.tileIcon, { backgroundColor: tone.background }]}>
-          <Icon name={props.icon} size={font(24)} color={tone.color} />
+          <Icon name={props.icon} size={font(21)} color={tone.color} />
         </View>
       )}
       {showCount ? (
@@ -312,6 +312,10 @@ export default function Index() {
   const [dailyGoal, setDailyGoal] = useState<number | null>(null);
   // The Restock tile: pick several products and how many arrived
   const [restockPickerOpen, setRestockPickerOpen] = useState(false);
+  // Opened for one product (sold-out card, ⋯ sheet): that product, already picked
+  const [restockPreset, setRestockPreset] = useState<RestockPreset[] | undefined>(undefined);
+  // The sold-out product the red toast's RESTOCK button is for
+  const [toastRestock, setToastRestock] = useState<Product | null>(null);
   // The "More" tile: a sheet with all 12 fast operations
   const [moreOpen, setMoreOpen] = useState(false);
   // The header: the store's name (Settings) and how many alerts (🔔)
@@ -411,6 +415,7 @@ export default function Index() {
   function quickSell(product: Product) {
     if (product.trackStock && product.stock === 0) {
       setToastSale(null);
+      setToastRestock(product); // the toast gets a RESTOCK button
       setToastTone("error");
       setToast(t("home.outToast", { name: product.name }));
       return;
@@ -473,6 +478,7 @@ export default function Index() {
         }
         // The rest (today's money, undo bar, 🔔) in the background: no await
         refreshAfterSale();
+        setToastRestock(null);
         setToastTone("success");
         setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
         setToast(
@@ -497,6 +503,14 @@ export default function Index() {
     } catch (error) {
       console.log("Couldn't refresh after the sale:", error);
     }
+  }
+
+  // Restock ONE product: the picker opens with it already picked
+  function openRestockFor(product: Product) {
+    setToast(null);
+    setToastRestock(null);
+    setRestockPreset([suggestRestock(product)]);
+    setRestockPickerOpen(true);
   }
 
   async function handleRestockPicked(items: PickedItem[]) {
@@ -592,7 +606,10 @@ export default function Index() {
       title: t("home.tileRestock"),
       subtitle: t("home.restockSub"),
       tone: "yellow",
-      onPress: () => setRestockPickerOpen(true),
+      onPress: () => {
+        setRestockPreset(undefined); // nothing picked yet
+        setRestockPickerOpen(true);
+      },
     },
     {
       icon: "checklist",
@@ -727,7 +744,6 @@ export default function Index() {
               <View style={styles.circleBig} pointerEvents="none" />
               <View style={styles.circleSmall} pointerEvents="none" />
               <View style={styles.moneyTopRow}>
-                <View style={styles.liveDot} />
                 <Text style={styles.moneyLabel} numberOfLines={1}>
                   {t("home.cashCaps")}
                 </Text>
@@ -1076,6 +1092,20 @@ export default function Index() {
             >
               <Text style={styles.openProductText}>{t("home.openProduct")} ›</Text>
             </Pressable>
+            {qtyProduct.trackStock ? (
+              <Pressable
+                style={styles.openProduct}
+                onPress={() => {
+                  const product = qtyProduct;
+                  setQtyProduct(null);
+                  openRestockFor(product);
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text style={styles.openProductText}>{t("home.restockThis")} ›</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
       </Sheet>
@@ -1087,9 +1117,14 @@ export default function Index() {
         onHide={() => {
           setToast(null);
           setToastSale(null);
+          setToastRestock(null);
         }}
         action={
-          toastSale !== null ? { label: t("home.undoCaps"), onPress: () => undoFromToast(toastSale) } : undefined
+          toastSale !== null
+            ? { label: t("home.undoCaps"), onPress: () => undoFromToast(toastSale) }
+            : toastRestock !== null
+              ? { label: t("home.restockCaps"), onPress: () => openRestockFor(toastRestock) }
+              : undefined
         }
       />
 
@@ -1097,6 +1132,7 @@ export default function Index() {
       <ProductPicker
         visible={restockPickerOpen}
         mode="restock"
+        preselect={restockPreset}
         title={t("home.restockPickerTitle")}
         confirmLabel={t("home.restockPickerConfirm")}
         onCancel={() => setRestockPickerOpen(false)}
@@ -1251,12 +1287,6 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-    },
-    liveDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 4,
-      backgroundColor: "#7dda9c", // a light green dot (Stitch)
     },
     moneyLabel: {
       flex: 1,
@@ -1436,23 +1466,19 @@ function makeStyles({ colors, font }: Theme) {
     },
     tile: {
       alignItems: "center",
-      paddingVertical: 14,
+      paddingVertical: 10, // compact, so the products show without scrolling
       paddingHorizontal: 4,
       borderRadius: radius.medium,
       backgroundColor: colors.card,
       ...cardShadow, // a soft shadow instead of a border
     },
-    tileHighlight: {
-      backgroundColor: colors.greenBg,
-      borderColor: colors.green,
-    },
     tileIcon: {
-      width: 46,
-      height: 46,
+      width: 38,
+      height: 38,
       borderRadius: 14, // a soft rounded square (Stitch)
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 8,
+      marginBottom: 6,
     },
     countBubble: {
       position: "absolute",
@@ -1473,12 +1499,12 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.white,
     },
     tileTitle: {
-      fontSize: font(14),
+      fontSize: font(13),
       fontFamily: fonts.label,
       color: colors.text,
     },
     tileSubtitle: {
-      fontSize: font(11),
+      fontSize: font(10),
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 1,
