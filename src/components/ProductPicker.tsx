@@ -7,7 +7,7 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "r
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import { getAllProducts, Product } from "@/db";
-import { packWord } from "@/packs";
+import { RestockPreset } from "@/packs";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -27,6 +27,9 @@ type ProductPickerProps = {
   // "sell" (default): can't pick more than the stock, sold-out items can't be picked.
   // "restock": no limit, loose items are hidden (they have no stock to add to).
   mode?: "sell" | "restock";
+  // Restock: products already picked when it opens (Low stock → Restock).
+  // They're shown first. Without it the picker starts empty.
+  preselect?: RestockPreset[];
 };
 
 // A popup to choose products and quantities, like a small shopping cart.
@@ -51,8 +54,15 @@ export default function ProductPicker(props: ProductPickerProps) {
       return;
     }
     setSearch("");
-    setQuantities({});
-    setByPack({});
+    // Start with the preselected products (or nothing)
+    const startQuantities: Record<number, number> = {};
+    const startByPack: Record<number, boolean> = {};
+    for (const preset of props.preselect ?? []) {
+      startQuantities[preset.productId] = preset.count;
+      startByPack[preset.productId] = preset.byPack;
+    }
+    setQuantities(startQuantities);
+    setByPack(startByPack);
     async function load() {
       try {
         setProducts(await getAllProducts(db));
@@ -119,6 +129,11 @@ export default function ProductPicker(props: ProductPickerProps) {
     }
     return p.name.toLowerCase().includes(searchText);
   });
+  // Preselected products first (the ones the screen opened this for)
+  const presetIds = (props.preselect ?? []).map((preset) => preset.productId);
+  if (presetIds.length > 0) {
+    shown.sort((a, b) => Number(presetIds.includes(b.id)) - Number(presetIds.includes(a.id)));
+  }
   // How many pieces in total (shown instead of pesos when restocking)
   let pieces = 0;
   for (const item of picked) {

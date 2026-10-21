@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getAlerts } from "@/alerts";
 import { categoryIcon } from "@/categoryIcon";
 import { autoBackupIfDue } from "@/backup";
+import { RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
 import Logo from "@/components/Logo";
 
@@ -312,6 +313,10 @@ export default function Index() {
   const [dailyGoal, setDailyGoal] = useState<number | null>(null);
   // The Restock tile: pick several products and how many arrived
   const [restockPickerOpen, setRestockPickerOpen] = useState(false);
+  // Opened for one product (sold-out card, ⋯ sheet): that product, already picked
+  const [restockPreset, setRestockPreset] = useState<RestockPreset[] | undefined>(undefined);
+  // The sold-out product the red toast's RESTOCK button is for
+  const [toastRestock, setToastRestock] = useState<Product | null>(null);
   // The "More" tile: a sheet with all 12 fast operations
   const [moreOpen, setMoreOpen] = useState(false);
   // The header: the store's name (Settings) and how many alerts (🔔)
@@ -411,6 +416,7 @@ export default function Index() {
   function quickSell(product: Product) {
     if (product.trackStock && product.stock === 0) {
       setToastSale(null);
+      setToastRestock(product); // the toast gets a RESTOCK button
       setToastTone("error");
       setToast(t("home.outToast", { name: product.name }));
       return;
@@ -473,6 +479,7 @@ export default function Index() {
         }
         // The rest (today's money, undo bar, 🔔) in the background: no await
         refreshAfterSale();
+        setToastRestock(null);
         setToastTone("success");
         setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
         setToast(
@@ -497,6 +504,14 @@ export default function Index() {
     } catch (error) {
       console.log("Couldn't refresh after the sale:", error);
     }
+  }
+
+  // Restock ONE product: the picker opens with it already picked
+  function openRestockFor(product: Product) {
+    setToast(null);
+    setToastRestock(null);
+    setRestockPreset([suggestRestock(product)]);
+    setRestockPickerOpen(true);
   }
 
   async function handleRestockPicked(items: PickedItem[]) {
@@ -592,7 +607,10 @@ export default function Index() {
       title: t("home.tileRestock"),
       subtitle: t("home.restockSub"),
       tone: "yellow",
-      onPress: () => setRestockPickerOpen(true),
+      onPress: () => {
+        setRestockPreset(undefined); // nothing picked yet
+        setRestockPickerOpen(true);
+      },
     },
     {
       icon: "checklist",
@@ -1076,6 +1094,20 @@ export default function Index() {
             >
               <Text style={styles.openProductText}>{t("home.openProduct")} ›</Text>
             </Pressable>
+            {qtyProduct.trackStock ? (
+              <Pressable
+                style={styles.openProduct}
+                onPress={() => {
+                  const product = qtyProduct;
+                  setQtyProduct(null);
+                  openRestockFor(product);
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text style={styles.openProductText}>{t("home.restockThis")} ›</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
       </Sheet>
@@ -1087,9 +1119,14 @@ export default function Index() {
         onHide={() => {
           setToast(null);
           setToastSale(null);
+          setToastRestock(null);
         }}
         action={
-          toastSale !== null ? { label: t("home.undoCaps"), onPress: () => undoFromToast(toastSale) } : undefined
+          toastSale !== null
+            ? { label: t("home.undoCaps"), onPress: () => undoFromToast(toastSale) }
+            : toastRestock !== null
+              ? { label: t("home.restockCaps"), onPress: () => openRestockFor(toastRestock) }
+              : undefined
         }
       />
 
@@ -1097,6 +1134,7 @@ export default function Index() {
       <ProductPicker
         visible={restockPickerOpen}
         mode="restock"
+        preselect={restockPreset}
         title={t("home.restockPickerTitle")}
         confirmLabel={t("home.restockPickerConfirm")}
         onCancel={() => setRestockPickerOpen(false)}

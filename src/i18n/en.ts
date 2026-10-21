@@ -168,6 +168,15 @@ export const en = {
     tipUtangText: "Open Utang, tap the person, then + Utang. Tap Bayad when they pay.",
   },
 
+  lowStock: {
+    restockAll: "Restock all low ({{count}})",
+    share: "Share",
+    restock: "Restock",
+    out: "OUT",
+    alertAt: "alert at {{count}}",
+    allGood: "Everything is stocked 👍",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",
@@ -537,6 +546,8 @@ export const en = {
     addStock: "Add",
     restockPickerTitle: "What arrived? (+ adds to stock)",
     restockPickerConfirm: "Add to stock",
+    restockCaps: "RESTOCK",
+    restockThis: "Restock",
     addedToStock: "Added to stock",
     addedToStockMessage: "{{pieces}} pcs for {{count}} products.",
     addedToStockMessage_one: "{{pieces}} pcs for 1 product.",
