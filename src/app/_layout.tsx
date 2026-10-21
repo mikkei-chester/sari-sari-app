@@ -79,6 +79,8 @@ function AppStack() {
         <Stack.Screen name="alerts" options={{ title: t("titles.alerts") }} />
         <Stack.Screen name="receipts" options={{ title: t("titles.receipts") }} />
         <Stack.Screen name="shopping-trips" options={{ title: t("titles.shoppingTrips") }} />
+        {/* First-time setup: its own full screen (no header, Skip on top) */}
+        <Stack.Screen name="welcome" options={{ headerShown: false }} />
       </Stack>
     </>
   );

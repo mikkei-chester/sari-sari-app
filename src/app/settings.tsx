@@ -225,6 +225,13 @@ export default function SettingsScreen() {
           title={t("settings.security")}
           subtitle={t("settings.securityHint")}
           onPress={() => router.push("/security")}
+        />
+        <ListRow
+          icon="school-outline"
+          tone="green"
+          title={t("settings.setupGuide")}
+          subtitle={t("settings.setupGuideHint")}
+          onPress={() => router.push("/welcome")}
           last
         />
       </Card>

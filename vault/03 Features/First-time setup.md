@@ -1,0 +1,19 @@
+---
+status: doing
+version: 1.2.0
+---
+# First-time setup
+
+Release item 7 ([[Release 1.2.0 - Ready for the store]]). `src/app/welcome.tsx`: 4 steps with dots, Back / Next, **Skip** on every step.
+1. Welcome + store name
+2. Language (Same as the phone / English / Tagalog / Bisaya)
+3. PIN (optional): "Set a PIN" opens Lock & PIN; coming back shows "✓ PIN is set". Otherwise "Not now".
+4. How to sell: 3 cards (Scan button, tap/hold a product, Utang → + Utang / Bayad) → **Start selling**
+
+- Opens by itself from Home only when `setup_done` isn't "1" AND no store name is saved (`needsSetup` in `src/setup.ts`), so a phone already in use skips it.
+- Finish or Skip saves the store name (if typed) and `setup_done = 1`.
+- Reopen: Settings → Lock & PIN card → **Setup guide**.
+
+## Done when
+- [x] 4 steps, skippable, reopenable from Settings
+- [ ] Tested on the phone (fresh install: clear Expo Go's data, or Settings → Setup guide)

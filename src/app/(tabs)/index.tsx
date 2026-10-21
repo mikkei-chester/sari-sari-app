@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getAlerts } from "@/alerts";
 import { categoryIcon } from "@/categoryIcon";
+import { needsSetup } from "@/setup";
 import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
@@ -263,6 +264,19 @@ export default function Index() {
       loadAll();
     }, [])
   );
+
+  // The very first time: open the first-time setup (once; it saves
+  // "setup_done" when finished or skipped). useEffect with [] = only when
+  // Home first appears, not every time you come back to it.
+  useEffect(() => {
+    needsSetup(db)
+      .then((needed) => {
+        if (needed) {
+          router.push("/welcome");
+        }
+      })
+      .catch((error) => console.log("Couldn't check the setup:", error));
+  }, []);
 
   async function toggleHideMoney() {
     const newValue = !hideMoney;

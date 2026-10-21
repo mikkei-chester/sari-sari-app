@@ -18,7 +18,7 @@ Mikkei's plan (2026-10-21) to get Sarry ready for Nanay and Tatay. After this: [
 - [x] 6. (⚠ not tested) Friendly empty states for empty lists
 
 ## New features
-- [ ] 7. First-time setup: store name, language, optional PIN, short "how to sell" guide (skippable, reopen from Settings)
+- [x] 7. (⚠ not tested) First-time setup: store name, language, optional PIN, short "how to sell" guide (skippable, reopen from Settings)
 - [ ] 8. Tingi / per-pack: pack unit (case, pack), restock by pack or piece, stock in pieces, puhunan per pack → per piece
 - [ ] 9. Automatic daily backup (Google Drive or another place), last backup time in Settings, restore tested (options first)
 - [ ] 10. Simple mode: hides reports, puhunan/tubo, expenses; turning it off needs the PIN

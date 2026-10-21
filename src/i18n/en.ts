@@ -143,6 +143,29 @@ export const en = {
     noSalesMessage: "The best sellers show up here after the first sale.",
   },
 
+  // First-time setup (src/app/welcome.tsx)
+  welcome: {
+    skip: "Skip",
+    back: "Back",
+    next: "Next",
+    notNow: "Not now",
+    start: "Start selling",
+    helloTitle: "Welcome to Sarry!",
+    helloText: "Sarry keeps track of your store: what's on the shelf, what's sold, and who has utang. Everything stays on this phone.",
+    languageTitle: "Which language?",
+    pinTitle: "A PIN for the owner (optional)",
+    pinText: "With a PIN, anyone can sell, but editing or removing products, voiding sales, deleting utang and restoring a backup need the PIN. It also locks Counter Mode. You can do this later in Settings → Lock & PIN.",
+    pinButton: "Set a PIN",
+    pinDone: "PIN is set",
+    howTitle: "How to sell",
+    tipScanTitle: "Scan with the green button",
+    tipScanText: "Tap the round button at the bottom, point the camera at the barcode. Beep = sold.",
+    tipTapTitle: "Or tap a product",
+    tipTapText: "On Home, tap a product to sell 1. Hold it to sell more than 1.",
+    tipUtangTitle: "Utang",
+    tipUtangText: "Open Utang, tap the person, then + Utang. Tap Bayad when they pay.",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",
@@ -323,6 +346,8 @@ export const en = {
     scanning: "Scanning",
     scanSound: "Scan sound",
     scanSoundHint: "A short beep when a barcode is read. The phone also vibrates (always on).",
+    setupGuide: "Setup guide",
+    setupGuideHint: "Store name, language, PIN and how to sell",
     dailyGoal: "Daily sales goal",
     dailyGoalHint: "Shown on Home as a progress bar. Leave empty for no goal.",
     translationNote: "Tagalog and Bisaya are not finished yet: missing words show in English.",
