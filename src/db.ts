@@ -488,6 +488,14 @@ export async function updateProduct(db: SQLiteDatabase, id: number, product: New
   );
 }
 
+// Every product photo's file name, removed products too (Shrink old photos)
+export async function getProductPhotoNames(db: SQLiteDatabase): Promise<string[]> {
+  const rows = await db.getAllAsync<{ photo: string }>(
+    "SELECT DISTINCT photo FROM products WHERE photo IS NOT NULL AND photo != ''"
+  );
+  return rows.map((row) => row.photo);
+}
+
 // Save a new photo for a product (the Catalogue's "Take photo" button).
 // `photo` = the file name from takeProductPhoto() in src/photos.ts.
 export async function setProductPhoto(db: SQLiteDatabase, id: number, photo: string) {
