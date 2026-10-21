@@ -7,7 +7,7 @@ import { Product } from "@/db";
 export const PACK_NAMES = ["pack", "case", "box", "dozen", "bundle", "ream"];
 
 // "case" → "cases", "box" → "boxes"; 1 stays as it is
-export function packWord(name: string, count: number): string {
+function packWord(name: string, count: number): string {
   if (count === 1) {
     return name;
   }

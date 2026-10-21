@@ -24,7 +24,7 @@ const LOCK_ENABLED = "lock_enabled";
 
 // Relock choices (minutes in the background before asking again). 0 = immediately.
 export const RELOCK_CHOICES = [0, 1, 5, 15];
-export const DEFAULT_RELOCK_MINUTES = 5;
+const DEFAULT_RELOCK_MINUTES = 5;
 
 // Bytes → hex text, e.g. [255, 1] → "ff01"
 function toHex(bytes: Uint8Array): string {

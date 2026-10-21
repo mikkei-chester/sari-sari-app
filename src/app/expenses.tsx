@@ -170,12 +170,6 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       padding: 16,
     },
-    label: {
-      fontSize: font(14),
-      color: colors.textMuted,
-      marginTop: 8,
-      marginBottom: 6,
-    },
     input: {
       color: colors.text,
       borderWidth: 1,

@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: 1.3.1
 ---
 # Cleanup and low-end phones
@@ -13,8 +13,8 @@ Already fine: Hermes, React Compiler on, offline SQLite, Reanimated on the UI th
 - [ ] Measure start time on a cheap phone if one can be borrowed.
 
 ## Dead code
-- [ ] `npx knip` (unused files, exports, dependencies; run once, nothing installed)
-- [ ] Unused i18n keys in `src/i18n/en.ts` and unused style names (small scripts)
-- [ ] Template leftovers: the `example/` folder (the old tsc errors), unused template images / fonts
+- [x] `npx knip`: removed `clearBoughtShopping`; `splitIntoBills`, `suggestedQuantity`, `DEFAULT_RELOCK_MINUTES`, `packWord` no longer exported (used only inside their file); `spacing` + `weight` from theme.ts. Kept `@expo/ngrok` (the tunnel needs it; knip can't see that).
+- [x] 68 unused i18n keys + 15 unused styles removed (scripts; no keys are used through variables)
+- [x] Template leftovers: 8 images + `tabIcons/` deleted, `reset-project` script removed; `example/` excluded in tsconfig (tsc fully clean now). Deleting `example/` itself: Mikkei's call (git ignores it, so it can't be brought back).
 - [ ] Expo Atlas (`EXPO_ATLAS=1 npx expo export`) to see what takes space
 - [ ] After each removal: tsc, bundle, expo-doctor, phone test
