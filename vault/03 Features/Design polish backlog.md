@@ -16,4 +16,5 @@ From a `sarry-design` review of the whole app (2026-10-22, from the code; no new
 | 6 | Product picker (restock / utang) | − / + are 34 px (with hitSlop 46): small for quick counting | 44 px buttons, filled icons, "Cancel" in en.ts | Medium |
 | 7 | Icons everywhere | Two icon families mixed (outline Ionicons in Button / ListRow / EmptyState vs filled Material elsewhere) | Move shared components to filled Material (`mIcon`) | Medium |
 | 8 | Insights, Transactions, Expenses, Closings, Find by barcode, Backup | Older style, no translations | Polish one by one when touched | Low |
+| ✓ | Home + Catalogue | (from screenshots) products below the fold, red Low stock tile, initials, name colors, Take photo noise | Done: [[Calmer Home tiles and Catalogue cards]] (not tested) | High |
 | 9 | Scanner controls | The 1× / 2× zoom button has no screen-reader label | `accessibilityLabel` | Low |

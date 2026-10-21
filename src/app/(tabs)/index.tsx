@@ -105,21 +105,20 @@ function Tile(props: TileProps) {
     // (Reanimated: two animations must not share one element's transform)
     <Animated.View entering={FadeInDown.delay(props.index * 30).duration(260)} style={styles.tileOuter}>
     <PressableScale
-      style={[
-        styles.tile,
-        showCount && !props.highlight ? { backgroundColor: tone.background, borderColor: tone.background } : null,
-        props.highlight ? styles.tileHighlight : null,
-      ]}
+      // Every tile looks the same: the count bubble alone says "look here"
+      // (a whole red tile looked like an error), and Fast Sell stands out by
+      // its green icon only
+      style={styles.tile}
       onPress={props.onPress}
       accessibilityLabel={`${props.title}, ${props.subtitle}`}
     >
       {props.highlight ? (
         <Gradient tone="green" style={styles.tileIcon}>
-          <Icon name={props.icon} size={font(24)} color={colors.white} />
+          <Icon name={props.icon} size={font(21)} color={colors.white} />
         </Gradient>
       ) : (
         <View style={[styles.tileIcon, { backgroundColor: tone.background }]}>
-          <Icon name={props.icon} size={font(24)} color={tone.color} />
+          <Icon name={props.icon} size={font(21)} color={tone.color} />
         </View>
       )}
       {showCount ? (
@@ -745,7 +744,6 @@ export default function Index() {
               <View style={styles.circleBig} pointerEvents="none" />
               <View style={styles.circleSmall} pointerEvents="none" />
               <View style={styles.moneyTopRow}>
-                <View style={styles.liveDot} />
                 <Text style={styles.moneyLabel} numberOfLines={1}>
                   {t("home.cashCaps")}
                 </Text>
@@ -1290,12 +1288,6 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 6,
     },
-    liveDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 4,
-      backgroundColor: "#7dda9c", // a light green dot (Stitch)
-    },
     moneyLabel: {
       flex: 1,
       fontSize: font(11),
@@ -1474,23 +1466,19 @@ function makeStyles({ colors, font }: Theme) {
     },
     tile: {
       alignItems: "center",
-      paddingVertical: 14,
+      paddingVertical: 10, // compact, so the products show without scrolling
       paddingHorizontal: 4,
       borderRadius: radius.medium,
       backgroundColor: colors.card,
       ...cardShadow, // a soft shadow instead of a border
     },
-    tileHighlight: {
-      backgroundColor: colors.greenBg,
-      borderColor: colors.green,
-    },
     tileIcon: {
-      width: 46,
-      height: 46,
+      width: 38,
+      height: 38,
       borderRadius: 14, // a soft rounded square (Stitch)
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 8,
+      marginBottom: 6,
     },
     countBubble: {
       position: "absolute",
@@ -1511,12 +1499,12 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.white,
     },
     tileTitle: {
-      fontSize: font(14),
+      fontSize: font(13),
       fontFamily: fonts.label,
       color: colors.text,
     },
     tileSubtitle: {
-      fontSize: font(11),
+      fontSize: font(10),
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 1,
