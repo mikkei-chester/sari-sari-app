@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,7 @@ import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
 import PressableScale from "@/components/PressableScale";
 import Sheet from "@/components/Sheet";
-import { getShoppingTripItems, getShoppingTrips, ShoppingTrip, ShoppingTripItem } from "@/db";
+import { copyTripToList, getShoppingTripItems, getShoppingTrips, ShoppingTrip, ShoppingTripItem } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -45,6 +45,28 @@ export default function ShoppingTripsScreen() {
     try {
       setItems(await getShoppingTripItems(db, trip.id));
       setOpen(trip);
+    } catch (error) {
+      Alert.alert(String(error));
+    }
+  }
+
+  // Copy this trip onto the shopping list, then offer to go there
+  async function buyAgain() {
+    if (open === null) {
+      return;
+    }
+    try {
+      const result = await copyTripToList(db, open.id);
+      setOpen(null);
+      let message = t("trips.addedToList", { count: result.added });
+      if (result.skipped > 0) {
+        message = message + "\n" + t("trips.alreadyOnList", { count: result.skipped });
+      }
+      Alert.alert(t("trips.buyAgainDone"), message, [
+        { text: t("shopping.stay"), style: "cancel" },
+        // navigate: back to the list if it's already open behind, else open it
+        { text: t("trips.goToList"), onPress: () => router.navigate("/shopping-list") },
+      ]);
     } catch (error) {
       Alert.alert(String(error));
     }
@@ -119,7 +141,14 @@ export default function ShoppingTripsScreen() {
               <Text style={[styles.totalText, styles.flex1]}>{t("trips.total")}</Text>
               <Text style={styles.totalText}>{formatPeso(open.total)}</Text>
             </View>
-            <Button title={t("trips.share")} mIcon="share" color="blue" outline style={styles.gapTop} onPress={shareTrip} />
+            <Button
+              title={t("trips.buyAgain")}
+              mIcon="replay"
+              color="green"
+              style={styles.gapTop}
+              onPress={buyAgain}
+            />
+            <Button title={t("trips.share")} mIcon="share" color="blue" outline style={styles.gapSmall} onPress={shareTrip} />
           </View>
         ) : null}
       </Sheet>
@@ -141,6 +170,9 @@ function makeStyles({ colors, font }: Theme) {
     },
     gapTop: {
       marginTop: 16,
+    },
+    gapSmall: {
+      marginTop: 8,
     },
     pressed: {
       opacity: 0.7,

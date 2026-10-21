@@ -1926,6 +1926,64 @@ export async function getShoppingTripItems(db: SQLiteDatabase, tripId: number): 
   );
 }
 
+// "Buy these again": copy a past trip's items onto the shopping list, with
+// the same quantities and prices. Items already on the list (not ticked yet)
+// are skipped, so nothing is there twice. A product that was removed since
+// goes on as a plain name. Gives back how many were added and skipped.
+export async function copyTripToList(
+  db: SQLiteDatabase,
+  tripId: number
+): Promise<{ added: number; skipped: number }> {
+  let added = 0;
+  let skipped = 0;
+  await db.withTransactionAsync(async () => {
+    // LEFT JOIN: also the items without a product (typed by hand).
+    // products.archived is NULL for those (no product row joined).
+    const rows = await db.getAllAsync<{
+      product_id: number | null;
+      name: string;
+      quantity: number;
+      price: number | null;
+      archived: number | null;
+    }>(
+      `SELECT shopping_trip_items.product_id, shopping_trip_items.name,
+              shopping_trip_items.quantity, shopping_trip_items.price, products.archived
+       FROM shopping_trip_items
+       LEFT JOIN products ON products.id = shopping_trip_items.product_id
+       WHERE shopping_trip_items.trip_id = ?
+       ORDER BY shopping_trip_items.id`,
+      tripId
+    );
+    for (const row of rows) {
+      const productId = row.product_id !== null && row.archived !== 1 ? row.product_id : null;
+      // Already on the list? Same product, or the same name for hand-typed ones
+      const existing =
+        productId !== null
+          ? await db.getFirstAsync<{ id: number }>(
+              "SELECT id FROM shopping_list WHERE product_id = ? AND checked = 0",
+              productId
+            )
+          : await db.getFirstAsync<{ id: number }>(
+              "SELECT id FROM shopping_list WHERE name = ? COLLATE NOCASE AND checked = 0",
+              row.name
+            );
+      if (existing !== null) {
+        skipped = skipped + 1;
+        continue;
+      }
+      await db.runAsync(
+        "INSERT INTO shopping_list (product_id, name, quantity, price) VALUES (?, ?, ?, ?)",
+        productId,
+        row.name,
+        row.quantity,
+        row.price
+      );
+      added = added + 1;
+    }
+  });
+  return { added: added, skipped: skipped };
+}
+
 // "Add bought items to stock": every ticked product that isn't in stock yet
 // gets restocked with its list quantity (restock() then marks it stocked).
 // Gives back how many products were restocked.

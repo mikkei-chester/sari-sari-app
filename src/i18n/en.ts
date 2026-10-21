@@ -254,6 +254,13 @@ export const en = {
   },
 
   trips: {
+    buyAgain: "Buy these again",
+    buyAgainDone: "On the shopping list",
+    addedToList: "{{count}} items added to the shopping list.",
+    addedToList_one: "1 item added to the shopping list.",
+    alreadyOnList: "{{count}} were already on it (skipped).",
+    alreadyOnList_one: "1 was already on it (skipped).",
+    goToList: "Go to the list",
     count: "{{count}} trips",
     count_one: "1 trip",
     items: "{{count}} items",
