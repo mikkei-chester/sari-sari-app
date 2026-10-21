@@ -364,8 +364,13 @@ export default function Index() {
       })
       .catch((error) => console.log("Couldn't check the setup:", error));
     // Today's automatic backup (does nothing if there already is one).
-    // No await on purpose: it runs in the background while Home shows.
-    autoBackupIfDue(db).catch((error) => console.log("Automatic backup failed:", error));
+    // It reads the whole database + every photo, which is heavy on a cheap
+    // phone, so it waits 5 seconds: Home is drawn and usable first.
+    const backupTimer = setTimeout(() => {
+      autoBackupIfDue(db).catch((error) => console.log("Automatic backup failed:", error));
+    }, 5000);
+    // Cleanup: if Home goes away before then, don't start it from here
+    return () => clearTimeout(backupTimer);
   }, []);
 
   async function toggleHideMoney() {
