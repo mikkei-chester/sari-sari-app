@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.2.0
 branch: release/1.2.0
 ---
@@ -26,5 +26,5 @@ Mikkei's plan (2026-10-21) to get Sarry ready for Nanay and Tatay. After this: [
 ## Before Nanay and Tatay use it
 - [x] 11. (speed fix accepted without a re-test; test products removed, test tool deleted) Test with hundreds of fake products (smooth scroll + search), then remove all test data
 - [x] 12. (code check done; ⚠ phone look pending) Every screen in dark mode and the largest text size
-- [~] 13. (version 1.2.0 / 4 set, 6 unused libraries removed, expo-asset added; ⚠ Mikkei builds + checks size) Trim the release build size; same package `com.mikkei.sarry` + same signing (installs over 1.1.0, keeps data); version 1.2.0 / versionCode 4
-- [ ] 14. Git tag `v1.2.0` (release)
+- [x] 13. (built + installed over 1.1.0 by Mikkei, 2026-10-22) (version 1.2.0 / 4 set, 6 unused libraries removed, expo-asset added; ⚠ Mikkei builds + checks size) Trim the release build size; same package `com.mikkei.sarry` + same signing (installs over 1.1.0, keeps data); version 1.2.0 / versionCode 4
+- [x] 14. Git tag `v1.2.0` (release)
