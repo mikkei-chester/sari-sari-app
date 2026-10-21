@@ -177,6 +177,20 @@ export const en = {
     allGood: "Everything is stocked 👍",
   },
 
+  // The receipt after a basket (Scan to sell, Counter Mode)
+  receipt: {
+    sold: "Sold",
+    total: "Total",
+    paidBy: "Paid by",
+    share: "Share",
+    done: "Done",
+    scanToPay: "Scan to pay {{amount}} · ask for the reference number",
+    noQr: "No QR saved yet: More → GCash / Maya QR",
+    couldntSaveMethod: "Couldn't save the payment method",
+    couldntShare: "Couldn't share",
+    savedWhere: "Saved in More → Receipts",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",

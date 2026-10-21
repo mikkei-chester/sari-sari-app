@@ -17,7 +17,7 @@ What's in it since the 1.0 APK: v8 (payment methods, transactions, GCash/Maya QR
 **2026-10-21: RELEASE 1.2.0 PLAN** (branch `release/1.2.0`): [[Release 1.2.0 - Ready for the store]] (14 items, in order). After it: [[Future Roadmap]] (feedback from real use first).
 **Saved for the next feature round:** [[Feedback 2026-10-21]] (restock from Low stock / sold-out, Counter receipt, reuse shopping lists, PIN once).
 **2026-10-22: 1.2.0 RELEASED** (merged to `main`, tag `v1.2.0`, installed on Mikkei's phone). Size of the APK: not reported yet.
-▶ **Next (resume here):** version 1.3 on branch `feature/1.3`, from [[Feedback 2026-10-21]]: 1. ✓ built [[PIN once]] (⚠ not tested) → ✓ built [[Restock from where you are]] (⚠ not tested) → **3.** Counter Mode receipt + Receipts link → 4. Shopping list "Buy these again".
+▶ **Next (resume here):** version 1.3 on branch `feature/1.3`, from [[Feedback 2026-10-21]]: 1. ✓ built [[PIN once]] (⚠ not tested) → ✓ built [[Restock from where you are]] (⚠ not tested) → ✓ built [[Counter Mode receipt]] (⚠ not tested) → **4.** Shopping list "Buy these again".
 (Older:) 1.1.0 is installed on the phone. [[Home and shopping feedback 2026-10-20]] steps 1–5 all built, ⚠ NOT TESTED (Home 5 tiles + More, product cards; shopping prices + total; new items → Add product; Receipts; Past trips). → Mikkei starts the server (new routes `/receipts`, `/shopping-trips` clear the tsc route errors), tests, sends screenshots. Then [[Notifications]] step 2 (stop the server first to install expo-notifications), Phase 5, Phase 6.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
