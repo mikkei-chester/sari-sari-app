@@ -106,7 +106,7 @@ function SettingRow(props: SettingRowProps) {
 // (design/stitch/v2/more.png): a store card with today's numbers, the store
 // tools as a 2-column grid of cards, then the settings.
 export default function MoreScreen() {
-  const { colors } = useTheme();
+  const { colors, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
@@ -197,7 +197,7 @@ export default function MoreScreen() {
       {/* Store tools: a 2-column grid of cards */}
       <View style={styles.sectionRow}>
         <Text style={styles.sectionCaps}>{t("more.tools")}</Text>
-        <Text style={styles.sectionHint}>{t("more.toolsCount", { count: 9 })}</Text>
+        <Text style={styles.sectionHint}>{t("more.toolsCount", { count: simpleMode ? 6 : 9 })}</Text>
       </View>
       <View style={styles.toolGrid}>
         <Tool
@@ -209,13 +209,15 @@ export default function MoreScreen() {
           statusTone={backupOld ? "red" : "green"}
           onPress={() => router.push("/backup")}
         />
-        <Tool
-          icon="receipt"
-          tone="green"
-          title={t("more.transactions")}
-          description={t("more.transactionsDesc")}
-          onPress={() => router.push("/transactions")}
-        />
+        {simpleMode ? null : (
+          <Tool
+            icon="receipt"
+            tone="green"
+            title={t("more.transactions")}
+            description={t("more.transactionsDesc")}
+            onPress={() => router.push("/transactions")}
+          />
+        )}
         <Tool
           icon="receipt-long"
           tone="blue"
@@ -223,22 +225,26 @@ export default function MoreScreen() {
           description={t("more.receiptsDesc")}
           onPress={() => router.push("/receipts")}
         />
-        <Tool
-          icon="insights"
-          tone="purple"
-          title={t("more.insights")}
-          description={t("more.insightsDesc")}
-          status={lowCount > 0 ? t("more.lowCount", { count: lowCount }) : undefined}
-          statusTone="red"
-          onPress={() => router.push("/insights")}
-        />
-        <Tool
-          icon="account-balance-wallet"
-          tone="yellow"
-          title={t("more.closings")}
-          description={t("more.closingsDesc")}
-          onPress={() => router.push("/closings")}
-        />
+        {simpleMode ? null : (
+          <Tool
+            icon="insights"
+            tone="purple"
+            title={t("more.insights")}
+            description={t("more.insightsDesc")}
+            status={lowCount > 0 ? t("more.lowCount", { count: lowCount }) : undefined}
+            statusTone="red"
+            onPress={() => router.push("/insights")}
+          />
+        )}
+        {simpleMode ? null : (
+          <Tool
+            icon="account-balance-wallet"
+            tone="yellow"
+            title={t("more.closings")}
+            description={t("more.closingsDesc")}
+            onPress={() => router.push("/closings")}
+          />
+        )}
         <Tool
           icon="shopping-basket"
           tone="green"

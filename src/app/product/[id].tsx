@@ -26,7 +26,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
 export default function ProductDetailScreen() {
-  const { colors } = useTheme();
+  const { colors, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // Owner PIN: askPin(action) asks for the PIN first, if one is set
@@ -335,17 +335,21 @@ export default function ProductDetailScreen() {
                 <Text style={styles.statValue}>{product.lowStockLevel}</Text>
               </View>
             ) : null}
-            <View style={styles.stat}>
-              <Text style={styles.statLabel}>Tubo each</Text>
-              <Text style={[styles.statValue, { color: colors.blue }]}>
-                {product.cost !== null ? formatPeso(product.price - product.cost) : "—"}
-              </Text>
-            </View>
+            {simpleMode ? null : (
+              <View style={styles.stat}>
+                <Text style={styles.statLabel}>Tubo each</Text>
+                <Text style={[styles.statValue, { color: colors.blue }]}>
+                  {product.cost !== null ? formatPeso(product.price - product.cost) : "—"}
+                </Text>
+              </View>
+            )}
           </View>
           <Text style={styles.small}>
-            {product.cost !== null
-              ? `Puhunan ${formatPeso(product.cost)} each.`
-              : "No puhunan entered yet (Edit to add it)."}
+            {simpleMode
+              ? ""
+              : product.cost !== null
+                ? `Puhunan ${formatPeso(product.cost)} each.`
+                : "No puhunan entered yet (Edit to add it)."}
             {product.trackStock ? "" : " Loose item: sales are saved, stock is not counted."}
           </Text>
 

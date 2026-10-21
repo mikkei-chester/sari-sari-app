@@ -85,6 +85,7 @@ type TileProps = {
   tone: Tone;
   count?: number; // shown as a bubble when above 0
   highlight?: boolean;
+  advanced?: boolean; // money/report tools: hidden in Simple mode
   onPress: () => void;
 };
 
@@ -201,7 +202,7 @@ type Filter = "all" | "low" | "loose";
 // sales and utang, 8 fast operations, 1-tap staples, then the inventory where
 // every product card (2 per row, a grid) can sell a quantity (− 1 + Sell).
 export default function Index() {
-  const { colors, font } = useTheme();
+  const { colors, font, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   // The database opened by SQLiteProvider in _layout.tsx
@@ -499,6 +500,7 @@ export default function Index() {
       title: t("home.tileExpenses"),
       subtitle: t("home.expensesSub"),
       tone: "red",
+      advanced: true,
       onPress: () => router.push("/expenses"),
     },
     {
@@ -513,6 +515,7 @@ export default function Index() {
       title: t("home.summary"),
       subtitle: t("home.summarySub"),
       tone: "blue",
+      advanced: true,
       onPress: () => router.push("/today"),
     },
     {
@@ -520,6 +523,7 @@ export default function Index() {
       title: t("home.transactionsTile"),
       subtitle: t("home.transactionsSub"),
       tone: "purple",
+      advanced: true,
       onPress: () => router.push("/transactions"),
     },
     {
@@ -537,6 +541,9 @@ export default function Index() {
       onPress: () => router.push("/payment-qr"),
     },
   ];
+
+  // Simple mode: leave out the money/report tools
+  const shownOps = simpleMode ? fastOps.filter((op) => op.advanced !== true) : fastOps;
 
   // A tile tapped inside the More sheet: close the sheet, then do its job
   function runFromSheet(op: FastOp) {
@@ -629,7 +636,8 @@ export default function Index() {
 
               <View style={styles.moneyMainRow}>
                 <Money value={today.cashExpected} size={30} color={colors.white} countUp smallCents hidden={hideMoney} />
-                {/* Close the day lives on the Report screen */}
+                {/* Close the day lives on the Report screen (not in Simple mode) */}
+                {simpleMode ? null : (
                 <Pressable
                   onPress={() => router.push("/today")}
                   hitSlop={8}
@@ -638,6 +646,7 @@ export default function Index() {
                 >
                   <Text style={styles.drawerLink}>{t("home.drawerCount")} ›</Text>
                 </Pressable>
+                )}
               </View>
 
               {/* Two small cards: today's sales, and the utang outside */}
@@ -709,7 +718,7 @@ export default function Index() {
           {/* Fast operations: the first 5 tiles + "More", 3 per row */}
           <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
           <View style={styles.tileGrid}>
-            {fastOps.slice(0, HOME_TILES).map((op, index) => (
+            {shownOps.slice(0, HOME_TILES).map((op, index) => (
               <Tile key={op.title} index={index} {...op} />
             ))}
             <Tile
@@ -1034,7 +1043,7 @@ export default function Index() {
       {/* The More tile: every fast operation, same big tiles */}
       <Sheet visible={moreOpen} title={t("home.allOps")} onClose={() => setMoreOpen(false)}>
         <View style={styles.tileGrid}>
-          {fastOps.map((op, index) => (
+          {shownOps.map((op, index) => (
             <Tile key={op.title} index={index} {...op} onPress={() => runFromSheet(op)} />
           ))}
         </View>

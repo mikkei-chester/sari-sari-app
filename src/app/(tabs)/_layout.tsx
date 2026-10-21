@@ -51,7 +51,7 @@ export default function TabsLayout() {
   // insets.bottom = the height of Android's own bottom bar (◁ ○ □ buttons
   // or the gesture line). 0 on phones without one.
   const insets = useSafeAreaInsets();
-  const { colors, font } = useTheme();
+  const { colors, font, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
 
@@ -100,6 +100,8 @@ export default function TabsLayout() {
           title: t("tabs.salesReport"),
           tabBarLabel: t("tabs.report"),
           tabBarIcon: tabIcon("bar-chart"),
+          // href: null hides a tab from the bar (Simple mode: no reports)
+          href: simpleMode ? null : undefined,
         }}
       />
       <Tabs.Screen

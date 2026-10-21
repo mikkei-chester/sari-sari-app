@@ -11,6 +11,7 @@ import Header from "@/components/Header";
 import Input from "@/components/Input";
 import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
+import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
 import { scanOk, setScanSoundOn } from "@/feedback";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
@@ -51,7 +52,11 @@ export default function SettingsScreen() {
     setTextSize,
     languageSetting,
     setLanguageSetting,
+    simpleMode,
+    setSimpleMode,
   } = useTheme();
+  // Turning Simple mode OFF needs the owner's PIN (if one is set)
+  const { askPin, pinModal } = usePinGate();
   const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   // The store's name (shown on Home and More); saved when you leave the box
@@ -153,6 +158,30 @@ export default function SettingsScreen() {
           containerStyle={styles.goalInput}
         />
         <Text style={styles.note}>{t("settings.dailyGoalHint")}</Text>
+      </Card>
+
+      <Header title={t("settings.simpleTitle")} />
+      <Card>
+        <View style={styles.switchRow}>
+          <View style={styles.switchText}>
+            <Text style={styles.switchTitle}>{t("settings.simpleMode")}</Text>
+            <Text style={styles.note}>{t("settings.simpleHint")}</Text>
+          </View>
+          <Switch
+            value={simpleMode}
+            onValueChange={(on) => {
+              if (on) {
+                setSimpleMode(true);
+              } else {
+                // askPin runs this right away when no PIN is set
+                askPin(() => setSimpleMode(false));
+              }
+            }}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel={t("settings.simpleMode")}
+          />
+        </View>
       </Card>
 
       <Header title={t("settings.scanning")} />
@@ -271,6 +300,7 @@ export default function SettingsScreen() {
         <Money value={1250.5} size={30} color={colors.green} />
         <Text style={styles.sampleText}>{t("settings.previewText")}</Text>
       </Card>
+      {pinModal}
     </ScrollView>
   );
 }

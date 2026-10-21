@@ -54,7 +54,7 @@ type ProductFormProps = {
 // line and a "bought by the pack" helper, compact category chips, a compact
 // stock card, and the Save button fixed at the bottom of the screen.
 export default function ProductForm(props: ProductFormProps) {
-  const { colors, font } = useTheme();
+  const { colors, font, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   // Room for the phone's own bottom bar under the Save button
@@ -347,6 +347,8 @@ export default function ProductForm(props: ProductFormProps) {
                 />
               </View>
             </View>
+            {/* Simple mode: no puhunan box (the saved puhunan stays as it is) */}
+            {simpleMode ? null : (
             <View style={styles.flex1}>
               <Text style={styles.label}>{t("form.cost")}</Text>
               <View style={styles.moneyBox}>
@@ -362,10 +364,11 @@ export default function ProductForm(props: ProductFormProps) {
                 />
               </View>
             </View>
+            )}
           </View>
 
           {/* Live: how much the store earns on one piece */}
-          {hasBoth ? (
+          {hasBoth && !simpleMode ? (
             <Animated.View
               entering={FadeIn.duration(200)}
               style={[styles.tuboPill, { backgroundColor: tuboEach >= 0 ? colors.greenBg : colors.redBg }]}
@@ -379,10 +382,12 @@ export default function ProductForm(props: ProductFormProps) {
             </Animated.View>
           ) : null}
 
-          <View style={styles.helpRow}>
-            <Icon name="info-outline" size={font(14)} color={colors.textMuted} />
-            <Text style={styles.help}>{t("form.costHelp")}</Text>
-          </View>
+          {simpleMode ? null : (
+            <View style={styles.helpRow}>
+              <Icon name="info-outline" size={font(14)} color={colors.textMuted} />
+              <Text style={styles.help}>{t("form.costHelp")}</Text>
+            </View>
+          )}
 
           {/* Bought a pack? pack price ÷ pieces = puhunan for one */}
           <Pressable style={styles.packToggle} onPress={() => setPackOpen(!packOpen)} accessibilityRole="button">
@@ -408,6 +413,7 @@ export default function ProductForm(props: ProductFormProps) {
                 ))}
               </View>
               <View style={styles.twoColumns}>
+                {simpleMode ? null : (
                 <View style={styles.flex1}>
                   <Text style={styles.label}>{t("form.packPrice")}</Text>
                   <View style={styles.moneyBox}>
@@ -422,6 +428,7 @@ export default function ProductForm(props: ProductFormProps) {
                     />
                   </View>
                 </View>
+                )}
                 <View style={styles.flex1}>
                   <Text style={styles.label}>{t("form.packPieces")}</Text>
                   <TextInput
@@ -439,7 +446,7 @@ export default function ProductForm(props: ProductFormProps) {
                   {t("form.packSaved", { name: packName, count: packPieces })}
                 </Text>
               ) : null}
-              {packEach !== null ? (
+              {packEach !== null && !simpleMode ? (
                 <View style={styles.packResultRow}>
                   <Text style={styles.packResult}>{t("form.packResult", { amount: formatPeso(packEach) })}</Text>
                   <Button
