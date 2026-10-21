@@ -9,7 +9,7 @@ Sarry is a POS + inventory app for a real sari-sari store. Users: Mikkei and the
 
 ## Golden rules (never break)
 1. **Evolve, never redesign.** The current look (Direction A "Clean & light", Stitch v2) is the baseline.
-2. **Mikkei's references and screenshots beat every rule here**, including this skill.
+2. **Real users come first:** what Mikkei's parents and helpers say after using Sarry in the store (`vault/Future Roadmap.md` → Feedback from real use) beats everything. Then Mikkei's references and screenshots, then this skill and DESIGN.md, then outside references (Stitch, other apps, Figma kits). When feedback comes in, update DESIGN.md.
 3. **Never remove a feature, info, tile or shortcut without asking.** Lesson: removing the Home fast-op tiles (QR, Counter Mode, Transactions...) had to be undone ([[Keep all fast operations on Home]] in `vault/02 Decisions/`). Hiding = removing.
 4. **One screen or change at a time.** Describe visual changes first (ASCII mockup if helpful) and wait for OK.
 5. **Selling stays 1 tap:** tap a product card = sell 1; scan = sell 1. Nothing decorative may slow this down.

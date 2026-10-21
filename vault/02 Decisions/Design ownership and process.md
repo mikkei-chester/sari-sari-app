@@ -30,3 +30,6 @@ The rules above, the look tokens, the shared components and the lessons from pas
 
 ## Update 2026-10-22: design/DESIGN.md
 One file for the whole design system: `design/DESIGN.md` (extracted from `src/theme.ts`, the components and the decisions). The sarry-design skill reads it first and keeps it in sync. Next: upload it to Google Stitch as Sarry's design system and generate comparison mockups (after Mikkei rotates the Stitch API key). Figma MCP: not now (no Figma files to read); revisit if designs move to Figma.
+
+## Update 2026-10-22: users first
+Mikkei: the design must be catered to the users; when their opinions come, we update it. Order: real users' feedback → Mikkei's references → DESIGN.md / the skill → outside references. Tools: Stitch (connected), Figma remote MCP later (free, only when there's a file to read), Mobbin only by screenshots (no unofficial MCP).

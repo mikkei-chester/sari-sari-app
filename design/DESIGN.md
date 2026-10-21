@@ -3,6 +3,8 @@
 The single source of truth for how Sarry looks and feels. It matches the code (`src/theme.ts`, `src/useTheme.tsx`, `src/components/`). If the code and this file disagree, fix one of them the same day.
 For how design work is DONE (review / polish / new, process, checklist), see `.claude/skills/sarry-design/SKILL.md`.
 
+**What decides the design, in order:** 1. what the real users (Mikkei's parents, helpers) say after using it in the store → 2. Mikkei's screenshots and references → 3. this file → 4. outside references (Stitch mockups, other apps, UI kits). Feedback is collected in `vault/Future Roadmap.md` → "Feedback from real use", and this file is updated when it changes something.
+
 ---
 
 ## 1. Overview
