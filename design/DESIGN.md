@@ -89,7 +89,7 @@ Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, nev
 | Captions, badges, tile subtitles | 10–12 |
 | Section caps ("FAST OPERATIONS") | 12, letter-spaced |
 
-- Every size goes through `font(n)`: the text-size setting (Normal 1×, Large 1.15×, Extra large 1.3×) times the phone's own font size, **capped at 1.6× together**.
+- Every size goes through `font(n)`: the text-size setting (Small 0.9×, Normal 1×, Large 1.15×, Extra large 1.3×) × an auto-fit for narrow screens (under 400 dp → 0.95, under 360 dp → 0.9) × the phone's own font size, **capped at 1.6× together**.
 - About 4 sizes per screen at most.
 - Money: `formatPeso()` → `₱1,250.50`. The `Money` component can show smaller cents (`smallCents`), count up (`countUp`) and hide (`hidden` → `₱ ••••`). Long money never wraps: `numberOfLines={1}` + `adjustsFontSizeToFit`.
 

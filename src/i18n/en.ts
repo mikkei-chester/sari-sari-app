@@ -396,6 +396,7 @@ export const en = {
     themeDark: "Dark",
     themeDarkHint: "Dark grey, easier on the eyes at night",
     textSize: "Text size",
+    sizeSmall: "Small",
     sizeNormal: "Normal",
     sizeLarge: "Large",
     sizeXlarge: "Extra large",

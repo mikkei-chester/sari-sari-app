@@ -66,7 +66,7 @@ export function ThemeProvider(props: { children: ReactNode }) {
           setThemeSettingState(savedTheme);
         }
         const savedSize = await getSetting(db, "text_size");
-        if (savedSize === "normal" || savedSize === "large" || savedSize === "xlarge") {
+        if (savedSize === "small" || savedSize === "normal" || savedSize === "large" || savedSize === "xlarge") {
           setTextSizeState(savedSize);
         }
         setSimpleModeState((await getSetting(db, "simple_mode")) === "1");
@@ -129,8 +129,18 @@ export function ThemeProvider(props: { children: ReactNode }) {
   // (Settings → Display → Font size), `fontScale`: 1 = normal, up to ~2 on
   // some phones. Our Extra large (1.3) × a phone at 2 = 2.6×: layouts break.
   // So the two together never go above MAX_TEXT_SCALE.
-  const { fontScale } = useWindowDimensions();
-  const scale = Math.min(textScales[textSize], MAX_TEXT_SCALE / fontScale);
+  //
+  // Auto-fit: on a NARROW screen (width in dp: 360 on many budget phones,
+  // 400+ on bigger ones) the same text takes more room, so it's made a bit
+  // smaller by itself: under 400 dp → 95%, under 360 dp → 90%.
+  const { fontScale, width } = useWindowDimensions();
+  let fitToScreen = 1;
+  if (width < 360) {
+    fitToScreen = 0.9;
+  } else if (width < 400) {
+    fitToScreen = 0.95;
+  }
+  const scale = Math.min(textScales[textSize] * fitToScreen, MAX_TEXT_SCALE / fontScale);
 
   // useMemo: build the theme object again ONLY when one of these changes.
   // Otherwise every screen would think "new theme!" on every redraw.

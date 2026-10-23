@@ -33,8 +33,9 @@ const THEME_CHOICES: {
 
 const TEXT_SIZE_CHOICES: {
   value: TextSize;
-  title: "settings.sizeNormal" | "settings.sizeLarge" | "settings.sizeXlarge";
+  title: "settings.sizeSmall" | "settings.sizeNormal" | "settings.sizeLarge" | "settings.sizeXlarge";
 }[] = [
+  { value: "small", title: "settings.sizeSmall" },
   { value: "normal", title: "settings.sizeNormal" },
   { value: "large", title: "settings.sizeLarge" },
   { value: "xlarge", title: "settings.sizeXlarge" },

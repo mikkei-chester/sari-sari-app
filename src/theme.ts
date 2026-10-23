@@ -133,12 +133,13 @@ export const tabBarClearance = 64;
 
 // ─── Text size setting ────────────────────────────────────────────────
 
-export type TextSize = "normal" | "large" | "xlarge";
+export type TextSize = "small" | "normal" | "large" | "xlarge";
 
 // How much bigger every font is, per setting. "Normal" = the sizes written
 // in the screens (Mikkei, 2026-10-20: 1.1× looked too heavy; the older,
 // smaller app looked cleaner). Large / Extra large are for reading glasses.
 export const textScales: Record<TextSize, number> = {
+  small: 0.9, // for narrow phones / people who like more on screen (Dad's phone, 2026-10-23)
   normal: 1,
   large: 1.15,
   xlarge: 1.3,
