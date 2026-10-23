@@ -20,3 +20,11 @@ The most approachable "helpful assistant": she can talk to the user (tips, the w
 
 ## Update 2026-10-23: poses ready
 Pose sheets from ChatGPT and Manus (originals in `design/mascot/`). Used the **ChatGPT** sheet (closest to the concept, more expressive). Cropped into 6 PNGs, 512 × 512, ~20–25 KB each (~140 KB total) in `assets/mascot/`: hello, happy, thinking, sleeping, celebrate, head. `src/components/Mascot.tsx`: `<Mascot pose size bounce />` (gentle 4 px breathing bounce; Reanimated skips it with Remove animations). Small leftover: a faint grey smudge right of the head icon (from the source sheet).
+
+## Update 2026-10-23: placed
+- Every empty list (`EmptyState`, pose from its icon: search / not found → thinking, all done ✓ → happy, empty → sleeping; `mascot` prop to override).
+- Welcome: hello (bouncing) on step 1, happy on "How to sell".
+- Lock screen: head above the logo. PIN popup: small head.
+- Bawas Utang receipt: celebrate instead of the ✓ when fully paid.
+- Home money card: tiny celebrate next to "Today's goal reached!".
+Never on selling screens (Home grid, Scan to sell, Counter Mode).

@@ -114,6 +114,7 @@ Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, nev
 - **Icons:** filled Material Icons (`Icon` component, `MIconName`). In a soft tinted rounded square (icon tile, 36–48 px) or alone at 16–24 px. Some older parts still use outline Ionicons (moving to Material when touched).
 - **Scan** = `barcode-reader` (never a QR icon). The GCash / Maya QR feature = `qr-code-2`.
 - **Products:** the photo (square, `cover`), or the **category icon** on a soft tile (`src/categoryIcon.ts`: Drinks `local-drink`, Snacks `cookie`, Noodles `ramen-dining`, Canned `inventory-2`, Rice `rice-bowl`, Condiments `soup-kitchen`, Coffee & milk `coffee`, Household `cleaning-services`, Personal care `soap`, Loose items `scale`, none `shopping-basket`). Never initials.
+- **Mascot:** Sarry the Tindera (`Mascot` component, `assets/mascot/`, poses hello · happy · thinking · sleeping · celebrate · head). Only at moments: empty lists (`EmptyState`), welcome, lock / PIN, fully paid, goal reached. Never on selling screens.
 - **Logo:** `Logo` component (green tag + "Sarry"), on Home's header and the first-time setup.
 
 ## 7. Components

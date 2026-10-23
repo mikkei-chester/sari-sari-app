@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, AppState, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
+import Mascot from "@/components/Mascot";
 import Logo from "@/components/Logo";
 import {
   askBiometrics,
@@ -217,6 +218,7 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
     // onRequestClose does nothing: Android's back button can't skip the lock
     <Modal visible={props.visible} animationType="fade" onRequestClose={() => {}} statusBarTranslucent>
       <View style={styles.screen}>
+        <Mascot pose="head" size={88} />
         <Logo size={34} />
         <Text style={styles.title}>{t("lock.locked")}</Text>
 

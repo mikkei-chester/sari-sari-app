@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
+import Mascot from "@/components/Mascot";
 import {
   askBiometrics,
   canUseBiometrics,
@@ -131,6 +132,7 @@ export function usePinGate() {
       {/* transparent = the screen behind stays visible; this dark box covers it */}
       <View style={styles.backdrop}>
         <View style={styles.box}>
+          <Mascot pose="head" size={64} style={styles.mascot} />
           <Text style={styles.title}>{t("lock.ownerPin")}</Text>
           {recovering ? (
             <>
@@ -198,6 +200,10 @@ export function usePinGate() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    mascot: {
+      alignSelf: "center",
+      marginBottom: 4,
+    },
     backdrop: {
       flex: 1,
       backgroundColor: "rgba(0, 0, 0, 0.5)", // half-see-through black

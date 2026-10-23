@@ -4,6 +4,7 @@ import Animated, { ZoomIn } from "react-native-reanimated";
 
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
+import Mascot from "@/components/Mascot";
 import Money from "@/components/Money";
 import ProgressBar from "@/components/ProgressBar";
 import Sheet from "@/components/Sheet";
@@ -46,9 +47,16 @@ export default function BayadReceipt(props: BayadReceiptProps) {
         <View>
           <View style={styles.top}>
             {/* The ✓ pops in (Reanimated skips it when the phone asks for less motion) */}
-            <Animated.View entering={ZoomIn.springify().damping(10)} style={styles.check}>
-              <Icon name="check" size={28} color={colors.white} />
-            </Animated.View>
+            {fullyPaid ? (
+              // All paid: Sarry celebrates (pops in)
+              <Animated.View entering={ZoomIn.springify().damping(10)}>
+                <Mascot pose="celebrate" size={110} />
+              </Animated.View>
+            ) : (
+              <Animated.View entering={ZoomIn.springify().damping(10)} style={styles.check}>
+                <Icon name="check" size={28} color={colors.white} />
+              </Animated.View>
+            )}
             <Text style={styles.name}>{props.customerName}</Text>
             <Text style={styles.time}>{info.time}</Text>
           </View>

@@ -18,6 +18,7 @@ import Button from "@/components/Button";
 import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
+import Mascot from "@/components/Mascot";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
@@ -817,6 +818,7 @@ export default function Index() {
               {dailyGoal !== null && dailyGoal > 0 && !hideMoney ? (
                 <View style={styles.goalBox}>
                   <View style={styles.goalTextRow}>
+                    {today.pesos >= dailyGoal ? <Mascot pose="celebrate" size={30} /> : null}
                     <Text style={styles.goalText} numberOfLines={1}>
                       {today.pesos >= dailyGoal
                         ? t("home.goalReached")

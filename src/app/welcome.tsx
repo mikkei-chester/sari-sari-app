@@ -10,6 +10,7 @@ import Button from "@/components/Button";
 import Icon, { MIconName } from "@/components/Icon";
 import Input from "@/components/Input";
 import Logo from "@/components/Logo";
+import Mascot from "@/components/Mascot";
 import { getSetting, setSetting } from "@/db";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
 import { hasPin } from "@/lock";
@@ -102,9 +103,8 @@ export default function WelcomeScreen() {
         <Animated.View key={step} entering={FadeInRight.duration(250)}>
           {step === 0 ? (
             <View>
-              <View style={styles.bigIcon}>
-                <Icon name="storefront" size={font(40)} color={colors.green} />
-              </View>
+              {/* Sarry waves hello */}
+              <Mascot pose="hello" size={150} bounce style={styles.mascot} />
               <Text style={styles.title}>{t("welcome.helloTitle")}</Text>
               <Text style={styles.text}>{t("welcome.helloText")}</Text>
               <Input
@@ -175,6 +175,7 @@ export default function WelcomeScreen() {
 
           {step === 3 ? (
             <View>
+              <Mascot pose="happy" size={100} style={styles.mascot} />
               <Text style={styles.title}>{t("welcome.howTitle")}</Text>
               {tips.map((tip) => (
                 <View key={tip.title} style={styles.tip}>
@@ -252,6 +253,10 @@ function makeStyles({ colors, font }: Theme) {
     content: {
       paddingTop: 24,
       paddingBottom: 16,
+    },
+    mascot: {
+      alignSelf: "center",
+      marginBottom: 8,
     },
     bigIcon: {
       width: 80,

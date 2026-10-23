@@ -1,11 +1,11 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, Text, View } from "react-native";
 
 import Button, { IconName } from "@/components/Button";
-import { Theme, useStyles, useTheme } from "@/useTheme";
+import Mascot, { MascotPose } from "@/components/Mascot";
+import { Theme, useStyles } from "@/useTheme";
 
-// What a list shows when it has nothing in it yet: a big icon, a short
-// title, one line of help, and maybe a button to add the first one.
+// What a list shows when it has nothing in it yet: Sarry the mascot (pose
+// picked from `icon`), a short title, one line of help, and maybe a button.
 //   <EmptyState icon="people-outline" title="No utang yet"
 //               message="Customers who owe you show up here."
 //               actionLabel="New customer" onAction={...} />
@@ -15,17 +15,28 @@ type EmptyStateProps = {
   message?: string;
   actionLabel?: string;
   onAction?: () => void;
+  // Which Sarry to show. Without it, she's picked from the icon: a search →
+  // thinking, all done (✓) → happy, anything else (an empty list) → sleeping.
+  mascot?: MascotPose;
 };
 
+function poseFor(icon: IconName): MascotPose {
+  if (icon === "search-outline" || icon === "alert-circle-outline" || icon === "person-outline") {
+    return "thinking";
+  }
+  if (icon === "checkmark-circle-outline") {
+    return "happy";
+  }
+  return "sleeping";
+}
+
 export default function EmptyState(props: EmptyStateProps) {
-  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
 
   return (
     <View style={styles.box}>
-      <View style={styles.circle}>
-        <Ionicons name={props.icon} size={font(34)} color={colors.textMuted} />
-      </View>
+      {/* Sarry the mascot (the icon still decides which pose) */}
+      <Mascot pose={props.mascot ?? poseFor(props.icon)} size={110} style={styles.mascot} />
       <Text style={styles.title}>{props.title}</Text>
       {props.message !== undefined ? <Text style={styles.message}>{props.message}</Text> : null}
       {props.actionLabel !== undefined && props.onAction !== undefined ? (
@@ -42,14 +53,8 @@ function makeStyles({ colors, font }: Theme) {
       paddingVertical: 28,
       paddingHorizontal: 20,
     },
-    circle: {
-      width: 72,
-      height: 72,
-      borderRadius: 36,
-      backgroundColor: colors.greyBg,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 12,
+    mascot: {
+      marginBottom: 8,
     },
     title: {
       fontSize: font(17),
