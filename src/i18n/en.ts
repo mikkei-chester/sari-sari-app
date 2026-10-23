@@ -198,6 +198,22 @@ export const en = {
     tileSub: "Magkano?",
   },
 
+  // The Bawas Utang receipt after a Bayad
+  bayadReceipt: {
+    title: "Bayad received",
+    before: "Before",
+    paid: "Paid",
+    stillOwes: "Still owes",
+    fullyPaid: "Fully paid! 🎉",
+    percentPaid: "{{percent}}% of the utang paid",
+    share: "Share",
+    delete: "Delete this payment",
+    shareText: "Hi {{name}}! Bayad received: {{paid}} ({{method}}), {{time}}. Before: {{before}}.",
+    shareLeft: "Still owes: {{left}}.",
+    shareFullyPaid: "Fully paid. Thank you!",
+    shareThanks: "Salamat po!",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",
@@ -609,8 +625,6 @@ export const en = {
     whatDidTake: "What did {{name}} take?",
     putOnUtang: "Put on utang",
     notFound: "Customer not found",
-    fullyPaid: "Fully paid! 🎉",
-    fullyPaidMessage: "This customer owes nothing now.",
     tooMuch: "Too much",
     tooMuchMessage: "They only owe {{amount}}. Give change instead of recording more.",
     invalidPayment: "Invalid payment",

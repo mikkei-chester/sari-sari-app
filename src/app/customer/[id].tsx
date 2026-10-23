@@ -24,6 +24,7 @@ import { askYesNo } from "@/confirm";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
 import Badge from "@/components/Badge";
+import BayadReceipt, { BayadInfo } from "@/components/BayadReceipt";
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Header from "@/components/Header";
@@ -71,6 +72,8 @@ export default function CustomerScreen() {
 
   // Which sheet is open: "bayad", "utang" or none (null)
   const [sheet, setSheet] = useState<"bayad" | "utang" | "online" | "details" | null>(null);
+  // The Bawas Utang receipt (after a Bayad, or a payment tapped in the history)
+  const [bayadInfo, setBayadInfo] = useState<BayadInfo | null>(null);
   // The Details sheet: phone number and utang limit, as typed
   const [phoneText, setPhoneText] = useState("");
   const [limitText, setLimitText] = useState("");
@@ -252,12 +255,102 @@ export default function CustomerScreen() {
       const reference = referenceText.trim() === "" ? null : referenceText.trim();
       await addPayment(db, id, amount, payMethod, reference);
       setSheet(null);
+      // The receipt, worked out from the numbers BEFORE this payment
+      // (balance / totalTaken / totalPaid are from the last redraw)
+      const after = Math.max(0, Math.round((balance - amount) * 100) / 100);
+      setBayadInfo({
+        paymentId: null, // brand new: delete it from the history if needed
+        time: whenText(new Date()),
+        before: balance,
+        paid: amount,
+        after: after,
+        percentPaid: totalTaken > 0 ? Math.min(100, ((totalPaid + amount) / totalTaken) * 100) : 100,
+        methodLabel: methodLabel(payMethod),
+        reference: reference,
+      });
       await loadAll();
-      if (Math.abs(amount - balance) < 0.005) {
-        Alert.alert(t("customer.fullyPaid"), t("customer.fullyPaidMessage"));
-      }
     } catch (error) {
       Alert.alert(t("customer.couldntSave"), String(error));
+    }
+  }
+
+  // "Oct 23, 2:05 PM"
+  function whenText(date: Date): string {
+    return date.toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+
+  // The receipt for an OLD payment: walk the history from the oldest line,
+  // keeping a running balance, until we reach that payment
+  function bayadInfoFor(payment: HistoryItem): BayadInfo {
+    let owed = 0;
+    let taken = 0;
+    let paidSoFar = 0;
+    let before = 0;
+    // history is newest first, so a reversed COPY is oldest first
+    for (const item of [...history].reverse()) {
+      if (item.kind === "utang") {
+        owed = owed + item.amount;
+        taken = taken + item.amount;
+      } else {
+        if (item.id === payment.id) {
+          before = owed;
+        }
+        owed = owed - item.amount;
+        paidSoFar = paidSoFar + item.amount;
+      }
+      if (item.kind === "payment" && item.id === payment.id) {
+        break;
+      }
+    }
+    return {
+      paymentId: payment.id,
+      // "2026-10-23 14:05:00" → a Date ("T" between date and time)
+      time: whenText(new Date(payment.at.replace(" ", "T"))),
+      before: Math.round(before * 100) / 100,
+      paid: payment.amount,
+      after: Math.max(0, Math.round(owed * 100) / 100),
+      percentPaid: taken > 0 ? Math.min(100, (paidSoFar / taken) * 100) : 100,
+      methodLabel: payment.method !== null ? methodLabel(payment.method) : methodLabel("cash"),
+      reference: payment.reference,
+    };
+  }
+
+  // Share the receipt. With a saved phone number: straight to SMS.
+  async function shareBayad(info: BayadInfo) {
+    if (customer === null) {
+      return;
+    }
+    const message =
+      t("bayadReceipt.shareText", {
+        name: customer.name,
+        paid: formatPeso(info.paid),
+        method: info.methodLabel,
+        time: info.time,
+        before: formatPeso(info.before),
+      }) +
+      "\n" +
+      (info.after < 0.005
+        ? t("bayadReceipt.shareFullyPaid")
+        : t("bayadReceipt.shareLeft", { left: formatPeso(info.after) })) +
+      "\n" +
+      t("bayadReceipt.shareThanks");
+    try {
+      if (customer.phone !== null && customer.phone !== "") {
+        await Linking.openURL(smsLink(customer.phone, message));
+      } else {
+        await Share.share({ message: message });
+      }
+    } catch (error) {
+      Alert.alert(t("customer.couldntShare"), String(error));
+    }
+  }
+
+  // "Delete this payment" on an old payment's receipt (PIN, then asks)
+  function deletePaymentFromReceipt(paymentId: number) {
+    const item = history.find((h) => h.kind === "payment" && h.id === paymentId);
+    setBayadInfo(null);
+    if (item !== undefined) {
+      askPin(() => confirmDelete(item));
     }
   }
 
@@ -568,10 +661,11 @@ export default function CustomerScreen() {
           return (
             <View>
               {newDay ? <Text style={styles.dayTitle}>{dayTitle(item.at)}</Text> : null}
-              {/* Tap a line to delete it (asks first, and the PIN if one is set) */}
+              {/* Tap a payment = its receipt (Delete is in there); tap an
+                  utang line = delete it (asks first, and the PIN if one is set) */}
               <Pressable
                 style={({ pressed }) => [styles.timelineRow, pressed ? styles.pressed : null]}
-                onPress={() => askPin(() => confirmDelete(item))}
+                onPress={() => (isPayment ? setBayadInfo(bayadInfoFor(item)) : askPin(() => confirmDelete(item)))}
                 accessibilityRole="button"
                 accessibilityLabel={`${text}, ${formatPeso(item.amount)}, ${item.at.slice(0, 16)}`}
               >
@@ -806,6 +900,15 @@ export default function CustomerScreen() {
         />
         <Button title={t("customer.saveUtang")} icon="add" color="purple" outline onPress={handleAddUtang} />
       </Sheet>
+
+      {/* The Bawas Utang receipt */}
+      <BayadReceipt
+        info={bayadInfo}
+        customerName={customer.name}
+        onShare={shareBayad}
+        onDelete={deletePaymentFromReceipt}
+        onClose={() => setBayadInfo(null)}
+      />
 
       {/* My QR, big, for the customer to scan */}
       <Modal visible={qrFile !== null} animationType="fade" onRequestClose={() => setQrFile(null)}>

@@ -29,7 +29,7 @@ Ideas from Mikkei and from building, kept here so nothing is lost. Each becomes 
 10. **Promise-to-pay date** + reminder on that day (Stitch partial payment).
 11. ✅ built → [[Customer phone and utang limit]]. **Utang limit** per customer: warn before adding more.
 12. ✅ built → [[Customer phone and utang limit]]. **Customer phone number** → the 💬 reminder goes straight to their SMS.
-13. **Bawas Utang receipt** to share after a payment (before / paid / remaining).
+13. ✅ built → [[Bawas Utang receipt]]. **Bawas Utang receipt** to share after a payment (before / paid / remaining).
 
 **Money**
 14. ✅ built → [[Daily goal]]. **Daily goal** on the money card ("₱1,250 of ₱2,000 today") with a progress bar.
