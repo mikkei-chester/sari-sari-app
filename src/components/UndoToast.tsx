@@ -6,33 +6,41 @@ import { sarryAlert } from "@/dialog";
 import { onUndo, UndoRequest } from "@/undo";
 
 // Shows the "Deleted: Coke · UNDO" toast from showUndo() (src/undo.ts), on
-// top of any screen. A new delete replaces the old toast (only the newest
-// one can be undone, like in Gmail).
+// top of any screen. Deleting more while it shows gathers them:
+// "Deleted 3 items · UNDO" puts all 3 back.
 export default function UndoToast() {
   const { t } = useTranslation();
-  const [request, setRequest] = useState<UndoRequest | null>(null);
+  // Everything deleted while the toast is showing (oldest first)
+  const [requests, setRequests] = useState<UndoRequest[]>([]);
 
   useEffect(() => {
-    return onUndo((next) => setRequest(next));
+    return onUndo((next) => setRequests((current) => [...current, next]));
   }, []);
 
   async function handleUndo() {
-    if (request === null) {
-      return;
+    const toUndo = requests;
+    setRequests([]); // hide first, so UNDO can't be tapped twice
+    // Newest first, the opposite order they were deleted in
+    for (let i = toUndo.length - 1; i >= 0; i--) {
+      try {
+        await toUndo[i].undo();
+      } catch (error) {
+        sarryAlert(t("undo.couldnt"), String(error));
+      }
     }
-    const undo = request.undo;
-    setRequest(null); // hide first, so UNDO can't be tapped twice
-    try {
-      await undo();
-    } catch (error) {
-      sarryAlert(t("undo.couldnt"), String(error));
-    }
+  }
+
+  let message: string | null = null;
+  if (requests.length === 1) {
+    message = requests[0].message;
+  } else if (requests.length > 1) {
+    message = t("undo.many", { count: requests.length });
   }
 
   return (
     <Toast
-      message={request !== null ? request.message : null}
-      onHide={() => setRequest(null)}
+      message={message}
+      onHide={() => setRequests([])}
       action={{ label: t("undo.button"), onPress: handleUndo }}
     />
   );

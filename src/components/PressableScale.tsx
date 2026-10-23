@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { AccessibilityRole, Insets, Pressable, StyleProp, ViewStyle } from "react-native";
+import { AccessibilityRole, GestureResponderEvent, Insets, Pressable, StyleProp, ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 // Something you can press that shrinks a tiny bit while your finger is on it
@@ -13,7 +13,8 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-na
 type PressableScaleProps = {
   children: ReactNode;
   onPress?: () => void;
-  onLongPress?: () => void;
+  // The event says where the finger is (event.nativeEvent.pageX / pageY)
+  onLongPress?: (event: GestureResponderEvent) => void;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   // What a screen reader says, e.g. "Back up now"

@@ -160,7 +160,7 @@ export const en = {
     tipScanTitle: "Scan with the green button",
     tipScanText: "Tap the round button at the bottom, point the camera at the barcode. Beep = sold.",
     tipTapTitle: "Or tap a product",
-    tipTapText: "On Home, tap a product to sell 1. Hold it to sell more than 1.",
+    tipTapText: "On Home, tap a product to sell 1. Hold it for Sell 5 / 10, Restock and more.",
     tipUtangTitle: "Utang",
     tipUtangText: "Open Utang, tap the person, then + Utang. Tap Bayad when they pay.",
   },
@@ -307,7 +307,7 @@ export const en = {
     line6: "Ako si Sarry, katulong mo sa tindahan 👋",
     line7: "Huwag kalimutan mag-backup ha!",
     line8: "Ang galing mo! ⭐",
-    tip1: "Hold a product to sell more than 1, or restock it.",
+    tip1: "Hold a product for a quick menu: Sell 5 or 10, Restock, Quick sell, Edit.",
     tip2: "Customer asking \"magkano?\" More → Price check.",
     tip3: "A red dot on the bell means something needs you.",
     tip4: "Set a promise-to-pay date on a customer's screen.",
@@ -317,11 +317,22 @@ export const en = {
     tip8: "Tap the money card's Hide when customers are near.",
   },
 
+  // Holding a product card on Home: the small menu
+  hold: {
+    sell: "Sell {{count}}",
+    restock: "Restock",
+    favorite: "Add to Quick sell",
+    unfavorite: "Remove from Quick sell",
+    edit: "Edit",
+    other: "Other amount, open…",
+  },
+
   // Undo instead of "Are you sure?" (the toast after a delete)
   undo: {
     button: "UNDO",
     deleted: "Deleted: {{name}}",
     removed: "Removed: {{name}}",
+    many: "Deleted {{count}} items",
     couldnt: "Couldn't undo",
   },
 

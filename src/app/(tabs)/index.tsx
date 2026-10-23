@@ -29,6 +29,8 @@ import Mascot from "@/components/Mascot";
 import SarryGreeting from "@/components/SarryGreeting";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
+import HoldMenu from "@/components/HoldMenu";
+import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Sheet from "@/components/Sheet";
 import Toast from "@/components/Toast";
@@ -45,6 +47,7 @@ import {
   restock,
   sell,
   SalesTotals,
+  setFavorite,
   setSetting,
   undoSale,
 } from "@/db";
@@ -180,6 +183,7 @@ type ProductCardProps = {
   index: number;
   onSell: (product: Product) => void;
   onMore: (product: Product) => void;
+  onHold: (product: Product, x: number, y: number) => void; // x, y = the finger
 };
 
 const ProductCard = memo(function ProductCard(props: ProductCardProps) {
@@ -212,12 +216,12 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
       entering={props.index < 12 ? FadeInDown.delay(props.index * 25).duration(260) : undefined}
       style={styles.gridCard}
     >
-      {/* Tap = sell 1. Hold (or ⋯) = choose how many / open the product.
-          Scrolling never counts as a tap. */}
+      {/* Tap = sell 1. Hold = the small menu by the finger (Sell 5 / 10,
+          Restock, ☆, Edit). ⋯ = the sheet. Scrolling never counts as a tap. */}
       <PressableScale
         style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
         onPress={() => props.onSell(item)}
-        onLongPress={() => props.onMore(item)}
+        onLongPress={(event) => props.onHold(item, event.nativeEvent.pageX, event.nativeEvent.pageY)}
         accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
       >
         <View style={styles.gridTop}>
@@ -316,6 +320,10 @@ export default function Index() {
   // The quantity sheet (long-press or ⋯ on a card): which product, how many
   const [qtyProduct, setQtyProduct] = useState<Product | null>(null);
   const [qtyCount, setQtyCount] = useState(1);
+  // The hold menu: which product, and where the finger was (null = closed)
+  const [hold, setHold] = useState<{ product: Product; x: number; y: number } | null>(null);
+  // Owner PIN before Edit (if one is set)
+  const { askPin, pinModal } = usePinGate();
   // The "✓ Sold 2 × Coke" message at the top (null = hidden)
   const [toast, setToast] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<"success" | "error">("success");
@@ -524,6 +532,11 @@ export default function Index() {
   openQuantityRef.current = openQuantity;
   const onSellCard = useCallback((product: Product) => quickSellRef.current(product), []);
   const onMoreCard = useCallback((product: Product) => openQuantityRef.current(product), []);
+  // setHold never changes, so this one needs no ref
+  const onHoldCard = useCallback((product: Product, x: number, y: number) => {
+    keyTap();
+    setHold({ product: product, x: x, y: y });
+  }, []);
 
   // Long-press / ⋯ → the sheet, starting at 1
   function openQuantity(product: Product) {
@@ -596,6 +609,19 @@ export default function Index() {
       setAlertCount((await getAlerts(db)).length);
     } catch (error) {
       console.log("Couldn't refresh after the sale:", error);
+    }
+  }
+
+  // ☆ from the hold menu: in / out of Quick sell. Only this product's object
+  // changes (like after a sale), so only its card redraws.
+  async function toggleFavorite(product: Product) {
+    try {
+      await setFavorite(db, product.id, !product.favorite);
+      setProducts((current) =>
+        current.map((p) => (p.id === product.id ? { ...p, favorite: !product.favorite } : p))
+      );
+    } catch (error) {
+      sarryAlert(String(error));
     }
   }
 
@@ -1161,6 +1187,7 @@ export default function Index() {
             index={index}
             onSell={onSellCard}
             onMore={onMoreCard}
+            onHold={onHoldCard}
             cardRef={index === 0 ? firstCardRef : undefined}
           />
         )}
@@ -1252,6 +1279,45 @@ export default function Index() {
           </View>
         ) : null}
       </Sheet>
+
+      {/* Hold a card: the small menu by the finger */}
+      <HoldMenu
+        at={hold !== null ? { x: hold.x, y: hold.y } : null}
+        title={hold !== null ? `${hold.product.name} · ${formatPeso(hold.product.price)}` : ""}
+        onClose={() => setHold(null)}
+        quick={
+          hold !== null
+            ? [1, 5, 10].map((count) => ({
+                icon: "shopping-cart" as const, // "as const" = exactly this icon name, not any text
+                label: t("hold.sell", { count: count }),
+                // Not more than the shelf has (loose items have no count)
+                disabled: hold.product.trackStock && hold.product.stock < count,
+                onPress: () => handleSell(hold.product, count),
+              }))
+            : []
+        }
+        items={
+          hold !== null
+            ? [
+                ...(hold.product.trackStock
+                  ? [{ icon: "inventory" as const, label: t("hold.restock"), onPress: () => openRestockFor(hold.product) }]
+                  : []),
+                {
+                  icon: hold.product.favorite ? ("star" as const) : ("star-border" as const),
+                  label: hold.product.favorite ? t("hold.unfavorite") : t("hold.favorite"),
+                  onPress: () => toggleFavorite(hold.product),
+                },
+                {
+                  icon: "edit" as const,
+                  label: t("hold.edit"),
+                  onPress: () => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: hold.product.id } })),
+                },
+                { icon: "more-horiz" as const, label: t("hold.other"), onPress: () => openQuantity(hold.product) },
+              ]
+            : []
+        }
+      />
+      {pinModal}
 
       {/* "✓ Sold 2 × Coke · ₱40.00" slides in at the top */}
       <Toast
