@@ -12,14 +12,14 @@ type SarrySaysProps = {
   pose: MascotPose;
   title?: string;
   text: string;
-  color?: string; // the bubble's color (default: pale green)
+  color?: string; // the bubble's inside color (default: white)
   size?: number; // Sarry's size (default 64)
   right?: React.ReactNode; // e.g. an × button inside the bubble
   style?: StyleProp<ViewStyle>;
 };
 
 export default function SarrySays(props: SarrySaysProps) {
-  const { colors, sarryOn } = useTheme();
+  const { sarryOn } = useTheme();
   const styles = useStyles(makeStyles);
 
   if (!sarryOn) {
@@ -29,7 +29,7 @@ export default function SarrySays(props: SarrySaysProps) {
   return (
     <View style={[styles.row, props.style]}>
       <Mascot pose={props.pose} size={props.size ?? 64} />
-      <SpeechBubble tail="left" color={props.color ?? colors.greenBg} style={styles.bubble}>
+      <SpeechBubble tail="left" color={props.color} style={styles.bubble}>
         <View style={styles.inside}>
           <View style={styles.flex1}>
             {props.title !== undefined ? <Text style={styles.title}>{props.title}</Text> : null}

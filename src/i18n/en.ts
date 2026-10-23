@@ -329,6 +329,12 @@ export const en = {
     lowCounted: "I counted {{count}} items running low.",
     lowCounted_one: "I counted 1 item running low.",
     priceHint: "Scan an item and I'll find its price.",
+    homeOverdue: "{{count}} people owe for 30+ days. Send a reminder?",
+    homeOverdue_one: "1 person owes for 30+ days. Send a reminder?",
+    homeLow: "I counted {{count}} items running low.",
+    homeLow_one: "I counted 1 item running low.",
+    homeSales: "{{count}} items sold today. Keep it up!",
+    homeSales_one: "1 item sold today. Keep it up!",
   },
 
   // Pull a list down to reload it

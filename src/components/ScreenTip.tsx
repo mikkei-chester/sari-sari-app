@@ -54,7 +54,6 @@ export default function ScreenTip(props: { id: ScreenTipId }) {
       <SarrySays
         pose={TIP_POSE[props.id]}
         size={60}
-        color={colors.yellowBg}
         title={t(`screenTip.${props.id}Title`)}
         text={t(`screenTip.${props.id}Text`)}
         right={

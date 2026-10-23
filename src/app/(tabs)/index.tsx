@@ -26,7 +26,7 @@ import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import EmptyState from "@/components/EmptyState";
-import Mascot from "@/components/Mascot";
+import Mascot, { MascotPose } from "@/components/Mascot";
 import SarryGreeting from "@/components/SarryGreeting";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
@@ -692,6 +692,16 @@ export default function Index() {
     }
   }
 
+  // What Sarry is doing in her Home greeting: the most important thing first
+  let sarryMood: { pose: MascotPose; line?: string } = { pose: "hello" };
+  if (peopleOld > 0) {
+    sarryMood = { pose: "worried", line: t("sarrySays.homeOverdue", { count: peopleOld }) };
+  } else if (lowProducts.length > 0) {
+    sarryMood = { pose: "counting", line: t("sarrySays.homeLow", { count: lowProducts.length }) };
+  } else if (today !== null && today.items > 0) {
+    sarryMood = { pose: "investigating", line: t("sarrySays.homeSales", { count: today.items }) };
+  }
+
   // All 12 fast operations in ONE list. Home shows the first HOME_TILES of
   // them + a "More" tile; More opens a sheet with all 12. To change what's
   // on Home, change the order here.
@@ -835,8 +845,8 @@ export default function Index() {
   const header = (
     <View>
       <SarrySweeping visible={pull.refreshing} />
-      {/* Sarry says hi (tap her for a tip) */}
-      <SarryGreeting />
+      {/* Sarry says hi (tap her for a tip), doing what the store needs most */}
+      <SarryGreeting pose={sarryMood.pose} line={sarryMood.line} />
 
       {/* Search, with a "Scan" pill inside (find a product by its barcode) */}
       <View style={styles.searchBar} ref={searchRef} collapsable={false}>
