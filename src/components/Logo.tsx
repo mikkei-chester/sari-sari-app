@@ -1,48 +1,32 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image } from "react-native";
 
-import { fonts } from "@/theme";
-import { Theme, useStyles } from "@/useTheme";
+import { useTheme } from "@/useTheme";
 
-// The "Sarry" logo (Direction 2, 2026-10-23): a small tilted green price tag
-// with a ₱ on it, then the word "Sarry" in the app's title font.
-// The tag is a picture (assets/images/sarry-tag.png, made by
-// scripts/make-logo-files.py) because a real see-through hole can't be drawn
-// with plain boxes; the word is real text, so it stays sharp and themed.
+// The "Sarry" logo: a hanging green price tag with a yellow ₱ + the word
+// "Sarry" in a rounded bold font (made with ChatGPT from our brief, 2026-10-23;
+// sources in design/logo/). Two pictures: the light one has a dark green
+// word, the dark-mode one a brighter green word, so it's readable on both.
 type LogoProps = {
   size?: number; // the height of the letters, in pixels (default 24)
 };
 
-// The tag picture is 320 × 256 (a little room around the tilted tag)
-const TAG_RATIO = 320 / 256;
+const LIGHT = require("../../assets/images/sarry-logo-light.png");
+const DARK = require("../../assets/images/sarry-logo-dark.png");
+const RATIO = 729 / 240; // the pictures' width ÷ height
 
 export default function Logo(props: LogoProps) {
-  const styles = useStyles(makeStyles);
+  const { mode } = useTheme();
   const size = props.size ?? 24;
-  const tagHeight = size * 1.7;
+  // The tag hangs higher than the letters, so the picture is taller than `size`
+  const height = size * 2.1;
 
   return (
-    <View style={styles.row} accessibilityRole="image" accessibilityLabel="Sarry">
-      <Image
-        source={require("../../assets/images/sarry-tag.png")}
-        style={{ width: tagHeight * TAG_RATIO, height: tagHeight, marginRight: -size * 0.15 }}
-        resizeMode="contain"
-      />
-      <Text style={[styles.word, { fontSize: size * 1.15 }]}>Sarry</Text>
-    </View>
+    <Image
+      source={mode === "dark" ? DARK : LIGHT}
+      style={{ width: height * RATIO, height: height }}
+      resizeMode="contain"
+      accessibilityRole="image"
+      accessibilityLabel="Sarry"
+    />
   );
-}
-
-function makeStyles({ colors }: Theme) {
-  return StyleSheet.create({
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    word: {
-      fontFamily: fonts.title,
-      color: colors.green,
-      letterSpacing: -0.3,
-      includeFontPadding: false, // Android: no extra space above/below the letters
-    },
-  });
 }

@@ -115,7 +115,7 @@ Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, nev
 - **Scan** = `barcode-reader` (never a QR icon). The GCash / Maya QR feature = `qr-code-2`.
 - **Products:** the photo (square, `cover`), or the **category icon** on a soft tile (`src/categoryIcon.ts`: Drinks `local-drink`, Snacks `cookie`, Noodles `ramen-dining`, Canned `inventory-2`, Rice `rice-bowl`, Condiments `soup-kitchen`, Coffee & milk `coffee`, Household `cleaning-services`, Personal care `soap`, Loose items `scale`, none `shopping-basket`). Never initials.
 - **Mascot:** Sarry the Tindera (`Mascot` component, `assets/mascot/`, poses hello · happy · thinking · sleeping · celebrate · head). Only at moments: empty lists (`EmptyState`), welcome, lock / PIN, fully paid, goal reached. Never on selling screens.
-- **Logo:** `Logo` component = a small tilted green price tag with a ₱ (picture `assets/images/sarry-tag.png`, real see-through hole) + the word "Sarry" (`fonts.title`, `colors.green`). Files in `design/logo/` (`scripts/make-logo-files.py`). The app **icon** is Sarry's face (`design/app-icon/`). Splash: white tag + "Sarry" on green.
+- **Logo:** `Logo` component = a hanging green price tag with a yellow ₱ + "Sarry" in a rounded bold font (pictures `assets/images/sarry-logo-light.png` / `-dark.png`, picked by mode; made with ChatGPT, files in `design/logo/`). The app **icon** is Sarry's face (`design/app-icon/`). Splash: the white logo on green.
 
 ## 7. Components
 

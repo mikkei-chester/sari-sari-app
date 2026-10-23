@@ -1,3 +1,7 @@
+# SUPERSEDED (2026-10-23): the logo is now the ChatGPT version in design/logo/
+# (see design/logo/README.md). This script makes the earlier DRAWN version
+# into design/logo/drawn-v2/ only.
+#
 # Makes every Sarry logo file (Direction 2, 2026-10-23: a small tilted price
 # tag with a ₱ on it + the word "Sarry"). Run it from the project folder:
 #   python scripts/make-logo-files.py
@@ -18,7 +22,7 @@ import os
 
 from PIL import Image, ImageDraw, ImageFont
 
-OUT = "design/logo"
+OUT = "design/logo/drawn-v2"
 GREEN = "#1b7f4b"
 DARK_GREEN = "#0f5c35"
 YELLOW = "#f6b93b"
@@ -179,11 +183,11 @@ for name, tag_c, peso_c, word_c in [
 # 3. For the app: the small green tag next to the word in Logo.tsx
 #    (a tight square picture, so it sits nicely next to the text)
 AT = tag_path(70, 64, 120)
-write_png("sarry-tag", 320, 256, CLEAR, [lambda s: png_tag((320, 256), AT, GREEN, YELLOW, s)], folder="assets/images")
+write_png("sarry-tag", 320, 256, CLEAR, [lambda s: png_tag((320, 256), AT, GREEN, YELLOW, s)], folder=OUT)
 
 # 4. The splash screen: white tag + "Sarry" on the green background (app.json)
 ST = tag_path(332, 300, 250)
 write_png("splash-icon", 1024, 1024, CLEAR, [
     lambda s: png_tag((1024, 1024), ST, WHITE, GREEN, s),
     text_layer(1024, 1024, 512, 760, "Sarry", 200, WHITE, anchor="mm"),
-], folder="assets/images")
+], folder=OUT)
