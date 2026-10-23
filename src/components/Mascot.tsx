@@ -21,8 +21,21 @@ import { useTheme } from "@/useTheme";
 //   <Mascot pose="hello" size={140} bounce />
 //
 // The pictures are 512 × 512 PNGs in assets/mascot/ (~20 KB each), made
-// from design/mascot/sarry-pose-sheet-chatgpt.png.
-export type MascotPose = "hello" | "happy" | "thinking" | "sleeping" | "celebrate" | "head";
+// from design/mascot/sarry-pose-sheet-chatgpt.png. The 6 "doing" poses
+// (investigating … busy) come from design/mascot/sarry-poses-2-sheet.png (Manus).
+export type MascotPose =
+  | "hello"
+  | "happy"
+  | "thinking"
+  | "sleeping"
+  | "celebrate"
+  | "head"
+  | "investigating" // magnifying glass: Reports, Insights, Close the day
+  | "searching" // hand over her eyes: no search results, Price check
+  | "counting" // clipboard: Low stock, Count shelf, Restock
+  | "pointing" // tips, speech bubbles, the tour
+  | "worried" // overdue utang, sold out
+  | "busy"; // sweeping: refreshing, loading
 
 // require() needs a fixed file name, so every pose is listed here once
 const POSES: Record<MascotPose, number> = {
@@ -32,6 +45,12 @@ const POSES: Record<MascotPose, number> = {
   sleeping: require("../../assets/mascot/sarry-sleeping.png"),
   celebrate: require("../../assets/mascot/sarry-celebrate.png"),
   head: require("../../assets/mascot/sarry-head.png"),
+  investigating: require("../../assets/mascot/sarry-investigating.png"),
+  searching: require("../../assets/mascot/sarry-searching.png"),
+  counting: require("../../assets/mascot/sarry-counting.png"),
+  pointing: require("../../assets/mascot/sarry-pointing.png"),
+  worried: require("../../assets/mascot/sarry-worried.png"),
+  busy: require("../../assets/mascot/sarry-busy.png"),
 };
 
 type MascotProps = {
