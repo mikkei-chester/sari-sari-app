@@ -8,7 +8,7 @@ import { useAppLock } from "@/components/AppLock";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import Header from "@/components/Header";
-import Input from "@/components/Input";
+import PinPad from "@/components/PinPad";
 import { usePinGate } from "@/components/PinGate";
 import Sheet from "@/components/Sheet";
 import {
@@ -28,7 +28,7 @@ import {
   setPin,
   setRelockMinutes,
 } from "@/lock";
-import { minTap, radius } from "@/theme";
+import { fonts, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/security" (More → Lock & PIN, Settings → Lock & PIN):
@@ -52,9 +52,10 @@ export default function SecurityScreen() {
 
   // The "set / change PIN" sheet
   const [pinSheet, setPinSheet] = useState<"set" | "change" | null>(null);
-  const [currentText, setCurrentText] = useState("");
-  const [newText, setNewText] = useState("");
-  const [againText, setAgainText] = useState("");
+  // The pad's step, the first new PIN (to compare), and a shake counter
+  const [pinStep, setPinStep] = useState<"current" | "new" | "again">("new");
+  const [firstPin, setFirstPin] = useState("");
+  const [shake, setShake] = useState(0);
   // A new recovery code to show ONCE (null = popup closed)
   const [shownCode, setShownCode] = useState<string | null>(null);
 
@@ -80,29 +81,38 @@ export default function SecurityScreen() {
   // ─── PIN ────────────────────────────────────────────────────────────
 
   function openPinSheet(kind: "set" | "change") {
-    setCurrentText("");
-    setNewText("");
-    setAgainText("");
+    // Changing starts with the current PIN; setting starts with the new one
+    setPinStep(kind === "change" ? "current" : "new");
+    setFirstPin("");
+    setShake(0);
     setPinSheet(kind);
   }
 
-  async function handleSavePin() {
-    // Only numbers, 4 to 8 of them. /^[0-9]{4,8}$/ is a "regular expression":
-    // ^ start, [0-9] a digit, {4,8} 4 to 8 times, $ end.
-    if (!/^[0-9]{4,8}$/.test(newText)) {
-      Alert.alert(t("security.pinTooShort"));
-      return;
-    }
-    if (newText !== againText) {
-      Alert.alert(t("security.pinsDontMatch"));
-      return;
-    }
+  // Setting / changing the PIN on the number pad, one step at a time:
+  //   (change only) the current PIN → the new PIN → the new PIN again
+  async function handlePinStep(pin: string) {
     try {
-      if (pinSheet === "change" && !(await checkPin(currentText))) {
-        Alert.alert(t("security.wrongCurrent"));
+      if (pinStep === "current") {
+        if (await checkPin(pin)) {
+          setPinStep("new");
+        } else {
+          setShake(shake + 1);
+        }
         return;
       }
-      const code = await setPin(newText); // a new PIN comes with a new recovery code
+      if (pinStep === "new") {
+        setFirstPin(pin);
+        setPinStep("again");
+        return;
+      }
+      // "again": must be the same as the first one
+      if (pin !== firstPin) {
+        setShake(shake + 1);
+        setPinStep("new"); // start the new PIN over
+        Alert.alert(t("security.pinsDontMatch"));
+        return;
+      }
+      const code = await setPin(pin); // a new PIN comes with a new recovery code
       setPinSheet(null);
       await load();
       setShownCode(code);
@@ -318,35 +328,15 @@ export default function SecurityScreen() {
         title={pinSheet === "change" ? t("security.changePin") : t("security.setPin")}
         onClose={() => setPinSheet(null)}
       >
-        {pinSheet === "change" ? (
-          <Input
-            label={t("security.currentPin")}
-            keyboardType="number-pad"
-            secureTextEntry
-            value={currentText}
-            onChangeText={setCurrentText}
-            containerStyle={styles.gapBottom}
-          />
-        ) : null}
-        <Input
-          label={t("security.newPin")}
-          keyboardType="number-pad"
-          secureTextEntry
-          maxLength={8}
-          value={newText}
-          onChangeText={setNewText}
-          containerStyle={styles.gapBottom}
-        />
-        <Input
-          label={t("security.newPinAgain")}
-          keyboardType="number-pad"
-          secureTextEntry
-          maxLength={8}
-          value={againText}
-          onChangeText={setAgainText}
-          containerStyle={styles.gapBottom}
-        />
-        <Button title={t("security.savePin")} icon="checkmark" color="green" size="big" onPress={handleSavePin} />
+        <Text style={styles.pinStepText}>
+          {pinStep === "current"
+            ? t("security.currentPin")
+            : pinStep === "new"
+              ? t("security.newPinPad")
+              : t("security.newPinAgain")}
+        </Text>
+        {/* key = the step: a fresh, empty pad for each step */}
+        <PinPad key={pinStep} onSubmit={handlePinStep} shake={shake} keySize={58} />
       </Sheet>
 
       {/* The new recovery code, shown ONCE. No tapping outside to close:
@@ -376,6 +366,13 @@ export default function SecurityScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    pinStepText: {
+      fontSize: font(16),
+      fontFamily: fonts.label,
+      color: colors.text,
+      textAlign: "center",
+      marginBottom: 12,
+    },
     screen: {
       padding: 16,
       paddingBottom: 40,

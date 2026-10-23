@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Linking, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
@@ -65,8 +65,11 @@ export default function CustomerScreen() {
   const db = useSQLiteContext();
   // Owner PIN: askPin(action) asks for the PIN first, if one is set
   const { askPin, pinModal } = usePinGate();
-  const params = useLocalSearchParams<{ id: string }>();
+  // bayad=1: opened by holding the person on the Utang list (quick Bayad)
+  const params = useLocalSearchParams<{ id: string; bayad?: string }>();
   const id = parseInt(params.id, 10);
+  // So the Bayad sheet opens by itself only ONCE (not after every reload)
+  const quickBayadDone = useRef(false);
 
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -236,6 +239,14 @@ export default function CustomerScreen() {
   }
 
   // ─── Bayad (payment) ────────────────────────────────────────────────
+
+  // Quick Bayad: once the customer is loaded and owes something, open the sheet
+  useEffect(() => {
+    if (params.bayad === "1" && loaded && !quickBayadDone.current && balance > 0) {
+      quickBayadDone.current = true;
+      openBayad();
+    }
+  }, [loaded, balance]);
 
   function openBayad() {
     setPaymentText("");

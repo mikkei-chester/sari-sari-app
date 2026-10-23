@@ -321,7 +321,7 @@ export const en = {
   screenTip: {
     gotIt: "Got it",
     utangTitle: "Utang, made easy",
-    utangText: "Tap a person to add utang or take a Bayad. 💬 sends a polite reminder. Red = owed for 30+ days.",
+    utangText: "Tap a person for utang or Bayad; HOLD a person for a quick Bayad. 💬 sends a polite reminder. Red = owed 30+ days.",
     sellTitle: "Scan to sell",
     sellText: "Every scan sells 1. Done gives the receipt with the sukli. Switch to Price check to only see a price.",
     lowStockTitle: "Running low",
@@ -811,6 +811,7 @@ export const en = {
     needsPin: "This needs the owner's PIN.",
     ok: "OK",
     wrongPin: "Wrong PIN",
+    pinOk: "Done, use this PIN",
     pinDots: "{{count}} digits typed",
     deleteDigit: "Delete the last digit",
     enterPin: "Enter the owner PIN",
@@ -835,6 +836,7 @@ export const en = {
   },
 
   security: {
+    newPinPad: "Type the new PIN (4 to 8 digits), then ✓",
     pinOnce: "After the PIN, Sarry doesn't ask again for {{minutes}} minutes (until you leave the app for a minute). Leaving Counter Mode always asks.",
     pinGroup: "Owner PIN",
     pinSet: "A PIN is set",

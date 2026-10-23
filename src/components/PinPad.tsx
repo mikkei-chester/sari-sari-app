@@ -20,10 +20,16 @@ const MIN_LENGTH = 4;
 const MAX_LENGTH = 8;
 const WRONG_AFTER_MS = 1300; // a pause this long after a wrong PIN = "wrong"
 
+// Two ways to use it:
+//   CHECK an existing PIN: check + onSuccess (unlocks by itself, see above)
+//   CREATE a new PIN: onSubmit → a ✓ key (bottom left) sends the typed PIN
+//   (4–8 digits) to the screen, which decides what's next.
 type PinPadProps = {
-  check: (pin: string) => Promise<boolean>;
-  onSuccess: () => void;
-  onFingerprint?: () => void; // shows the 👆 key when given
+  check?: (pin: string) => Promise<boolean>;
+  onSuccess?: () => void;
+  onSubmit?: (pin: string) => void;
+  onFingerprint?: () => void; // shows the 👆 key when given (check mode)
+  shake?: number; // change this number to shake the dots (e.g. "the PINs don't match")
   keySize?: number; // default 64
 };
 
@@ -61,6 +67,24 @@ export default function PinPad(props: PinPadProps) {
     );
   }
 
+  // The screen asks for a shake (create mode: "they don't match")
+  useEffect(() => {
+    if (props.shake !== undefined && props.shake > 0) {
+      showWrong();
+    }
+  }, [props.shake]);
+
+  // ✓ in create mode
+  function submit() {
+    if (pin.length < MIN_LENGTH || props.onSubmit === undefined) {
+      return;
+    }
+    keyTap();
+    const typed = pin;
+    setPin("");
+    props.onSubmit(typed);
+  }
+
   async function addDigit(digit: string) {
     if (pin.length >= MAX_LENGTH) {
       return;
@@ -73,6 +97,9 @@ export default function PinPad(props: PinPadProps) {
     }
     const next = pin + digit;
     setPin(next);
+    if (props.check === undefined || props.onSuccess === undefined) {
+      return; // create mode: nothing to check, the ✓ key sends it
+    }
     if (next.length < MIN_LENGTH) {
       return;
     }
@@ -111,7 +138,7 @@ export default function PinPad(props: PinPadProps) {
 
   // One round key. A helper that RETURNS the key's JSX (not a component
   // declared in here: React would see a "new" component on every redraw).
-  function renderKey(keyProps: { label?: string; icon?: "backspace" | "fingerprint"; onPress?: () => void; a11y: string }) {
+  function renderKey(keyProps: { label?: string; icon?: "backspace" | "fingerprint" | "check"; onPress?: () => void; a11y: string }) {
     if (keyProps.onPress === undefined) {
       return <View style={{ width: keySize, height: keySize }} />; // an empty spot
     }
@@ -127,7 +154,7 @@ export default function PinPad(props: PinPadProps) {
         accessibilityLabel={keyProps.a11y}
       >
         {keyProps.icon !== undefined ? (
-          <Icon name={keyProps.icon} size={font(26)} color={keyProps.icon === "fingerprint" ? colors.green : colors.text} />
+          <Icon name={keyProps.icon} size={font(26)} color={keyProps.icon === "backspace" ? colors.text : colors.green} />
         ) : (
           <Text style={styles.keyText}>{keyProps.label}</Text>
         )}
@@ -155,7 +182,9 @@ export default function PinPad(props: PinPadProps) {
         </View>
       ))}
       <View style={styles.row}>
-        {renderKey({ icon: "fingerprint", onPress: props.onFingerprint, a11y: t("lock.useFingerprint") })}
+        {props.onSubmit !== undefined
+          ? renderKey({ icon: "check", onPress: pin.length >= MIN_LENGTH ? submit : () => {}, a11y: t("lock.pinOk") })
+          : renderKey({ icon: "fingerprint", onPress: props.onFingerprint, a11y: t("lock.useFingerprint") })}
         {renderKey({ label: "0", onPress: () => addDigit("0"), a11y: "0" })}
         {renderKey({ icon: "backspace", onPress: pin.length > 0 ? removeDigit : () => {}, a11y: t("lock.deleteDigit") })}
       </View>

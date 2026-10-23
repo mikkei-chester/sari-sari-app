@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getAlerts } from "@/alerts";
 import { categoryIcon } from "@/categoryIcon";
 import { afterSale } from "@/celebrate";
+import { keyTap, scanError } from "@/feedback";
 import { autoBackupIfDue } from "@/backup";
 import { RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
@@ -501,6 +502,7 @@ export default function Index() {
   // Tap on a card = sell 1. Sold out → a red message, nothing sold.
   function quickSell(product: Product) {
     if (product.trackStock && product.stock === 0) {
+      scanError(); // the error buzz: nothing was sold
       setToastSale(null);
       setToastRestock(product); // the toast gets a RESTOCK button
       setToastTone("error");
@@ -551,6 +553,7 @@ export default function Index() {
   }
 
   async function handleSell(product: Product, quantity: number) {
+    keyTap(); // a tiny tick right away, like the PIN pad keys
     try {
       // sell() gives back null if there isn't enough stock
       const saleId = await sell(db, product, quantity);

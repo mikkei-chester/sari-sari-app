@@ -219,6 +219,12 @@ export default function CustomersScreen() {
             onChangeText={setSearch}
             accessibilityLabel={t("utang.searchPlaceholder")}
           />
+          {/* × clears the search in one tap */}
+          {search !== "" ? (
+            <Pressable onPress={() => setSearch("")} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("home.clearSearch")}>
+              <Icon name="cancel" size={font(20)} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
         </View>
         <Pressable
           style={({ pressed }) => [styles.addButton, pressed ? styles.pressed : null]}
@@ -284,6 +290,10 @@ export default function CustomersScreen() {
               <PressableScale
                 style={[styles.row, overdue ? styles.rowOverdue : null]}
                 onPress={() => router.push({ pathname: "/customer/[id]", params: { id: item.id } })}
+                // Hold = quick Bayad: their screen opens with the payment sheet ready
+                onLongPress={
+                  owes ? () => router.push({ pathname: "/customer/[id]", params: { id: item.id, bayad: "1" } }) : undefined
+                }
                 accessibilityLabel={
                   owes
                     ? t("utang.owesLabel", { name: item.name, amount: formatPeso(item.balance) })
