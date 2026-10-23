@@ -1,7 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
 import Card from "@/components/Card";
@@ -10,6 +10,7 @@ import { getSetting, setSetting } from "@/db";
 import { deletePhotoFile, photoUri, pickImageFromGallery } from "@/photos";
 import { radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // The two wallets, and the settings key where each QR picture's file name is saved.
 // `color` is the NAME of a theme color; the screen looks up the real one.
@@ -60,9 +61,9 @@ export default function PaymentQrScreen() {
         deletePhotoFile(old); // the old picture isn't needed anymore
       }
       await load();
-      Alert.alert(`${label} QR saved`, "It shows when a customer pays utang by " + label + ".");
+      sarryAlert(`${label} QR saved`, "It shows when a customer pays utang by " + label + ".");
     } catch (error) {
-      Alert.alert("Couldn't save the picture", String(error));
+      sarryAlert("Couldn't save the picture", String(error));
     }
   }
 
@@ -75,7 +76,7 @@ export default function PaymentQrScreen() {
       }
       await load();
     } catch (error) {
-      Alert.alert("Couldn't remove", String(error));
+      sarryAlert("Couldn't remove", String(error));
     }
   }
 

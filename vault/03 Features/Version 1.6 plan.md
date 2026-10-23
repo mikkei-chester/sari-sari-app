@@ -4,9 +4,9 @@ version: 1.6
 ---
 # Version 1.6 plan: richer actions
 
-Picked by Mikkei on 2026-10-24 (after 1.5 ships): actions that look and feel like Sarry instead of Android's defaults. Rule: every swipe / hold also has a visible button (nobody HAS to discover a gesture); Sarry's first-time tips mention the gestures.
+Picked by Mikkei on 2026-10-24; Mikkei: build these BEFORE shipping (1.5 + 1.6 ship together): actions that look and feel like Sarry instead of Android's defaults. Rule: every swipe / hold also has a visible button (nobody HAS to discover a gesture); Sarry's first-time tips mention the gestures.
 
-1. [ ] **Sarry-style dialogs** — a `SarryDialog` (rounded card in our colors, Sarry's face, red / green / grey buttons) with an `await`-able API like `askYesNo` (src/confirm.ts); move the Alert.alert popups over screen by screen (dangerous ones first: remove product, void, delete utang, restore).
+1. [x] (⚠ not tested) **Sarry-style dialogs** — done: `sarryAlert()` (`src/dialog.ts`, same arguments as Alert.alert) + `DialogHost` in the root (rounded card, happy Sarry / thinking when there's a red button, green / red / grey buttons, one at a time). All 148 Alert.alert calls in 23 files switched; `askYesNo` uses it. — a `SarryDialog` (rounded card in our colors, Sarry's face, red / green / grey buttons) with an `await`-able API like `askYesNo` (src/confirm.ts); move the Alert.alert popups over screen by screen (dangerous ones first: remove product, void, delete utang, restore).
 2. [ ] **Swipe actions** — `ReanimatedSwipeable` from react-native-gesture-handler (already installed, no new library): Utang list (right → Bayad, left → 💬 reminder), Shopping list (tick / delete), Transactions (void, PIN).
 3. [ ] **Hold menus** — hold a product card → a small menu next to the finger: Sell 1 · 5 · 10 · Restock · ☆ Favorite · Edit (the ⋯ sheet stays).
 4. [ ] **Pull-to-refresh with Sarry** — Home and Utang.

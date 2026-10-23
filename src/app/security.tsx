@@ -2,7 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import { useAppLock } from "@/components/AppLock";
 import Button from "@/components/Button";
@@ -30,6 +30,7 @@ import {
 } from "@/lock";
 import { fonts, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // This file is the route "/security" (More → Lock & PIN, Settings → Lock & PIN):
 // the owner PIN, the recovery code, the app lock and Counter Mode.
@@ -109,7 +110,7 @@ export default function SecurityScreen() {
       if (pin !== firstPin) {
         setShake(shake + 1);
         setPinStep("new"); // start the new PIN over
-        Alert.alert(t("security.pinsDontMatch"));
+        sarryAlert(t("security.pinsDontMatch"));
         return;
       }
       const code = await setPin(pin); // a new PIN comes with a new recovery code
@@ -117,12 +118,12 @@ export default function SecurityScreen() {
       await load();
       setShownCode(code);
     } catch (error) {
-      Alert.alert(t("security.couldntSave"), String(error));
+      sarryAlert(t("security.couldntSave"), String(error));
     }
   }
 
   function confirmRemovePin() {
-    Alert.alert(t("security.removeTitle"), t("security.removeMessage"), [
+    sarryAlert(t("security.removeTitle"), t("security.removeMessage"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("security.removePin"),
@@ -132,7 +133,7 @@ export default function SecurityScreen() {
             await removePin();
             await load();
           } catch (error) {
-            Alert.alert(t("security.couldntSave"), String(error));
+            sarryAlert(t("security.couldntSave"), String(error));
           }
         },
       },
@@ -145,7 +146,7 @@ export default function SecurityScreen() {
       await load();
       setShownCode(code);
     } catch (error) {
-      Alert.alert(t("security.couldntSave"), String(error));
+      sarryAlert(t("security.couldntSave"), String(error));
     }
   }
 
@@ -156,14 +157,14 @@ export default function SecurityScreen() {
       await setLockEnabled(on);
       setLockOn(on);
     } catch (error) {
-      Alert.alert(t("security.couldntSave"), String(error));
+      sarryAlert(t("security.couldntSave"), String(error));
     }
   }
 
   function toggleLock(on: boolean) {
     if (on) {
       if (!pinIsSet) {
-        Alert.alert(t("security.needPinFirst"), t("security.needPinFirstMessage"));
+        sarryAlert(t("security.needPinFirst"), t("security.needPinFirstMessage"));
         return;
       }
       saveLock(true);
@@ -177,7 +178,7 @@ export default function SecurityScreen() {
       await setBiometricsOn(db, on);
       setFingerprintOn(on);
     } catch (error) {
-      Alert.alert(t("security.couldntSave"), String(error));
+      sarryAlert(t("security.couldntSave"), String(error));
     }
   }
 
@@ -186,7 +187,7 @@ export default function SecurityScreen() {
       await setRelockMinutes(db, minutes);
       setRelockMinutesState(minutes);
     } catch (error) {
-      Alert.alert(t("security.couldntSave"), String(error));
+      sarryAlert(t("security.couldntSave"), String(error));
     }
   }
 
@@ -194,10 +195,10 @@ export default function SecurityScreen() {
 
   function handleStartCounter() {
     if (!pinIsSet) {
-      Alert.alert(t("security.needPinFirst"), t("security.needPinFirstMessage"));
+      sarryAlert(t("security.needPinFirst"), t("security.needPinFirstMessage"));
       return;
     }
-    startCounterMode().catch((error) => Alert.alert(t("security.couldntSave"), String(error)));
+    startCounterMode().catch((error) => sarryAlert(t("security.couldntSave"), String(error)));
   }
 
   return (

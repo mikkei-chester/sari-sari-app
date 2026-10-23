@@ -1,18 +1,7 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Alert,
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -26,6 +15,7 @@ import { PACK_NAMES } from "@/packs";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // Props = the settings a screen passes in, like attributes on an HTML tag:
 // <ProductForm saveLabel="Save Product" showStock={true} onSave={...} />
@@ -148,7 +138,7 @@ export default function ProductForm(props: ProductFormProps) {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      Alert.alert(t("form.couldntPhoto"), message);
+      sarryAlert(t("form.couldntPhoto"), message);
     }
   }
 
@@ -196,11 +186,11 @@ export default function ProductForm(props: ProductFormProps) {
 
     // Check everything before saving. Stop at the first problem.
     if (cleanName === "") {
-      Alert.alert(t("form.missingName"), t("form.missingNameMessage"));
+      sarryAlert(t("form.missingName"), t("form.missingNameMessage"));
       return;
     }
     if (isNaN(price) || price <= 0) {
-      Alert.alert(t("form.invalidPrice"), t("form.invalidPriceMessage"));
+      sarryAlert(t("form.invalidPrice"), t("form.invalidPriceMessage"));
       return;
     }
 
@@ -209,16 +199,16 @@ export default function ProductForm(props: ProductFormProps) {
     if (costText.trim() !== "") {
       cost = parseFloat(costText);
       if (isNaN(cost) || cost < 0) {
-        Alert.alert(t("form.invalidCost"), t("form.invalidCostMessage"));
+        sarryAlert(t("form.invalidCost"), t("form.invalidCostMessage"));
         return;
       }
     }
     if (isNaN(stock) || stock < 0) {
-      Alert.alert(t("form.invalidStock"), t("form.invalidStockMessage"));
+      sarryAlert(t("form.invalidStock"), t("form.invalidStockMessage"));
       return;
     }
     if (isNaN(lowStockLevel) || lowStockLevel < 0) {
-      Alert.alert(t("form.invalidLow"), t("form.invalidLowMessage"));
+      sarryAlert(t("form.invalidLow"), t("form.invalidLowMessage"));
       return;
     }
 
@@ -249,7 +239,7 @@ export default function ProductForm(props: ProductFormProps) {
       // `instanceof Error` checks it's a real Error object, so we can show
       // just its message ("This barcode is already on ...") without "Error:" in front
       const message = error instanceof Error ? error.message : String(error);
-      Alert.alert(t("form.couldntSave"), message);
+      sarryAlert(t("form.couldntSave"), message);
     }
   }
 

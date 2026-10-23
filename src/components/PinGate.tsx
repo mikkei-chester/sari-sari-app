@@ -1,7 +1,7 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
 import Mascot from "@/components/Mascot";
@@ -18,6 +18,7 @@ import {
 } from "@/lock";
 import { minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // A CUSTOM HOOK: a function whose name starts with "use" and that uses other
 // hooks (useState, useRef...) inside. Any screen can call it to get:
@@ -90,7 +91,7 @@ export function usePinGate() {
         tryFingerprint(); // the popup is the fallback if they cancel
       }
     } catch (error) {
-      Alert.alert(t("lock.couldntCheck"), String(error));
+      sarryAlert(t("lock.couldntCheck"), String(error));
     }
   }
 
@@ -99,13 +100,13 @@ export function usePinGate() {
   async function handleRecovery() {
     try {
       if (await redeemRecoveryCode(codeText)) {
-        Alert.alert(t("lock.recoveryDone"), t("lock.recoveryDoneMessage"));
+        sarryAlert(t("lock.recoveryDone"), t("lock.recoveryDoneMessage"));
         runPending();
         return;
       }
-      Alert.alert(t("lock.recoveryWrong"));
+      sarryAlert(t("lock.recoveryWrong"));
     } catch (error) {
-      Alert.alert(t("lock.couldntCheck"), String(error));
+      sarryAlert(t("lock.couldntCheck"), String(error));
     }
   }
 

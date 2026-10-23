@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
@@ -31,6 +31,7 @@ import {
 } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // One line on the "This customer" list
 type SoldItem = {
@@ -197,7 +198,7 @@ export default function SellScreen() {
       setMessage(`Undone: ${last.name}`);
       setMessageIsError(false);
     } catch (error) {
-      Alert.alert("Couldn't undo", String(error));
+      sarryAlert("Couldn't undo", String(error));
     }
   }
 
@@ -218,7 +219,7 @@ export default function SellScreen() {
       const id = await saveReceipt(db, items.map((item) => item.saleId), "cash");
       setReceiptId(id);
     } catch (error) {
-      Alert.alert("Couldn't save the receipt", String(error));
+      sarryAlert("Couldn't save the receipt", String(error));
       return;
     }
     // The time on the receipt, e.g. "Oct 18, 2026, 2:05 PM"
@@ -243,7 +244,7 @@ export default function SellScreen() {
       setScanning(false);
       setPickerOpen(true);
     } catch (error) {
-      Alert.alert("Couldn't load customers", String(error));
+      sarryAlert("Couldn't load customers", String(error));
     }
   }
 
@@ -298,13 +299,13 @@ export default function SellScreen() {
       const receiptId = await saveReceipt(db, items.map((item) => item.saleId), "cash", customer.id);
       await addUtangEntry(db, customer.id, describeItems(), total, true, receiptId); // from a sale
       setPickerOpen(false);
-      Alert.alert(
+      sarryAlert(
         "Put on utang",
         `${formatPeso(total)} added to ${customer.name}'s utang.`
       );
       newCustomer();
     } catch (error) {
-      Alert.alert("Couldn't save the utang", String(error));
+      sarryAlert("Couldn't save the utang", String(error));
     }
   }
 

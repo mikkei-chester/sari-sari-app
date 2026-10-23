@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -12,6 +12,7 @@ import Sheet from "@/components/Sheet";
 import { copyTripToList, getShoppingTripItems, getShoppingTrips, ShoppingTrip, ShoppingTripItem } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // This file is the route "/shopping-trips" (Shopping list → Past trips):
 // every finished trip to the supplier, newest first. Tap one to see what
@@ -46,7 +47,7 @@ export default function ShoppingTripsScreen() {
       setItems(await getShoppingTripItems(db, trip.id));
       setOpen(trip);
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -62,13 +63,13 @@ export default function ShoppingTripsScreen() {
       if (result.skipped > 0) {
         message = message + "\n" + t("trips.alreadyOnList", { count: result.skipped });
       }
-      Alert.alert(t("trips.buyAgainDone"), message, [
+      sarryAlert(t("trips.buyAgainDone"), message, [
         { text: t("shopping.stay"), style: "cancel" },
         // navigate: back to the list if it's already open behind, else open it
         { text: t("trips.goToList"), onPress: () => router.navigate("/shopping-list") },
       ]);
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -86,7 +87,7 @@ export default function ShoppingTripsScreen() {
     try {
       await Share.share({ message: message });
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 

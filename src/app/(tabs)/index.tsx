@@ -2,7 +2,7 @@ import { Href, router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -52,6 +52,7 @@ import { photoUri } from "@/photos";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
+import { sarryAlert } from "@/dialog";
 
 // ─── Small helpers ────────────────────────────────────────────────────
 
@@ -470,7 +471,7 @@ export default function Index() {
 
   // Ask first, so the Undo button itself can't be a wrong tap
   function confirmUndo(sale: RecentSale) {
-    Alert.alert(t("home.undoTitle"), t("home.undoMessage", { quantity: sale.quantity, name: sale.productName }), [
+    sarryAlert(t("home.undoTitle"), t("home.undoMessage", { quantity: sale.quantity, name: sale.productName }), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("home.undo"), style: "destructive", onPress: () => handleUndo(sale) },
     ]);
@@ -481,7 +482,7 @@ export default function Index() {
       await undoSale(db, sale);
       await loadAll(); // the bar now shows the sale before it, or disappears
     } catch (error) {
-      Alert.alert(t("home.couldntUndo"), String(error));
+      sarryAlert(t("home.couldntUndo"), String(error));
     }
   }
 
@@ -495,7 +496,7 @@ export default function Index() {
       await loadAll();
       setToast(t("home.undoneToast", { quantity: sale.quantity, name: sale.productName }));
     } catch (error) {
-      Alert.alert(t("home.couldntUndo"), String(error));
+      sarryAlert(t("home.couldntUndo"), String(error));
     }
   }
 
@@ -583,7 +584,7 @@ export default function Index() {
         );
       }
     } catch (error) {
-      Alert.alert(t("home.couldntSell"), String(error));
+      sarryAlert(t("home.couldntSell"), String(error));
     }
   }
 
@@ -616,9 +617,9 @@ export default function Index() {
         pieces = pieces + item.quantity;
       }
       await loadAll();
-      Alert.alert(t("home.addedToStock"), t("home.addedToStockMessage", { pieces: pieces, count: items.length }));
+      sarryAlert(t("home.addedToStock"), t("home.addedToStockMessage", { pieces: pieces, count: items.length }));
     } catch (error) {
-      Alert.alert(t("home.couldntRestock"), String(error));
+      sarryAlert(t("home.couldntRestock"), String(error));
     }
   }
 

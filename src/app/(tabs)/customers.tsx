@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import Button from "@/components/Button";
@@ -20,6 +20,7 @@ import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { promiseDateLabel, promiseStatus } from "@/promise";
 import { daysOld, OLD_UTANG_DAYS, shortDate, smsLink } from "@/utang";
+import { sarryAlert } from "@/dialog";
 
 // Every customer gets their own avatar color, picked from their name
 function avatarColors(colors: Colors, name: string): { background: string; color: string } {
@@ -82,7 +83,7 @@ export default function CustomersScreen() {
   async function handleAdd() {
     const cleanName = newName.trim();
     if (cleanName === "") {
-      Alert.alert(t("utang.missingName"), t("utang.missingNameMessage"));
+      sarryAlert(t("utang.missingName"), t("utang.missingNameMessage"));
       return;
     }
     try {
@@ -93,7 +94,7 @@ export default function CustomersScreen() {
     } catch (error) {
       // Show just the message ("... is already on the list.")
       const message = error instanceof Error ? error.message : String(error);
-      Alert.alert(t("utang.couldntAdd"), message);
+      sarryAlert(t("utang.couldntAdd"), message);
     }
   }
 
@@ -108,7 +109,7 @@ export default function CustomersScreen() {
         await Share.share({ message: message });
       }
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 

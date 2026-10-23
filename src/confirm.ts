@@ -1,15 +1,15 @@
-import { Alert } from "react-native";
+import { sarryAlert } from "@/dialog";
 
-// An Alert with two buttons that you can `await`:
+// Sarry's popup (src/dialog.ts) with two buttons that you can `await`:
 //   const ok = await askYesNo("Over the limit", "Add anyway?", "Add", "Cancel");
 //   if (!ok) { return; }
 //
-// Alert.alert doesn't wait: it shows the popup and moves on, and calls the
+// sarryAlert doesn't wait: it shows the popup and moves on, and calls the
 // button's onPress LATER. A Promise turns that "call me later" into something
 // `await` can wait for: `resolve(true)` is the moment the await finishes.
 export function askYesNo(title: string, message: string, yesLabel: string, noLabel: string): Promise<boolean> {
   return new Promise((resolve) => {
-    Alert.alert(
+    sarryAlert(
       title,
       message,
       [

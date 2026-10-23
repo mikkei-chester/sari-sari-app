@@ -4,7 +4,7 @@ import * as Sharing from "expo-sharing";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Image, Linking, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { FlatList, Image, Linking, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import {
   addPayment,
@@ -39,6 +39,7 @@ import { photoUri } from "@/photos";
 import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, smsLink } from "@/utang";
+import { sarryAlert } from "@/dialog";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -208,10 +209,10 @@ export default function CustomerScreen() {
       await loadAll();
 
       if (failed.length > 0) {
-        Alert.alert(t("customer.someNotAdded"), t("customer.notEnoughStock", { names: failed.join(", ") }));
+        sarryAlert(t("customer.someNotAdded"), t("customer.notEnoughStock", { names: failed.join(", ") }));
       }
     } catch (error) {
-      Alert.alert(t("customer.couldntSave"), String(error));
+      sarryAlert(t("customer.couldntSave"), String(error));
     }
   }
 
@@ -220,7 +221,7 @@ export default function CustomerScreen() {
     const amount = parseFloat(amountText);
 
     if (isNaN(amount) || amount <= 0) {
-      Alert.alert(t("customer.invalidAmount"), t("customer.invalidAmountMessage"));
+      sarryAlert(t("customer.invalidAmount"), t("customer.invalidAmountMessage"));
       return;
     }
     if (!(await okWithLimit(amount))) {
@@ -234,7 +235,7 @@ export default function CustomerScreen() {
       setSheet(null);
       await loadAll();
     } catch (error) {
-      Alert.alert(t("customer.couldntSave"), String(error));
+      sarryAlert(t("customer.couldntSave"), String(error));
     }
   }
 
@@ -259,11 +260,11 @@ export default function CustomerScreen() {
     const amount = parseFloat(paymentText);
 
     if (isNaN(amount) || amount <= 0) {
-      Alert.alert(t("customer.invalidPayment"), t("customer.invalidPaymentMessage"));
+      sarryAlert(t("customer.invalidPayment"), t("customer.invalidPaymentMessage"));
       return;
     }
     if (amount > balance + 0.005) {
-      Alert.alert(t("customer.tooMuch"), t("customer.tooMuchMessage", { amount: formatPeso(balance) }));
+      sarryAlert(t("customer.tooMuch"), t("customer.tooMuchMessage", { amount: formatPeso(balance) }));
       return;
     }
 
@@ -290,7 +291,7 @@ export default function CustomerScreen() {
       });
       await loadAll();
     } catch (error) {
-      Alert.alert(t("customer.couldntSave"), String(error));
+      sarryAlert(t("customer.couldntSave"), String(error));
     }
   }
 
@@ -361,7 +362,7 @@ export default function CustomerScreen() {
         await Share.share({ message: message });
       }
     } catch (error) {
-      Alert.alert(t("customer.couldntShare"), String(error));
+      sarryAlert(t("customer.couldntShare"), String(error));
     }
   }
 
@@ -379,12 +380,12 @@ export default function CustomerScreen() {
     try {
       const file = await getSetting(db, payMethod === "maya" ? "qr_maya" : "qr_gcash");
       if (file === null) {
-        Alert.alert(t("customer.noQr"), t("customer.noQrMessage"));
+        sarryAlert(t("customer.noQr"), t("customer.noQrMessage"));
         return;
       }
       setQrFile(file);
     } catch (error) {
-      Alert.alert("Couldn't open the QR", String(error));
+      sarryAlert("Couldn't open the QR", String(error));
     }
   }
 
@@ -402,7 +403,7 @@ export default function CustomerScreen() {
       setOnlineAmountText(balance.toFixed(2));
       setSheet("online");
     } catch (error) {
-      Alert.alert(t("customer.noQr"), String(error));
+      sarryAlert(t("customer.noQr"), String(error));
     }
   }
 
@@ -422,7 +423,7 @@ export default function CustomerScreen() {
         dialogTitle: t("customer.sendQr"),
       });
     } catch (error) {
-      Alert.alert(t("customer.couldntShare"), String(error));
+      sarryAlert(t("customer.couldntShare"), String(error));
     }
   }
 
@@ -440,7 +441,7 @@ export default function CustomerScreen() {
         }),
       });
     } catch (error) {
-      Alert.alert(t("customer.couldntShare"), String(error));
+      sarryAlert(t("customer.couldntShare"), String(error));
     }
   }
 
@@ -457,7 +458,7 @@ export default function CustomerScreen() {
 
   // Tap a history row → ask first, then delete it
   function confirmDelete(item: HistoryItem) {
-    Alert.alert(
+    sarryAlert(
       item.kind === "payment" ? t("customer.deleteTitleBayad") : t("customer.deleteTitleUtang"),
       t("customer.deleteMessage", { amount: formatPeso(item.amount), date: item.at.slice(0, 16) }),
       [
@@ -472,7 +473,7 @@ export default function CustomerScreen() {
       await deleteHistoryItem(db, item.kind, item.id);
       await loadAll(); // the balance is worked out again from the new history
     } catch (error) {
-      Alert.alert("Couldn't delete", String(error));
+      sarryAlert("Couldn't delete", String(error));
     }
   }
 
@@ -509,7 +510,7 @@ export default function CustomerScreen() {
         await Share.share({ message: message });
       }
     } catch (error) {
-      Alert.alert("Couldn't share", String(error));
+      sarryAlert("Couldn't share", String(error));
     }
   }
 
@@ -534,7 +535,7 @@ export default function CustomerScreen() {
       setSheet(null);
       await loadAll();
     } catch (error) {
-      Alert.alert(t("customer.couldntSave"), String(error));
+      sarryAlert(t("customer.couldntSave"), String(error));
     }
   }
 
@@ -561,7 +562,7 @@ export default function CustomerScreen() {
       setSheet(null);
       await loadAll();
     } catch (error) {
-      Alert.alert(t("customer.couldntSave"), String(error));
+      sarryAlert(t("customer.couldntSave"), String(error));
     }
   }
 

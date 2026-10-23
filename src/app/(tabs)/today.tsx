@@ -3,18 +3,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Alert,
-  FlatList,
-  Modal,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { FlatList, Modal, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 
 import {
   DrawerCount,
@@ -44,6 +33,7 @@ import Sheet from "@/components/Sheet";
 import { localDateText } from "@/dates";
 import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // One line of a receipt-style list: label on the left, amount on the right.
 // A small component used only on this screen.
@@ -183,7 +173,7 @@ export default function TodayScreen() {
       // .join("\n") glues the lines into one text, one line each
       await Share.share({ message: lines.join("\n") });
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -202,11 +192,11 @@ export default function TodayScreen() {
     const startingChange = startText.trim() === "" ? 0 : parseFloat(startText);
     const counted = parseFloat(drawerText);
     if (isNaN(startingChange) || startingChange < 0) {
-      Alert.alert("Invalid starting change", "Type 0 or more (or leave it empty for 0).");
+      sarryAlert("Invalid starting change", "Type 0 or more (or leave it empty for 0).");
       return;
     }
     if (isNaN(counted) || counted < 0) {
-      Alert.alert("Invalid amount", "Type how much cash is in the drawer now.");
+      sarryAlert("Invalid amount", "Type how much cash is in the drawer now.");
       return;
     }
 
@@ -218,14 +208,14 @@ export default function TodayScreen() {
       if (sarryOn) {
         setStory({ difference: difference });
       } else if (difference < 0) {
-        Alert.alert(t("story.closed"), t("story.short", { amount: formatPeso(-difference) }));
+        sarryAlert(t("story.closed"), t("story.short", { amount: formatPeso(-difference) }));
       } else if (difference > 0) {
-        Alert.alert(t("story.closed"), t("story.over", { amount: formatPeso(difference) }));
+        sarryAlert(t("story.closed"), t("story.over", { amount: formatPeso(difference) }));
       } else {
-        Alert.alert(t("story.closed"), t("story.matches"));
+        sarryAlert(t("story.closed"), t("story.matches"));
       }
     } catch (error) {
-      Alert.alert("Couldn't save", String(error));
+      sarryAlert("Couldn't save", String(error));
     }
   }
 
@@ -295,7 +285,7 @@ export default function TodayScreen() {
 
   // The ⓘ button: the explanations, only when asked for
   function explainNumbers() {
-    Alert.alert(
+    sarryAlert(
       "What the numbers mean",
       "SALES: everything customers bought, cash or utang.  " +
         "CASH: the money that should be in the drawer (sales − utang − GCash/Maya + utang paid in cash − drawer expenses), " +

@@ -2,7 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
@@ -24,6 +24,7 @@ import {
 } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // Badge color for each way of paying
 const METHOD_TONE: Record<PaymentMethod, "green" | "blue" | "purple"> = {
@@ -75,7 +76,7 @@ export default function ReceiptsScreen() {
       setLines(await getReceiptLines(db, receipt.id));
       setOpen(receipt);
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -89,7 +90,7 @@ export default function ReceiptsScreen() {
       setOpen({ ...open, method: method });
       await load();
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -107,7 +108,7 @@ export default function ReceiptsScreen() {
     try {
       await Share.share({ message: message });
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -116,7 +117,7 @@ export default function ReceiptsScreen() {
       return;
     }
     const receipt = open;
-    Alert.alert(t("receipts.voidTitle"), t("receipts.voidMessage", { total: formatPeso(receipt.total) }), [
+    sarryAlert(t("receipts.voidTitle"), t("receipts.voidMessage", { total: formatPeso(receipt.total) }), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("receipts.void"),
@@ -127,7 +128,7 @@ export default function ReceiptsScreen() {
             setOpen(null);
             await load();
           } catch (error) {
-            Alert.alert(String(error));
+            sarryAlert(String(error));
           }
         },
       },

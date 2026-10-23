@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { AppLockProvider, useAppLock } from "@/components/AppLock";
 import CounterMode from "@/components/CounterMode";
 import Celebration from "@/components/Celebration";
+import DialogHost from "@/components/DialogHost";
 import NotificationTaps from "@/components/NotificationTaps";
 import Opening from "@/components/Opening";
 import { setUpDatabase } from "@/db";
@@ -127,6 +128,8 @@ export default function RootLayout() {
           <Celebration />
           {/* A tapped reminder opens its screen */}
           <NotificationTaps />
+          {/* Sarry's popups (sarryAlert), instead of Android's grey boxes */}
+          <DialogHost />
         </AppLockProvider>
       </ThemeProvider>
     </SQLiteProvider>

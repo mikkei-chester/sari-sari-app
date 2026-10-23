@@ -2,7 +2,7 @@ import { router, Stack, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Image, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { FlatList, Image, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 
 import Button from "@/components/Button";
@@ -31,6 +31,7 @@ import { localDateText } from "@/dates";
 import { photoUri } from "@/photos";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // This file is the route "/shopping-list" (Home → Shopping tile):
 // what to buy from the supplier. One tap adds everything that's running low
@@ -85,7 +86,7 @@ export default function ShoppingListScreen() {
       await load();
       setToast(added > 0 ? t("shopping.addedLow", { count: added }) : t("shopping.addLowNone"));
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -94,7 +95,7 @@ export default function ShoppingListScreen() {
       await setShoppingChecked(db, item.id, !item.checked);
       await load();
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -103,12 +104,12 @@ export default function ShoppingListScreen() {
       await setShoppingQuantity(db, item.id, item.quantity + by);
       await load();
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
   function confirmDelete(item: ShoppingItem) {
-    Alert.alert(t("shopping.deleteTitle"), item.name, [
+    sarryAlert(t("shopping.deleteTitle"), item.name, [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("common.delete"),
@@ -131,7 +132,7 @@ export default function ShoppingListScreen() {
       }
       await load();
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -140,7 +141,7 @@ export default function ShoppingListScreen() {
     const name = newName.trim();
     const quantity = parseInt(newQuantity, 10);
     if (name === "") {
-      Alert.alert(t("shopping.missing"));
+      sarryAlert(t("shopping.missing"));
       return;
     }
     // The price is optional: empty = no price yet
@@ -148,7 +149,7 @@ export default function ShoppingListScreen() {
     if (newPrice.trim() !== "") {
       price = parseFloat(newPrice);
       if (isNaN(price) || price < 0) {
-        Alert.alert(t("shopping.badPrice"));
+        sarryAlert(t("shopping.badPrice"));
         return;
       }
     }
@@ -160,7 +161,7 @@ export default function ShoppingListScreen() {
       setAddOpen(false);
       await load();
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -181,14 +182,14 @@ export default function ShoppingListScreen() {
       setPriceItem(null);
       await load();
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
   function handleSavePrice() {
     const price = parseFloat(priceText);
     if (isNaN(price) || price < 0) {
-      Alert.alert(t("shopping.badPrice"));
+      sarryAlert(t("shopping.badPrice"));
       return;
     }
     savePrice(price);
@@ -216,7 +217,7 @@ export default function ShoppingListScreen() {
       if (newBought.length > 0) {
         // Products are done; now the new things, one at a time
         const first = newBought[0];
-        Alert.alert(
+        sarryAlert(
           t("shopping.newProductsTitle", { count: newBought.length }),
           t("shopping.newProductsMessage", { name: first.name }),
           [
@@ -228,7 +229,7 @@ export default function ShoppingListScreen() {
         askWhereNext(t("shopping.stockedDone", { count: count }));
       }
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -236,7 +237,7 @@ export default function ShoppingListScreen() {
   // them off the list. Warn first if some aren't in stock yet.
   // After shopping: offer the next screen (Products, Past trips) or stay here
   function askWhereNext(title: string) {
-    Alert.alert(title, t("shopping.whereNext"), [
+    sarryAlert(title, t("shopping.whereNext"), [
       { text: t("shopping.stay"), style: "cancel" },
       { text: t("shopping.navTrips"), onPress: () => router.push("/shopping-trips") },
       { text: t("shopping.navProducts"), onPress: () => router.push("/catalogue") },
@@ -248,7 +249,7 @@ export default function ShoppingListScreen() {
       toStockCount > 0
         ? t("shopping.doneNotStocked", { count: toStockCount })
         : t("shopping.doneMessage", { amount: formatPeso(spent) });
-    Alert.alert(t("shopping.doneTitle"), message, [
+    sarryAlert(t("shopping.doneTitle"), message, [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("shopping.doneShopping"),
@@ -258,7 +259,7 @@ export default function ShoppingListScreen() {
             await load();
             askWhereNext(t("shopping.tripSaved"));
           } catch (error) {
-            Alert.alert(String(error));
+            sarryAlert(String(error));
           }
         },
       },
@@ -273,7 +274,7 @@ export default function ShoppingListScreen() {
         message: `${t("shopping.shareTitle", { date: localDateText(new Date()) })}\n\n${lines.join("\n")}`,
       });
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 

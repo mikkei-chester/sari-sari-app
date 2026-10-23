@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 
 import Button from "@/components/Button";
@@ -12,6 +12,7 @@ import { changeReceiptMethod, getSetting, PAYMENT_METHODS, PaymentMethod, receip
 import { photoUri } from "@/photos";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // One line on the receipt: "2 × Coke Mismo  ₱40.00"
 export type ReceiptLine = {
@@ -75,7 +76,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
       setMethod(chosen);
       await loadQr(chosen);
     } catch (error) {
-      Alert.alert(t("receipt.couldntSaveMethod"), String(error));
+      sarryAlert(t("receipt.couldntSaveMethod"), String(error));
     }
   }
 
@@ -94,7 +95,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
     try {
       await Share.share({ message: message });
     } catch (error) {
-      Alert.alert(t("receipt.couldntShare"), String(error));
+      sarryAlert(t("receipt.couldntShare"), String(error));
     }
   }
 

@@ -2,16 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
-import {
-  Alert,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
@@ -21,6 +12,7 @@ import { usePinGate } from "@/components/PinGate";
 import { addExpense, deleteExpense, Expense, getExpenses } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // This file is the route "/expenses": what the store spends (kuryente, transport...).
 export default function ExpensesScreen() {
@@ -58,11 +50,11 @@ export default function ExpensesScreen() {
     const amount = parseFloat(amountText);
 
     if (cleanDescription === "") {
-      Alert.alert("Missing description", "What was it for? (e.g. kuryente, transport)");
+      sarryAlert("Missing description", "What was it for? (e.g. kuryente, transport)");
       return;
     }
     if (isNaN(amount) || amount <= 0) {
-      Alert.alert("Invalid amount", "Type how much, bigger than 0.");
+      sarryAlert("Invalid amount", "Type how much, bigger than 0.");
       return;
     }
 
@@ -73,13 +65,13 @@ export default function ExpensesScreen() {
       setFromDrawer(true);
       await loadExpenses();
     } catch (error) {
-      Alert.alert("Couldn't save", String(error));
+      sarryAlert("Couldn't save", String(error));
     }
   }
 
   // Tap a row → ask first, then delete it (for typos)
   function confirmDelete(expense: Expense) {
-    Alert.alert(
+    sarryAlert(
       "Delete this expense?",
       `${expense.description} · ${formatPeso(expense.amount)}`,
       [
@@ -92,7 +84,7 @@ export default function ExpensesScreen() {
               await deleteExpense(db, expense.id);
               await loadExpenses();
             } catch (error) {
-              Alert.alert("Couldn't delete", String(error));
+              sarryAlert("Couldn't delete", String(error));
             }
           },
         },

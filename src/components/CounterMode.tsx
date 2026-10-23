@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "@/components/Gradient";
@@ -28,6 +28,7 @@ import {
 } from "@/db";
 import { cardShadow, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // One line of the current customer's list
 type CounterItem = {
@@ -140,14 +141,14 @@ export default function CounterMode() {
       for (const item of picked) {
         const newList = await sellAndAdd(item.product, item.quantity, list);
         if (newList === null) {
-          Alert.alert(t("counter.outOfStock", { name: item.product.name }));
+          sarryAlert(t("counter.outOfStock", { name: item.product.name }));
         } else {
           list = newList;
         }
       }
       setItems(list);
     } catch (error) {
-      Alert.alert(t("counter.couldntSell", { error: String(error) }));
+      sarryAlert(t("counter.couldntSell", { error: String(error) }));
     }
   }
 
@@ -188,7 +189,7 @@ export default function CounterMode() {
       setMessage(t("counter.undone", { name: last.name }));
       setMessageIsError(false);
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -219,7 +220,7 @@ export default function CounterMode() {
       setReceiptId(id);
       saleDone();
     } catch (error) {
-      Alert.alert(String(error));
+      sarryAlert(String(error));
     }
   }
 
@@ -238,7 +239,7 @@ export default function CounterMode() {
   function handleExit() {
     askPin(
       () => {
-        exitCounterMode().catch((error) => Alert.alert(String(error)));
+        exitCounterMode().catch((error) => sarryAlert(String(error)));
       },
       { always: true }
     );

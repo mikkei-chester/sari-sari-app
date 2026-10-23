@@ -2,7 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Share, StyleSheet, Text, View } from "react-native";
+import { FlatList, Share, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -12,6 +12,7 @@ import { getLowStockProducts, Product, restock } from "@/db";
 import { RestockPreset, suggestRestock } from "@/packs";
 import { cardShadow, fonts, radius } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // This file is the route "/low-stock": what's running low, with Restock
 // right here (one product, or all of them at once).
@@ -61,9 +62,9 @@ export default function LowStockScreen() {
         pieces = pieces + item.quantity;
       }
       await loadProducts(); // restocked products leave the list
-      Alert.alert(t("home.addedToStock"), t("home.addedToStockMessage", { pieces: pieces, count: items.length }));
+      sarryAlert(t("home.addedToStock"), t("home.addedToStockMessage", { pieces: pieces, count: items.length }));
     } catch (error) {
-      Alert.alert(t("home.couldntRestock"), String(error));
+      sarryAlert(t("home.couldntRestock"), String(error));
     }
   }
 
@@ -82,7 +83,7 @@ export default function LowStockScreen() {
     try {
       await Share.share({ message: message });
     } catch (error) {
-      Alert.alert("Couldn't share", String(error));
+      sarryAlert("Couldn't share", String(error));
     }
   }
 

@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import {
   autoBackupIfDue,
@@ -25,6 +25,7 @@ import { shrinkOldPhotos } from "@/photos";
 import { daysSince, localDateText } from "@/dates";
 import { exportDailySummaryCsv, exportProductsCsv, exportSalesCsv } from "@/export";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -119,7 +120,7 @@ export default function BackupScreen() {
       await backUpDatabase(db);
       await load(); // show the new "Last backup" time
     } catch (error) {
-      Alert.alert("Couldn't back up", String(error));
+      sarryAlert("Couldn't back up", String(error));
     }
   }
 
@@ -132,7 +133,7 @@ export default function BackupScreen() {
       }
       await load();
     } catch (error) {
-      Alert.alert("Couldn't save", String(error));
+      sarryAlert("Couldn't save", String(error));
     }
   }
 
@@ -143,7 +144,7 @@ export default function BackupScreen() {
       confirmRestore(backup.uri, preview);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      Alert.alert("Couldn't open the backup", message);
+      sarryAlert("Couldn't open the backup", message);
     }
   }
 
@@ -153,13 +154,13 @@ export default function BackupScreen() {
       const names = await getProductPhotoNames(db);
       const result = await shrinkOldPhotos(names);
       if (result.count === 0) {
-        Alert.alert("Photos", "All product photos are already small.");
+        sarryAlert("Photos", "All product photos are already small.");
       } else {
         const megabytes = (result.savedBytes / (1024 * 1024)).toFixed(1);
-        Alert.alert("Photos", `${result.count} photo${result.count === 1 ? "" : "s"} made smaller. Saved ${megabytes} MB.`);
+        sarryAlert("Photos", `${result.count} photo${result.count === 1 ? "" : "s"} made smaller. Saved ${megabytes} MB.`);
       }
     } catch (error) {
-      Alert.alert("Couldn't shrink the photos", String(error));
+      sarryAlert("Couldn't shrink the photos", String(error));
     }
   }
 
@@ -167,7 +168,7 @@ export default function BackupScreen() {
     try {
       await shareBackupFile(backup.uri);
     } catch (error) {
-      Alert.alert("Couldn't share", String(error));
+      sarryAlert("Couldn't share", String(error));
     }
   }
 
@@ -183,12 +184,12 @@ export default function BackupScreen() {
       confirmRestore(uri, preview);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      Alert.alert("Couldn't open the file", message);
+      sarryAlert("Couldn't open the file", message);
     }
   }
 
   function confirmRestore(uri: string, preview: BackupPreview) {
-    Alert.alert(
+    sarryAlert(
       "Replace ALL data?",
       describePreview(preview) +
         "\n\nThis REPLACES every product, sale and utang in the app with this backup. " +
@@ -213,15 +214,15 @@ export default function BackupScreen() {
       await restoreDatabase(db, uri);
       await load();
       // The other screens reload by themselves when we go back (useFocusEffect)
-      Alert.alert("Restored", "The app now has the data from the backup.");
+      sarryAlert("Restored", "The app now has the data from the backup.");
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      Alert.alert("Couldn't restore", message);
+      sarryAlert("Couldn't restore", message);
     }
   }
 
   function confirmUndo() {
-    Alert.alert(
+    sarryAlert(
       "Undo last restore?",
       "This brings back the data the app had right before the last restore. " +
         "(Tap it again to switch back.)",
@@ -236,17 +237,17 @@ export default function BackupScreen() {
     try {
       await undoLastRestore(db);
       await load();
-      Alert.alert("Done", "The data from before the restore is back.");
+      sarryAlert("Done", "The data from before the restore is back.");
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      Alert.alert("Couldn't undo", message);
+      sarryAlert("Couldn't undo", message);
     }
   }
 
   // Export: ask which list, then share it as a spreadsheet (CSV) file.
   // Android shows at most 3 buttons in a popup, so tap outside to cancel.
   function chooseExport() {
-    Alert.alert(
+    sarryAlert(
       "Export to spreadsheet",
       "Which list do you want? (Tap outside to cancel.)",
       [
@@ -268,7 +269,7 @@ export default function BackupScreen() {
         await exportDailySummaryCsv(db);
       }
     } catch (error) {
-      Alert.alert("Couldn't export", String(error));
+      sarryAlert("Couldn't export", String(error));
     }
   }
 

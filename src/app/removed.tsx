@@ -2,13 +2,14 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
-import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import { getArchivedProducts, Product, unarchiveProduct } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // This file is the route "/removed": products that were removed (archived).
 export default function RemovedProductsScreen() {
@@ -37,7 +38,7 @@ export default function RemovedProductsScreen() {
       await unarchiveProduct(db, id);
       await loadProducts(); // it disappears from this list
     } catch (error) {
-      Alert.alert("Couldn't bring it back", String(error));
+      sarryAlert("Couldn't bring it back", String(error));
     }
   }
 

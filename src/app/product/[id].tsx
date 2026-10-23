@@ -2,7 +2,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import {
   archiveProduct,
@@ -31,6 +31,7 @@ import { packBreakdown, RestockPreset, suggestRestock } from "@/packs";
 import { photoUri } from "@/photos";
 import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -103,7 +104,7 @@ export default function ProductDetailScreen() {
     }
     const amount = parseFloat(amountText);
     if (isNaN(amount) || amount <= 0) {
-      Alert.alert(t("product.invalidAmount"), t("product.invalidAmountMessage"));
+      sarryAlert(t("product.invalidAmount"), t("product.invalidAmountMessage"));
       return;
     }
 
@@ -111,10 +112,10 @@ export default function ProductDetailScreen() {
       // quantity 1, price = the typed amount (see `amount?` in db.ts sell)
       await sell(db, product, 1, amount);
       setAmountText("");
-      Alert.alert(t("product.sold"), t("product.soldAmount", { name: product.name, amount: formatPeso(amount) }));
+      sarryAlert(t("product.sold"), t("product.soldAmount", { name: product.name, amount: formatPeso(amount) }));
       await loadProduct();
     } catch (error) {
-      Alert.alert(t("product.couldntSell"), String(error));
+      sarryAlert(t("product.couldntSell"), String(error));
     }
   }
 
@@ -128,14 +129,14 @@ export default function ProductDetailScreen() {
       setQuantity(1); // ready for the next customer
       await loadProduct(); // show the new stock
     } catch (error) {
-      Alert.alert(t("product.couldntSell"), String(error));
+      sarryAlert(t("product.couldntSell"), String(error));
     }
   }
 
   async function handleSaveCount() {
     const counted = parseInt(countText, 10);
     if (isNaN(counted) || counted < 0) {
-      Alert.alert(t("product.invalidCount"), t("product.invalidCountMessage"));
+      sarryAlert(t("product.invalidCount"), t("product.invalidCountMessage"));
       return;
     }
 
@@ -147,14 +148,14 @@ export default function ProductDetailScreen() {
 
       // Tell what the count found
       if (difference < 0) {
-        Alert.alert(t("product.countSaved"), t("product.countMissing", { count: -difference }));
+        sarryAlert(t("product.countSaved"), t("product.countMissing", { count: -difference }));
       } else if (difference > 0) {
-        Alert.alert(t("product.countSaved"), t("product.countExtra", { count: difference }));
+        sarryAlert(t("product.countSaved"), t("product.countExtra", { count: difference }));
       } else {
-        Alert.alert(t("product.countSaved"), t("product.countMatches"));
+        sarryAlert(t("product.countSaved"), t("product.countMatches"));
       }
     } catch (error) {
-      Alert.alert(t("product.couldntSaveCount"), String(error));
+      sarryAlert(t("product.couldntSaveCount"), String(error));
     }
   }
 
@@ -167,7 +168,7 @@ export default function ProductDetailScreen() {
       await setFavorite(db, product.id, !product.favorite);
       await loadProduct(); // the star changes
     } catch (error) {
-      Alert.alert(t("product.couldntSave"), String(error));
+      sarryAlert(t("product.couldntSave"), String(error));
     }
   }
 
@@ -180,7 +181,7 @@ export default function ProductDetailScreen() {
       }
       await loadProduct();
     } catch (error) {
-      Alert.alert(t("home.couldntRestock"), String(error));
+      sarryAlert(t("home.couldntRestock"), String(error));
     }
   }
 
@@ -188,7 +189,7 @@ export default function ProductDetailScreen() {
   // Alert.alert can take a list of buttons. Each button can have an
   // onPress function that runs when it's tapped.
   function confirmRemove() {
-    Alert.alert(t("product.removeTitle"), t("product.removeMessage"), [
+    sarryAlert(t("product.removeTitle"), t("product.removeMessage"), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("product.remove"), style: "destructive", onPress: handleRemove },
     ]);
@@ -199,7 +200,7 @@ export default function ProductDetailScreen() {
       await archiveProduct(db, id);
       router.back(); // back to the list, which reloads without this product
     } catch (error) {
-      Alert.alert(t("product.couldntRemove"), String(error));
+      sarryAlert(t("product.couldntRemove"), String(error));
     }
   }
 

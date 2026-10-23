@@ -3,7 +3,7 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import EmptyState from "@/components/EmptyState";
 import { usePinGate } from "@/components/PinGate";
@@ -18,6 +18,7 @@ import {
 } from "@/db";
 import { cardShadow, Colors, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 type KindFilter = "all" | "sale" | "payment";
 
@@ -63,7 +64,7 @@ export default function TransactionsScreen() {
   // ── Tapping a row ──
   function openActions(item: Transaction) {
     if (item.kind === "sale") {
-      Alert.alert(
+      sarryAlert(
         `${item.quantity} × ${item.title}`,
         `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label} · ${item.at.slice(0, 16)}`,
         [
@@ -73,7 +74,7 @@ export default function TransactionsScreen() {
         { cancelable: true } // tap outside to close (Android shows max 3 buttons)
       );
     } else {
-      Alert.alert(
+      sarryAlert(
         `Payment · ${item.title}`,
         `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label}` +
           (item.reference !== null ? ` · Ref ${item.reference}` : ""),
@@ -87,7 +88,7 @@ export default function TransactionsScreen() {
 
   // Change how a sale was paid (e.g. it was GCash, not cash)
   function chooseMethod(item: Transaction) {
-    Alert.alert(
+    sarryAlert(
       "How was it paid?",
       `${item.quantity} × ${item.title}`,
       PAYMENT_METHODS.map((m) => ({
@@ -97,7 +98,7 @@ export default function TransactionsScreen() {
             await setSalesMethod(db, [item.id], m.method);
             await load();
           } catch (error) {
-            Alert.alert("Couldn't save", String(error));
+            sarryAlert("Couldn't save", String(error));
           }
         },
       })),
@@ -107,7 +108,7 @@ export default function TransactionsScreen() {
 
   // Void = the sale didn't happen: stock goes back, the sale is removed
   function confirmVoid(item: Transaction) {
-    Alert.alert(
+    sarryAlert(
       "Void this sale?",
       `${item.quantity} × ${item.title} goes back into stock and the sale is removed. ` +
         "If it was put on someone's utang, also delete that utang on the customer's screen.",
@@ -126,7 +127,7 @@ export default function TransactionsScreen() {
               });
               await load();
             } catch (error) {
-              Alert.alert("Couldn't void", String(error));
+              sarryAlert("Couldn't void", String(error));
             }
           },
         },
@@ -135,7 +136,7 @@ export default function TransactionsScreen() {
   }
 
   function confirmDeletePayment(item: Transaction) {
-    Alert.alert("Delete this payment?", `${item.title} · ${formatPeso(item.amount)}. They will owe this again.`, [
+    sarryAlert("Delete this payment?", `${item.title} · ${formatPeso(item.amount)}. They will owe this again.`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -145,7 +146,7 @@ export default function TransactionsScreen() {
             await deleteHistoryItem(db, "payment", item.id);
             await load();
           } catch (error) {
-            Alert.alert("Couldn't delete", String(error));
+            sarryAlert("Couldn't delete", String(error));
           }
         },
       },

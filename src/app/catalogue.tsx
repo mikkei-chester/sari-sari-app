@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import Badge from "@/components/Badge";
@@ -15,6 +15,7 @@ import { getAllProducts, getUsedCategories, Product, setProductPhoto } from "@/d
 import { photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { sarryAlert } from "@/dialog";
 
 // Each product without a photo gets the same soft color, picked from its name
 function paleFor(colors: Colors, name: string): { background: string; color: string } {
@@ -164,7 +165,7 @@ export default function CatalogueScreen() {
       await load();
       setToast(t("catalogue.photoSaved"));
     } catch (error) {
-      Alert.alert(t("catalogue.couldntSave"), String(error));
+      sarryAlert(t("catalogue.couldntSave"), String(error));
     }
   }
 
