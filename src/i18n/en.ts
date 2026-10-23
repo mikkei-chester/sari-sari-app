@@ -317,6 +317,47 @@ export const en = {
     tip8: "Tap the money card's Hide when customers are near.",
   },
 
+  // C: Sarry's first-time tip per screen
+  screenTip: {
+    gotIt: "Got it",
+    utangTitle: "Utang, made easy",
+    utangText: "Tap a person to add utang or take a Bayad. 💬 sends a polite reminder. Red = owed for 30+ days.",
+    sellTitle: "Scan to sell",
+    sellText: "Every scan sells 1. Done gives the receipt with the sukli. Switch to Price check to only see a price.",
+    lowStockTitle: "Running low",
+    lowStockText: "Tap Restock on one, or Restock all low to add everything at once (whole cases too).",
+    shoppingTitle: "Your shopping list",
+    shoppingText: "Add low stock in one tap, tick what you bought, then Add bought items to stock.",
+    reportTitle: "Ulat Kita",
+    reportText: "Today's sales and tubo. At night, tap Close the day to count the drawer.",
+    catalogueTitle: "All your products",
+    catalogueText: "Tap 📷 on a card to add a photo. Photos make products easier to find on Home.",
+  },
+
+  // D: Sarry's celebrations after a sale
+  celebrate: {
+    firstSaleTitle: "Unang benta! 🎉",
+    firstSaleText: "First sale of the day: {{amount}}. Kaya natin 'to!",
+    milestoneTitle: "{{count}} sales na! 🔥",
+    milestoneText: "Ang sipag! Tuloy lang.",
+    goalTitle: "Goal reached! 🏆",
+    goalText: "{{amount}} today. Ang galing mo!",
+  },
+
+  // E: the day's story after Close the day
+  story: {
+    closed: "Day closed",
+    title: "Salamat sa araw na 'to! 🎉",
+    titleShort: "Tapos na ang araw",
+    sales: "{{amount}} sold · {{count}} items",
+    best: "Best seller: {{name}} (×{{count}})",
+    tubo: "Tubo after expenses: {{amount}}",
+    matches: "The drawer matches exactly. 👍",
+    short: "{{amount}} SHORT. Check for sales or utang that weren't recorded.",
+    over: "{{amount}} over. Maybe a sale or payment wasn't recorded.",
+    done: "Pahinga na 😴",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",

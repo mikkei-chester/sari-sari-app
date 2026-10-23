@@ -16,6 +16,7 @@ import Sheet from "@/components/Sheet";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import { afterSale } from "@/celebrate";
 import {
   getActiveProductByBarcode,
   PAYMENT_METHODS,
@@ -92,6 +93,7 @@ export default function CounterMode() {
     if (saleId === null) {
       return null;
     }
+    afterSale(db); // Sarry: first sale / milestone / goal? (no await)
     const line: CounterItem = {
       saleId: saleId,
       productId: product.id,

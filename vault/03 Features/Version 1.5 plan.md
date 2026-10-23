@@ -27,9 +27,9 @@ Picked by Mikkei on 2026-10-23, to build **after 1.4 is installed** (1.4 is froz
 ## Livelier Sarry (all picked by Mikkei)
 - [x] (⚠ not tested) **A. Greeting on Home**: Sarry + a speech bubble by time of day ("Magandang umaga! ☀️"); tap = a tip. (Pairs with the gradient top.)
 - [x] (⚠ not tested) **B. Tap reactions**: tap Sarry anywhere → a bounce/wave + a random friendly line
-- [ ] **C. First-time tips**: one short tip the first time each screen opens (Utang, Scan to sell, Low stock, …), then never again
-- [ ] **D. Celebrations**: first sale of the day, goal reached (confetti), 10 sales in a row, utang fully paid (short, with a buzz)
-- [ ] **E. The day's story**: on Close the day, "₱2,340 today, 87 items, best seller: Coke 🥤" with celebrating Sarry
+- [x] (⚠ not tested) **C. First-time tips**: one short tip the first time each screen opens (Utang, Scan to sell, Low stock, …), then never again
+- [x] (⚠ not tested) **D. Celebrations**: first sale of the day, goal reached (confetti), 10 sales in a row, utang fully paid (short, with a buzz)
+- [x] (⚠ not tested) **E. The day's story**: on Close the day, "₱2,340 today, 87 items, best seller: Coke 🥤" with celebrating Sarry
 - [x] (⚠ not tested) **F. Settings switch**: Sarry's tips and reactions On/Off (quiet mode)
 Rule: Sarry never slows down selling; reduce motion respected.
 

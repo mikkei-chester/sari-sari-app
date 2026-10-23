@@ -14,6 +14,7 @@ import Money from "@/components/Money";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
 import Sheet from "@/components/Sheet";
+import ScreenTip from "@/components/ScreenTip";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -241,6 +242,8 @@ export default function CustomersScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* Sarry's tip, the first time only */}
+      <ScreenTip id="utang" />
       <FlatList
         data={shown}
         keyExtractor={(item) => item.id.toString()}

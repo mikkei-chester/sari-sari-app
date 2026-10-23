@@ -38,6 +38,9 @@ import Icon from "@/components/Icon";
 import Money from "@/components/Money";
 import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
+import ScreenTip from "@/components/ScreenTip";
+import Mascot from "@/components/Mascot";
+import Sheet from "@/components/Sheet";
 import { localDateText } from "@/dates";
 import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -67,7 +70,7 @@ function Line(props: LineProps) {
 
 // This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
-  const { colors, font } = useTheme();
+  const { colors, font, simpleMode, sarryOn } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
@@ -81,6 +84,8 @@ export default function TodayScreen() {
   // whether the form is open, and what's typed in it
   const [closing, setClosing] = useState<DrawerCount | null>(null);
   const [closeOpen, setCloseOpen] = useState(false);
+  // The day's story after closing (null = closed / not shown): the drawer result
+  const [story, setStory] = useState<{ difference: number } | null>(null);
   const [startText, setStartText] = useState("");
   const [drawerText, setDrawerText] = useState("");
   // The receipt-style details are hidden until "Show details" is tapped
@@ -209,18 +214,15 @@ export default function TodayScreen() {
       const difference = await saveDrawerCount(db, totals.cashExpected, startingChange, counted);
       setCloseOpen(false);
       await loadReport();
-      if (difference < 0) {
-        Alert.alert(
-          "Day closed",
-          `${formatPeso(-difference)} SHORT. Check for sales or utang that weren't recorded.`
-        );
+      // Sarry tells the day's story (with her off: the short message as before)
+      if (sarryOn) {
+        setStory({ difference: difference });
+      } else if (difference < 0) {
+        Alert.alert(t("story.closed"), t("story.short", { amount: formatPeso(-difference) }));
       } else if (difference > 0) {
-        Alert.alert(
-          "Day closed",
-          `${formatPeso(difference)} over. Maybe a sale or payment wasn't recorded.`
-        );
+        Alert.alert(t("story.closed"), t("story.over", { amount: formatPeso(difference) }));
       } else {
-        Alert.alert("Day closed", "The drawer matches exactly. 👍");
+        Alert.alert(t("story.closed"), t("story.matches"));
       }
     } catch (error) {
       Alert.alert("Couldn't save", String(error));
@@ -528,6 +530,8 @@ export default function TodayScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* Sarry's tip, the first time only */}
+      <ScreenTip id="report" />
       <FlatList
         data={byProduct}
         keyExtractor={(item) => item.productId.toString()}
@@ -610,12 +614,64 @@ export default function TodayScreen() {
           </ScrollView>
         </KeyboardSafe>
       </Modal>
+      {/* E: the day's story (after Close the day) */}
+      <Sheet visible={story !== null} title={t("story.closed")} onClose={() => setStory(null)}>
+        {story !== null ? (
+          <View style={styles.storyBox}>
+            <Mascot pose={story.difference < 0 ? "thinking" : "celebrate"} size={110} />
+            <Text style={styles.storyTitle}>{story.difference < 0 ? t("story.titleShort") : t("story.title")}</Text>
+            <Text style={styles.storyLine}>
+              {t("story.sales", { amount: formatPeso(totals.pesos), count: totals.items })}
+            </Text>
+            {byProduct.length > 0 ? (
+              <Text style={styles.storyLine}>{t("story.best", { name: byProduct[0].name, count: byProduct[0].quantity })}</Text>
+            ) : null}
+            {!simpleMode && totals.pesosWithoutCost < totals.pesos ? (
+              <Text style={styles.storyLine}>{t("story.tubo", { amount: formatPeso(totals.netProfit) })}</Text>
+            ) : null}
+            <Text style={[styles.storyLine, { color: story.difference < 0 ? colors.red : colors.green }]}>
+              {story.difference < 0
+                ? t("story.short", { amount: formatPeso(-story.difference) })
+                : story.difference > 0
+                  ? t("story.over", { amount: formatPeso(story.difference) })
+                  : t("story.matches")}
+            </Text>
+            <View style={styles.storyButtons}>
+              <Button title={t("summary.share")} icon="share-social-outline" color="green" outline style={styles.flex1} onPress={shareSummary} />
+              <Button title={t("story.done")} color="green" style={styles.flex1} onPress={() => setStory(null)} />
+            </View>
+          </View>
+        ) : null}
+      </Sheet>
     </View>
   );
 }
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    storyBox: {
+      alignItems: "center",
+      gap: 6,
+    },
+    storyTitle: {
+      fontSize: font(20),
+      fontFamily: fonts.title,
+      color: colors.text,
+      textAlign: "center",
+      marginBottom: 4,
+    },
+    storyLine: {
+      fontSize: font(15),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      textAlign: "center",
+    },
+    storyButtons: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 14,
+      alignSelf: "stretch",
+    },
     flowItemZero: {
       opacity: 0.4,
     },

@@ -11,10 +11,12 @@ import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import Money from "@/components/Money";
 import ReceiptModal from "@/components/ReceiptModal";
+import ScreenTip from "@/components/ScreenTip";
 import { categoryIcon } from "@/categoryIcon";
 import { packBreakdown } from "@/packs";
 
 import { askYesNo } from "@/confirm";
+import { afterSale } from "@/celebrate";
 import { saleDone, scanError, scanOk } from "@/feedback";
 import { isOverLimit } from "@/utang";
 import {
@@ -144,6 +146,7 @@ export default function SellScreen() {
         price: product.price,
       };
       setItems([...items, newItem]);
+      afterSale(db); // Sarry: first sale / milestone / goal? (no await)
       scanOk();
       if (product.trackStock) {
         setMessage(`Sold 1 × ${product.name} · ${product.stock - 1} left`);
@@ -320,6 +323,9 @@ export default function SellScreen() {
 
   return (
     <View style={[styles.screen, { paddingBottom: 16 + insets.bottom }]}>
+      {/* Sarry's tip, the first time only */}
+      <ScreenTip id="sell" />
+
       {/* Sell | Price check */}
       <View style={styles.modeRow}>
         {(["sell", "price"] as const).map((m) => (

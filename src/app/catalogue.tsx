@@ -9,6 +9,7 @@ import Badge from "@/components/Badge";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
 import Toast from "@/components/Toast";
+import ScreenTip from "@/components/ScreenTip";
 import { categoryIcon } from "@/categoryIcon";
 import { getAllProducts, getUsedCategories, Product, setProductPhoto } from "@/db";
 import { photoUri, takeProductPhoto } from "@/photos";
@@ -230,6 +231,8 @@ export default function CatalogueScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* Sarry's tip, the first time only */}
+      <ScreenTip id="catalogue" />
       <FlatList
         data={shown}
         keyExtractor={(item) => item.id.toString()}

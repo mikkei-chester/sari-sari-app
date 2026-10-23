@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { AppLockProvider, useAppLock } from "@/components/AppLock";
 import CounterMode from "@/components/CounterMode";
+import Celebration from "@/components/Celebration";
 import Opening from "@/components/Opening";
 import { setUpDatabase } from "@/db";
 // Importing this file starts i18next (the translations) once, for the whole app
@@ -121,6 +122,8 @@ export default function RootLayout() {
           <AppStack />
           {/* The animated opening, on top while the app starts */}
           <Opening />
+          {/* Sarry's celebrations (first sale, milestones, goal) */}
+          <Celebration />
         </AppLockProvider>
       </ThemeProvider>
     </SQLiteProvider>

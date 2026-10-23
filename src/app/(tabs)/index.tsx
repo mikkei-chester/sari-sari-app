@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getAlerts } from "@/alerts";
 import { categoryIcon } from "@/categoryIcon";
+import { afterSale } from "@/celebrate";
 import { autoBackupIfDue } from "@/backup";
 import { RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
@@ -564,6 +565,7 @@ export default function Index() {
         }
         // The rest (today's money, undo bar, 🔔) in the background: no await
         refreshAfterSale();
+        afterSale(db); // Sarry: first sale / milestone / goal? (no await)
         setToastRestock(null);
         setToastTone("success");
         setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });

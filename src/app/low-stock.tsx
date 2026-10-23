@@ -7,6 +7,7 @@ import { Alert, FlatList, Share, StyleSheet, Text, View } from "react-native";
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import ScreenTip from "@/components/ScreenTip";
 import { getLowStockProducts, Product, restock } from "@/db";
 import { RestockPreset, suggestRestock } from "@/packs";
 import { cardShadow, fonts, radius } from "@/theme";
@@ -87,6 +88,9 @@ export default function LowStockScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* Sarry's tip, the first time only */}
+      <ScreenTip id="lowStock" />
+
       {/* Only when there's something to buy */}
       {products.length > 0 ? (
         <View style={styles.topButtons}>

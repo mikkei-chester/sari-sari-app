@@ -13,6 +13,7 @@ import Input from "@/components/Input";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Sheet from "@/components/Sheet";
 import Toast from "@/components/Toast";
+import ScreenTip from "@/components/ScreenTip";
 import {
   addLowStockToList,
   addShoppingItem,
@@ -412,6 +413,8 @@ export default function ShoppingListScreen() {
           ),
         }}
       />
+      {/* Sarry's tip, the first time only */}
+      <ScreenTip id="shopping" />
       <FlatList
         data={items}
         keyExtractor={(item) => item.id.toString()}
