@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleProp, Text, TextStyle } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 import { fonts, formatPeso } from "@/theme";
 import { useTheme } from "@/useTheme";
@@ -22,14 +23,19 @@ const DURATION_MS = 500;
 
 export default function Money(props: MoneyProps) {
   const { colors, font } = useTheme();
+  // The phone's "Remove animations" / reduce motion setting (true = on).
+  // Our count-up is a hand-made animation, so Reanimated can't skip it for
+  // us: with the setting on, the amount simply shows at once.
+  const reduceMotion = useReducedMotion();
+  const countUp = props.countUp === true && !reduceMotion;
 
   // The number on screen right now (it moves toward props.value)
-  const [shown, setShown] = useState(props.countUp ? 0 : props.value);
+  const [shown, setShown] = useState(countUp ? 0 : props.value);
   // useRef keeps the last shown number between redraws without causing one
-  const shownRef = useRef(props.countUp ? 0 : props.value);
+  const shownRef = useRef(countUp ? 0 : props.value);
 
   useEffect(() => {
-    if (!props.countUp) {
+    if (!countUp) {
       shownRef.current = props.value;
       setShown(props.value);
       return;
@@ -56,7 +62,7 @@ export default function Money(props: MoneyProps) {
 
     // Cleanup: if the value changes again mid-way, stop this animation
     return () => cancelAnimationFrame(frame);
-  }, [props.value, props.countUp]);
+  }, [props.value, countUp]);
 
   return (
     <Text

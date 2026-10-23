@@ -44,6 +44,11 @@ export function scanError() {
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
 }
 
+// A tiny tick when a key on the PIN pad is pressed
+export function keyTap() {
+  Haptics.selectionAsync().catch(() => {});
+}
+
 export function saleDone() {
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 }

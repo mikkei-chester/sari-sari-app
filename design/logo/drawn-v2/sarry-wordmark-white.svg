@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1175" height="420" viewBox="0 0 1175 420">
+  <g id="tag" transform="rotate(-12 307.8 215.0)">
+    <line id="string" x1="223.0" y1="215.0" x2="118.5" y2="97.2" stroke="#f6b93b" stroke-width="13.3" stroke-linecap="round"/>
+    <path id="tag-shape" d="M170.0,215.0 L255.5,120.0 H403.7 A41.8,41.8 0 0 1 445.5,161.8 V268.2 A41.8,41.8 0 0 1 403.7,310.0 H255.5 Z M204.0,215.0 A19.0,19.0 0 1 0 242.0,215.0 A19.0,19.0 0 1 0 204.0,215.0 Z" fill="#ffffff" fill-rule="evenodd"/>
+    <text id="peso" x="342.9" y="215.0" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="117.8" fill="#1b7f4b" text-anchor="middle" dominant-baseline="central">₱</text>
+  </g>
+  <text id="word" x="485.5" y="210.0" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="250" fill="#ffffff" dominant-baseline="central">Sarry</text>
+</svg>

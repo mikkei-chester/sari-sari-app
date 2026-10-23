@@ -137,3 +137,6 @@ Prices change. Saving the price at the time of sale keeps old sales totals corre
 
 ## v12: packs
 - `products.pack_name` TEXT (NULL = none), `products.pack_size` INTEGER: restock by the pack; stock stays in pieces.
+
+## v13: promise to pay
+- `customers.promise_date` TEXT (local date "2026-10-25", NULL = none), `customers.promise_note` TEXT ("sahod day").

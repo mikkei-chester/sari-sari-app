@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
+import Mascot from "@/components/Mascot";
+import PinPad from "@/components/PinPad";
 import {
   askBiometrics,
   canUseBiometrics,
@@ -37,7 +39,6 @@ export function usePinGate() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
-  const [pinText, setPinText] = useState("");
   // Show the "Use fingerprint" button?
   const [fingerprint, setFingerprint] = useState(false);
   // "Forgot the PIN?": the recovery code box instead of the PIN box.
@@ -80,7 +81,6 @@ export function usePinGate() {
         return;
       }
       pendingAction.current = action;
-      setPinText("");
       setCodeText("");
       setRecovering(false);
       const useFinger = (await getBiometricsOn(db)) && (await canUseBiometrics());
@@ -94,18 +94,6 @@ export function usePinGate() {
     }
   }
 
-  async function handleOk() {
-    try {
-      if (!(await checkPin(pinText))) {
-        Alert.alert(t("lock.wrongPin"), t("lock.wrongPinMessage"));
-        setPinText("");
-        return;
-      }
-      runPending();
-    } catch (error) {
-      Alert.alert(t("lock.couldntCheck"), String(error));
-    }
-  }
 
   // The right recovery code removes the PIN, then the action runs
   async function handleRecovery() {
@@ -131,6 +119,7 @@ export function usePinGate() {
       {/* transparent = the screen behind stays visible; this dark box covers it */}
       <View style={styles.backdrop}>
         <View style={styles.box}>
+          <Mascot pose="head" size={64} style={styles.mascot} />
           <Text style={styles.title}>{t("lock.ownerPin")}</Text>
           {recovering ? (
             <>
@@ -153,30 +142,15 @@ export function usePinGate() {
           ) : (
             <>
               <Text style={styles.text}>{t("lock.needsPin")}</Text>
-              <TextInput
-                placeholderTextColor={colors.textMuted}
-                style={styles.input}
-                keyboardType="number-pad"
-                secureTextEntry // shows dots instead of the numbers
-                autoFocus={!fingerprint}
-                value={pinText}
-                onChangeText={setPinText}
-                onSubmitEditing={handleOk}
-                accessibilityLabel={t("lock.pinPlaceholder")}
+              {/* The number pad: the right PIN goes on by itself */}
+              <PinPad
+                check={checkPin}
+                onSuccess={runPending}
+                onFingerprint={fingerprint ? tryFingerprint : undefined}
+                keySize={60}
               />
-              {fingerprint ? (
-                <Button
-                  title={t("lock.useFingerprint")}
-                  icon="finger-print"
-                  color="green"
-                  outline
-                  style={styles.fingerButton}
-                  onPress={tryFingerprint}
-                />
-              ) : null}
               <View style={styles.buttons}>
                 <Button title={t("common.cancel")} color="grey" outline style={styles.flex1} onPress={cancel} />
-                <Button title={t("lock.ok")} icon="lock-open-outline" color="blue" style={styles.flex1} onPress={handleOk} />
               </View>
               <Pressable
                 style={styles.link}
@@ -198,6 +172,10 @@ export function usePinGate() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    mascot: {
+      alignSelf: "center",
+      marginBottom: 4,
+    },
     backdrop: {
       flex: 1,
       backgroundColor: "rgba(0, 0, 0, 0.5)", // half-see-through black
@@ -230,9 +208,6 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(22),
       letterSpacing: 8,
       textAlign: "center",
-    },
-    fingerButton: {
-      marginTop: 12,
     },
     buttons: {
       flexDirection: "row",

@@ -33,8 +33,9 @@ const THEME_CHOICES: {
 
 const TEXT_SIZE_CHOICES: {
   value: TextSize;
-  title: "settings.sizeNormal" | "settings.sizeLarge" | "settings.sizeXlarge";
+  title: "settings.sizeSmall" | "settings.sizeNormal" | "settings.sizeLarge" | "settings.sizeXlarge";
 }[] = [
+  { value: "small", title: "settings.sizeSmall" },
   { value: "normal", title: "settings.sizeNormal" },
   { value: "large", title: "settings.sizeLarge" },
   { value: "xlarge", title: "settings.sizeXlarge" },
@@ -289,6 +290,18 @@ export default function SettingsScreen() {
           title={t("settings.setupGuide")}
           subtitle={t("settings.setupGuideHint")}
           onPress={() => router.push("/welcome")}
+        />
+        <ListRow
+          icon="map-outline"
+          tone="green"
+          title={t("tour.again")}
+          subtitle={t("tour.againHint")}
+          onPress={() => {
+            // Home shows the tour when "tour_done" isn't "1"
+            setSetting(db, "tour_done", "0")
+              .then(() => router.navigate("/"))
+              .catch((error) => console.log("Couldn't restart the tour:", error));
+          }}
           last
         />
       </Card>

@@ -1,80 +1,89 @@
-# Exports the Sarry logo as files you can edit or share, into design/logo/.
-# Run it from the project folder:   python scripts/make-logo-files.py
+# SUPERSEDED (2026-10-23): the logo is now the ChatGPT version in design/logo/
+# (see design/logo/README.md). This script makes the earlier DRAWN version
+# into design/logo/drawn-v2/ only.
 #
-#   *.svg = vector (edit in Figma, Canva, Inkscape, Illustrator; sharp at any size)
-#   *.png = pictures (high resolution)
+# Makes every Sarry logo file (Direction 2, 2026-10-23: a small tilted price
+# tag with a ₱ on it + the word "Sarry"). Run it from the project folder:
+#   python scripts/make-logo-files.py
 #
-# Same measurements as scripts/make-icons.py and src/components/Logo.tsx.
-# The "S" and "arry" are TEXT in the SVGs (font: Segoe UI Black). In a design
-# tool you may need "Convert text to outlines/paths" before sending it on.
+# It writes:
+#   design/logo/   *.svg (vector: edit in Figma, Canva, Inkscape; sharp at any
+#                  size) and *.png (pictures) to share or print
+#   assets/images/sarry-tag.png   the small tag the app shows (Logo.tsx)
+#   assets/images/splash-icon.png the splash screen (white tag + "Sarry" on green)
+#
+# The app icon is Sarry's face now (design/app-icon/, [[Sarry as the app icon]]).
+# Font: Plus Jakarta Sans Bold (the app's title font). The words are TEXT in
+# the SVGs; in a design tool you may need "Convert text to outlines" before
+# sending a file to someone without the font.
 
+import math
 import os
 
 from PIL import Image, ImageDraw, ImageFont
 
-OUT = "design/logo"
+OUT = "design/logo/drawn-v2"
 GREEN = "#1b7f4b"
+DARK_GREEN = "#0f5c35"
 YELLOW = "#f6b93b"
 WHITE = "#ffffff"
-FONT_FILE = "C:/Windows/Fonts/seguibl.ttf"
-FONT_CSS = "'Segoe UI Black', 'Arial Black', Arial, sans-serif"
+FONT_FILE = "node_modules/@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf"
+FONT_CSS = "'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif"
+TILT = -12  # degrees: the tag leans a little, like it's hanging
 
 
-def tag_parts(cx, cy, h):
-    """All the measurements of a tag centered at (cx, cy), h tall."""
-    body_w = h * 0.80
-    point_w = h * 0.42
-    left = cx - (point_w + body_w) / 2
+def tag_path(x, y, h):
+    """The tag's outline as points + where the hole and the ₱ go.
+    The tag points LEFT; (x, y) = its top-left corner, h = its height."""
+    w = h * 1.45  # the whole tag (point + body)
+    point = h * 0.45  # how far the point sticks out
+    r = h * 0.22  # rounded right corners
     return {
-        "left": left,
-        "top": cy - h / 2,
-        "bottom": cy + h / 2,
-        "cy": cy,
-        "body_left": left + point_w,
-        "body_right": left + point_w + body_w,
-        "radius": h * 0.16,
-        "hole_x": left + point_w * 0.62,
-        "hole_r": h * 0.075,
-        "string_end": (left + point_w * 0.62 - h * 0.42, cy - h * 0.42),
-        "string_w": h * 0.06,
-        "s_x": left + point_w + body_w * 0.47,
-        "s_size": h * 0.78,
+        "tip": (x, y + h / 2),
+        "body_left": x + point,
+        "right": x + w,
+        "top": y,
+        "bottom": y + h,
+        "r": r,
+        "hole": (x + point * 0.62, y + h / 2),
+        "hole_r": h * 0.1,
+        "peso": (x + point + (w - point) * 0.46, y + h / 2),
+        "peso_size": h * 0.62,
+        "string_end": (x + point * 0.62 - h * 0.55, y + h / 2 - h * 0.62),
+        "string_w": h * 0.07,
+        "center": (x + w / 2, y + h / 2),
     }
 
 
-def svg_tag(p, tag, letter, hole, string=True):
-    """The tag as SVG shapes (a list of text lines)."""
-    r = p["radius"]
-    # The body: straight on the left, rounded on the right (A = an arc)
-    body = (
-        f'M{p["body_left"]:.1f},{p["top"]:.1f} '
-        f'H{p["body_right"] - r:.1f} '
-        f'A{r:.1f},{r:.1f} 0 0 1 {p["body_right"]:.1f},{p["top"] + r:.1f} '
-        f'V{p["bottom"] - r:.1f} '
-        f'A{r:.1f},{r:.1f} 0 0 1 {p["body_right"] - r:.1f},{p["bottom"]:.1f} '
-        f'H{p["body_left"]:.1f} Z'
+def svg_tag(p, tag_color, peso_color, string=True):
+    """SVG lines for one tag. The hole is a real hole (fill-rule evenodd)."""
+    tx, ty = p["tip"]
+    bl, rt, top, bot, r = p["body_left"], p["right"], p["top"], p["bottom"], p["r"]
+    hx, hy = p["hole"]
+    hr = p["hole_r"]
+    d = (
+        f"M{tx:.1f},{ty:.1f} L{bl:.1f},{top:.1f} H{rt - r:.1f} "
+        f"A{r:.1f},{r:.1f} 0 0 1 {rt:.1f},{top + r:.1f} V{bot - r:.1f} "
+        f"A{r:.1f},{r:.1f} 0 0 1 {rt - r:.1f},{bot:.1f} H{bl:.1f} Z "
+        # the hole: a circle drawn as two half-circles
+        f"M{hx - hr:.1f},{hy:.1f} A{hr:.1f},{hr:.1f} 0 1 0 {hx + hr:.1f},{hy:.1f} "
+        f"A{hr:.1f},{hr:.1f} 0 1 0 {hx - hr:.1f},{hy:.1f} Z"
     )
-    point = (
-        f'{p["body_left"]:.1f},{p["top"]:.1f} {p["left"]:.1f},{p["cy"]:.1f} '
-        f'{p["body_left"]:.1f},{p["bottom"]:.1f}'
-    )
-    lines = [
-        f'  <path id="tag-body" d="{body}" fill="{tag}"/>',
-        f'  <polygon id="tag-point" points="{point}" fill="{tag}"/>',
-    ]
+    cx, cy = p["center"]
+    px, py = p["peso"]
+    lines = [f'  <g id="tag" transform="rotate({TILT} {cx:.1f} {cy:.1f})">']
     if string:
         ex, ey = p["string_end"]
         lines.append(
-            f'  <line id="string" x1="{p["hole_x"]:.1f}" y1="{p["cy"]:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" '
-            f'stroke="{YELLOW}" stroke-width="{p["string_w"]:.1f}"/>'
+            f'    <line id="string" x1="{hx:.1f}" y1="{hy:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" '
+            f'stroke="{YELLOW}" stroke-width="{p["string_w"]:.1f}" stroke-linecap="round"/>'
         )
+    lines.append(f'    <path id="tag-shape" d="{d}" fill="{tag_color}" fill-rule="evenodd"/>')
     lines.append(
-        f'  <circle id="hole" cx="{p["hole_x"]:.1f}" cy="{p["cy"]:.1f}" r="{p["hole_r"]:.1f}" fill="{hole}"/>'
+        f'    <text id="peso" x="{px:.1f}" y="{py:.1f}" font-family="{FONT_CSS}" font-weight="700" '
+        f'font-size="{p["peso_size"]:.1f}" fill="{peso_color}" text-anchor="middle" dominant-baseline="central">₱</text>'
     )
-    lines.append(
-        f'  <text id="S" x="{p["s_x"]:.1f}" y="{p["cy"]:.1f}" font-family="{FONT_CSS}" font-weight="900" '
-        f'font-size="{p["s_size"]:.1f}" fill="{letter}" text-anchor="middle" dominant-baseline="central">S</text>'
-    )
+    lines.append("  </g>")
     return lines
 
 
@@ -88,73 +97,97 @@ def write_svg(name, width, height, lines, background=None):
     print("wrote", path)
 
 
-def png_tag(draw, p, s, tag, letter, hole, string=True):
-    """The same tag drawn into a Pillow image (s = how much bigger we draw)."""
-    def k(v):
-        return v * s
-    draw.rounded_rectangle(
-        [k(p["body_left"]), k(p["top"]), k(p["body_right"]), k(p["bottom"])],
-        radius=k(p["radius"]), fill=tag, corners=(False, True, True, False),
-    )
-    draw.polygon(
-        [(k(p["body_left"]), k(p["top"])), (k(p["left"]), k(p["cy"])), (k(p["body_left"]), k(p["bottom"]))],
-        fill=tag,
-    )
+def png_tag(size, p, tag_color, peso_color, s, string=True):
+    """The same tag as a see-through picture (drawn s× bigger, then turned)."""
+    layer = Image.new("RGBA", (size[0] * s, size[1] * s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+
+    def k(pt):
+        return (pt[0] * s, pt[1] * s)
+
     if string:
-        ex, ey = p["string_end"]
-        draw.line([(k(p["hole_x"]), k(p["cy"])), (k(ex), k(ey))], fill=YELLOW, width=int(k(p["string_w"])))
-    hr = p["hole_r"]
-    draw.ellipse([k(p["hole_x"] - hr), k(p["cy"] - hr), k(p["hole_x"] + hr), k(p["cy"] + hr)], fill=hole)
-    font = ImageFont.truetype(FONT_FILE, int(k(p["s_size"])))
-    draw.text((k(p["s_x"]), k(p["cy"])), "S", font=font, fill=letter, anchor="mm")
+        d.line([k(p["hole"]), k(p["string_end"])], fill=YELLOW, width=int(p["string_w"] * s))
+        ex, ey = k(p["string_end"])
+        w2 = p["string_w"] * s / 2
+        d.ellipse([ex - w2, ey - w2, ex + w2, ey + w2], fill=YELLOW)  # a round end
+    # The shape goes on a mask first, so the hole can be cut OUT of it
+    mask = Image.new("L", layer.size, 0)
+    m = ImageDraw.Draw(mask)
+    r = p["r"] * s
+    m.rounded_rectangle([p["body_left"] * s - r, p["top"] * s, p["right"] * s, p["bottom"] * s], radius=r, fill=255)
+    m.polygon([k(p["tip"]), (p["body_left"] * s, p["top"] * s), (p["body_left"] * s, p["bottom"] * s)], fill=255)
+    hx, hy = k(p["hole"])
+    hr = p["hole_r"] * s
+    m.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=0)  # the hole: see-through
+    colored = Image.new("RGBA", layer.size, tag_color)
+    layer.paste(colored, (0, 0), mask)
+    font = ImageFont.truetype(FONT_FILE, int(p["peso_size"] * s))
+    d.text(k(p["peso"]), "₱", font=font, fill=peso_color, anchor="mm")
+    cx, cy = k(p["center"])
+    return layer.rotate(-TILT, resample=Image.BICUBIC, center=(cx, cy))
 
 
-def write_png(name, width, height, background, paint):
-    s = 4  # draw 4× bigger, then shrink = smooth edges
+def write_png(name, width, height, background, layers, folder=OUT):
+    s = 4
     image = Image.new("RGBA", (width * s, height * s), background)
-    paint(ImageDraw.Draw(image), s)
-    image.resize((width, height), Image.LANCZOS).save(f"{OUT}/{name}.png")
-    print("wrote", f"{OUT}/{name}.png")
+    for layer in layers:
+        image.alpha_composite(layer(s))
+    path = f"{folder}/{name}.png"
+    image.resize((width, height), Image.LANCZOS).save(path, optimize=True)
+    print("wrote", path)
+
+
+def text_layer(width, height, x, y, text, size, color, anchor="lm"):
+    def paint(s):
+        layer = Image.new("RGBA", (width * s, height * s), (0, 0, 0, 0))
+        font = ImageFont.truetype(FONT_FILE, int(size * s))
+        ImageDraw.Draw(layer).text((x * s, y * s), text, font=font, fill=color, anchor=anchor)
+        return layer
+    return paint
 
 
 os.makedirs(OUT, exist_ok=True)
 CLEAR = (0, 0, 0, 0)
+for old in ["sarry-icon.svg", "sarry-icon.png"]:  # the tag icon is retired (Sarry's face now)
+    if os.path.exists(f"{OUT}/{old}"):
+        os.remove(f"{OUT}/{old}")
 
-# 1. The app icon: white tag on a green square
-icon = tag_parts(512, 512, 512)
-write_svg("sarry-icon", 1024, 1024, svg_tag(icon, WHITE, GREEN, GREEN), background=GREEN)
-write_png("sarry-icon", 1024, 1024, GREEN, lambda d, s: png_tag(d, icon, s, WHITE, GREEN, GREEN))
+# 1. The tag alone: green (light backgrounds) and white (green / dark backgrounds)
+T = tag_path(330, 380, 300)
+write_svg("sarry-tag-green", 1024, 1024, svg_tag(T, GREEN, YELLOW))
+write_png("sarry-tag-green", 1024, 1024, CLEAR, [lambda s: png_tag((1024, 1024), T, GREEN, YELLOW, s)])
+write_svg("sarry-tag-white", 1024, 1024, svg_tag(T, WHITE, GREEN))
+write_png("sarry-tag-white", 1024, 1024, CLEAR, [lambda s: png_tag((1024, 1024), T, WHITE, GREEN, s)])
 
-# 2. Just the tag, green (for white/light backgrounds), see-through around it
-tag = tag_parts(512, 512, 600)
-write_svg("sarry-tag-green", 1024, 1024, svg_tag(tag, GREEN, WHITE, WHITE))
-write_png("sarry-tag-green", 1024, 1024, CLEAR, lambda d, s: png_tag(d, tag, s, GREEN, WHITE, CLEAR))
+# 2. The wordmark: tag + "Sarry", green and white
+H = 420
+WT = tag_path(170, 120, 190)
+word_x = WT["right"] + 40
+word_size = 250
+word_w = ImageFont.truetype(FONT_FILE, word_size).getlength("Sarry")
+W = int(word_x + word_w + 50)
+for name, tag_c, peso_c, word_c in [
+    ("sarry-wordmark", GREEN, YELLOW, DARK_GREEN),
+    ("sarry-wordmark-white", WHITE, GREEN, WHITE),
+]:
+    lines = svg_tag(WT, tag_c, peso_c) + [
+        f'  <text id="word" x="{word_x:.1f}" y="{H / 2:.1f}" font-family="{FONT_CSS}" font-weight="700" '
+        f'font-size="{word_size}" fill="{word_c}" dominant-baseline="central">Sarry</text>'
+    ]
+    write_svg(name, W, H, lines)
+    write_png(name, W, H, CLEAR, [
+        lambda s, tc=tag_c, pc=peso_c: png_tag((W, H), WT, tc, pc, s),
+        text_layer(W, H, word_x, H / 2, "Sarry", word_size, word_c),
+    ])
 
-# 3. Just the tag, white (for green/dark backgrounds)
-write_svg("sarry-tag-white", 1024, 1024, svg_tag(tag, WHITE, GREEN, GREEN))
-write_png("sarry-tag-white", 1024, 1024, CLEAR, lambda d, s: png_tag(d, tag, s, WHITE, GREEN, CLEAR))
+# 3. For the app: the small green tag next to the word in Logo.tsx
+#    (a tight square picture, so it sits nicely next to the text)
+AT = tag_path(70, 64, 120)
+write_png("sarry-tag", 320, 256, CLEAR, [lambda s: png_tag((320, 256), AT, GREEN, YELLOW, s)], folder=OUT)
 
-# 4. The full word "Sarry": green tag S + "arry", like the Home header.
-# The canvas is made exactly as wide as the word (+ a small margin):
-# getlength() measures how many pixels "arry" takes in this font.
-H = 480
-word_tag = tag_parts(0, 240, 300)
-shift = 40 - (word_tag["string_end"][0])  # move everything right so the string starts at x = 40
-word_tag = tag_parts(shift, 240, 300)
-arry_x = word_tag["body_right"] + 18
-arry_width = ImageFont.truetype(FONT_FILE, 300).getlength("arry")
-W = int(arry_x + arry_width + 40)
-word_lines = svg_tag(word_tag, GREEN, WHITE, WHITE) + [
-    f'  <text id="arry" x="{arry_x:.1f}" y="240" font-family="{FONT_CSS}" font-weight="900" '
-    f'font-size="300" fill="{GREEN}" dominant-baseline="central">arry</text>'
-]
-write_svg("sarry-wordmark", W, H, word_lines)
-
-
-def paint_word(d, s):
-    png_tag(d, word_tag, s, GREEN, WHITE, CLEAR)
-    font = ImageFont.truetype(FONT_FILE, 300 * s)
-    d.text((arry_x * s, 240 * s), "arry", font=font, fill=GREEN, anchor="lm")
-
-
-write_png("sarry-wordmark", W, H, CLEAR, paint_word)
+# 4. The splash screen: white tag + "Sarry" on the green background (app.json)
+ST = tag_path(332, 300, 250)
+write_png("splash-icon", 1024, 1024, CLEAR, [
+    lambda s: png_tag((1024, 1024), ST, WHITE, GREEN, s),
+    text_layer(1024, 1024, 512, 760, "Sarry", 200, WHITE, anchor="mm"),
+], folder=OUT)

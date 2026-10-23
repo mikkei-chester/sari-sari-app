@@ -89,7 +89,7 @@ Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, nev
 | Captions, badges, tile subtitles | 10–12 |
 | Section caps ("FAST OPERATIONS") | 12, letter-spaced |
 
-- Every size goes through `font(n)`: the text-size setting (Normal 1×, Large 1.15×, Extra large 1.3×) times the phone's own font size, **capped at 1.6× together**.
+- Every size goes through `font(n)`: the text-size setting (Small 0.9×, Normal 1×, Large 1.15×, Extra large 1.3×) × an auto-fit for narrow screens (under 400 dp → 0.95, under 360 dp → 0.9) × the phone's own font size, **capped at 1.6× together**.
 - About 4 sizes per screen at most.
 - Money: `formatPeso()` → `₱1,250.50`. The `Money` component can show smaller cents (`smallCents`), count up (`countUp`) and hide (`hidden` → `₱ ••••`). Long money never wraps: `numberOfLines={1}` + `adjustsFontSizeToFit`.
 
@@ -114,7 +114,8 @@ Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, nev
 - **Icons:** filled Material Icons (`Icon` component, `MIconName`). In a soft tinted rounded square (icon tile, 36–48 px) or alone at 16–24 px. Some older parts still use outline Ionicons (moving to Material when touched).
 - **Scan** = `barcode-reader` (never a QR icon). The GCash / Maya QR feature = `qr-code-2`.
 - **Products:** the photo (square, `cover`), or the **category icon** on a soft tile (`src/categoryIcon.ts`: Drinks `local-drink`, Snacks `cookie`, Noodles `ramen-dining`, Canned `inventory-2`, Rice `rice-bowl`, Condiments `soup-kitchen`, Coffee & milk `coffee`, Household `cleaning-services`, Personal care `soap`, Loose items `scale`, none `shopping-basket`). Never initials.
-- **Logo:** `Logo` component (green tag + "Sarry"), on Home's header and the first-time setup.
+- **Mascot:** Sarry the Tindera (`Mascot` component, `assets/mascot/`, poses hello · happy · thinking · sleeping · celebrate · head). Only at moments: empty lists (`EmptyState`), welcome, lock / PIN, fully paid, goal reached. Never on selling screens.
+- **Logo:** `Logo` component = a hanging green price tag with a yellow ₱ + "Sarry" in a rounded bold font (pictures `assets/images/sarry-logo-light.png` / `-dark.png`, picked by mode; made with ChatGPT, files in `design/logo/`). The app **icon** is Sarry's face (`design/app-icon/`). Splash: the white logo on green.
 
 ## 7. Components
 
@@ -153,7 +154,7 @@ Reanimated only.
 - Lists fade in the first screen only (≤ 12 items, 25–40 ms stagger), nothing while scrolling.
 - Money counts up when it changes (`Money countUp`, 500 ms).
 - Delight only at peaks (sale done ✓ + haptic, goal reached).
-- New animations respect reduce motion (`useReducedMotion()`).
+- Reduce motion: every Reanimated animation skips itself when the phone's "Remove animations" is on (Reanimated's default `ReduceMotion.System`); Android does the same for screen changes and popups. Hand-made animations (like `Money`'s count-up) check `useReducedMotion()` themselves.
 
 ## 9. Feedback (haptics and sound)
 

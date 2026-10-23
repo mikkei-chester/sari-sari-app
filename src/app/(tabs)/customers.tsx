@@ -17,6 +17,7 @@ import Sheet from "@/components/Sheet";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { promiseDateLabel, promiseStatus } from "@/promise";
 import { daysOld, OLD_UTANG_DAYS, shortDate, smsLink } from "@/utang";
 
 // Every customer gets their own avatar color, picked from their name
@@ -312,6 +313,23 @@ export default function CustomersScreen() {
                       {t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
                     </Text>
                   ) : null}
+                  {/* Promise to pay: "📅 Promised Fri, Oct 25" (red when missed) */}
+                  {owes && item.promiseDate !== null ? (
+                    <Text
+                      style={[
+                        styles.since,
+                        promiseStatus(item.promiseDate) === "missed" ? styles.sinceOverdue : styles.promiseText,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      📅{" "}
+                      {promiseStatus(item.promiseDate) === "missed"
+                        ? t("promise.missed", { date: promiseDateLabel(item.promiseDate) })
+                        : promiseStatus(item.promiseDate) === "today"
+                          ? t("promise.today")
+                          : t("promise.on", { date: promiseDateLabel(item.promiseDate) })}
+                    </Text>
+                  ) : null}
                   {/* How much of everything they took is already paid */}
                   {owes ? (
                     <View style={styles.progressRow}>
@@ -368,6 +386,9 @@ export default function CustomersScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    promiseText: {
+      color: colors.purple,
+    },
     screen: {
       flex: 1,
     },

@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
+import Icon from "@/components/Icon";
+import Money from "@/components/Money";
 import ReceiptModal from "@/components/ReceiptModal";
+import { categoryIcon } from "@/categoryIcon";
+import { packBreakdown } from "@/packs";
 
 import { askYesNo } from "@/confirm";
 import { saleDone, scanError, scanOk } from "@/feedback";
@@ -21,8 +25,9 @@ import {
   saveReceipt,
   sell,
   undoSale,
+  Product,
 } from "@/db";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One line on the "This customer" list
@@ -50,10 +55,18 @@ export default function SellScreen() {
   const { height: screenHeight } = useWindowDimensions();
   const cameraHeight = Math.min(280, Math.round(screenHeight * 0.36));
 
+  // Sell (every scan sells 1) or Price check (a scan only SHOWS the price).
+  // useLocalSearchParams reads the link that opened this screen:
+  // "/sell?mode=price" (the Price check tile) starts in Price check.
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<"sell" | "price">(params.mode === "price" ? "price" : "sell");
+  // Price check: the last product scanned (null = nothing yet)
+  const [checked, setChecked] = useState<Product | null>(null);
+
   // Is the camera looking for a code right now?
   const [scanning, setScanning] = useState(true);
   // What happened with the last scan (shown under the camera)
-  const [message, setMessage] = useState("Scan an item to sell it.");
+  const [message, setMessage] = useState(params.mode === "price" ? t("price.scanHint") : "Scan an item to sell it.");
   const [messageIsError, setMessageIsError] = useState(false);
   // An unknown code we can offer to add. null = none.
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
@@ -95,6 +108,26 @@ export default function SellScreen() {
         return;
       }
 
+      // Price check: show it, sell nothing
+      if (mode === "price") {
+        scanOk();
+        setChecked(product);
+        setMessage(t("price.scanNext"));
+        setMessageIsError(false);
+        return;
+      }
+
+      await sellOne(product);
+    } catch (error) {
+      setMessage(`Couldn't sell: ${String(error)}`);
+      setMessageIsError(true);
+    }
+  }
+
+  // Sell 1 of a product and add it to this customer's list.
+  // (A scan in Sell mode, or "Sell 1" on the price check card.)
+  async function sellOne(product: Product) {
+    try {
       const saleId = await sell(db, product, 1);
       if (saleId === null) {
         scanError();
@@ -122,6 +155,25 @@ export default function SellScreen() {
       setMessage(`Couldn't sell: ${String(error)}`);
       setMessageIsError(true);
     }
+  }
+
+  // "Sell 1" on the price check card: sell it, then back to Sell mode so
+  // the next scans sell too (the customer decided to buy)
+  async function sellChecked() {
+    if (checked === null) {
+      return;
+    }
+    const product = checked;
+    setChecked(null);
+    setMode("sell");
+    await sellOne(product);
+  }
+
+  function chooseMode(next: "sell" | "price") {
+    setMode(next);
+    setChecked(null);
+    setMessage(next === "price" ? t("price.scanHint") : "Scan an item to sell it.");
+    setMessageIsError(false);
   }
 
   // Undo the last item on this customer's list
@@ -268,6 +320,28 @@ export default function SellScreen() {
 
   return (
     <View style={[styles.screen, { paddingBottom: 16 + insets.bottom }]}>
+      {/* Sell | Price check */}
+      <View style={styles.modeRow}>
+        {(["sell", "price"] as const).map((m) => (
+          <Pressable
+            key={m}
+            style={[styles.modeButton, mode === m ? styles.modeButtonOn : null]}
+            onPress={() => chooseMode(m)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: mode === m }}
+          >
+            <Icon
+              name={m === "sell" ? "point-of-sale" : "price-check"}
+              size={18}
+              color={mode === m ? colors.white : colors.textSoft}
+            />
+            <Text style={[styles.modeText, mode === m ? styles.modeTextOn : null]}>
+              {m === "sell" ? t("price.modeSell") : t("price.modePrice")}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
       {/* Camera in a rounded frame. While it rests: a ✓ (sold) or ✕ (problem) */}
       <View style={[styles.cameraArea, { height: cameraHeight }]}>
         {scanning ? (
@@ -308,8 +382,48 @@ export default function SellScreen() {
         </View>
       ) : null}
 
+      {/* Price check: the scanned product's price, big. Sells nothing. */}
+      {mode === "price" && checked !== null ? (
+        <View style={styles.priceCard}>
+          <View style={styles.priceTop}>
+            <View style={styles.priceIcon}>
+              <Icon name={categoryIcon(checked.category)} size={24} color={colors.green} />
+            </View>
+            <Text style={styles.priceName} numberOfLines={2}>
+              {checked.name}
+            </Text>
+          </View>
+          <Money value={checked.price} size={40} color={colors.green} />
+          <Text style={styles.priceStock}>
+            {!checked.trackStock
+              ? t("home.loose")
+              : checked.stock === 0
+                ? t("price.outOfStock")
+                : packBreakdown(checked.stock, checked.packName, checked.packSize) ??
+                  t("home.left", { count: checked.stock })}
+          </Text>
+          <View style={styles.buttons}>
+            <Button
+              title={t("price.sellOne")}
+              mIcon="add-shopping-cart"
+              color="green"
+              disabled={checked.trackStock && checked.stock === 0}
+              style={styles.flex1}
+              onPress={sellChecked}
+            />
+            <Button
+              title={t("price.open")}
+              color="blue"
+              outline
+              style={styles.flex1}
+              onPress={() => router.push({ pathname: "/product/[id]", params: { id: checked.id } })}
+            />
+          </View>
+        </View>
+      ) : null}
+
       {/* "This customer": like a bottom sheet with the total and the items */}
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, mode === "price" ? styles.sheetQuiet : null]}>
         <View style={styles.sheetTop}>
           <View>
             <Text style={styles.sheetLabel}>This customer</Text>
@@ -417,6 +531,72 @@ export default function SellScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    modeRow: {
+      flexDirection: "row",
+      gap: 6,
+      padding: 4,
+      marginBottom: 10,
+      borderRadius: 999,
+      backgroundColor: colors.greyBg,
+    },
+    modeButton: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      minHeight: 40,
+      borderRadius: 999,
+    },
+    modeButtonOn: {
+      backgroundColor: colors.green,
+    },
+    modeText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
+    modeTextOn: {
+      color: colors.white,
+    },
+    priceCard: {
+      alignItems: "center",
+      gap: 4,
+      padding: 16,
+      marginBottom: 10,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    priceTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      alignSelf: "stretch",
+    },
+    priceIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      backgroundColor: colors.greenBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    priceName: {
+      flex: 1,
+      fontSize: font(17),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    priceStock: {
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      marginBottom: 6,
+    },
+    sheetQuiet: {
+      opacity: 0.6, // the basket is still there, but the price is the hero now
+    },
     screen: {
       flex: 1,
       padding: 16,

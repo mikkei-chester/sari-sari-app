@@ -15,7 +15,7 @@ Ideas from Mikkei and from building, kept here so nothing is lost. Each becomes 
 **At the counter (fastest wins)**
 1. ✅ built → [[Change calculator (sukli)]]. **Change calculator (sukli)** on the receipt + Counter Mode: tap ₱100 / ₱500 → change + which bills (Stitch "Quick Punch In").
 2. **Hold a basket**: park one customer's scan list, serve the next, come back (busy rush hour).
-3. **Price check mode**: scan → shows price + stock big, sells nothing (for customers asking "magkano?").
+3. ✅ built → [[Price check]]. **Price check mode**: scan → shows price + stock big, sells nothing (for customers asking "magkano?").
 4. **Haptic + sound on a good scan** (expo-haptics; a short beep) so you don't have to look.
 5. **Loose items by amount from Home** (₱5 of ice) without opening the product.
 
@@ -26,10 +26,10 @@ Ideas from Mikkei and from building, kept here so nothing is lost. Each becomes 
 9. **Supplier per product** + the shopping list grouped by supplier (one trip per supplier).
 
 **Utang**
-10. **Promise-to-pay date** + reminder on that day (Stitch partial payment).
+10. ✅ built → [[Promise to pay]]. **Promise-to-pay date** + reminder on that day (Stitch partial payment).
 11. ✅ built → [[Customer phone and utang limit]]. **Utang limit** per customer: warn before adding more.
 12. ✅ built → [[Customer phone and utang limit]]. **Customer phone number** → the 💬 reminder goes straight to their SMS.
-13. **Bawas Utang receipt** to share after a payment (before / paid / remaining).
+13. ✅ built → [[Bawas Utang receipt]]. **Bawas Utang receipt** to share after a payment (before / paid / remaining).
 
 **Money**
 14. ✅ built → [[Daily goal]]. **Daily goal** on the money card ("₱1,250 of ₱2,000 today") with a progress bar.

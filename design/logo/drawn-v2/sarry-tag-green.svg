@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="tag" transform="rotate(-12 547.5 530.0)">
+    <line id="string" x1="413.7" y1="530.0" x2="248.7" y2="344.0" stroke="#f6b93b" stroke-width="21.0" stroke-linecap="round"/>
+    <path id="tag-shape" d="M330.0,530.0 L465.0,380.0 H699.0 A66.0,66.0 0 0 1 765.0,446.0 V614.0 A66.0,66.0 0 0 1 699.0,680.0 H465.0 Z M383.7,530.0 A30.0,30.0 0 1 0 443.7,530.0 A30.0,30.0 0 1 0 383.7,530.0 Z" fill="#1b7f4b" fill-rule="evenodd"/>
+    <text id="peso" x="603.0" y="530.0" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="186.0" fill="#f6b93b" text-anchor="middle" dominant-baseline="central">₱</text>
+  </g>
+</svg>

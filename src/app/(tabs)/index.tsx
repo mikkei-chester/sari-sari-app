@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { Href, router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,10 @@ import { categoryIcon } from "@/categoryIcon";
 import { autoBackupIfDue } from "@/backup";
 import { RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
+import { getSetupSteps, SetupStep } from "@/setupChecklist";
+import { useAppLock } from "@/components/AppLock";
+import Tour, { TourStep } from "@/components/Tour";
+import { setTourTarget } from "@/tour";
 import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
@@ -18,6 +22,7 @@ import Button from "@/components/Button";
 import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
+import Mascot from "@/components/Mascot";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
@@ -321,6 +326,21 @@ export default function Index() {
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
+  // "Finish setting up Sarry": the steps, the sheet, and whether the card is hidden
+  const [setupSteps, setSetupSteps] = useState<SetupStep[]>([]);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [setupHidden, setSetupHidden] = useState(true); // true until loaded (no flash)
+  // The feature tour, and the parts of Home it lights up (they register
+  // themselves in src/tour.ts so the tour can measure them)
+  // tourWanted = it should show; it only really shows while Sarry is NOT
+  // locked (it used to appear on top of the lock screen)
+  const [tourWanted, setTourWanted] = useState(false);
+  const { locked } = useAppLock();
+  const tourOpen = tourWanted && !locked;
+  const searchRef = useRef<View>(null);
+  const moneyRef = useRef<View>(null);
+  const tilesRef = useRef<View>(null);
+  const bellRef = useRef<View>(null);
   // Room for the phone's status bar (Home has no navigation header)
   const insets = useSafeAreaInsets();
 
@@ -339,6 +359,8 @@ export default function Index() {
       const goalText = await getSetting(db, "daily_goal");
       setDailyGoal(goalText !== null ? Number(goalText) : null);
       setAlertCount((await getAlerts(db)).length);
+      setSetupSteps(await getSetupSteps(db));
+      setSetupHidden((await getSetting(db, "setup_card_hidden")) === "1");
     } catch (error) {
       console.log("Couldn't load the home screen:", error);
     }
@@ -351,6 +373,50 @@ export default function Index() {
       loadAll();
     }, [])
   );
+
+  useEffect(() => {
+    setTourTarget("search", searchRef);
+    setTourTarget("money", moneyRef);
+    setTourTarget("tiles", tilesRef);
+    setTourTarget("bell", bellRef);
+  }, []);
+
+  // The tour shows once, after the first-time setup (and again when
+  // Settings → Take the tour resets "tour_done"). A short wait so Home is
+  // laid out before it's measured. useFocusEffect: also when coming back here.
+  useFocusEffect(
+    useCallback(() => {
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      async function check() {
+        const done = (await getSetting(db, "tour_done")) === "1";
+        if (!done && !(await needsSetup(db))) {
+          timer = setTimeout(() => setTourWanted(true), 700);
+        }
+      }
+      check().catch((error) => console.log("Couldn't check the tour:", error));
+      return () => {
+        if (timer !== null) {
+          clearTimeout(timer);
+        }
+      };
+    }, [])
+  );
+
+  function finishTour() {
+    setTourWanted(false);
+    setSetting(db, "tour_done", "1").catch((error) => console.log("Couldn't save the tour:", error));
+  }
+
+  // The tour's stops (null = a tip in the middle of the screen)
+  const tourSteps: TourStep[] = [
+    { target: "search", title: t("tour.searchTitle"), text: t("tour.searchText") },
+    { target: "money", title: t("tour.moneyTitle"), text: t("tour.moneyText") },
+    { target: "tiles", title: t("tour.tilesTitle"), text: t("tour.tilesText") },
+    { target: null, title: t("tour.productsTitle"), text: t("tour.productsText") },
+    { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText") },
+    { target: "bell", title: t("tour.bellTitle"), text: t("tour.bellText") },
+    { target: null, title: t("tour.doneTitle"), text: t("tour.doneText") },
+  ];
 
   // The very first time: open the first-time setup (once; it saves
   // "setup_done" when finished or skipped). useEffect with [] = only when
@@ -668,7 +734,17 @@ export default function Index() {
       tone: "blue",
       onPress: () => router.push("/payment-qr"),
     },
+    {
+      icon: "price-check",
+      title: t("price.tile"),
+      subtitle: t("price.tileSub"),
+      tone: "green",
+      onPress: () => router.push({ pathname: "/sell", params: { mode: "price" } }),
+    },
   ];
+
+  // How many setup steps are done (the card hides when it's all of them)
+  const setupDone = setupSteps.filter((step) => step.done).length;
 
   // Simple mode: leave out the money/report tools
   const shownOps = simpleMode ? fastOps.filter((op) => op.advanced !== true) : fastOps;
@@ -705,7 +781,7 @@ export default function Index() {
   const header = (
     <View>
       {/* Search, with a "Scan" pill inside (find a product by its barcode) */}
-      <View style={styles.searchBar}>
+      <View style={styles.searchBar} ref={searchRef} collapsable={false}>
         <Icon name="search" size={font(20)} color={colors.textMuted} />
         <TextInput
           style={styles.searchInput}
@@ -744,6 +820,7 @@ export default function Index() {
         <>
           {/* The money card, like GCash's balance card */}
           {today !== null ? (
+            <View ref={moneyRef} collapsable={false}>
             <Gradient tone="green" style={styles.moneyCard}>
               {/* Decoration: two see-through circles in the corner */}
               <View style={styles.circleBig} pointerEvents="none" />
@@ -810,6 +887,7 @@ export default function Index() {
               {dailyGoal !== null && dailyGoal > 0 && !hideMoney ? (
                 <View style={styles.goalBox}>
                   <View style={styles.goalTextRow}>
+                    {today.pesos >= dailyGoal ? <Mascot pose="celebrate" size={30} /> : null}
                     <Text style={styles.goalText} numberOfLines={1}>
                       {today.pesos >= dailyGoal
                         ? t("home.goalReached")
@@ -825,6 +903,7 @@ export default function Index() {
                 </View>
               ) : null}
             </Gradient>
+            </View>
           ) : null}
 
           {/* Only shown when there's a sale from the last 5 minutes */}
@@ -845,9 +924,30 @@ export default function Index() {
             </View>
           ) : null}
 
+          {/* "Finish setting up Sarry · 3 of 7": until every step is done (or hidden) */}
+          {!setupHidden && setupSteps.length > 0 && setupDone < setupSteps.length ? (
+            <PressableScale
+              style={styles.setupCard}
+              onPress={() => setSetupOpen(true)}
+              accessibilityLabel={t("setup.cardLabel", { done: setupDone, total: setupSteps.length })}
+            >
+              <Mascot pose="head" size={40} />
+              <View style={styles.flex1}>
+                <Text style={styles.setupTitle}>{t("setup.title")}</Text>
+                <View style={styles.setupBarRow}>
+                  <View style={styles.flex1}>
+                    <ProgressBar value={setupDone / setupSteps.length} color={colors.green} track={colors.greyBg} height={6} />
+                  </View>
+                  <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
+                </View>
+              </View>
+              <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
+            </PressableScale>
+          ) : null}
+
           {/* Fast operations: the first 5 tiles + "More", 3 per row */}
           <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
-          <View style={styles.tileGrid}>
+          <View style={styles.tileGrid} ref={tilesRef} collapsable={false}>
             {shownOps.slice(0, HOME_TILES).map((op, index) => (
               <Tile key={op.title} index={index} {...op} />
             ))}
@@ -989,6 +1089,7 @@ export default function Index() {
           ) : null}
         </View>
         <Pressable
+          ref={bellRef}
           style={({ pressed }) => [styles.bell, pressed ? styles.pressed : null]}
           onPress={() => router.push("/alerts")}
           hitSlop={6}
@@ -1145,6 +1246,55 @@ export default function Index() {
       />
 
 
+      {/* The feature tour ("Ipakita ni Sarry") */}
+      <Tour visible={tourOpen} steps={tourSteps} onDone={finishTour} />
+
+      {/* The setup checklist: each step opens the screen where it's done */}
+      <Sheet visible={setupOpen} title={t("setup.title")} onClose={() => setSetupOpen(false)}>
+        <Text style={styles.setupIntro}>{t("setup.intro")}</Text>
+        <View style={styles.setupBarRow}>
+          <View style={styles.flex1}>
+            <ProgressBar value={setupSteps.length > 0 ? setupDone / setupSteps.length : 0} color={colors.green} track={colors.greyBg} height={8} />
+          </View>
+          <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
+        </View>
+        {setupSteps.map((step) => (
+          <Pressable
+            key={step.key}
+            style={({ pressed }) => [styles.setupRow, pressed ? styles.pressed : null]}
+            onPress={() => {
+              setSetupOpen(false);
+              router.push(step.route as Href);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ checked: step.done }}
+          >
+            <View style={[styles.setupIcon, step.done ? styles.setupIconDone : null]}>
+              <Icon name={step.done ? "check" : step.icon} size={font(18)} color={step.done ? colors.white : colors.green} />
+            </View>
+            <View style={styles.flex1}>
+              <Text style={[styles.setupStepTitle, step.done ? styles.setupStepDone : null]}>
+                {t(`setup.${step.key}Title`)}
+              </Text>
+              {!step.done ? <Text style={styles.setupStepHint}>{t(`setup.${step.key}Hint`)}</Text> : null}
+            </View>
+            {!step.done ? <Icon name="chevron-right" size={font(20)} color={colors.textMuted} /> : null}
+          </Pressable>
+        ))}
+        <Pressable
+          style={styles.setupHide}
+          onPress={() => {
+            setSetupOpen(false);
+            setSetupHidden(true);
+            setSetting(db, "setup_card_hidden", "1").catch((error) => console.log("Couldn't hide:", error));
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Text style={styles.setupHideText}>{t("setup.hide")}</Text>
+        </Pressable>
+      </Sheet>
+
       {/* The More tile: every fast operation, same big tiles */}
       <Sheet visible={moreOpen} title={t("home.allOps")} onClose={() => setMoreOpen(false)}>
         <View style={styles.tileGrid}>
@@ -1162,6 +1312,80 @@ export default function Index() {
 // they look.
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    setupCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      padding: 12,
+      marginBottom: 14,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    setupTitle: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+      marginBottom: 6,
+    },
+    setupBarRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    setupCount: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.green,
+    },
+    setupIntro: {
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      marginBottom: 10,
+    },
+    setupRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    setupIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: colors.greenBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    setupIconDone: {
+      backgroundColor: colors.green,
+    },
+    setupStepTitle: {
+      fontSize: font(15),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    setupStepDone: {
+      color: colors.textMuted,
+      textDecorationLine: "line-through",
+    },
+    setupStepHint: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    setupHide: {
+      alignSelf: "center",
+      marginTop: 14,
+    },
+    setupHideText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
+    },
     screen: {
       flex: 1,
     },

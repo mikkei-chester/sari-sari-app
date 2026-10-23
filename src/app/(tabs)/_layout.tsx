@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Gradient from "@/components/Gradient";
 import Icon, { MIconName } from "@/components/Icon";
 import { cardShadow, fonts } from "@/theme";
+import { setTourTarget } from "@/tour";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The (tabs) folder: its brackets mean it's a GROUP. It doesn't change the
@@ -29,8 +31,11 @@ function ScanButton() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
+  // A stop on the feature tour (src/tour.ts)
+  const ref = useRef<View>(null);
+  useEffect(() => setTourTarget("scan", ref), []);
   return (
-    <View style={styles.scanWrap}>
+    <View style={styles.scanWrap} ref={ref} collapsable={false}>
       <Pressable
         style={({ pressed }) => [styles.scanButton, pressed ? styles.pressed : null]}
         onPress={() => router.push("/sell")}
