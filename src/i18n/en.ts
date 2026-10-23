@@ -281,6 +281,14 @@ export const en = {
     doneText: "Take the tour again anytime in Settings. Happy selling!",
   },
 
+  // The animated opening (first open of the day)
+  opening: {
+    morning: "Magandang umaga!",
+    afternoon: "Magandang hapon!",
+    evening: "Magandang gabi!",
+    sub: "Handa na ang tindahan 🛒",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",

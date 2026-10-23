@@ -6,12 +6,14 @@ import {
 } from "@expo-google-fonts/inter";
 import { PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold } from "@expo-google-fonts/plus-jakarta-sans";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { SQLiteProvider } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
 
 import { AppLockProvider, useAppLock } from "@/components/AppLock";
 import CounterMode from "@/components/CounterMode";
+import Opening from "@/components/Opening";
 import { setUpDatabase } from "@/db";
 // Importing this file starts i18next (the translations) once, for the whole app
 import "@/i18n";
@@ -86,6 +88,11 @@ function AppStack() {
   );
 }
 
+// Keep Android's still splash screen up until the animated opening is drawn
+// (Opening.tsx hides it), so there's no white flash while fonts load.
+// Called once, when this file loads.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function RootLayout() {
   // Load the fonts (files inside the two @expo-google-fonts packages).
   // useFonts gives back true once they're ready; until then show nothing
@@ -112,6 +119,8 @@ export default function RootLayout() {
         {/* The app lock + Counter Mode (needs the theme for its own screen) */}
         <AppLockProvider>
           <AppStack />
+          {/* The animated opening, on top while the app starts */}
+          <Opening />
         </AppLockProvider>
       </ThemeProvider>
     </SQLiteProvider>

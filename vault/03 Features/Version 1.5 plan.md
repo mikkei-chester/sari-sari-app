@@ -14,6 +14,10 @@ Picked by Mikkei on 2026-10-23, to build **after 1.4 is installed** (1.4 is froz
 - [ ] **Product screen polish** ([[Design polish backlog]] #1)
 - (moved to 1.4, Mikkei 2026-10-23) **App icon = Sarry's head on green** (decision: [[Sarry as the app icon]])
 
+## Opening (2026-10-24)
+- [x] Splash logo fits Android's circle ([[Splash logo cut off on Android 12+]])
+- [x] [[Animated opening]]: Sarry's greeting on the first open of the day (⚠ not tested; needs a build)
+
 ## Tour fixes (from Mikkei's screenshots, 2026-10-23)
 - [ ] The tour **scrolls Home to each stop** before lighting it up (products, tiles below the fold)
 - [ ] The tip **never covers its target**: measure the tip's own height (onLayout), place it above/below where there's room, use the FULL screen height (the Modal covers the status + navigation bars; useWindowDimensions doesn't)
