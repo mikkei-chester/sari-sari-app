@@ -12,6 +12,6 @@ Picked by Mikkei on 2026-10-23, to build **after 1.4 is installed** (1.4 is froz
 - [ ] **Quick Bayad from the Utang list**: hold a customer → the Bayad sheet
 - [ ] **Closing reminder**: around 7 PM, "Close the day? Count the drawer." (in-app first)
 - [ ] **Product screen polish** ([[Design polish backlog]] #1)
-- [ ] **App icon = Sarry's head on green** (decision: [[Sarry as the app icon]]); the tag logo stays inside the app
+- (moved to 1.4, Mikkei 2026-10-23) **App icon = Sarry's head on green** (decision: [[Sarry as the app icon]])
 
 Later, with the look refresh (after 1–2 weeks of the parents' feedback): gradient top + Sarry greeting on Home, older screens, Stitch directions.
