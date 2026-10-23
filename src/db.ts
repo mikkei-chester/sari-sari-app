@@ -1425,11 +1425,6 @@ export async function getExpenses(db: SQLiteDatabase): Promise<Expense[]> {
   });
 }
 
-// Delete a wrong expense (a typo)
-export async function deleteExpense(db: SQLiteDatabase, id: number) {
-  await db.runAsync("DELETE FROM expenses WHERE id = ?", id);
-}
-
 // ─── v5: settings and the owner PIN ──────────────────────────────────
 
 // Read one setting. null = not set.
@@ -1868,8 +1863,36 @@ export async function setShoppingPrice(db: SQLiteDatabase, id: number, price: nu
   await db.runAsync("UPDATE shopping_list SET price = ? WHERE id = ?", price, id);
 }
 
-export async function deleteShoppingItem(db: SQLiteDatabase, id: number) {
-  await db.runAsync("DELETE FROM shopping_list WHERE id = ?", id);
+// ─── 1.6: undo ───────────────────────────────────────────────────────
+
+// For UNDO: before deleting a row we keep a copy of ALL its columns
+// (SELECT *), so putBack() can insert exactly the same row again
+// (same id, same date). Only for tables nothing else points to.
+export type UndoTable = "shopping_list" | "expenses";
+export type DeletedRow = {
+  table: UndoTable;
+  // Record<string, ...> = an object with any column names as keys
+  values: Record<string, string | number | null>;
+};
+
+export async function deleteWithUndo(db: SQLiteDatabase, table: UndoTable, id: number): Promise<DeletedRow | null> {
+  const values = await db.getFirstAsync<Record<string, string | number | null>>(
+    `SELECT * FROM ${table} WHERE id = ?`,
+    id
+  );
+  if (values === null) {
+    return null; // already gone
+  }
+  await db.runAsync(`DELETE FROM ${table} WHERE id = ?`, id);
+  return { table: table, values: values };
+}
+
+// INSERT INTO expenses (id, description, ...) VALUES (?, ?, ...)
+export async function putBack(db: SQLiteDatabase, row: DeletedRow) {
+  const columns = Object.keys(row.values);
+  const questionMarks = columns.map(() => "?").join(", ");
+  const values = columns.map((column) => row.values[column]);
+  await db.runAsync(`INSERT INTO ${row.table} (${columns.join(", ")}) VALUES (${questionMarks})`, values);
 }
 
 // ─── v10: shopping trips (history) ───────────────────────────────────

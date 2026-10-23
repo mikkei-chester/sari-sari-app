@@ -14,6 +14,7 @@ import {
   restock,
   sell,
   setFavorite,
+  unarchiveProduct,
 } from "@/db";
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
@@ -32,6 +33,7 @@ import { photoUri } from "@/photos";
 import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { showUndo } from "@/undo";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -185,20 +187,17 @@ export default function ProductDetailScreen() {
     }
   }
 
-  // Ask first, because a wrong tap here would hide a product.
-  // Alert.alert can take a list of buttons. Each button can have an
-  // onPress function that runs when it's tapped.
-  function confirmRemove() {
-    sarryAlert(t("product.removeTitle"), t("product.removeMessage"), [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("product.remove"), style: "destructive", onPress: handleRemove },
-    ]);
-  }
-
+  // Remove = hide it (past sales are kept). No "sure?": the toast's UNDO
+  // brings it back and opens it again. (Also in More → Removed products.)
   async function handleRemove() {
+    const name = product !== null ? product.name : "";
     try {
       await archiveProduct(db, id);
       router.back(); // back to the list, which reloads without this product
+      showUndo(t("undo.removed", { name: name }), async () => {
+        await unarchiveProduct(db, id);
+        router.push({ pathname: "/product/[id]", params: { id: id } });
+      });
     } catch (error) {
       sarryAlert(t("product.couldntRemove"), String(error));
     }
@@ -435,7 +434,7 @@ export default function ProductDetailScreen() {
             color="red"
             outline
             style={styles.flex1}
-            onPress={() => askPin(confirmRemove)}
+            onPress={() => askPin(handleRemove)}
           />
         </View>
 

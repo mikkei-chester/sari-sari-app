@@ -18,7 +18,7 @@ import ScreenTip from "@/components/ScreenTip";
 import {
   addLowStockToList,
   addShoppingItem,
-  deleteShoppingItem,
+  deleteWithUndo,
   getAllProducts,
   getShoppingList,
   restockBoughtShopping,
@@ -26,6 +26,7 @@ import {
   setShoppingChecked,
   setShoppingPrice,
   setShoppingQuantity,
+  putBack,
   ShoppingItem,
 } from "@/db";
 import { localDateText } from "@/dates";
@@ -33,6 +34,7 @@ import { photoUri } from "@/photos";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { showUndo } from "@/undo";
 
 // This file is the route "/shopping-list" (Home → Shopping tile):
 // what to buy from the supplier. One tap adds everything that's running low
@@ -109,18 +111,20 @@ export default function ShoppingListScreen() {
     }
   }
 
-  function confirmDelete(item: ShoppingItem) {
-    sarryAlert(t("shopping.deleteTitle"), item.name, [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("common.delete"),
-        style: "destructive",
-        onPress: async () => {
-          await deleteShoppingItem(db, item.id);
+  // Deleted at once (no "sure?"); the toast's UNDO puts it back
+  async function deleteItem(item: ShoppingItem) {
+    try {
+      const saved = await deleteWithUndo(db, "shopping_list", item.id);
+      await load();
+      if (saved !== null) {
+        showUndo(t("undo.deleted", { name: item.name }), async () => {
+          await putBack(db, saved);
           await load();
-        },
-      },
-    ]);
+        });
+      }
+    } catch (error) {
+      sarryAlert(String(error));
+    }
   }
 
   // Products chosen in the picker → on the list with their quantities
@@ -440,7 +444,7 @@ export default function ShoppingListScreen() {
                 tone: "green",
                 onPress: () => toggle(item),
               }}
-              right={{ icon: "delete", label: t("swipe.delete"), tone: "red", onPress: () => confirmDelete(item) }}
+              right={{ icon: "delete", label: t("swipe.delete"), tone: "red", onPress: () => deleteItem(item) }}
             >
               <View style={[styles.row, item.checked ? styles.rowChecked : null]}>
                 {/* The tick */}
@@ -467,7 +471,7 @@ export default function ShoppingListScreen() {
                 )}
 
                 <View style={styles.flex1}>
-                <Pressable onLongPress={() => confirmDelete(item)} onPress={() => toggle(item)}>
+                <Pressable onLongPress={() => deleteItem(item)} onPress={() => toggle(item)}>
                   <Text style={[styles.name, item.checked ? styles.nameChecked : null]} numberOfLines={1}>
                     {item.name}
                   </Text>
@@ -524,7 +528,7 @@ export default function ShoppingListScreen() {
                 ) : (
                   <Text style={styles.quantityDone}>× {item.quantity}</Text>
                 )}
-                <Pressable onPress={() => confirmDelete(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("common.delete")}>
+                <Pressable onPress={() => deleteItem(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("common.delete")}>
                   <Icon name="close" size={font(18)} color={colors.textMuted} />
                 </Pressable>
               </View>

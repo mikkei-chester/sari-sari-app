@@ -9,10 +9,11 @@ import Button from "@/components/Button";
 import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
-import { addExpense, deleteExpense, Expense, getExpenses } from "@/db";
+import { addExpense, deleteWithUndo, Expense, getExpenses, putBack } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { showUndo } from "@/undo";
 
 // This file is the route "/expenses": what the store spends (kuryente, transport...).
 export default function ExpensesScreen() {
@@ -69,27 +70,20 @@ export default function ExpensesScreen() {
     }
   }
 
-  // Tap a row → ask first, then delete it (for typos)
-  function confirmDelete(expense: Expense) {
-    sarryAlert(
-      "Delete this expense?",
-      `${expense.description} · ${formatPeso(expense.amount)}`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await deleteExpense(db, expense.id);
-              await loadExpenses();
-            } catch (error) {
-              sarryAlert("Couldn't delete", String(error));
-            }
-          },
-        },
-      ]
-    );
+  // Tap a row → (PIN) → deleted at once (for typos); the toast's UNDO puts it back
+  async function deleteIt(expense: Expense) {
+    try {
+      const saved = await deleteWithUndo(db, "expenses", expense.id);
+      await loadExpenses();
+      if (saved !== null) {
+        showUndo(`Deleted: ${expense.description} · ${formatPeso(expense.amount)}`, async () => {
+          await putBack(db, saved);
+          await loadExpenses();
+        });
+      }
+    } catch (error) {
+      sarryAlert("Couldn't delete", String(error));
+    }
   }
 
   return (
@@ -138,7 +132,7 @@ export default function ExpensesScreen() {
         renderItem={({ item }) => (
           <Pressable
             style={({ pressed }) => [styles.listRow, pressed ? styles.pressed : null]}
-            onPress={() => askPin(() => confirmDelete(item))}
+            onPress={() => askPin(() => deleteIt(item))}
           >
             <View style={styles.listText}>
               <Text style={styles.description}>{item.description}</Text>

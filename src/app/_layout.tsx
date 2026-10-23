@@ -18,6 +18,7 @@ import Celebration from "@/components/Celebration";
 import DialogHost from "@/components/DialogHost";
 import NotificationTaps from "@/components/NotificationTaps";
 import Opening from "@/components/Opening";
+import UndoToast from "@/components/UndoToast";
 import { setUpDatabase } from "@/db";
 // Importing this file starts i18next (the translations) once, for the whole app
 import "@/i18n";
@@ -133,6 +134,8 @@ export default function RootLayout() {
             <NotificationTaps />
             {/* Sarry's popups (sarryAlert), instead of Android's grey boxes */}
             <DialogHost />
+            {/* "Deleted: … · UNDO" after a delete (showUndo) */}
+            <UndoToast />
           </AppLockProvider>
         </ThemeProvider>
       </SQLiteProvider>

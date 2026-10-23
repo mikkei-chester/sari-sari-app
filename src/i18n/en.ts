@@ -317,6 +317,14 @@ export const en = {
     tip8: "Tap the money card's Hide when customers are near.",
   },
 
+  // Undo instead of "Are you sure?" (the toast after a delete)
+  undo: {
+    button: "UNDO",
+    deleted: "Deleted: {{name}}",
+    removed: "Removed: {{name}}",
+    couldnt: "Couldn't undo",
+  },
+
   // The buttons that appear when you swipe a row sideways
   swipe: {
     bayad: "Bayad",

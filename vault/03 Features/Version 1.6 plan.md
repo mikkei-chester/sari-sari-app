@@ -10,6 +10,6 @@ Picked by Mikkei on 2026-10-24; Mikkei: build these BEFORE shipping (1.5 + 1.6 s
 2. [x] **Swipe actions** (built, ⚠ not tested: one `SwipeRow` component; the root is wrapped in `GestureHandlerRootView`; tips mention the swipes; see [[Swipe gestures]]) — `ReanimatedSwipeable` from react-native-gesture-handler (already installed, no new library): Utang list (right → Bayad, left → 💬 reminder), Shopping list (tick / delete), Transactions (void, PIN).
 3. [ ] **Hold menus** — hold a product card → a small menu next to the finger: Sell 1 · 5 · 10 · Restock · ☆ Favorite · Edit (the ⋯ sheet stays).
 4. [ ] **Pull-to-refresh with Sarry** — Home and Utang.
-5. [ ] **Undo instead of "Are you sure?"** where it's safe (delete a shopping item, …): it happens at once with UNDO in the toast; confirm only what can't be undone.
+5. [x] (⚠ not tested: shopping item, expense, remove product → done at once + UNDO toast; `showUndo()` in `src/undo.ts` + `UndoToast` in the root; `deleteWithUndo` / `putBack` in db.ts; see [[Undo instead of Are you sure]]) **Undo instead of "Are you sure?"** where it's safe (delete a shopping item, …): it happens at once with UNDO in the toast; confirm only what can't be undone.
 
 Order: 1 → 2 → 5 → 3 → 4. Each: describe → OK → build → phone test.
