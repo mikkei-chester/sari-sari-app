@@ -17,3 +17,6 @@ Concept sheets made from Claude's prompt by ChatGPT, Manus and Gemini, each with
 
 ## Why
 The most approachable "helpful assistant": she can talk to the user (tips, the welcome guide, celebrations). The logo will be designed separately to match. Next: a pose sheet (waving, happy, thinking, sleeping, celebrating, head) on a transparent background → `assets/mascot/` (~512 px, ~50–80 KB each) → a `Mascot` component, used only at the right moments (welcome, empty lists, Fully paid, Goal reached, lock screen). Check the image tool's terms allow commercial use before the Play Store.
+
+## Update 2026-10-23: poses ready
+Pose sheets from ChatGPT and Manus (originals in `design/mascot/`). Used the **ChatGPT** sheet (closest to the concept, more expressive). Cropped into 6 PNGs, 512 × 512, ~20–25 KB each (~140 KB total) in `assets/mascot/`: hello, happy, thinking, sleeping, celebrate, head. `src/components/Mascot.tsx`: `<Mascot pose size bounce />` (gentle 4 px breathing bounce; Reanimated skips it with Remove animations). Small leftover: a faint grey smudge right of the head icon (from the source sheet).
