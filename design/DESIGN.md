@@ -153,7 +153,7 @@ Reanimated only.
 - Lists fade in the first screen only (≤ 12 items, 25–40 ms stagger), nothing while scrolling.
 - Money counts up when it changes (`Money countUp`, 500 ms).
 - Delight only at peaks (sale done ✓ + haptic, goal reached).
-- New animations respect reduce motion (`useReducedMotion()`).
+- Reduce motion: every Reanimated animation skips itself when the phone's "Remove animations" is on (Reanimated's default `ReduceMotion.System`); Android does the same for screen changes and popups. Hand-made animations (like `Money`'s count-up) check `useReducedMotion()` themselves.
 
 ## 9. Feedback (haptics and sound)
 

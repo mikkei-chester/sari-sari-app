@@ -58,7 +58,7 @@ Sarry is a POS + inventory app for a real sari-sari store. Users: Mikkei and the
 - Contrast ≥ 4.5:1 in light AND dark. Never color alone: pair with text or an icon ("3 left" in red, not just a red dot).
 - Icon-only buttons: `accessibilityLabel` + `accessibilityRole`. Prefer a text label.
 - All words via i18n keys in `src/i18n/en.ts` (store words stay: utang, puhunan, tubo, bayad, sukli). Counts get a `_one` key ("1 item").
-- New animations: respect reduce motion (Reanimated's `useReducedMotion()`; skip or shorten when true). Older ones don't yet: fix when touched.
+- Reduce motion: Reanimated animations skip themselves (default `ReduceMotion.System`; don't override it with `Never`). Anything animated by hand (timers, `requestAnimationFrame`) must check `useReducedMotion()` and show the end state at once (see `Money`).
 
 ## Motion (Reanimated only, already installed)
 - 150–250 ms for feedback, up to 350 ms for sheets; ease-out in, ease-in out; springs for press and the receipt ✓ pop.
