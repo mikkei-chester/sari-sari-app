@@ -633,6 +633,7 @@ export const en = {
     remindClose: "Close the day",
     remindCloseAt: "At",
     remindBackup: "Backup (when none was sent for a week)",
+    remindExpoGo: "Reminders only work in the installed Sarry app, not in Expo Go.",
     remindNotAllowed: "Notifications are blocked for Sarry. Allow them in the phone's Settings → Apps → Sarry → Notifications.",
     sarryTitle: "Sarry",
     sarryOn: "Sarry's tips and reactions",

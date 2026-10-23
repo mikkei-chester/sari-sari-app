@@ -13,7 +13,7 @@ import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
-import { allowNotifications, CLOSE_TIMES, DEFAULT_CLOSE_HOUR, planReminders } from "@/notify";
+import { allowNotifications, CLOSE_TIMES, DEFAULT_CLOSE_HOUR, Notifications, planReminders } from "@/notify";
 import { scanOk, setScanSoundOn } from "@/feedback";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
 import { fonts, TextSize } from "@/theme";
@@ -233,7 +233,9 @@ export default function SettingsScreen() {
       <Header title={t("settings.remindersTitle")} />
       <Card>
         <Text style={styles.note}>{t("settings.remindersHint")}</Text>
-        {notAllowed ? <Text style={[styles.note, { color: colors.red }]}>{t("settings.remindNotAllowed")}</Text> : null}
+        {/* Expo Go (testing): notifications aren't loaded there */}
+        {Notifications === null ? <Text style={[styles.note, { color: colors.red }]}>{t("settings.remindExpoGo")}</Text> : null}
+        {notAllowed && Notifications !== null ? <Text style={[styles.note, { color: colors.red }]}>{t("settings.remindNotAllowed")}</Text> : null}
         {(
           [
             { key: "notif_low", label: t("settings.remindLow"), on: remindLow },

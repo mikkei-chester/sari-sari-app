@@ -5,13 +5,24 @@
 // planReminders(db) cancels them all and plans them again with TODAY's
 // numbers every time Sarry opens (Home calls it). Off by default: Settings →
 // Reminders turns each one on (and Android asks to allow notifications once).
-import * as Notifications from "expo-notifications";
+import { isRunningInExpoGo } from "expo";
+// "import type" = only the TYPES, no code is loaded by this line
+import type * as NotificationsModule from "expo-notifications";
 import { SQLiteDatabase } from "expo-sqlite";
 import { Platform } from "react-native";
 
 import { daysSince, localDateText } from "@/dates";
 import { getAllProducts, getSetting } from "@/db";
 import i18n from "@/i18n";
+
+// Expo Go (SDK 53+) is missing a part of expo-notifications, and just LOADING
+// it crashes the app ("Cannot find native module 'ExpoTopicSubscriptionModule'").
+// So in Expo Go we don't load it at all (null), and reminders quietly do
+// nothing. The installed app (the APK) loads it normally.
+// require() = load a library while the app runs, only when we ask.
+export const Notifications: typeof NotificationsModule | null = isRunningInExpoGo()
+  ? null
+  : require("expo-notifications");
 
 const CHANNEL = "reminders";
 const LOW_STOCK_HOUR = 8; // 8:00 AM: before the store gets busy
@@ -21,17 +32,22 @@ export const CLOSE_TIMES = [18, 19, 20, 21]; // the choices in Settings (6–9 P
 export const DEFAULT_CLOSE_HOUR = 19;
 
 // While Sarry is open, still show a notification as a banner
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
-});
+if (Notifications !== null) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 // Ask Android for permission (once; later it just answers). true = allowed.
 export async function allowNotifications(): Promise<boolean> {
+  if (Notifications === null) {
+    return false; // Expo Go: see the note at the top
+  }
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync(CHANNEL, {
       name: "Sarry reminders",
@@ -48,6 +64,9 @@ export async function allowNotifications(): Promise<boolean> {
 
 // One daily reminder at hour:00, with a screen to open when it's tapped
 async function daily(title: string, body: string, hour: number, route: string) {
+  if (Notifications === null) {
+    return;
+  }
   await Notifications.scheduleNotificationAsync({
     content: { title: title, body: body, data: { route: route } },
     trigger: {
@@ -61,6 +80,9 @@ async function daily(title: string, body: string, hour: number, route: string) {
 
 // Cancel everything, then plan what's switched on, with today's numbers
 export async function planReminders(db: SQLiteDatabase) {
+  if (Notifications === null) {
+    return; // Expo Go: see the note at the top
+  }
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
     const lowOn = (await getSetting(db, "notif_low")) === "1";
