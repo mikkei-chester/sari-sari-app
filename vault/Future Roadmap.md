@@ -10,6 +10,7 @@ Day-to-day checkpoint: [[Roadmap]]. Ideas pool: [[Future features]].
 What Nanay and Tatay say while using Sarry in the store. **This comes first**, before anything below.
 Write: date · who · what they said · which screen. Then turn it into a fix or a feature note.
 
+- 2026-10-23 · Mikkei (Dad's phone) · text is still too big on a smaller screen → add a Small text size + auto-fit on narrow screens.
 - 2026-10-21 · Mikkei · [[Feedback 2026-10-21]]: Low stock → Restock (and many at once), Counter Mode receipt before Next customer + where receipts are, reuse past shopping lists, PIN once (stay unlocked a while).
 
 ## Next (after real use in the store)
