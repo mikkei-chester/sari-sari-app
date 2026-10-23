@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Modal, Platform, Pressable, StatusBar, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import Button from "@/components/Button";
@@ -66,9 +66,13 @@ export default function Tour(props: TourProps) {
 
   // A little room around the lit-up box
   const pad = 6;
+  // On Android, measureInWindow counts from just BELOW the status bar, but
+  // this tour's Modal covers the whole screen from the very top (its
+  // statusBarTranslucent). So the boxes move down by the status bar's height.
+  const topOffset = Platform.OS === "android" ? StatusBar.currentHeight ?? 0 : 0;
   const hole =
     box !== null
-      ? { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 }
+      ? { x: box.x - pad, y: box.y + topOffset - pad, width: box.width + pad * 2, height: box.height + pad * 2 }
       : null;
   // The tip goes BELOW the box when the box is in the top half, else ABOVE it
   const tipBelow = hole !== null && hole.y + hole.height / 2 < height / 2;

@@ -12,6 +12,7 @@ import { autoBackupIfDue } from "@/backup";
 import { RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
 import { getSetupSteps, SetupStep } from "@/setupChecklist";
+import { useAppLock } from "@/components/AppLock";
 import Tour, { TourStep } from "@/components/Tour";
 import { setTourTarget } from "@/tour";
 import Logo from "@/components/Logo";
@@ -331,7 +332,11 @@ export default function Index() {
   const [setupHidden, setSetupHidden] = useState(true); // true until loaded (no flash)
   // The feature tour, and the parts of Home it lights up (they register
   // themselves in src/tour.ts so the tour can measure them)
-  const [tourOpen, setTourOpen] = useState(false);
+  // tourWanted = it should show; it only really shows while Sarry is NOT
+  // locked (it used to appear on top of the lock screen)
+  const [tourWanted, setTourWanted] = useState(false);
+  const { locked } = useAppLock();
+  const tourOpen = tourWanted && !locked;
   const searchRef = useRef<View>(null);
   const moneyRef = useRef<View>(null);
   const tilesRef = useRef<View>(null);
@@ -385,7 +390,7 @@ export default function Index() {
       async function check() {
         const done = (await getSetting(db, "tour_done")) === "1";
         if (!done && !(await needsSetup(db))) {
-          timer = setTimeout(() => setTourOpen(true), 700);
+          timer = setTimeout(() => setTourWanted(true), 700);
         }
       }
       check().catch((error) => console.log("Couldn't check the tour:", error));
@@ -398,7 +403,7 @@ export default function Index() {
   );
 
   function finishTour() {
-    setTourOpen(false);
+    setTourWanted(false);
     setSetting(db, "tour_done", "1").catch((error) => console.log("Couldn't save the tour:", error));
   }
 

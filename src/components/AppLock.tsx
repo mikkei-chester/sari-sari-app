@@ -27,6 +27,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 // What any screen can read with useAppLock()
 type AppLockValue = {
   counterMode: boolean;
+  locked: boolean; // the lock screen is showing (e.g. the tour waits for this)
   startCounterMode: () => Promise<void>;
   exitCounterMode: () => Promise<void>;
 };
@@ -129,7 +130,7 @@ export function AppLockProvider(props: { children: ReactNode }) {
   }
 
   return (
-    <AppLockContext.Provider value={{ counterMode, startCounterMode, exitCounterMode }}>
+    <AppLockContext.Provider value={{ counterMode, locked, startCounterMode, exitCounterMode }}>
       {props.children}
       {/* Unlocking the app with the PIN counts for "PIN once" too */}
       <LockScreen
