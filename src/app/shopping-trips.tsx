@@ -174,9 +174,6 @@ function makeStyles({ colors, font }: Theme) {
     gapSmall: {
       marginTop: 8,
     },
-    pressed: {
-      opacity: 0.7,
-    },
     summary: {
       fontSize: font(13),
       fontFamily: fonts.body,

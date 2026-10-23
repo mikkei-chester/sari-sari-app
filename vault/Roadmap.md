@@ -18,7 +18,7 @@ What's in it since the 1.0 APK: v8 (payment methods, transactions, GCash/Maya QR
 **Saved for the next feature round:** [[Feedback 2026-10-21]] (restock from Low stock / sold-out, Counter receipt, reuse shopping lists, PIN once).
 **2026-10-22: 1.2.0 RELEASED** (merged to `main`, tag `v1.2.0`, installed on Mikkei's phone). Size of the APK: not reported yet.
 **2026-10-22: 1.3.0 RELEASED** (PIN once, restock shortcuts, Counter Mode receipt, Buy these again, other-phone fixes, Home/Catalogue polish; installed over 1.2.0; tag `v1.3.0`).
-▶ **Next (resume here):** 1.3.1 [[Cleanup and low-end phones]] on branch `feature/1.3.1` (dead code first, then photo resize: ask before installing expo-image-manipulator). Then [[Design polish backlog]].
+▶ **Next (resume here):** 1.3.1 built on `feature/1.3.1` (cleanup, photo shrink, later backup, patch updates; version 1.3.1 / versionCode 6), ⚠ not tested → Mikkei tests in Expo Go (take a photo; Backup → Shrink old photos), builds, installs over 1.3.0 → merge to main, tag v1.3.1. Then [[Design polish backlog]].
 (Older:) 1.1.0 is installed on the phone. [[Home and shopping feedback 2026-10-20]] steps 1–5 all built, ⚠ NOT TESTED (Home 5 tiles + More, product cards; shopping prices + total; new items → Add product; Receipts; Past trips). → Mikkei starts the server (new routes `/receipts`, `/shopping-trips` clear the tsc route errors), tests, sends screenshots. Then [[Notifications]] step 2 (stop the server first to install expo-notifications), Phase 5, Phase 6.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 

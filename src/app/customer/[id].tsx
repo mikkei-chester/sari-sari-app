@@ -929,9 +929,6 @@ function makeStyles({ colors, font }: Theme) {
       marginBottom: 12,
       ...cardShadow,
     },
-    balanceCardPaid: {
-      backgroundColor: colors.green,
-    },
     balanceLabel: {
       fontSize: font(12),
       fontFamily: fonts.label,

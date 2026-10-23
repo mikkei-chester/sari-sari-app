@@ -97,13 +97,6 @@ export const radius = {
   large: 18,
 };
 
-// Space between things (padding, margins, gaps)
-export const spacing = {
-  small: 6,
-  medium: 12,
-  large: 16,
-};
-
 // A soft shadow for cards (Stitch design: very light, plus a 1px outline on
 // the card itself). Android uses `elevation`, iPhone uses the shadow* values.
 // Cards have NO border line: this soft shadow alone lifts them off the
@@ -130,14 +123,6 @@ export const fonts = {
   title: "PlusJakartaSans_700Bold", // screen titles
   money: "PlusJakartaSans_700Bold", // peso amounts
 };
-
-// Text weights (Stitch design): regular for most text, semibold for labels
-// and buttons, bold ONLY for screen titles and money.
-export const weight = {
-  regular: "400",
-  semibold: "600",
-  bold: "700",
-} as const; // `as const` = these exact texts, which React Native's fontWeight accepts
 
 // The smallest tap area for anything you can press (Design Brief: 48 px)
 export const minTap = 48;

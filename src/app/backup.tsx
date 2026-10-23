@@ -20,7 +20,8 @@ import {
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import { usePinGate } from "@/components/PinGate";
-import { getSetting, setSetting } from "@/db";
+import { getProductPhotoNames, getSetting, setSetting } from "@/db";
+import { shrinkOldPhotos } from "@/photos";
 import { daysSince, localDateText } from "@/dates";
 import { exportDailySummaryCsv, exportProductsCsv, exportSalesCsv } from "@/export";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -143,6 +144,22 @@ export default function BackupScreen() {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       Alert.alert("Couldn't open the backup", message);
+    }
+  }
+
+  // Make big old product photos small (one time; new ones are small already)
+  async function handleShrinkPhotos() {
+    try {
+      const names = await getProductPhotoNames(db);
+      const result = await shrinkOldPhotos(names);
+      if (result.count === 0) {
+        Alert.alert("Photos", "All product photos are already small.");
+      } else {
+        const megabytes = (result.savedBytes / (1024 * 1024)).toFixed(1);
+        Alert.alert("Photos", `${result.count} photo${result.count === 1 ? "" : "s"} made smaller. Saved ${megabytes} MB.`);
+      }
+    } catch (error) {
+      Alert.alert("Couldn't shrink the photos", String(error));
     }
   }
 
@@ -354,6 +371,16 @@ export default function BackupScreen() {
             onPress={() => askPin(confirmUndo)}
           />
         ) : null}
+      </Card>
+
+      <Text style={styles.group}>PHOTOS</Text>
+      <Card>
+        <Text style={styles.explain}>
+          Product photos from before version 1.3.1 are full size (1–2 MB each). Make them small (600 × 600):
+          they look the same on the cards, the app gets lighter and backups get smaller. QR pictures are not
+          touched.
+        </Text>
+        <Button title="Shrink old photos" icon="contract-outline" outline onPress={handleShrinkPhotos} />
       </Card>
 
       <Text style={styles.group}>SPREADSHEET</Text>

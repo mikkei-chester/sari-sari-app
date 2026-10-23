@@ -20,7 +20,7 @@ const GIVEN_CHOICES = [20, 50, 100, 200, 500, 1000];
 // Which bills/coins make up an amount, e.g. 37 → [20, 10, 5, 1, 1].
 // The "greedy" way: take the biggest piece that still fits, again and again.
 // Cents left over (like ₱0.50) are returned separately.
-export function splitIntoBills(amount: number): { pieces: number[]; cents: number } {
+function splitIntoBills(amount: number): { pieces: number[]; cents: number } {
   const pieces: number[] = [];
   let left = Math.floor(amount);
   for (const piece of PESO_PIECES) {

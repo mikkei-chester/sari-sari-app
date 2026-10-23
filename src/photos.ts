@@ -2,7 +2,26 @@
 // The database only stores the file NAME (e.g. "1739870000000.jpg"), not the
 // full address, because the app's folder address can change after an update.
 import { Directory, File, Paths } from "expo-file-system";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
+
+// Product photos are kept at 600 × 600: sharp on a card, small on disk
+// (~50–100 KB instead of 1–2 MB) and light in memory on cheap phones.
+const PHOTO_SIZE = 600;
+
+// Make a smaller copy of a picture and save it as `target`.
+// ImageManipulator works in steps: manipulate(picture) → resize → render
+// (the work happens here) → save as a JPEG file (compress 0.7 = good quality).
+async function saveShrunk(sourceUri: string, target: File) {
+  const context = ImageManipulator.manipulate(sourceUri);
+  context.resize({ width: PHOTO_SIZE }); // the height follows (photos are square)
+  const image = await context.renderAsync();
+  const result = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG });
+  if (target.exists) {
+    target.delete();
+  }
+  new File(result.uri).copy(target);
+}
 
 // The app's own documents folder + "product-photos". Unlike the cache folder,
 // the phone doesn't clear this one by itself.
@@ -32,13 +51,17 @@ export async function takeProductPhoto(): Promise<string | null> {
     return null;
   }
 
-  // The camera saves the photo somewhere temporary. Copy it into our folder.
-  // Date.now() = milliseconds since 1970, a number that's different every time,
-  // so it makes a unique file name.
+  // The camera saves the photo somewhere temporary. Save a 600 px copy in
+  // our folder. Date.now() = milliseconds since 1970, a number that's
+  // different every time, so it makes a unique file name.
   const fileName = `${Date.now()}.jpg`;
-  const taken = new File(result.assets[0].uri);
   const saved = new File(photoFolder(), fileName);
-  await taken.copy(saved);
+  const asset = result.assets[0];
+  if (asset.width > PHOTO_SIZE) {
+    await saveShrunk(asset.uri, saved);
+  } else {
+    new File(asset.uri).copy(saved); // already small: keep it as it is
+  }
 
   return fileName;
 }
@@ -93,4 +116,30 @@ export async function pickImageFromGallery(prefix: string): Promise<string | nul
   const saved = new File(photoFolder(), fileName);
   await picked.copy(saved);
   return fileName;
+}
+
+// "Shrink old photos" (More → Backup): photos taken before 1.3.1 are full
+// size. Make every product photo bigger than 200 KB a 600 px copy, with the
+// SAME file name (so the products don't change). The GCash / Maya QR
+// pictures are left alone: a QR must stay sharp to scan.
+// Gives back how many were shrunk and how many bytes that saved.
+export async function shrinkOldPhotos(fileNames: string[]): Promise<{ count: number; savedBytes: number }> {
+  let count = 0;
+  let savedBytes = 0;
+  for (const name of fileNames) {
+    const file = new File(photoFolder(), name);
+    const before = file.exists ? file.size ?? 0 : 0;
+    if (before < 200 * 1024) {
+      continue; // missing, or already small
+    }
+    try {
+      await saveShrunk(file.uri, file);
+      const after = new File(photoFolder(), name).size ?? before;
+      count = count + 1;
+      savedBytes = savedBytes + (before - after);
+    } catch (error) {
+      console.log("Couldn't shrink", name, error); // skip it, keep the old one
+    }
+  }
+  return { count: count, savedBytes: savedBytes };
 }

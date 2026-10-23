@@ -488,6 +488,14 @@ export async function updateProduct(db: SQLiteDatabase, id: number, product: New
   );
 }
 
+// Every product photo's file name, removed products too (Shrink old photos)
+export async function getProductPhotoNames(db: SQLiteDatabase): Promise<string[]> {
+  const rows = await db.getAllAsync<{ photo: string }>(
+    "SELECT DISTINCT photo FROM products WHERE photo IS NOT NULL AND photo != ''"
+  );
+  return rows.map((row) => row.photo);
+}
+
 // Save a new photo for a product (the Catalogue's "Take photo" button).
 // `photo` = the file name from takeProductPhoto() in src/photos.ts.
 export async function setProductPhoto(db: SQLiteDatabase, id: number, photo: string) {
@@ -1768,7 +1776,7 @@ export async function addShoppingItem(
 // How many to buy of a product that's running low: enough for about a week
 // at its speed of the last 14 days, and at least back to twice its alert
 // level. Always at least 1.
-export function suggestedQuantity(movement: ProductMovement): number {
+function suggestedQuantity(movement: ProductMovement): number {
   const perDay = movement.sold14 / 14;
   const forAWeek = Math.ceil(perDay * 7) - movement.stock;
   const backToSafe = movement.lowStockLevel * 2 - movement.stock;
@@ -1828,11 +1836,6 @@ export async function setShoppingPrice(db: SQLiteDatabase, id: number, price: nu
 
 export async function deleteShoppingItem(db: SQLiteDatabase, id: number) {
   await db.runAsync("DELETE FROM shopping_list WHERE id = ?", id);
-}
-
-// Remove everything that's bought (checked)
-export async function clearBoughtShopping(db: SQLiteDatabase) {
-  await db.runAsync("DELETE FROM shopping_list WHERE checked = 1");
 }
 
 // ─── v10: shopping trips (history) ───────────────────────────────────

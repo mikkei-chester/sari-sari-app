@@ -857,30 +857,6 @@ function makeStyles({ colors, font }: Theme) {
     flex1: {
       flex: 1,
     },
-    statRow: {
-      flexDirection: "row",
-      gap: 8,
-      marginBottom: 8,
-    },
-    stat: {
-      flex: 1,
-      padding: 10,
-      borderRadius: radius.medium,
-    },
-    statLabel: {
-      fontSize: font(12),
-      color: colors.textSoft,
-      marginTop: 2,
-    },
-    statValue: {
-      color: colors.text, // dark mode: never the default black
-      fontSize: font(17),
-      fontWeight: "bold",
-    },
-    statSub: {
-      fontSize: font(11),
-      color: colors.textMuted,
-    },
     detailsToggle: {
       flexDirection: "row",
       alignItems: "center",
@@ -907,34 +883,6 @@ function makeStyles({ colors, font }: Theme) {
     },
     gapTop: {
       marginTop: 10,
-    },
-    switchRow: {
-      flex: 1,
-      flexDirection: "row",
-    },
-    switchOn: {
-      flex: 1,
-      paddingVertical: 7,
-      alignItems: "center",
-      backgroundColor: colors.green,
-      borderWidth: 1,
-      borderColor: colors.green,
-    },
-    switchOff: {
-      flex: 1,
-      paddingVertical: 7,
-      alignItems: "center",
-      borderWidth: 1,
-      borderColor: colors.green,
-      backgroundColor: colors.card,
-    },
-    switchOnText: {
-      color: colors.white,
-      fontWeight: "bold",
-    },
-    switchOffText: {
-      color: colors.green,
-      fontWeight: "bold",
     },
     date: {
       fontSize: font(13),
@@ -984,12 +932,6 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontWeight: "bold",
       color: colors.orange,
-    },
-    chartCard: {
-      padding: 12,
-      borderRadius: radius.medium,
-      backgroundColor: colors.card,
-      marginBottom: 8,
     },
     closeRow: {
       flexDirection: "row",

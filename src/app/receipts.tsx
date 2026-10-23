@@ -289,9 +289,6 @@ function makeStyles({ colors, font }: Theme) {
     center: {
       textAlign: "center",
     },
-    pressed: {
-      opacity: 0.7,
-    },
     chipRow: {
       flexDirection: "row",
       gap: 6,
