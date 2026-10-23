@@ -12,3 +12,9 @@ version: 1.4
 ## Done when
 - [x] Built
 - [ ] Phone: the lit boxes line up with the real parts (status bar / edge-to-edge offsets!), Skip, Next, last step, Take the tour again
+
+## Problems seen on the phone (2026-10-23) → fix in 1.5
+1. The tip covered the Scan button and the top row of tiles: tips "above" are placed with the window height, but the overlay is the whole screen.
+2. "Your products" floats in the middle; the products are below the screen → scroll to them.
+3. The Scan stop only caught the label: the round button sticks out above its frame.
+See [[Version 1.5 plan]].
