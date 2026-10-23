@@ -11,7 +11,7 @@ Picked by Mikkei on 2026-10-23, to build **after 1.4 is installed** (1.4 is froz
 - [x] (⚠ not tested) **× in the search bar** (Home + Catalogue had it; added to Utang) (Home, Utang, Catalogue): clear in one tap
 - [x] (⚠ not tested) **Quick Bayad from the Utang list** (hold → customer screen opens with Bayad; Sarry's Utang tip says so): hold a customer → the Bayad sheet
 - [~] **Closing reminder**: in-app already (🔔 "close the day" alert after 6 PM, Sarry's evening line); the phone notification comes with expo-notifications: around 7 PM, "Close the day? Count the drawer." (in-app first)
-- [ ] **Product screen polish** ([[Design polish backlog]] #1)
+- [x] (⚠ not tested) **Product screen polish** (+ a Restock button right on the product) ([[Design polish backlog]] #1)
 - (moved to 1.4, Mikkei 2026-10-23) **App icon = Sarry's head on green** (decision: [[Sarry as the app icon]])
 
 ## Opening (2026-10-24)

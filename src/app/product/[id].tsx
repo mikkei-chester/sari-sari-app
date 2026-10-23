@@ -1,8 +1,8 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import {
   archiveProduct,
@@ -11,23 +11,33 @@ import {
   getProductById,
   LastCount,
   Product,
+  restock,
   sell,
   setFavorite,
 } from "@/db";
+import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import EmptyState from "@/components/EmptyState";
+import Icon from "@/components/Icon";
+import Input from "@/components/Input";
 import KeyboardSafe from "@/components/KeyboardSafe";
+import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
+import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import { categoryIcon } from "@/categoryIcon";
+import { keyTap } from "@/feedback";
+import { packBreakdown, RestockPreset, suggestRestock } from "@/packs";
 import { photoUri } from "@/photos";
-import { formatPeso, radius } from "@/theme";
-import { packBreakdown } from "@/packs";
+import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
 export default function ProductDetailScreen() {
-  const { colors, simpleMode } = useTheme();
+  const { colors, font, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   // Owner PIN: askPin(action) asks for the PIN first, if one is set
   const { askPin, pinModal } = usePinGate();
@@ -48,6 +58,8 @@ export default function ProductDetailScreen() {
   // Is the "count the shelf" box open, and what's typed in it
   const [counting, setCounting] = useState(false);
   const [countText, setCountText] = useState("");
+  // Restock: the picker, with this product already picked
+  const [restockPreset, setRestockPreset] = useState<RestockPreset[] | null>(null);
 
   async function loadProduct() {
     try {
@@ -91,7 +103,7 @@ export default function ProductDetailScreen() {
     }
     const amount = parseFloat(amountText);
     if (isNaN(amount) || amount <= 0) {
-      Alert.alert("Invalid amount", "Type how much the customer pays, bigger than 0.");
+      Alert.alert(t("product.invalidAmount"), t("product.invalidAmountMessage"));
       return;
     }
 
@@ -99,10 +111,10 @@ export default function ProductDetailScreen() {
       // quantity 1, price = the typed amount (see `amount?` in db.ts sell)
       await sell(db, product, 1, amount);
       setAmountText("");
-      Alert.alert("Sold", `${product.name} for ${formatPeso(amount)}`);
+      Alert.alert(t("product.sold"), t("product.soldAmount", { name: product.name, amount: formatPeso(amount) }));
       await loadProduct();
     } catch (error) {
-      Alert.alert("Couldn't sell", String(error));
+      Alert.alert(t("product.couldntSell"), String(error));
     }
   }
 
@@ -110,19 +122,20 @@ export default function ProductDetailScreen() {
     if (product === null) {
       return;
     }
+    keyTap();
     try {
       await sell(db, product, quantity);
       setQuantity(1); // ready for the next customer
       await loadProduct(); // show the new stock
     } catch (error) {
-      Alert.alert("Couldn't sell", String(error));
+      Alert.alert(t("product.couldntSell"), String(error));
     }
   }
 
   async function handleSaveCount() {
     const counted = parseInt(countText, 10);
     if (isNaN(counted) || counted < 0) {
-      Alert.alert("Invalid count", "Type how many are on the shelf (0 or more).");
+      Alert.alert(t("product.invalidCount"), t("product.invalidCountMessage"));
       return;
     }
 
@@ -134,17 +147,14 @@ export default function ProductDetailScreen() {
 
       // Tell what the count found
       if (difference < 0) {
-        Alert.alert(
-          "Count saved",
-          `${-difference} missing: sold or taken without being recorded.`
-        );
+        Alert.alert(t("product.countSaved"), t("product.countMissing", { count: -difference }));
       } else if (difference > 0) {
-        Alert.alert("Count saved", `${difference} more than the app expected.`);
+        Alert.alert(t("product.countSaved"), t("product.countExtra", { count: difference }));
       } else {
-        Alert.alert("Count saved", "Matches the app exactly. 👍");
+        Alert.alert(t("product.countSaved"), t("product.countMatches"));
       }
     } catch (error) {
-      Alert.alert("Couldn't save the count", String(error));
+      Alert.alert(t("product.couldntSaveCount"), String(error));
     }
   }
 
@@ -157,7 +167,20 @@ export default function ProductDetailScreen() {
       await setFavorite(db, product.id, !product.favorite);
       await loadProduct(); // the star changes
     } catch (error) {
-      Alert.alert("Couldn't save", String(error));
+      Alert.alert(t("product.couldntSave"), String(error));
+    }
+  }
+
+  // Restock this product: the picker opens with it picked (suggested amount)
+  async function handleRestockPicked(items: PickedItem[]) {
+    setRestockPreset(null);
+    try {
+      for (const item of items) {
+        await restock(db, item.product.id, item.quantity); // quantity is in pieces
+      }
+      await loadProduct();
+    } catch (error) {
+      Alert.alert(t("home.couldntRestock"), String(error));
     }
   }
 
@@ -165,14 +188,10 @@ export default function ProductDetailScreen() {
   // Alert.alert can take a list of buttons. Each button can have an
   // onPress function that runs when it's tapped.
   function confirmRemove() {
-    Alert.alert(
-      "Remove product?",
-      "It disappears from the lists. Its past sales are kept.",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Remove", style: "destructive", onPress: handleRemove },
-      ]
-    );
+    Alert.alert(t("product.removeTitle"), t("product.removeMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("product.remove"), style: "destructive", onPress: handleRemove },
+    ]);
   }
 
   async function handleRemove() {
@@ -180,7 +199,7 @@ export default function ProductDetailScreen() {
       await archiveProduct(db, id);
       router.back(); // back to the list, which reloads without this product
     } catch (error) {
-      Alert.alert("Couldn't remove", String(error));
+      Alert.alert(t("product.couldntRemove"), String(error));
     }
   }
 
@@ -192,7 +211,7 @@ export default function ProductDetailScreen() {
   if (product === null) {
     return (
       <View style={styles.screen}>
-        <Text style={styles.small}>Product not found.</Text>
+        <EmptyState icon="alert-circle-outline" title={t("product.notFound")} />
       </View>
     );
   }
@@ -203,14 +222,14 @@ export default function ProductDetailScreen() {
   const total = product.price * quantity;
 
   // Text for the last count, e.g. "2026-10-18 14:05 · 3 missing"
-  let lastCountText = "never";
+  let lastCountText = t("product.never");
   if (lastCount !== null) {
     const diff = lastCount.counted - lastCount.expected;
-    let diffText = "matched";
+    let diffText = t("product.matched");
     if (diff < 0) {
-      diffText = `${-diff} missing`;
+      diffText = t("product.missing", { count: -diff });
     } else if (diff > 0) {
-      diffText = `${diff} extra`;
+      diffText = t("product.extra", { count: diff });
     }
     // .slice(0, 16) keeps "2026-10-18 14:05" (drops the seconds)
     lastCountText = `${lastCount.countedAt.slice(0, 16)} · ${diffText}`;
@@ -226,103 +245,107 @@ export default function ProductDetailScreen() {
           options={{
             title: product.name,
             headerRight: () => (
-              <Pressable onPress={toggleFavorite} hitSlop={10}>
-                <Ionicons
-                  name={product.favorite ? "star" : "star-outline"}
-                  size={26}
-                  color={product.favorite ? colors.yellow : colors.textMuted}
-                />
+              <Pressable
+                onPress={toggleFavorite}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={product.favorite ? t("product.unfavorite") : t("product.favorite")}
+              >
+                <Icon name={product.favorite ? "star" : "star-outline"} size={26} color={product.favorite ? colors.yellow : colors.textMuted} />
               </Pressable>
             ),
           }}
         />
 
-        {/* ── Top card: photo, name, price, pills ── */}
+        {/* ── Top card: the photo (or category icon), name, price, badges ── */}
         <Card style={styles.topCard}>
           {product.photo !== null ? (
             <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} />
           ) : (
             <View style={styles.photoEmpty}>
-              <Text style={styles.photoLetter}>{product.name.charAt(0).toUpperCase()}</Text>
+              <Icon name={categoryIcon(product.category)} size={52} color={colors.green} />
             </View>
           )}
           <Text style={styles.name}>{product.name}</Text>
-          <Text style={styles.price}>{formatPeso(product.price)}</Text>
-          <View style={styles.pillRow}>
+          <Money value={product.price} size={28} color={colors.green} smallCents />
+          <View style={styles.badgeRow}>
             {!product.trackStock ? (
-              <Text style={[styles.pill, styles.pillGrey]}>loose item</Text>
+              <Badge text={t("product.loose")} tone="grey" />
             ) : isSoldOut ? (
-              <Text style={[styles.pill, styles.pillRed]}>out of stock</Text>
+              <Badge text={t("product.outOfStock")} tone="red" />
             ) : isLow ? (
-              <Text style={[styles.pill, styles.pillRed]}>{product.stock} left · low</Text>
+              <Badge text={t("product.leftLow", { count: product.stock })} tone="red" />
             ) : (
-              <Text style={[styles.pill, styles.pillGreen]}>{product.stock} in stock</Text>
+              <Badge text={t("product.inStock", { count: product.stock })} tone="green" />
             )}
-            {product.category !== null ? (
-              <Text style={[styles.pill, styles.pillGrey]}>{product.category}</Text>
-            ) : null}
+            {product.category !== null ? <Badge text={product.category} tone="grey" /> : null}
             {product.barcode !== null ? (
-              <View style={styles.barcodePill}>
-                <Ionicons name="barcode-outline" size={14} color={colors.textSoft} />
+              <View style={styles.barcodeChip}>
+                <Icon name="barcode-reader" size={font(14)} color={colors.textSoft} />
                 <Text style={styles.barcodeText}>{product.barcode}</Text>
               </View>
             ) : null}
           </View>
         </Card>
 
-        {/* ── Sell card ── */}
+        {/* ── Sell ── */}
         <Card>
-          <Text style={styles.cardTitle}>Sell</Text>
-
-          {/* Quantity picker: –  3  + */}
+          <Text style={styles.cardTitle}>{t("product.sellTitle")}</Text>
           <View style={styles.quantityRow}>
-            <Pressable style={styles.quantityButton} onPress={decreaseQuantity}>
-              <Ionicons name="remove" size={28} color={colors.text} />
+            <Pressable
+              style={({ pressed }) => [styles.quantityButton, pressed ? styles.pressed : null]}
+              onPress={decreaseQuantity}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={t("home.less")}
+            >
+              <Icon name="remove" size={font(26)} color={colors.textSoft} />
             </Pressable>
             <Text style={styles.quantity}>{quantity}</Text>
-            <Pressable style={styles.quantityButton} onPress={increaseQuantity}>
-              <Ionicons name="add" size={28} color={colors.text} />
+            <Pressable
+              style={({ pressed }) => [styles.quantityButton, styles.quantityPlus, pressed ? styles.pressed : null]}
+              onPress={increaseQuantity}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={t("home.more")}
+            >
+              <Icon name="add" size={font(26)} color={colors.green} />
             </Pressable>
           </View>
-
           <Button
-            title={isSoldOut ? "Out of stock" : `Sell ${quantity} · ${formatPeso(total)}`}
-            icon="cart-outline"
+            title={isSoldOut ? t("product.outOfStock") : t("home.sellQty", { count: quantity, price: formatPeso(total) })}
+            mIcon="point-of-sale"
             color="green"
             size="big"
             disabled={isSoldOut}
             onPress={handleSell}
           />
 
-          {/* Loose items can also be sold by peso amount */}
+          {/* Loose items can also be sold by peso amount (ice ₱10) */}
           {!product.trackStock ? (
-            <>
-              <Text style={styles.label}>Or sell by amount (e.g. ice ₱10)</Text>
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={styles.input}
-                  placeholder="₱ the customer pays"
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={amountText}
-                  onChangeText={setAmountText}
-                />
-                <Button title="Sell" color="green" style={styles.gapLeft} onPress={handleSellAmount} />
-              </View>
-            </>
+            <View style={styles.amountRow}>
+              <Input
+                label={t("product.sellByAmount")}
+                prefix="₱"
+                placeholder="10"
+                keyboardType="decimal-pad"
+                value={amountText}
+                onChangeText={setAmountText}
+                containerStyle={styles.flex1}
+              />
+              <Button title={t("product.sellShort")} color="green" style={styles.amountButton} onPress={handleSellAmount} />
+            </View>
           ) : null}
         </Card>
 
-        {/* ── Stock and money card: number tiles ── */}
+        {/* ── Stock and money: tiles ── */}
         <Card>
-          <Text style={styles.cardTitle}>{product.trackStock ? "Stock and money" : "Money"}</Text>
+          <Text style={styles.cardTitle}>{product.trackStock ? t("product.stockTitle") : t("product.moneyTitle")}</Text>
           <View style={styles.statRow}>
             {product.trackStock ? (
-              <View style={styles.stat}>
-                <Text style={styles.statLabel}>In stock</Text>
-                <Text style={[styles.statValue, isLow ? { color: colors.red } : null]}>
-                  {product.stock}
-                </Text>
+              <View style={[styles.stat, { backgroundColor: isLow ? colors.redBg : colors.greenBg }]}>
+                <Text style={styles.statLabel}>{t("product.statStock")}</Text>
+                <Text style={[styles.statValue, { color: isLow ? colors.red : colors.green }]}>{product.stock}</Text>
                 {/* Bought by the pack: how many full packs that is */}
                 {packBreakdown(product.stock, product.packName, product.packSize) !== null ? (
                   <Text style={styles.statSub}>{packBreakdown(product.stock, product.packName, product.packSize)}</Text>
@@ -330,64 +353,66 @@ export default function ProductDetailScreen() {
               </View>
             ) : null}
             {product.trackStock ? (
-              <View style={styles.stat}>
-                <Text style={styles.statLabel}>Alert at</Text>
+              <View style={[styles.stat, { backgroundColor: colors.greyBg }]}>
+                <Text style={styles.statLabel}>{t("product.statAlert")}</Text>
                 <Text style={styles.statValue}>{product.lowStockLevel}</Text>
               </View>
             ) : null}
             {simpleMode ? null : (
-              <View style={styles.stat}>
-                <Text style={styles.statLabel}>Tubo each</Text>
-                <Text style={[styles.statValue, { color: colors.blue }]}>
+              <View style={[styles.stat, { backgroundColor: colors.blueBg }]}>
+                <Text style={styles.statLabel}>{t("product.statTubo")}</Text>
+                <Text style={[styles.statValue, { color: colors.blue }]} numberOfLines={1} adjustsFontSizeToFit>
                   {product.cost !== null ? formatPeso(product.price - product.cost) : "—"}
                 </Text>
               </View>
             )}
           </View>
-          <Text style={styles.small}>
-            {simpleMode
-              ? ""
-              : product.cost !== null
-                ? `Puhunan ${formatPeso(product.cost)} each.`
-                : "No puhunan entered yet (Edit to add it)."}
-            {product.trackStock ? "" : " Loose item: sales are saved, stock is not counted."}
-          </Text>
+          {!simpleMode ? (
+            <Text style={styles.small}>
+              {product.cost !== null ? t("product.costEach", { amount: formatPeso(product.cost) }) : t("product.noCost")}
+            </Text>
+          ) : null}
+          {!product.trackStock ? <Text style={styles.small}>{t("product.looseNote")}</Text> : null}
 
-          {/* Count the shelf: open box → type the real number → Save */}
+          {/* Restock + count the shelf */}
           {product.trackStock ? (
             <>
-              <Text style={styles.small}>Last shelf count: {lastCountText}</Text>
+              <Text style={styles.small}>{t("product.lastCount", { text: lastCountText })}</Text>
               {counting ? (
-                <View style={styles.inputRow}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="How many on the shelf?"
-                    placeholderTextColor={colors.textMuted}
+                <View style={styles.amountRow}>
+                  <Input
+                    label={t("product.countLabel")}
+                    placeholder="0"
                     keyboardType="number-pad"
                     autoFocus
                     value={countText}
                     onChangeText={setCountText}
+                    containerStyle={styles.flex1}
                   />
-                  <Button title="Save" color="blue" style={styles.gapLeft} onPress={handleSaveCount} />
-                  <Button
-                    title=""
-                    icon="close"
-                    color="grey"
-                    outline
-                    style={styles.gapLeft}
-                    onPress={() => setCounting(false)}
-                  />
+                  <Button title={t("product.save")} color="blue" style={styles.amountButton} onPress={handleSaveCount} />
+                  <Button title="" icon="close" color="grey" outline style={styles.amountButton} onPress={() => setCounting(false)} />
                 </View>
               ) : (
-                <Button
-                  title="Count shelf"
-                  icon="clipboard-outline"
-                  color="blue"
-                  outline
-                  size="small"
-                  style={styles.countButton}
-                  onPress={() => setCounting(true)}
-                />
+                <View style={styles.stockButtons}>
+                  <Button
+                    title={t("product.restock")}
+                    mIcon="inventory-2"
+                    color="green"
+                    outline
+                    size="small"
+                    style={styles.flex1}
+                    onPress={() => setRestockPreset([suggestRestock(product)])}
+                  />
+                  <Button
+                    title={t("product.countShelf")}
+                    mIcon="fact-check"
+                    color="blue"
+                    outline
+                    size="small"
+                    style={styles.flex1}
+                    onPress={() => setCounting(true)}
+                  />
+                </View>
               )}
             </>
           ) : null}
@@ -396,24 +421,32 @@ export default function ProductDetailScreen() {
         {/* ── Edit / Remove (need the owner PIN if one is set) ── */}
         <View style={styles.actionRow}>
           <Button
-            title="Edit"
-            icon="create-outline"
+            title={t("product.edit")}
+            mIcon="edit"
             color="blue"
             outline
             style={styles.flex1}
-            onPress={() =>
-              askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))
-            }
+            onPress={() => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))}
           />
           <Button
-            title="Remove"
-            icon="trash-outline"
+            title={t("product.remove")}
+            mIcon="delete"
             color="red"
             outline
             style={styles.flex1}
             onPress={() => askPin(confirmRemove)}
           />
         </View>
+
+        <ProductPicker
+          visible={restockPreset !== null}
+          mode="restock"
+          preselect={restockPreset ?? undefined}
+          title={t("home.restockPickerTitle")}
+          confirmLabel={t("home.restockPickerConfirm")}
+          onCancel={() => setRestockPreset(null)}
+          onConfirm={handleRestockPicked}
+        />
         {pinModal}
       </ScrollView>
     </KeyboardSafe>
@@ -422,141 +455,103 @@ export default function ProductDetailScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
-    statSub: {
-      fontSize: font(11),
-      color: colors.textSoft,
-      marginTop: 2,
-    },
     screen: {
-      padding: 16,
-      paddingBottom: 40,
+      padding: 14,
+      paddingBottom: 32,
+      gap: 12,
+    },
+    flex1: {
+      flex: 1,
+    },
+    pressed: {
+      opacity: 0.7,
     },
     topCard: {
       alignItems: "center",
+      gap: 6,
     },
     photo: {
-      width: 150,
-      height: 150,
+      width: 160,
+      height: 160,
       borderRadius: radius.large,
-      marginBottom: 12,
+      marginBottom: 4,
     },
     photoEmpty: {
-      width: 96,
-      height: 96,
-      borderRadius: 48,
+      width: 104,
+      height: 104,
+      borderRadius: 28,
       backgroundColor: colors.greenBg,
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 12,
-    },
-    photoLetter: {
-      fontSize: font(40),
-      fontWeight: "bold",
-      color: colors.green,
+      marginBottom: 4,
     },
     name: {
-      fontSize: font(22),
-      fontWeight: "bold",
+      fontSize: font(20),
+      fontFamily: fonts.title,
       color: colors.text,
       textAlign: "center",
     },
-    price: {
-      fontSize: font(30),
-      fontWeight: "bold",
-      color: colors.green,
-      marginTop: 2,
-    },
-    pillRow: {
+    badgeRow: {
       flexDirection: "row",
       flexWrap: "wrap",
       justifyContent: "center",
-      gap: 8,
-      marginTop: 8,
+      alignItems: "center",
+      gap: 6,
+      marginTop: 4,
     },
-    pill: {
-      fontSize: font(13),
-      fontWeight: "bold",
-      paddingVertical: 3,
-      paddingHorizontal: 10,
-      borderRadius: 999,
-      overflow: "hidden", // keeps the round corners on Text
-    },
-    pillGreen: {
-      color: colors.green,
-      backgroundColor: colors.greenBg,
-    },
-    pillRed: {
-      color: colors.red,
-      backgroundColor: colors.redBg,
-    },
-    pillGrey: {
-      color: colors.textSoft,
-      backgroundColor: colors.greyBg,
-    },
-    barcodePill: {
+    barcodeChip: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
       paddingVertical: 3,
-      paddingHorizontal: 10,
+      paddingHorizontal: 8,
       borderRadius: 999,
       backgroundColor: colors.greyBg,
     },
     barcodeText: {
-      fontSize: font(13),
+      fontSize: font(12),
+      fontFamily: fonts.bodyMedium,
       color: colors.textSoft,
     },
     cardTitle: {
-      fontSize: font(16),
-      fontWeight: "bold",
+      fontSize: font(15),
+      fontFamily: fonts.label,
       color: colors.text,
-      marginBottom: 8,
+      marginBottom: 10,
     },
     quantityRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 12,
+      gap: 24,
+      marginBottom: 14,
     },
     quantityButton: {
       width: 56,
       height: 56,
-      borderRadius: 28, // half the width = a circle
+      borderRadius: 16,
       backgroundColor: colors.greyBg,
       alignItems: "center",
       justifyContent: "center",
     },
+    quantityPlus: {
+      backgroundColor: colors.greenBg,
+    },
     quantity: {
-      fontSize: font(32),
-      fontWeight: "bold",
-      color: colors.text,
-      minWidth: 80,
+      minWidth: 56,
       textAlign: "center",
-    },
-    label: {
-      fontSize: font(14),
-      color: colors.textMuted,
-      marginTop: 14,
-      marginBottom: 6,
-    },
-    inputRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginTop: 8,
-    },
-    input: {
-      flex: 1,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.medium,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      fontSize: font(16),
+      fontSize: font(32),
+      fontFamily: fonts.money,
       color: colors.text,
-      backgroundColor: colors.card,
     },
-    gapLeft: {
-      marginLeft: 8,
+    amountRow: {
+      flexDirection: "row",
+      alignItems: "flex-end",
+      gap: 8,
+      marginTop: 14,
+    },
+    amountButton: {
+      marginBottom: 2,
     },
     statRow: {
       flexDirection: "row",
@@ -565,35 +560,41 @@ function makeStyles({ colors, font }: Theme) {
     },
     stat: {
       flex: 1,
-      padding: 10,
+      alignItems: "center",
+      paddingVertical: 10,
+      paddingHorizontal: 6,
       borderRadius: radius.medium,
-      backgroundColor: colors.background,
     },
     statLabel: {
       fontSize: font(12),
-      color: colors.textMuted,
+      fontFamily: fonts.body,
+      color: colors.textSoft,
     },
     statValue: {
-      fontSize: font(20),
-      fontWeight: "bold",
+      fontSize: font(22),
+      fontFamily: fonts.money,
       color: colors.text,
+    },
+    statSub: {
+      fontSize: font(11),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
       marginTop: 2,
     },
     small: {
       fontSize: font(13),
+      fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 4,
     },
-    countButton: {
-      alignSelf: "flex-start", // only as wide as its text
-      marginTop: 10,
+    stockButtons: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 12,
     },
     actionRow: {
       flexDirection: "row",
-      gap: 10,
-    },
-    flex1: {
-      flex: 1,
+      gap: 8,
     },
   });
 }
