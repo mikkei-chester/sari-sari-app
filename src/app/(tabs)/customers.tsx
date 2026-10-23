@@ -13,6 +13,7 @@ import Input from "@/components/Input";
 import Money from "@/components/Money";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
+import { SarrySweeping, usePullRefresh } from "@/components/PullRefresh";
 import Sheet from "@/components/Sheet";
 import SwipeRow from "@/components/SwipeRow";
 import ScreenTip from "@/components/ScreenTip";
@@ -75,6 +76,9 @@ export default function CustomersScreen() {
   }
 
   // Reload every time this screen comes into view
+  // Pull the list down = load it again (Sarry sweeps meanwhile)
+  const pull = usePullRefresh(loadCustomers);
+
   useFocusEffect(
     useCallback(() => {
       loadCustomers();
@@ -184,6 +188,7 @@ export default function CustomersScreen() {
 
   const header = (
     <View>
+      <SarrySweeping visible={pull.refreshing} />
       {/* The purple card: total outside, how many owe, the overdue strip */}
       <Gradient tone="purple" style={styles.totalCard}>
         <View style={styles.circle} pointerEvents="none" />
@@ -258,6 +263,7 @@ export default function CustomersScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         ListHeaderComponent={header}
+        refreshControl={pull.control}
         ListFooterComponent={
           peopleOwing > 0 ? (
             <View style={styles.hintRow}>

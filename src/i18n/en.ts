@@ -317,6 +317,11 @@ export const en = {
     tip8: "Tap the money card's Hide when customers are near.",
   },
 
+  // Pull a list down to reload it
+  refresh: {
+    tidying: "Sarry is tidying up…",
+  },
+
   // Holding a product card on Home: the small menu
   hold: {
     sell: "Sell {{count}}",

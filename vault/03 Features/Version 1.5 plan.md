@@ -14,7 +14,7 @@ Picked by Mikkei on 2026-10-23, to build **after 1.4 is installed** (1.4 is froz
 - [x] (⚠ not tested) **Product screen polish** (+ a Restock button right on the product) ([[Design polish backlog]] #1)
 - (moved to 1.4, Mikkei 2026-10-23) **App icon = Sarry's head on green** (decision: [[Sarry as the app icon]])
 
-## Opening (2026-10-24)
+## Opening (2026-10-23)
 - [x] Splash logo fits Android's circle ([[Splash logo cut off on Android 12+]])
 - [x] [[Animated opening]]: Sarry's greeting on the first open of the day (⚠ not tested; needs a build)
 
@@ -35,7 +35,7 @@ Rule: Sarry never slows down selling; reduce motion respected.
 
 Later, with the look refresh (after 1–2 weeks of the parents' feedback): gradient top + Sarry greeting on Home, older screens, Stitch directions.
 
-## Phone reminders (2026-10-24)
+## Phone reminders (2026-10-23)
 - [x] (⚠ not tested) [[Phone reminders]]: low stock, close the day, backup ([[Local reminders with expo-notifications]]). Closing reminder done this way.
 
 **1.5 complete → version 1.5.0 / versionCode 8.**

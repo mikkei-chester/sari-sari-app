@@ -8,7 +8,7 @@ From a `sarry-design` review of the whole app (2026-10-22, from the code; no new
 
 | # | Screen | Problem | Fix | Impact |
 |---|---|---|---|---|
-| ✓ 1 | Product screen (`product/[id]`) — done 2026-10-24 (not tested): category icon, Money price, Badges, filled icons, fonts, stat tiles (stock + pack / alert / tubo), Restock + Count shelf, all words in en.ts | Oldest style left: outline Ionicons, `fontWeight` instead of the fonts, hard-coded English pills ("out of stock", "Tubo each", "Stock and money") | Stitch tokens, `Badge` pills, filled icons, words in en.ts | High |
+| ✓ 1 | Product screen (`product/[id]`) — done 2026-10-23 (not tested): category icon, Money price, Badges, filled icons, fonts, stat tiles (stock + pack / alert / tubo), Restock + Count shelf, all words in en.ts | Oldest style left: outline Ionicons, `fontWeight` instead of the fonts, hard-coded English pills ("out of stock", "Tubo each", "Stock and money") | Stitch tokens, `Badge` pills, filled icons, words in en.ts | High |
 | 2 | Scan to sell (`sell.tsx`) | Messages and buttons in hard-coded English ("Scan an item…", "Unknown barcode", "Done", "Skip"), `fontWeight` | Same look as Counter Mode / Home, words in en.ts | High |
 | 3 | Counter Mode | `fontWeight` bold + Ionicons; helpers use it all day | fonts + filled icons, sizes checked at Extra large | High |
 | ✓ 4 | All animations | Checked: Reanimated (fade-ins, ✓ pop, bars, sheets, toasts) already follows the phone setting by default; only `Money`'s count-up was hand-made | Done 2026-10-23: `Money` checks `useReducedMotion()` (not tested) | Medium |

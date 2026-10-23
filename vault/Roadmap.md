@@ -20,8 +20,8 @@ What's in it since the 1.0 APK: v8 (payment methods, transactions, GCash/Maya QR
 **2026-10-22: 1.3.0 RELEASED** (PIN once, restock shortcuts, Counter Mode receipt, Buy these again, other-phone fixes, Home/Catalogue polish; installed over 1.2.0; tag `v1.3.0`).
 **2026-10-23: 1.3.1 RELEASED** (built from `05674ba`: cleanup, 600 px photos + Shrink old photos, later backup, patch updates; tag `v1.3.1`). The reduce-motion fix (`4a3ceba`) goes in 1.4.
 **2026-10-23: 1.4.0 RELEASED** (built from `e9b98b3`, installed on both phones; tag `v1.4.0`): Price check, Bawas Utang receipt, Promise to pay, Sarry the mascot, Small text + auto-fit, setup checklist, feature tour, PIN pad, reduce motion, Sarry app icon + new logo.
-**2026-10-24:** 1.5 started: splash fix + [[Animated opening]] (⚠ not tested).
-▶ **Next (resume here):** branch `feature/1.5`, [[Version 1.5 plan]] — ✓ tour fixes (⚠ not tested); ✓ [[Livelier Sarry]] A, B, F (⚠ not tested); ✓ Sarry C, D, E (⚠ not tested); ✓ QoL (PIN pad set, card tick, Utang ×, quick Bayad) (⚠ not tested); ✓ product screen polish (⚠ not tested); ✓ [[Phone reminders]] (⚠ not tested). **1.5 complete (1.5.0 / versionCode 8) → test, build, install on both phones → tag v1.5.0.** Then [[Version 1.6 plan]]: ✓ Sarry dialogs, ✓ swipe actions (`SwipeRow`), ✓ undo toast (`showUndo`), ✓ hold menu (`HoldMenu`) (⚠ all not tested) → ▶ pull-to-refresh → version 1.6.0 → ship. (scroll to each stop, tip never covers the target, Scan button, products row), then livelier Sarry (A–F), the QoL items, phone notifications (ask before installing expo-notifications). Meanwhile the parents use 1.4 → write their words in [[Future Roadmap]] → Feedback from real use.
+**2026-10-23:** 1.5 started: splash fix + [[Animated opening]] (⚠ not tested).
+▶ **Next (resume here):** branch `feature/1.5`, **release 1.5.0 / versionCode 8 = [[Version 1.5 plan]] + [[Version 1.6 plan]]** (tour fixes, livelier Sarry, QoL, product screen, phone reminders, Sarry dialogs, swipes, undo, hold menu, pull-to-refresh; ⚠ none tested). ▶ Mikkei tests in Expo Go (reminders only in the APK) → backup → `eas build -p android --profile preview` → install on both phones → merge into `main`, tag `v1.5.0`. Then [[Version 1.7 plan]] (quick wins first). Parents' feedback goes first → [[Future Roadmap]].
 (Older:) 1.1.0 is installed on the phone. [[Home and shopping feedback 2026-10-20]] steps 1–5 all built, ⚠ NOT TESTED (Home 5 tiles + More, product cards; shopping prices + total; new items → Add product; Receipts; Past trips). → Mikkei starts the server (new routes `/receipts`, `/shopping-trips` clear the tsc route errors), tests, sends screenshots. Then [[Notifications]] step 2 (stop the server first to install expo-notifications), Phase 5, Phase 6.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
@@ -169,7 +169,7 @@ Each step: small, testable on the phone, then commit. ▶ = next up.
 - [x] **Closing history:** `/closings` (newest count per day, short/over totals), "Closing history ›" link on Today; Daily summary export gets Drawer counted + Short/over columns. Tested 2026-10-18
 - [x] **Expenses:** `/expenses` (add what/amount + "Paid from the drawer" switch, tap row to delete); report shows − expenses = net profit; Cash expected subtracts drawer-paid expenses (Today, 7 days, Daily summary export). Tested 2026-10-18
 - [x] **Helper lock (PIN):** `settings` table + owner PIN (`/pin`: set/change/remove, "Owner PIN" footer link). `usePinGate()` hook asks for it before: Edit product, Remove product, Restore backup, delete utang/payment, delete expense. No PIN = nothing locked. Tested 2026-10-18
-- [ ] **Real Android app (APK):** planned, **needs Mikkei** (Expo account + permanent package name). Guide: [[Build the Android app]], decision: [[Build a real Android app with EAS]] (proposed). ⚠ Move data with backup → restore (separate database)
+- [x] (done: built with EAS since 1.0; releases 1.2–1.4 installed) **Real Android app (APK):** planned, **needs Mikkei** (Expo account + permanent package name). Guide: [[Build the Android app]], decision: [[Build a real Android app with EAS]] (proposed). ⚠ Move data with backup → restore (separate database)
 
 ### v6 — look and feel (planned 2026-10-18)
 Mikkei: "tighten up the UI, more usable and pleasing". And the money report is confusing (sales vs profit vs cash expected).
@@ -184,12 +184,12 @@ Mikkei: "tighten up the UI, more usable and pleasing". And the money report is c
 - [x] **From the GCash / reference-7 / reference-8 pictures:** Home Today card like GCash's balance card (👁 hides the money, remembered in `settings` as `hide_money`; white "Report" pill), the 4 actions as an icon grid in one card; **7-day bar chart** on the report (`BarChart` component, plain Views; `getSalesPerDay`); **receipt after Scan to sell** ("Done" → ✓ card with items, total, time, Ref. S-000123, Share). ⚠ **NOT TESTED yet**
 - [x] **GCash-style bottom tab bar** ([[Bottom tab bar with a Scan button like GCash]]): Home · Utang · ⬤ Scan · Report · More. Home grid now: Add, Low, Find (scan lookup), Expenses. ⚠ **NOT TESTED yet**
 - [x] **Logo "Sarry" (choice B):** the S is a green price tag (diamond point, punched hole, yellow string) + "arry". `src/components/Logo.tsx`, made of Views; shown in the Home header. ⚠ **NOT TESTED yet**. App icon PNG comes with the APK build
-- [ ] **Mikkei tests everything ⚠** (checklist in the dev log), then fixes (can test in the APK too)
+- [x] (settled: tested by using the released builds 1.2–1.4) **Mikkei tests everything ⚠** (checklist in the dev log), then fixes (can test in the APK too)
 - [x] **Real Android app "Sarry"** built with EAS (2026-10-19) and installed on the phone → [[Build the Android app]]
-- [ ] **Make the APK smaller** (188 MB → aim 30–60 MB): arm64 only + R8 shrinking → [[APK is 188 MB]] (see v8)
-- [ ] **Selling extras:** change calculator, bundle prices (3 for ₱25), sell-by-amount from Quick sell
-- [ ] Still open from v7: utang limit + overdue + reminder, monthly report, price history, profit per product, suppliers / purchase orders, expiry dates, daily goal, backup reminder, Tagalog option, dark mode
-- [ ] Later: dark mode
+- [x] (settled: 101 MB since 1.3, [[APK is 188 MB]] fixed; more trimming → Phase 6, parked) **Make the APK smaller** (188 MB → aim 30–60 MB): arm64 only + R8 shrinking → [[APK is 188 MB]] (see v8)
+- [ ] **Selling extras:** change calculator ✓, sell by amount ✓ (loose items); **still open: bundle prices (3 for ₱25)**
+- [ ] Still open from v7 — done since: utang limit + overdue + reminder ✓, daily goal ✓, backup reminder ✓ (1.5), dark mode ✓. **Still open:** monthly report, price history, profit per product, purchase orders, expiry dates, Tagalog / Bisaya words (only a stub now)
+- [x] Later: dark mode (done: Settings → Theme)
 - [x] **Tidy main screen:** Today card, big Scan to sell + Utang, small + Add / Low (N) / Scan / More, rows with photo or first letter, price on the right. New `/more` screen (Sales report, Expenses, Closing history, Removed, Back up, Restore (PIN), Export, Owner PIN)
   ⚠ Button + main screen + More: **NOT TESTED yet**
 - [x] **Icons:** installed `@expo/vector-icons` (Ionicons); `Button` has an optional `icon` (type `IconName`)
@@ -201,22 +201,22 @@ Store work first:
 - [x] **Favorites / Quick sell:** ☆ in the product screen header (`setFavorite`); Home "Quick sell" row of ★ products, tap = sell 1, long press = open. ⚠ **NOT TESTED yet**
 - [x] **Customer receipt** (text) after Scan to sell
 - [x] **Insights & forecast** (`/insights`, from Report and More): next-7-days forecast (average day × 7, % vs last week), **running out soon + how many to order** (speed from the last 14 days), best weekdays, busy hours, sales by category, slow movers. Queries: `getProductMovement` ([[LEFT JOIN]]), `getSalesByWeekday`, `getSalesByHour`, `getSalesByCategory`, `getFirstSaleDate`. Helpers `src/dates.ts`. ⚠ **NOT TESTED yet**
-- [ ] **Utang limit + due date:** warn before giving more utang to someone who owes a lot / for too long
+- [x] (done: utang limit + promise-to-pay date) **Utang limit + due date:** warn before giving more utang to someone who owes a lot / for too long
 - [x] **Categories:** migration 6 (`products.category`, also `favorite`); form picker (ready-made chips + own ones + "+ Other"); Home category chips (sideways scroll); category pill on the product screen. ⚠ **NOT TESTED yet**
 Money and reports:
 - [x] **Chart:** sales per day, last 7 days (more charts later)
 - [ ] **Monthly report** (this month vs last month)
 - [ ] **Price history:** see when a price or puhunan changed
 Running the app:
-- [ ] **Real Android app (APK)** "Sarry" with its own icon and splash screen (needs Mikkei's Expo account)
-- [ ] **Daily backup reminder** (a notification)
+- [x] (done) **Real Android app (APK)** "Sarry" with its own icon and splash screen (needs Mikkei's Expo account)
+- [x] (done in 1.5: [[Phone reminders]]) **Daily backup reminder** (a notification)
 - [ ] Later / big decision: **two phones share the same data** (needs a cloud server; see [[Local SQLite, no server]])
 
 ### v8 — Mikkei's list after using the real app (2026-10-19)
 Fixes first:
 - [x] **Bottom bar vs 3-button navigation:** tab bar height = 64 + `insets.bottom` ([[Safe area]]); Scan to sell's bottom buttons too. ⚠ **NOT TESTED yet**
 - [x] **Keyboard covers input fields:** `KeyboardSafe` (built-in `KeyboardAvoidingView`) around the screens with text boxes; restock scrolls its row to the top ([[Keyboard handling without a library]]). ⚠ **NOT TESTED yet**
-- [ ] **APK size**: settings done (`expo-build-properties`: ARM only, R8, shrink resources; v1.0.1). Mikkei builds + checks size → [[APK is 188 MB]]
+- [x] (settled: 101 MB) **APK size**: settings done (`expo-build-properties`: ARM only, R8, shrink resources; v1.0.1). Mikkei builds + checks size → [[APK is 188 MB]]
 **Working mode (2026-10-19):** Mikkei asked Claude to keep building v8 features one by one, each committed + ⚠ NOT TESTED, Roadmap ▶ updated after each (to resume after a context compaction). No installs while the server runs.
 Features (in this order):
 - [x] **Utang: choose the products they took:** "Choose products" on the customer screen → `ProductPicker` popup (search, – / + per product, total) → `sell()` each (stock down, sales saved) → one utang entry (`fromSale` true). ⚠ **NOT TESTED yet**
@@ -224,7 +224,7 @@ Features (in this order):
 - [x] **Transaction history:** `/transactions` (More → Transactions, Report details → All transactions): sales + utang payments newest first, day headers, chips Today/7/30 days + All/Sales/Utang payments, totals per method; tap a sale → change payment / void (PIN), tap a payment → delete (PIN). `getTransactions` ([[UNION ALL]]). ⚠ **NOT TESTED yet**; tsc shows 2 `/transactions` route errors until the Expo server runs once (route list refresh)
 - [x] **Pay utang by GCash/Maya QR:** `/payment-qr` (More → GCash / Maya QR, PIN): pick my QR screenshot from the gallery (`pickImageFromGallery`, saved in `settings` as `qr_gcash` / `qr_maya`, included in backups). Customer Payment card: Cash/GCash/Maya chips, Show QR (full screen with the amount), reference no. → `addPayment(…, method, reference)`. No server / gateway ([[Local SQLite, no server]]). ⚠ **NOT TESTED yet**; tsc: route errors for `/transactions`, `/payment-qr` until the server runs once
 - [x] **Essentials catalog:** `/essentials` (More → Essentials): ~55 well-known sari-sari products in `src/essentials.ts` (names + categories, loose flag), grouped with [[SectionList]], search, "✓ added". Tap → `/add?name=…&category=…&loose=1` (ProductForm `startName`, `startCategory`, `startLoose`). **No prices** on purpose. ⚠ **NOT TESTED yet**
-- [ ] **Mikkei tests all of v8 in Expo Go** (start the server once → the route errors for `/transactions`, `/payment-qr`, `/essentials` go away), then **build APK v1.0.1** (has the size settings) and check the size
+- [x] (settled: in use since the 1.2 release) **Mikkei tests all of v8 in Expo Go** (start the server once → the route errors for `/transactions`, `/payment-qr`, `/essentials` go away), then **build APK v1.0.1** (has the size settings) and check the size
 
 ### v9 — the Sarry upgrade for my parents (planned 2026-10-19) · see [[Week 2 Plan]]
 **Design (2026-10-20):** look = Direction A "Clean & light" ([[Look - Direction A Clean and light]]). Stitch mockups in `design/stitch/` (Stitch MCP). ▶ Home rebuilt from them ([[Home from the Stitch design]], ⚠ not tested) → Mikkei's screenshot → then Utang, customer + Bayad sheet, Counter Mode the same way. Icons: new `Icon` (MaterialIcons, filled); move screens off Ionicons one by one.
@@ -232,8 +232,8 @@ Features (in this order):
 Rules for every screen: [[Design Brief]]. One phase at a time, tested on the phone after each.
 - [x] **Phase 0: backup and restore** → [[Phase 0 - Backup and Restore]] — all built (0a label + time in the file name, 0b preview + safety copy + undo, 0c `/backup` screen), ⚠ NOT TESTED. Mikkei tests Phase 0 on the phone (+ v8 if there's time)
 - [x] **Phase 1: design system + settings** (theme, text size, i18next) → [[Phase 1 - Design System and Settings]] — done: tokens (light/dark), `useTheme`, 10 components, `/settings` (theme + text size), every screen + component follows the theme and text size (⚠ not tested; the fixed `colors` export is gone). i18n: `src/i18n/` + Language setting; translated: tabs, titles, Settings, More, Home, Utang, customer (rest in Phase 5)
-- [ ] **Phase 2: Home redesign** → [[Phase 2 - Home Redesign]] — built (⚠ not tested): money card (cash in drawer, count-up), big Scan to sell, 6 tiles (Add, Restock, Utang, Expenses, Low stock, Report), Quick sell, Products + search; More trimmed
-- [ ] **Phase 3: Utang redesign** → [[Phase 3 - Utang Redesign]] — built (⚠ not tested): sorted by amount owed, 30+ days highlighted, Bayad + Add utang sheets, timeline history
-- [ ] **Phase 4: PIN lock + Counter Mode** → [[Phase 4 - PIN Lock and Counter Mode]] — built (⚠ not tested): hashed PIN in secure-store, recovery code, app lock with fingerprint + relock time, Counter Mode ([[PIN in secure-store, not in backups]])
-- [ ] **Phase 5: translations + accessibility** → [[Phase 5 - Translations and Accessibility]]
-- [ ] **Phase 6: APK size trim** → [[Phase 6 - APK Size Trim]]
+- [x] **Phase 2: Home redesign** → [[Phase 2 - Home Redesign]] — built (⚠ not tested): money card (cash in drawer, count-up), big Scan to sell, 6 tiles (Add, Restock, Utang, Expenses, Low stock, Report), Quick sell, Products + search; More trimmed
+- [x] **Phase 3: Utang redesign** → [[Phase 3 - Utang Redesign]] — built (⚠ not tested): sorted by amount owed, 30+ days highlighted, Bayad + Add utang sheets, timeline history
+- [x] **Phase 4: PIN lock + Counter Mode** → [[Phase 4 - PIN Lock and Counter Mode]] — built (⚠ not tested): hashed PIN in secure-store, recovery code, app lock with fingerprint + relock time, Counter Mode ([[PIN in secure-store, not in backups]])
+- [ ] **Phase 5: translations + accessibility** → [[Phase 5 - Translations and Accessibility]] (English words all in `en.ts`; Tagalog / Bisaya still open)
+- [ ] **Phase 6: APK size trim** → [[Phase 6 - APK Size Trim]] (parked at 101 MB)

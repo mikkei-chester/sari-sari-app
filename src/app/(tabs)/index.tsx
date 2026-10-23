@@ -32,6 +32,7 @@ import ProgressBar from "@/components/ProgressBar";
 import HoldMenu from "@/components/HoldMenu";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import { SarrySweeping, usePullRefresh } from "@/components/PullRefresh";
 import Sheet from "@/components/Sheet";
 import Toast from "@/components/Toast";
 import {
@@ -387,6 +388,9 @@ export default function Index() {
       console.log("Couldn't load the home screen:", error);
     }
   }
+
+  // Pull the list down = load everything again (Sarry sweeps meanwhile)
+  const pull = usePullRefresh(loadAll);
 
   // useFocusEffect runs EVERY time this screen comes into view: when the app
   // opens, and when you come back from another screen.
@@ -829,6 +833,7 @@ export default function Index() {
 
   const header = (
     <View>
+      <SarrySweeping visible={pull.refreshing} />
       {/* Sarry says hi (tap her for a tip) */}
       <SarryGreeting />
 
@@ -1163,6 +1168,7 @@ export default function Index() {
         keyExtractor={(item) => item.id.toString()}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
+        refreshControl={pull.control}
         contentContainerStyle={styles.content}
         // Lets you tap Sell / − / + while the keyboard is open
         keyboardShouldPersistTaps="handled"
