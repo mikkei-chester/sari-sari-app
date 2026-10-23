@@ -53,7 +53,6 @@ export function SarrySweeping(props: { visible: boolean }) {
 
   return (
     <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} style={styles.row}>
-      {/* The busy pose sweeps by itself (Mascot) */}
       <Mascot pose="busy" size={52} />
       <Text style={styles.text}>{t("refresh.tidying")}</Text>
     </Animated.View>
