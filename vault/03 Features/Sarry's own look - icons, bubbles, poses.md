@@ -14,7 +14,7 @@ Gives Sarry a look nobody else has: her own icon set, speech bubbles whose shape
 Mikkei: "we want to have our own style". Today the app mixes two stock icon sets, and Sarry talks in one plain bubble.
 
 ## Decided so far
-- Icons: **our own set, drawn by Manus as SVG** → [[Own icon style made with Manus]] (beat stock styles A/B/C).
+- Icons: **our own set**. Manus's round 1 came back EMPTY (a blank sheet, no SVG files; kept in `design/icons/`), so Mikkei said "your call" → **Claude draws them in code**: `src/icons/sarryIcons.ts` (20 icons, one style written at the top of the file). Preview on the style picker page. → [[Own icon style made with Manus]]
 - Bubbles: **drawn in code**, 5 feelings: Talk (greeting, tips) · Think (cloud + dots: Insights, Report) · Excited (spiky burst: first sale, goal, utang fully paid) · Worried (wobbly: overdue, sold out, red popups) · Whisper (dashed: Price check, no search results). Hand-drawn outline, white inside.
 - Sarry's looping pose animations: **removed** (Mikkei: "weird"). Tap hop + welcome bounce stay.
 - The current bubble (`src/components/SpeechBubble.tsx`, white + outline + tail) is the stand-in until then.
@@ -26,14 +26,14 @@ Mikkei: "we want to have our own style". Today the app mixes two stock icon sets
 
 ## Steps (when we pick it up)
 1. [ ] Mikkei stops the dev server → install `react-native-svg` (`npx expo install react-native-svg`; works in Expo Go)
-2. [ ] Manus round 1: the 20 main icons (prompt below) → files into `assets/icons/` → Claude checks they match → redo the odd ones
-3. [ ] Manus round 2: the other ~35 icons, with round 1's sheet attached as the style (Claude writes this prompt from the list of icons still on Material/Ionicons)
+2. [x] The 20 main icons: drawn by Claude in `src/icons/sarryIcons.ts` (Manus failed). ⚠ Mikkei reviews them on the style picker page
+3. [ ] The other ~35 icons, drawn by Claude in the same file and style (from the list still on Material/Ionicons)
 4. [ ] `SarryIcon` component (SVG text via `SvgXml`, `color` → currentColor), then screen by screen off MaterialIcons + Ionicons
 5. [ ] Bubbles with feelings in code (`react-native-svg` paths that grow with the text; dark mode)
-6. [ ] Manus: 8 more poses (prompt below) → `cut-pose-sheet.py` → in `Mascot` → placed on their screens (no looping motion)
+6. [x] 8 more poses from Manus (`design/mascot/sarry-poses-3-sheet.png`) → in `Mascot`, placed: scanning (Scan to sell), cash (Expenses, Transactions empty), listahan (Utang empty), restocking (restock picker), shopping (Shopping list, Past trips empty), receipt (Receipts empty), backup (Backup), locking (lock screen). ⚠ not tested
 7. [ ] Phone test, light + dark, Small and Extra large text
 
-## Prompt: Manus, icons round 1 (attach 2–3 Sarry poses)
+## Prompt: Manus, icons round 1 (FAILED: blank sheet; kept for the record)
 ````
 Deliverable: "Sarry" app icon set, round 1 — 20 icons as separate SVG files, in ONE custom style that matches the attached mascot (a cheerful Filipino sari-sari store tindera, flat cartoon).
 
