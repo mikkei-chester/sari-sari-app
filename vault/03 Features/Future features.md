@@ -26,7 +26,7 @@ Ideas from Mikkei and from building, kept here so nothing is lost. Each becomes 
 9. **Supplier per product** + the shopping list grouped by supplier (one trip per supplier).
 
 **Utang**
-10. **Promise-to-pay date** + reminder on that day (Stitch partial payment).
+10. ✅ built → [[Promise to pay]]. **Promise-to-pay date** + reminder on that day (Stitch partial payment).
 11. ✅ built → [[Customer phone and utang limit]]. **Utang limit** per customer: warn before adding more.
 12. ✅ built → [[Customer phone and utang limit]]. **Customer phone number** → the 💬 reminder goes straight to their SMS.
 13. ✅ built → [[Bawas Utang receipt]]. **Bawas Utang receipt** to share after a payment (before / paid / remaining).

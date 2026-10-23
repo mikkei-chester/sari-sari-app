@@ -303,6 +303,14 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!customerCols.some((column) => column.name === "utang_limit")) {
     await db.execAsync("ALTER TABLE customers ADD COLUMN utang_limit REAL");
   }
+  // v13: promise to pay: a local date "2026-10-25" + a short note ("sahod").
+  // NULL = no promise.
+  if (!customerCols.some((column) => column.name === "promise_date")) {
+    await db.execAsync("ALTER TABLE customers ADD COLUMN promise_date TEXT");
+  }
+  if (!customerCols.some((column) => column.name === "promise_note")) {
+    await db.execAsync("ALTER TABLE customers ADD COLUMN promise_note TEXT");
+  }
 
   // v12: products.pack_name ("case") + products.pack_size (24 pieces), for
   // restocking by the pack. NULL = no pack. Stock stays in pieces.
@@ -733,6 +741,8 @@ export type Customer = {
   name: string;
   phone: string | null; // for SMS reminders (null = not saved)
   utangLimit: number | null; // warn above this (null = no limit)
+  promiseDate: string | null; // "2026-10-25": when they promised to pay
+  promiseNote: string | null; // e.g. "sahod day"
 };
 
 // A customer plus how much they still owe, for the Customers list
@@ -747,6 +757,8 @@ export type CustomerWithBalance = {
   paid: number; // all payments ever
   phone: string | null;
   utangLimit: number | null;
+  promiseDate: string | null;
+  promiseNote: string | null;
 };
 
 // Every customer with their balance (utang − payments), A to Z.
@@ -765,8 +777,11 @@ export async function getCustomersWithBalance(
     paid: number;
     phone: string | null;
     utangLimit: number | null;
+    promiseDate: string | null;
+    promiseNote: string | null;
   }>(
     `SELECT customers.id, customers.name, customers.phone, customers.utang_limit AS utangLimit,
+            customers.promise_date AS promiseDate, customers.promise_note AS promiseNote,
             ROUND(
               COALESCE((SELECT SUM(amount) FROM utang_entries
                         WHERE utang_entries.customer_id = customers.id), 0)
@@ -806,6 +821,8 @@ export async function getCustomersWithBalance(
       paid: row.paid,
       phone: row.phone,
       utangLimit: row.utangLimit,
+      promiseDate: row.promiseDate,
+      promiseNote: row.promiseNote,
     };
   });
 }
@@ -830,7 +847,9 @@ export async function getCustomerById(
   id: number
 ): Promise<Customer | null> {
   return await db.getFirstAsync<Customer>(
-    "SELECT id, name, phone, utang_limit AS utangLimit FROM customers WHERE id = ?",
+    `SELECT id, name, phone, utang_limit AS utangLimit,
+            promise_date AS promiseDate, promise_note AS promiseNote
+     FROM customers WHERE id = ?`,
     id
   );
 }
@@ -843,6 +862,21 @@ export async function updateCustomerDetails(
   utangLimit: number | null
 ) {
   await db.runAsync("UPDATE customers SET phone = ?, utang_limit = ? WHERE id = ?", phone, utangLimit, id);
+}
+
+// Save (or clear, with nulls) a customer's promise-to-pay date and note
+export async function setCustomerPromise(
+  db: SQLiteDatabase,
+  id: number,
+  promiseDate: string | null,
+  promiseNote: string | null
+) {
+  await db.runAsync(
+    "UPDATE customers SET promise_date = ?, promise_note = ? WHERE id = ?",
+    promiseDate,
+    promiseNote,
+    id
+  );
 }
 
 // One line in a customer's history: either utang taken or a payment.

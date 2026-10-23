@@ -115,6 +115,9 @@ export const en = {
     lowMessage: "{{names}}. Tap to add them to the shopping list.",
     overdueTitle: "{{count}} utang overdue",
     overdueMessage: "{{amount}} unpaid for more than {{days}} days. Send a reminder.",
+    promiseTitle: "{{count}} promised to pay",
+    promiseTitle_one: "1 promised to pay",
+    promiseMessage: "{{names}}: today or already passed. Check if they paid, or send a reminder.",
     shoppingTitle: "{{count}} bought, not in stock yet",
     shoppingMessage: "Tap \"Add bought items to stock\" on the shopping list.",
     backupNeverTitle: "Never backed up",
@@ -212,6 +215,24 @@ export const en = {
     shareLeft: "Still owes: {{left}}.",
     shareFullyPaid: "Fully paid. Thank you!",
     shareThanks: "Salamat po!",
+  },
+
+  // Promise to pay ("Babayaran sa Biyernes")
+  promise: {
+    title: "Promise to pay",
+    setOne: "Set a promise-to-pay date",
+    on: "Promised {{date}}",
+    today: "Promised to pay TODAY",
+    missed: "Promise missed · {{date}}",
+    tomorrow: "Tomorrow",
+    friday: "Friday",
+    fifteenth: "The 15th",
+    thirtieth: "The 30th",
+    nextWeek: "Next week",
+    note: "Note (optional)",
+    notePlaceholder: "e.g. sahod day",
+    save: "Save promise",
+    clear: "Remove the promise",
   },
 
   summary: {

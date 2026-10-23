@@ -14,6 +14,7 @@ import {
 } from "@/db";
 import { daysSince, localDateText } from "@/dates";
 import { formatPeso } from "@/theme";
+import { promiseDateLabel, promiseStatus } from "@/promise";
 import { daysOld, OLD_UTANG_DAYS } from "@/utang";
 
 // The exact translation keys (src/i18n/en.ts → alerts), so a typo is an error
@@ -21,6 +22,7 @@ type AlertTitleKey =
   | "alerts.soldOutTitle"
   | "alerts.lowTitle"
   | "alerts.overdueTitle"
+  | "alerts.promiseTitle"
   | "alerts.shoppingTitle"
   | "alerts.backupNeverTitle"
   | "alerts.backupOldTitle"
@@ -29,6 +31,7 @@ type AlertMessageKey =
   | "alerts.soldOutMessage"
   | "alerts.lowMessage"
   | "alerts.overdueMessage"
+  | "alerts.promiseMessage"
   | "alerts.shoppingMessage"
   | "alerts.backupMessage"
   | "alerts.closeMessage";
@@ -93,6 +96,28 @@ export async function getAlerts(db: SQLiteDatabase): Promise<AppAlert[]> {
       titleKey: "alerts.overdueTitle",
       messageKey: "alerts.overdueMessage",
       params: { count: overdue.length, amount: formatPeso(total), days: OLD_UTANG_DAYS },
+      route: "/customers",
+    });
+  }
+
+  // 2b. Promised to pay today, or the promise day has passed (still owing)
+  const promised = customers.filter(
+    (c) => c.balance > 0 && c.promiseDate !== null && promiseStatus(c.promiseDate) !== "later"
+  );
+  if (promised.length > 0) {
+    alerts.push({
+      id: "promises",
+      icon: "event",
+      tone: "purple",
+      titleKey: "alerts.promiseTitle",
+      messageKey: "alerts.promiseMessage",
+      params: {
+        count: promised.length,
+        names: promised
+          .slice(0, 3)
+          .map((c) => (c.promiseDate !== null && promiseStatus(c.promiseDate) === "today" ? c.name : `${c.name} (${promiseDateLabel(c.promiseDate ?? "")})`))
+          .join(", "),
+      },
       route: "/customers",
     });
   }

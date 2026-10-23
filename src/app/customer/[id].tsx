@@ -18,8 +18,10 @@ import {
   PAYMENT_METHODS,
   PaymentMethod,
   sell,
+  setCustomerPromise,
   updateCustomerDetails,
 } from "@/db";
+import { addDays, promiseChoices, promiseDateLabel, promiseStatus } from "@/promise";
 import { askYesNo } from "@/confirm";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
@@ -71,7 +73,10 @@ export default function CustomerScreen() {
   const [loaded, setLoaded] = useState(false);
 
   // Which sheet is open: "bayad", "utang" or none (null)
-  const [sheet, setSheet] = useState<"bayad" | "utang" | "online" | "details" | null>(null);
+  const [sheet, setSheet] = useState<"bayad" | "utang" | "online" | "details" | "promise" | null>(null);
+  // The promise sheet: the chosen date ("2026-10-25") and the note, as typed
+  const [promiseDate, setPromiseDate] = useState("");
+  const [promiseNote, setPromiseNote] = useState("");
   // The Bawas Utang receipt (after a Bayad, or a payment tapped in the history)
   const [bayadInfo, setBayadInfo] = useState<BayadInfo | null>(null);
   // The Details sheet: phone number and utang limit, as typed
@@ -258,6 +263,10 @@ export default function CustomerScreen() {
       // The receipt, worked out from the numbers BEFORE this payment
       // (balance / totalTaken / totalPaid are from the last redraw)
       const after = Math.max(0, Math.round((balance - amount) * 100) / 100);
+      // All paid: the promise is kept, so it's cleared
+      if (after < 0.005 && customer !== null && customer.promiseDate !== null) {
+        await setCustomerPromise(db, id, null, null);
+      }
       setBayadInfo({
         paymentId: null, // brand new: delete it from the history if needed
         time: whenText(new Date()),
@@ -495,6 +504,29 @@ export default function CustomerScreen() {
 
   // ─── Details (phone, limit) ─────────────────────────────────────────
 
+  // ─── Promise to pay ─────────────────────────────────────────────────
+
+  function openPromise() {
+    if (customer === null) {
+      return;
+    }
+    // Start from the saved promise, or tomorrow
+    setPromiseDate(customer.promiseDate ?? promiseChoices()[0].date);
+    setPromiseNote(customer.promiseNote ?? "");
+    setSheet("promise");
+  }
+
+  async function savePromise(clear: boolean) {
+    try {
+      const note = promiseNote.trim();
+      await setCustomerPromise(db, id, clear ? null : promiseDate, clear || note === "" ? null : note);
+      setSheet(null);
+      await loadAll();
+    } catch (error) {
+      Alert.alert(t("customer.couldntSave"), String(error));
+    }
+  }
+
   function openDetails() {
     if (customer === null) {
       return;
@@ -607,6 +639,45 @@ export default function CustomerScreen() {
                 onPress={() => setSheet("utang")}
               />
             </View>
+
+            {/* Promise to pay (only while they owe): tap to set / change */}
+            {balance > 0 ? (
+              <Pressable
+                style={({ pressed }) => [styles.detailsRow, pressed ? styles.detailsPressed : null]}
+                onPress={openPromise}
+                accessibilityRole="button"
+              >
+                <Icon
+                  name="event"
+                  size={font(16)}
+                  color={
+                    customer.promiseDate !== null && promiseStatus(customer.promiseDate) === "missed"
+                      ? colors.red
+                      : colors.purple
+                  }
+                />
+                <Text
+                  style={[
+                    styles.detailsText,
+                    styles.flex1,
+                    customer.promiseDate !== null && promiseStatus(customer.promiseDate) === "missed"
+                      ? { color: colors.red }
+                      : null,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {customer.promiseDate === null
+                    ? t("promise.setOne")
+                    : promiseStatus(customer.promiseDate) === "missed"
+                      ? t("promise.missed", { date: promiseDateLabel(customer.promiseDate) })
+                      : promiseStatus(customer.promiseDate) === "today"
+                        ? t("promise.today")
+                        : t("promise.on", { date: promiseDateLabel(customer.promiseDate) })}
+                  {customer.promiseNote !== null ? ` · ${customer.promiseNote}` : ""}
+                </Text>
+                <Text style={styles.detailsEdit}>{t("customer.edit")} ›</Text>
+              </Pressable>
+            ) : null}
 
             {/* Phone + utang limit: tap to edit */}
             <Pressable
@@ -852,6 +923,47 @@ export default function CustomerScreen() {
       </Sheet>
 
       {/* Add utang: choose products, or type it in */}
+      <Sheet visible={sheet === "promise"} title={t("promise.title")} onClose={() => setSheet(null)}>
+        {/* Quick choices: tomorrow, Friday, the 15th, the 30th, next week */}
+        <View style={styles.promiseChips}>
+          {promiseChoices().map((choice) => (
+            <Pressable
+              key={choice.labelKey}
+              style={[styles.promiseChip, promiseDate === choice.date ? styles.promiseChipOn : null]}
+              onPress={() => setPromiseDate(choice.date)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: promiseDate === choice.date }}
+            >
+              <Text style={[styles.promiseChipText, promiseDate === choice.date ? styles.promiseChipTextOn : null]}>
+                {t(choice.labelKey)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        {/* Or move the date a day at a time */}
+        <View style={styles.promiseDateRow}>
+          <Button title="−1" color="grey" outline size="small" onPress={() => setPromiseDate(addDays(promiseDate, -1))} />
+          <Text style={styles.promiseDateText}>{promiseDate !== "" ? promiseDateLabel(promiseDate) : ""}</Text>
+          <Button title="+1" color="grey" outline size="small" onPress={() => setPromiseDate(addDays(promiseDate, 1))} />
+        </View>
+        <Input
+          label={t("promise.note")}
+          placeholder={t("promise.notePlaceholder")}
+          value={promiseNote}
+          onChangeText={setPromiseNote}
+        />
+        <Button title={t("promise.save")} color="purple" size="big" onPress={() => savePromise(false)} />
+        {customer.promiseDate !== null ? (
+          <Button
+            title={t("promise.clear")}
+            color="grey"
+            outline
+            style={styles.promiseClear}
+            onPress={() => savePromise(true)}
+          />
+        ) : null}
+      </Sheet>
+
       <Sheet visible={sheet === "details"} title={t("customer.details")} onClose={() => setSheet(null)}>
         <Input
           label={t("customer.phone")}
@@ -937,6 +1049,48 @@ export default function CustomerScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    promiseChips: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      marginBottom: 14,
+    },
+    promiseChip: {
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    promiseChipOn: {
+      backgroundColor: colors.purple,
+      borderColor: colors.purple,
+    },
+    promiseChipText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    promiseChipTextOn: {
+      color: colors.white,
+    },
+    promiseDateRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+      marginBottom: 14,
+    },
+    promiseDateText: {
+      flex: 1,
+      textAlign: "center",
+      fontSize: font(18),
+      fontFamily: fonts.title,
+      color: colors.purple,
+    },
+    promiseClear: {
+      marginTop: 8,
+    },
     detailsRow: {
       flexDirection: "row",
       alignItems: "center",
