@@ -8,7 +8,7 @@
 import { RefObject } from "react";
 import { View } from "react-native";
 
-export type TourTarget = "search" | "money" | "tiles" | "scan" | "bell";
+export type TourTarget = "search" | "money" | "tiles" | "products" | "scan" | "bell";
 
 // A plain object outside any component: the tour and the screens share it
 const targets: Partial<Record<TourTarget, RefObject<View | null>>> = {};

@@ -1,6 +1,6 @@
 import { Href, router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
+import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -170,6 +170,7 @@ function Thumb(props: { photo: string | null; name: string; category: string | n
 // object unless that product changed, and onSell / onMore never change
 // (see the useCallback + useRef in HomeScreen).
 type ProductCardProps = {
+  cardRef?: RefObject<View | null>; // only the first card: a feature-tour stop
   item: Product;
   index: number;
   onSell: (product: Product) => void;
@@ -201,6 +202,8 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
     // Only the first 12 cards fade in (the first screen). Cards that appear
     // while scrolling just show: animating hundreds of them made it slow.
     <Animated.View
+      ref={props.cardRef}
+      collapsable={false}
       entering={props.index < 12 ? FadeInDown.delay(props.index * 25).duration(260) : undefined}
       style={styles.gridCard}
     >
@@ -341,6 +344,11 @@ export default function Index() {
   const moneyRef = useRef<View>(null);
   const tilesRef = useRef<View>(null);
   const bellRef = useRef<View>(null);
+  const firstCardRef = useRef<View>(null);
+  // The product list, and how far it's scrolled (a ref: no redraw needed),
+  // so the tour can scroll to its stops
+  const listRef = useRef<FlatList<Product>>(null);
+  const scrollY = useRef(0);
   // Room for the phone's status bar (Home has no navigation header)
   const insets = useSafeAreaInsets();
 
@@ -379,6 +387,7 @@ export default function Index() {
     setTourTarget("money", moneyRef);
     setTourTarget("tiles", tilesRef);
     setTourTarget("bell", bellRef);
+    setTourTarget("products", firstCardRef);
   }, []);
 
   // The tour shows once, after the first-time setup (and again when
@@ -402,17 +411,22 @@ export default function Index() {
     }, [])
   );
 
+  function tourScrollBy(dy: number) {
+    listRef.current?.scrollToOffset({ offset: Math.max(0, scrollY.current + dy), animated: true });
+  }
+
   function finishTour() {
     setTourWanted(false);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true }); // back to the top
     setSetting(db, "tour_done", "1").catch((error) => console.log("Couldn't save the tour:", error));
   }
 
   // The tour's stops (null = a tip in the middle of the screen)
   const tourSteps: TourStep[] = [
-    { target: "search", title: t("tour.searchTitle"), text: t("tour.searchText") },
-    { target: "money", title: t("tour.moneyTitle"), text: t("tour.moneyText") },
-    { target: "tiles", title: t("tour.tilesTitle"), text: t("tour.tilesText") },
-    { target: null, title: t("tour.productsTitle"), text: t("tour.productsText") },
+    { target: "search", title: t("tour.searchTitle"), text: t("tour.searchText"), scroll: true },
+    { target: "money", title: t("tour.moneyTitle"), text: t("tour.moneyText"), scroll: true },
+    { target: "tiles", title: t("tour.tilesTitle"), text: t("tour.tilesText"), scroll: true },
+    { target: "products", title: t("tour.productsTitle"), text: t("tour.productsText"), scroll: true, wide: true },
     { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText") },
     { target: "bell", title: t("tour.bellTitle"), text: t("tour.bellText") },
     { target: null, title: t("tour.doneTitle"), text: t("tour.doneText") },
@@ -1102,6 +1116,11 @@ export default function Index() {
         </Pressable>
       </View>
       <FlatList
+        ref={listRef}
+        onScroll={(e) => {
+          scrollY.current = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={32}
         data={shownProducts}
         keyExtractor={(item) => item.id.toString()}
         ListHeaderComponent={header}
@@ -1125,7 +1144,13 @@ export default function Index() {
         numColumns={3}
         columnWrapperStyle={styles.gridRow}
         renderItem={({ item, index }) => (
-          <ProductCard item={item} index={index} onSell={onSellCard} onMore={onMoreCard} />
+          <ProductCard
+            item={item}
+            index={index}
+            onSell={onSellCard}
+            onMore={onMoreCard}
+            cardRef={index === 0 ? firstCardRef : undefined}
+          />
         )}
         // Draw about 2 screens of rows at first, then a few more at a time;
         // rows far off screen are let go (big lists stay light)
@@ -1247,7 +1272,7 @@ export default function Index() {
 
 
       {/* The feature tour ("Ipakita ni Sarry") */}
-      <Tour visible={tourOpen} steps={tourSteps} onDone={finishTour} />
+      <Tour visible={tourOpen} steps={tourSteps} onDone={finishTour} scrollBy={tourScrollBy} />
 
       {/* The setup checklist: each step opens the screen where it's done */}
       <Sheet visible={setupOpen} title={t("setup.title")} onClose={() => setSetupOpen(false)}>

@@ -19,10 +19,10 @@ Picked by Mikkei on 2026-10-23, to build **after 1.4 is installed** (1.4 is froz
 - [x] [[Animated opening]]: Sarry's greeting on the first open of the day (⚠ not tested; needs a build)
 
 ## Tour fixes (from Mikkei's screenshots, 2026-10-23)
-- [ ] The tour **scrolls Home to each stop** before lighting it up (products, tiles below the fold)
-- [ ] The tip **never covers its target**: measure the tip's own height (onLayout), place it above/below where there's room, use the FULL screen height (the Modal covers the status + navigation bars; useWindowDimensions doesn't)
-- [ ] The Scan stop lights up the round button itself (it sticks out above its frame, marginTop −26)
-- [ ] The products stop lights up the first row of product cards
+- [x] (⚠ not tested) The tour **scrolls Home to each stop** before lighting it up (products, tiles below the fold)
+- [x] (⚠ not tested) The tip **never covers its target**: measure the tip's own height (onLayout), place it above/below where there's room, use the FULL screen height (the Modal covers the status + navigation bars; useWindowDimensions doesn't)
+- [x] (⚠ not tested) The Scan stop lights up the round button itself (it sticks out above its frame, marginTop −26)
+- [x] (⚠ not tested) The products stop lights up the first row of product cards
 
 ## Livelier Sarry (all picked by Mikkei)
 - [ ] **A. Greeting on Home**: Sarry + a speech bubble by time of day ("Magandang umaga! ☀️"); tap = a tip. (Pairs with the gradient top.)

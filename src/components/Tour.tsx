@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Platform, Pressable, StatusBar, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 
 import Button from "@/components/Button";
 import Mascot from "@/components/Mascot";
@@ -15,13 +15,27 @@ export type TourStep = {
   target: TourTarget | null;
   title: string;
   text: string;
+  scroll?: boolean; // it's inside the screen's list: scroll it into view first
+  wide?: boolean; // light up the whole width (e.g. a row of product cards)
 };
 
 type TourProps = {
   visible: boolean;
   steps: TourStep[];
   onDone: () => void; // finished or skipped
+  // Scrolls the screen's list by this many px (+ = down), for steps with scroll
+  scrollBy?: (dy: number) => void;
 };
+
+// Where a scrolled-to stop should end up: this far from the top of the screen
+// (room for the tip under it)
+const TARGET_TOP = 0.16;
+const SCROLL_SETTLE_MS = 450; // wait for the scroll to finish before measuring
+
+// waiting for setTimeout as a Promise, so it can be used with await
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 // The feature tour ("Ipakita ni Sarry"): the screen goes dark except for one
 // real part of it, with Sarry's tip next to it. Dots · Skip · Next.
@@ -31,10 +45,22 @@ export default function Tour(props: TourProps) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   // Where the current stop is on the screen (null = none: tip in the middle)
   const [box, setBox] = useState<Box | null>(null);
+  // false while scrolling / measuring: nothing is shown in between
+  const [ready, setReady] = useState(false);
+  // The REAL height of the dark cover (the whole screen, status + navigation
+  // bars included) and of the tip, both measured once they're drawn
+  const [coverHeight, setCoverHeight] = useState(0);
+  const [tipHeight, setTipHeight] = useState(0);
+  // A new stop can start while an old one is still measuring: only the newest counts
+  const run = useRef(0);
+  // On Android, measureInWindow counts from just BELOW the status bar, but
+  // this Modal covers the whole screen from the very top (statusBarTranslucent).
+  // So measured boxes move down by the status bar's height.
+  const topOffset = Platform.OS === "android" ? StatusBar.currentHeight ?? 0 : 0;
 
   // A new tour starts at the first stop
   useEffect(() => {
@@ -49,14 +75,39 @@ export default function Tour(props: TourProps) {
       return;
     }
     const step = props.steps[index];
+    const thisRun = run.current + 1;
+    run.current = thisRun;
+    setReady(false);
     if (step === undefined || step.target === null) {
       setBox(null);
+      setReady(true);
       return;
     }
-    measureTarget(step.target)
-      .then((found) => setBox(found))
-      .catch(() => setBox(null));
-  }, [props.visible, index]);
+    const target = step.target;
+    async function findIt() {
+      let found = await measureTarget(target);
+      // In the list and not near the top: scroll it there, wait, measure again
+      if (found !== null && step.scroll === true && props.scrollBy !== undefined && coverHeight > 0) {
+        const wanted = coverHeight * TARGET_TOP;
+        const delta = found.y + topOffset - wanted;
+        if (Math.abs(delta) > 24) {
+          props.scrollBy(delta);
+          await wait(SCROLL_SETTLE_MS);
+          found = await measureTarget(target);
+        }
+      }
+      if (run.current === thisRun) {
+        setBox(found);
+        setReady(true);
+      }
+    }
+    findIt().catch(() => {
+      if (run.current === thisRun) {
+        setBox(null);
+        setReady(true);
+      }
+    });
+  }, [props.visible, index, coverHeight]);
 
   const step = props.steps[index];
   if (!props.visible || step === undefined) {
@@ -66,21 +117,37 @@ export default function Tour(props: TourProps) {
 
   // A little room around the lit-up box
   const pad = 6;
-  // On Android, measureInWindow counts from just BELOW the status bar, but
-  // this tour's Modal covers the whole screen from the very top (its
-  // statusBarTranslucent). So the boxes move down by the status bar's height.
-  const topOffset = Platform.OS === "android" ? StatusBar.currentHeight ?? 0 : 0;
-  const hole =
+  let hole =
     box !== null
       ? { x: box.x - pad, y: box.y + topOffset - pad, width: box.width + pad * 2, height: box.height + pad * 2 }
       : null;
-  // The tip goes BELOW the box when the box is in the top half, else ABOVE it
-  const tipBelow = hole !== null && hole.y + hole.height / 2 < height / 2;
+  if (hole !== null && step.wide === true) {
+    hole = { ...hole, x: 10, width: width - 20 }; // the whole row
+  }
+
+  // Where the tip goes: under the box if it fits there, else above it, else
+  // (a very tall box) on the side with more room. Never on top of the box.
+  let tipTop = coverHeight * 0.32;
+  if (hole !== null && coverHeight > 0) {
+    const roomBelow = coverHeight - (hole.y + hole.height);
+    const roomAbove = hole.y;
+    const needed = tipHeight + 24;
+    if (roomBelow >= needed) {
+      tipTop = hole.y + hole.height + 12;
+    } else if (roomAbove >= needed) {
+      tipTop = hole.y - tipHeight - 12;
+    } else if (roomBelow > roomAbove) {
+      tipTop = coverHeight - tipHeight - 16;
+    } else {
+      tipTop = 16;
+    }
+  }
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={props.onDone}>
-      <View style={styles.flex1}>
-        {hole !== null ? (
+      {/* onLayout: the cover's real height (the whole screen) */}
+      <View style={styles.flex1} onLayout={(e) => setCoverHeight(e.nativeEvent.layout.height)}>
+        {!ready ? null : hole !== null ? (
           <>
             {/* Dark everywhere except the hole */}
             <View style={[styles.dim, { left: 0, top: 0, width: width, height: Math.max(0, hole.y) }]} />
@@ -99,18 +166,12 @@ export default function Tour(props: TourProps) {
           <View style={[styles.dim, StyleSheet.absoluteFill]} />
         )}
 
-        {/* The tip: key = index, so each new tip fades in */}
+        {/* The tip: key = index, a fresh tip per stop. Hidden (opacity 0)
+            until the stop is found, but still laid out, so its height is known. */}
         <Animated.View
           key={index}
-          entering={FadeIn.duration(200)}
-          style={[
-            styles.tip,
-            hole === null
-              ? styles.tipMiddle
-              : tipBelow
-                ? { top: hole.y + hole.height + 12 }
-                : { bottom: height - hole.y + 12 },
-          ]}
+          onLayout={(e) => setTipHeight(e.nativeEvent.layout.height)}
+          style={[styles.tip, { top: tipTop, opacity: ready && coverHeight > 0 ? 1 : 0 }]}
         >
           <View style={styles.tipTop}>
             <Mascot pose={isLast ? "celebrate" : "head"} size={isLast ? 72 : 44} />
@@ -167,9 +228,6 @@ function makeStyles({ colors, font }: Theme) {
       gap: 12,
       borderRadius: radius.large,
       backgroundColor: colors.card,
-    },
-    tipMiddle: {
-      top: "32%",
     },
     tipTop: {
       flexDirection: "row",

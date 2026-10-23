@@ -18,3 +18,10 @@ version: 1.4
 2. "Your products" floats in the middle; the products are below the screen → scroll to them.
 3. The Scan stop only caught the label: the round button sticks out above its frame.
 See [[Version 1.5 plan]].
+
+## Fixed 2026-10-24 (1.5, not tested)
+- Steps with `scroll: true` (search, money, tiles, products): Home's list scrolls the stop to ~16% from the top first (`scrollBy` from Home = `listRef.scrollToOffset`, `scrollY` kept in a ref), waits 450 ms, measures again.
+- The tip measures its own height (onLayout) and the cover's real height (the whole screen); it goes below the box if it fits, else above, else on the side with more room. Nothing shows while scrolling/measuring (`ready`).
+- Scan: the ref is on the round button (`Pressable`), not its frame.
+- Products: the first product card is the stop (`cardRef` on `ProductCard` index 0), lit as a whole row (`wide: true`).
+- Finishing scrolls Home back to the top.

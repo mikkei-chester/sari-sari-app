@@ -35,8 +35,10 @@ function ScanButton() {
   const ref = useRef<View>(null);
   useEffect(() => setTourTarget("scan", ref), []);
   return (
-    <View style={styles.scanWrap} ref={ref} collapsable={false}>
+    <View style={styles.scanWrap}>
+      {/* The tour lights up the round button itself (it sticks out above its frame) */}
       <Pressable
+        ref={ref}
         style={({ pressed }) => [styles.scanButton, pressed ? styles.pressed : null]}
         onPress={() => router.push("/sell")}
         accessibilityRole="button"
