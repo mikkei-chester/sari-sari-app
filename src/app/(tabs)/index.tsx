@@ -668,6 +668,13 @@ export default function Index() {
       tone: "blue",
       onPress: () => router.push("/payment-qr"),
     },
+    {
+      icon: "price-check",
+      title: t("price.tile"),
+      subtitle: t("price.tileSub"),
+      tone: "green",
+      onPress: () => router.push({ pathname: "/sell", params: { mode: "price" } }),
+    },
   ];
 
   // Simple mode: leave out the money/report tools

@@ -185,6 +185,19 @@ export const en = {
     savedWhere: "Saved in More → Receipts",
   },
 
+  // Price check (Scan to sell → Price check)
+  price: {
+    modeSell: "Sell",
+    modePrice: "Price check",
+    scanHint: "Scan an item to see its price. Nothing is sold.",
+    scanNext: "Scan another to check its price.",
+    sellOne: "Sell 1",
+    open: "Open ›",
+    outOfStock: "Out of stock",
+    tile: "Price check",
+    tileSub: "Magkano?",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",

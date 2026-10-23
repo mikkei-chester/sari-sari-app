@@ -15,7 +15,7 @@ Ideas from Mikkei and from building, kept here so nothing is lost. Each becomes 
 **At the counter (fastest wins)**
 1. ✅ built → [[Change calculator (sukli)]]. **Change calculator (sukli)** on the receipt + Counter Mode: tap ₱100 / ₱500 → change + which bills (Stitch "Quick Punch In").
 2. **Hold a basket**: park one customer's scan list, serve the next, come back (busy rush hour).
-3. **Price check mode**: scan → shows price + stock big, sells nothing (for customers asking "magkano?").
+3. ✅ built → [[Price check]]. **Price check mode**: scan → shows price + stock big, sells nothing (for customers asking "magkano?").
 4. **Haptic + sound on a good scan** (expo-haptics; a short beep) so you don't have to look.
 5. **Loose items by amount from Home** (₱5 of ice) without opening the product.
 
