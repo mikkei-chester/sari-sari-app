@@ -55,6 +55,8 @@ export default function SettingsScreen() {
     setLanguageSetting,
     simpleMode,
     setSimpleMode,
+    sarryOn,
+    setSarryOn,
   } = useTheme();
   // Turning Simple mode OFF needs the owner's PIN (if one is set)
   const { askPin, pinModal } = usePinGate();
@@ -181,6 +183,23 @@ export default function SettingsScreen() {
             trackColor={{ false: colors.border, true: colors.green }}
             thumbColor={colors.white}
             accessibilityLabel={t("settings.simpleMode")}
+          />
+        </View>
+      </Card>
+
+      <Header title={t("settings.sarryTitle")} />
+      <Card>
+        <View style={styles.switchRow}>
+          <View style={styles.switchText}>
+            <Text style={styles.switchTitle}>{t("settings.sarryOn")}</Text>
+            <Text style={styles.note}>{t("settings.sarryHint")}</Text>
+          </View>
+          <Switch
+            value={sarryOn}
+            onValueChange={setSarryOn}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel={t("settings.sarryOn")}
           />
         </View>
       </Card>

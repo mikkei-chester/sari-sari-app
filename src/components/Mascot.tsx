@@ -1,13 +1,20 @@
-import { useEffect } from "react";
-import { Image, StyleProp, ViewStyle } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Image, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
+
+import { keyTap } from "@/feedback";
+import { randomLineKey, SarryLineKey } from "@/sarry";
+import { fonts } from "@/theme";
+import { useTheme } from "@/useTheme";
 
 // Sarry the Tindera, the app's mascot ([[Mascot - Sarry the Tindera]]).
 // Shown only at the right moments: welcome, empty lists, celebrations.
@@ -31,13 +38,47 @@ type MascotProps = {
   pose: MascotPose;
   size?: number; // width and height in px (default 120)
   bounce?: boolean; // a gentle up-and-down, like she's breathing
+  // Tap her: she hops and says a friendly line in a bubble (2.5 s).
+  // Off when Settings → Sarry's tips and reactions is off.
+  talk?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
+const BUBBLE_MS = 2500;
+
 export default function Mascot(props: MascotProps) {
   const size = props.size ?? 120;
-  // How far up she is right now (0 = resting)
+  const { colors, font, sarryOn } = useTheme();
+  const { t } = useTranslation();
+  // How far up she is right now (0 = resting): the slow breathing + a tap's hop
   const lift = useSharedValue(0);
+  const hop = useSharedValue(0);
+  // The line in her bubble (null = no bubble), and the last one (no repeats)
+  const [line, setLine] = useState<SarryLineKey | null>(null);
+  const lastLine = useRef<SarryLineKey | null>(null);
+  const bubbleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Stop the bubble timer if she goes away
+  useEffect(() => {
+    return () => {
+      if (bubbleTimer.current !== null) {
+        clearTimeout(bubbleTimer.current);
+      }
+    };
+  }, []);
+
+  function react() {
+    keyTap();
+    // A little hop: up 14 px, then a springy landing
+    hop.value = withSequence(withTiming(-14, { duration: 140 }), withSpring(0, { damping: 6 }));
+    const next = randomLineKey(lastLine.current);
+    lastLine.current = next;
+    setLine(next);
+    if (bubbleTimer.current !== null) {
+      clearTimeout(bubbleTimer.current);
+    }
+    bubbleTimer.current = setTimeout(() => setLine(null), BUBBLE_MS);
+  }
 
   useEffect(() => {
     if (!props.bounce) {
@@ -55,18 +96,70 @@ export default function Mascot(props: MascotProps) {
   }, [props.bounce]);
 
   const bounceStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: lift.value }],
+    transform: [{ translateY: lift.value + hop.value }],
   }));
+
+  const picture = (
+    <Image
+      source={POSES[props.pose]}
+      style={{ width: size, height: size }}
+      resizeMode="contain"
+      // Screen readers skip her: she's decoration, the text next to her says it all
+      accessible={false}
+    />
+  );
+  const canTalk = props.talk === true && sarryOn;
 
   return (
     <Animated.View style={[{ width: size, height: size }, bounceStyle, props.style]}>
-      <Image
-        source={POSES[props.pose]}
-        style={{ width: size, height: size }}
-        resizeMode="contain"
-        // Screen readers skip her: she's decoration, the text next to her says it all
-        accessible={false}
-      />
+      {canTalk ? (
+        <Pressable onPress={react} accessibilityRole="button" accessibilityLabel={t("sarry.tapLabel")}>
+          {picture}
+        </Pressable>
+      ) : (
+        picture
+      )}
+      {/* Her speech bubble, above her head */}
+      {canTalk && line !== null ? (
+        <View pointerEvents="none" style={[styles.bubble, { bottom: size - 4, backgroundColor: colors.card }]}>
+          <Text style={[styles.bubbleText, { color: colors.text, fontSize: font(13) }]}>{t(line)}</Text>
+          <View style={[styles.bubbleTail, { borderTopColor: colors.card }]} />
+        </View>
+      ) : null}
     </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({
+  bubble: {
+    position: "absolute",
+    alignSelf: "center",
+    width: 190,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    elevation: 4,
+    shadowColor: "#191c1b",
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    zIndex: 10,
+  },
+  bubbleText: {
+    fontFamily: fonts.label,
+    textAlign: "center",
+  },
+  // A small triangle under the bubble, pointing at her (made from borders)
+  bubbleTail: {
+    position: "absolute",
+    bottom: -8,
+    alignSelf: "center",
+    width: 0,
+    height: 0,
+    borderLeftWidth: 8,
+    borderRightWidth: 8,
+    borderTopWidth: 8,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+  },
+});

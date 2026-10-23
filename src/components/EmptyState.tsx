@@ -36,7 +36,7 @@ export default function EmptyState(props: EmptyStateProps) {
   return (
     <View style={styles.box}>
       {/* Sarry the mascot (the icon still decides which pose) */}
-      <Mascot pose={props.mascot ?? poseFor(props.icon)} size={110} style={styles.mascot} />
+      <Mascot pose={props.mascot ?? poseFor(props.icon)} size={110} talk style={styles.mascot} />
       <Text style={styles.title}>{props.title}</Text>
       {props.message !== undefined ? <Text style={styles.message}>{props.message}</Text> : null}
       {props.actionLabel !== undefined && props.onAction !== undefined ? (

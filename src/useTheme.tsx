@@ -41,6 +41,9 @@ export type Theme = {
   // Simple mode: hides reports, puhunan/tubo and expenses (Settings)
   simpleMode: boolean;
   setSimpleMode: (on: boolean) => void;
+  // Sarry's tips and reactions (the greeting on Home, tap reactions): Settings
+  sarryOn: boolean;
+  setSarryOn: (on: boolean) => void;
 };
 
 // The context itself. `null` until a ThemeProvider gives it a value.
@@ -52,6 +55,7 @@ export function ThemeProvider(props: { children: ReactNode }) {
   const [textSize, setTextSizeState] = useState<TextSize>("normal");
   const [languageSetting, setLanguageState] = useState<LanguageSetting>("system");
   const [simpleMode, setSimpleModeState] = useState(false);
+  const [sarryOn, setSarryOnState] = useState(true);
 
   // The phone's own light/dark choice. It's also changed by
   // Appearance.setColorScheme below, so it always matches what we show.
@@ -70,6 +74,7 @@ export function ThemeProvider(props: { children: ReactNode }) {
           setTextSizeState(savedSize);
         }
         setSimpleModeState((await getSetting(db, "simple_mode")) === "1");
+        setSarryOnState((await getSetting(db, "sarry_on")) !== "0");
         // Not a theme setting, but it's loaded here with the others at start
         setScanSoundOn((await getSetting(db, "scan_sound")) !== "0");
         const savedLanguage = await getSetting(db, "language");
@@ -110,6 +115,11 @@ export function ThemeProvider(props: { children: ReactNode }) {
     // changeLanguage redraws every screen that uses t()
     i18n.changeLanguage(resolveLanguage(setting));
     setSetting(db, "language", setting).catch((error) => console.log("Couldn't save language:", error));
+  }
+
+  function setSarryOn(on: boolean) {
+    setSarryOnState(on);
+    setSetting(db, "sarry_on", on ? "1" : "0").catch((error) => console.log("Couldn't save Sarry's setting:", error));
   }
 
   function setSimpleMode(on: boolean) {
@@ -157,8 +167,10 @@ export function ThemeProvider(props: { children: ReactNode }) {
       setLanguageSetting,
       simpleMode,
       setSimpleMode,
+      sarryOn,
+      setSarryOn,
     }),
-    [mode, scale, themeSetting, textSize, languageSetting, simpleMode]
+    [mode, scale, themeSetting, textSize, languageSetting, simpleMode, sarryOn]
   );
 
   return <ThemeContext.Provider value={theme}>{props.children}</ThemeContext.Provider>;

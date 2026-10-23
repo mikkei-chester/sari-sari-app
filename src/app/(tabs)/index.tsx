@@ -23,6 +23,7 @@ import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import Mascot from "@/components/Mascot";
+import SarryGreeting from "@/components/SarryGreeting";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
@@ -794,6 +795,9 @@ export default function Index() {
 
   const header = (
     <View>
+      {/* Sarry says hi (tap her for a tip) */}
+      <SarryGreeting />
+
       {/* Search, with a "Scan" pill inside (find a product by its barcode) */}
       <View style={styles.searchBar} ref={searchRef} collapsable={false}>
         <Icon name="search" size={font(20)} color={colors.textMuted} />

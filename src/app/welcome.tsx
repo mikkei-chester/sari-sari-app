@@ -104,7 +104,7 @@ export default function WelcomeScreen() {
           {step === 0 ? (
             <View>
               {/* Sarry waves hello */}
-              <Mascot pose="hello" size={150} bounce style={styles.mascot} />
+              <Mascot pose="hello" size={150} bounce talk style={styles.mascot} />
               <Text style={styles.title}>{t("welcome.helloTitle")}</Text>
               <Text style={styles.text}>{t("welcome.helloText")}</Text>
               <Input
