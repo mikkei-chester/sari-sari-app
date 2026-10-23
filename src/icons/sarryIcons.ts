@@ -15,12 +15,12 @@ export const SVG_CLOSE = "</svg>";
 
 export const SARRY_ICONS = {
   // ── The tabs ──
-  // A small sari-sari store: scalloped awning, counter, door
+  // A small sari-sari store: an awning with 3 scallops, the store, a door
   home:
-    '<path d="M3.5 9 L5 4.5 H19 L20.5 9"/>' +
-    '<path d="M3.5 9 q2.1 2.6 4.25 0 q2.1 2.6 4.25 0 q2.1 2.6 4.25 0 q2.1 2.6 4.25 0"/>' +
-    '<path d="M5 11.5 V19.5 a1 1 0 0 0 1 1 H18 a1 1 0 0 0 1-1 V11.5"/>' +
-    '<path d="M10 20.5 V16 a2 2 0 0 1 4 0 V20.5"/>',
+    '<path d="M3 9 L4.5 4 H19.5 L21 9 Z"/>' +
+    '<path d="M3 9 a3 3 0 0 0 6 0 a3 3 0 0 0 6 0 a3 3 0 0 0 6 0"/>' +
+    '<path d="M5 12 V19.5 a1 1 0 0 0 1 1 H18 a1 1 0 0 0 1-1 V12"/>' +
+    '<path d="M10 20.5 V17 a2 2 0 0 1 4 0 V20.5"/>',
   // The listahan: a notebook with a ₱
   utang:
     '<rect x="5" y="3" width="14" height="18" rx="2.5"/>' +
@@ -33,7 +33,7 @@ export const SARRY_ICONS = {
     '<path d="M15.5 4 H17.5 a2.5 2.5 0 0 1 2.5 2.5 V8.5"/>' +
     '<path d="M20 15.5 V17.5 a2.5 2.5 0 0 1 -2.5 2.5 H15.5"/>' +
     '<path d="M8.5 20 H6.5 a2.5 2.5 0 0 1 -2.5-2.5 V15.5"/>' +
-    '<path d="M8 9 V15 M11 9 V15 M13.5 9 V15 M16 9 V15"/>',
+    '<path d="M8.5 9 V15 M12 9 V15 M15.5 9 V15"/>',
   // Bars going up, on a base line
   report: '<path d="M4 20 H20"/>' + '<path d="M7 16.5 V13 M12 16.5 V8.5 M17 16.5 V5"/>',
   // Three lines, the last one shorter
@@ -77,7 +77,7 @@ export const SARRY_ICONS = {
     '<path d="M9 8 H15 M9 11.5 H15 M9 15 H12"/>',
   // The moon and a star (Close the day)
   "close-day":
-    '<path d="M14 3.75 A8 8 0 1 0 20.25 15.5 A6.25 6.25 0 0 1 14 3.75 Z"/>' + '<path d="M5.5 4.5 V7.5 M4 6 H7"/>',
+    '<path d="M12.5 4 A8 8 0 1 0 20 14.5 A6.5 6.5 0 0 1 12.5 4 Z"/>' + '<path d="M18 3.5 V6.5 M16.5 5 H19.5"/>',
 
   // ── People ──
   // The woven market bag, bayong (Shopping list)
@@ -102,8 +102,8 @@ export const SARRY_ICONS = {
     '<circle cx="13" cy="7.5" r="2.5"/><circle cx="10" cy="16.5" r="2.5"/>',
   // A cloud with an arrow going up (Backup)
   backup:
-    '<path d="M7.5 18.5 H17 a4 4 0 0 0 .4-7.98 A5.5 5.5 0 0 0 6.6 9.6 A4.5 4.5 0 0 0 7.5 18.5 Z"/>' +
-    '<path d="M12 16 V11.5 M10 13.5 L12 11.5 L14 13.5"/>',
+    '<path d="M7 19 H17.5 a3.5 3.5 0 0 0 .3-6.98 A5.5 5.5 0 0 0 7.1 11.03 A4 4 0 0 0 7 19 Z"/>' +
+    '<path d="M12 16.5 V12 M10 14 L12 12 L14 14"/>',
   // A padlock (PIN lock)
   "pin-lock":
     '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/>' +
