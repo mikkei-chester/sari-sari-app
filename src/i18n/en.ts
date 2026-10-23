@@ -258,6 +258,29 @@ export const en = {
     goalHint: "A progress bar on the money card",
   },
 
+  // The feature tour on Home ("Ipakita ni Sarry")
+  tour: {
+    next: "Next",
+    skip: "Skip",
+    done: "Start selling",
+    again: "Take the tour",
+    againHint: "Sarry shows you around Home again",
+    searchTitle: "Find or scan",
+    searchText: "Type a product's name, or tap Scan to find it by its barcode.",
+    moneyTitle: "Today's money",
+    moneyText: "Cash that should be in the drawer, today's sales and the utang outside. Tap Hide to cover the amounts.",
+    tilesTitle: "Fast operations",
+    tilesText: "Add items, restock, utang, low stock. More opens every tool: Price check, Counter Mode, your QR and more.",
+    productsTitle: "Your products",
+    productsText: "Below this are your products. Tap one to sell 1. Hold it (or tap ⋯) to sell more or restock.",
+    scanTitle: "Scan to sell",
+    scanText: "The fastest way: point the camera at a barcode. Beep = sold. Done gives the receipt and the sukli.",
+    bellTitle: "Alerts",
+    bellText: "A red dot means something needs you: low stock, utang due, a promise to pay, a backup.",
+    doneTitle: "You're ready! 🎉",
+    doneText: "Take the tour again anytime in Settings. Happy selling!",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",

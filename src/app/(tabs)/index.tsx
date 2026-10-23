@@ -12,6 +12,8 @@ import { autoBackupIfDue } from "@/backup";
 import { RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
 import { getSetupSteps, SetupStep } from "@/setupChecklist";
+import Tour, { TourStep } from "@/components/Tour";
+import { setTourTarget } from "@/tour";
 import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
@@ -327,6 +329,13 @@ export default function Index() {
   const [setupSteps, setSetupSteps] = useState<SetupStep[]>([]);
   const [setupOpen, setSetupOpen] = useState(false);
   const [setupHidden, setSetupHidden] = useState(true); // true until loaded (no flash)
+  // The feature tour, and the parts of Home it lights up (they register
+  // themselves in src/tour.ts so the tour can measure them)
+  const [tourOpen, setTourOpen] = useState(false);
+  const searchRef = useRef<View>(null);
+  const moneyRef = useRef<View>(null);
+  const tilesRef = useRef<View>(null);
+  const bellRef = useRef<View>(null);
   // Room for the phone's status bar (Home has no navigation header)
   const insets = useSafeAreaInsets();
 
@@ -359,6 +368,50 @@ export default function Index() {
       loadAll();
     }, [])
   );
+
+  useEffect(() => {
+    setTourTarget("search", searchRef);
+    setTourTarget("money", moneyRef);
+    setTourTarget("tiles", tilesRef);
+    setTourTarget("bell", bellRef);
+  }, []);
+
+  // The tour shows once, after the first-time setup (and again when
+  // Settings → Take the tour resets "tour_done"). A short wait so Home is
+  // laid out before it's measured. useFocusEffect: also when coming back here.
+  useFocusEffect(
+    useCallback(() => {
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      async function check() {
+        const done = (await getSetting(db, "tour_done")) === "1";
+        if (!done && !(await needsSetup(db))) {
+          timer = setTimeout(() => setTourOpen(true), 700);
+        }
+      }
+      check().catch((error) => console.log("Couldn't check the tour:", error));
+      return () => {
+        if (timer !== null) {
+          clearTimeout(timer);
+        }
+      };
+    }, [])
+  );
+
+  function finishTour() {
+    setTourOpen(false);
+    setSetting(db, "tour_done", "1").catch((error) => console.log("Couldn't save the tour:", error));
+  }
+
+  // The tour's stops (null = a tip in the middle of the screen)
+  const tourSteps: TourStep[] = [
+    { target: "search", title: t("tour.searchTitle"), text: t("tour.searchText") },
+    { target: "money", title: t("tour.moneyTitle"), text: t("tour.moneyText") },
+    { target: "tiles", title: t("tour.tilesTitle"), text: t("tour.tilesText") },
+    { target: null, title: t("tour.productsTitle"), text: t("tour.productsText") },
+    { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText") },
+    { target: "bell", title: t("tour.bellTitle"), text: t("tour.bellText") },
+    { target: null, title: t("tour.doneTitle"), text: t("tour.doneText") },
+  ];
 
   // The very first time: open the first-time setup (once; it saves
   // "setup_done" when finished or skipped). useEffect with [] = only when
@@ -723,7 +776,7 @@ export default function Index() {
   const header = (
     <View>
       {/* Search, with a "Scan" pill inside (find a product by its barcode) */}
-      <View style={styles.searchBar}>
+      <View style={styles.searchBar} ref={searchRef} collapsable={false}>
         <Icon name="search" size={font(20)} color={colors.textMuted} />
         <TextInput
           style={styles.searchInput}
@@ -762,6 +815,7 @@ export default function Index() {
         <>
           {/* The money card, like GCash's balance card */}
           {today !== null ? (
+            <View ref={moneyRef} collapsable={false}>
             <Gradient tone="green" style={styles.moneyCard}>
               {/* Decoration: two see-through circles in the corner */}
               <View style={styles.circleBig} pointerEvents="none" />
@@ -844,6 +898,7 @@ export default function Index() {
                 </View>
               ) : null}
             </Gradient>
+            </View>
           ) : null}
 
           {/* Only shown when there's a sale from the last 5 minutes */}
@@ -887,7 +942,7 @@ export default function Index() {
 
           {/* Fast operations: the first 5 tiles + "More", 3 per row */}
           <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
-          <View style={styles.tileGrid}>
+          <View style={styles.tileGrid} ref={tilesRef} collapsable={false}>
             {shownOps.slice(0, HOME_TILES).map((op, index) => (
               <Tile key={op.title} index={index} {...op} />
             ))}
@@ -1029,6 +1084,7 @@ export default function Index() {
           ) : null}
         </View>
         <Pressable
+          ref={bellRef}
           style={({ pressed }) => [styles.bell, pressed ? styles.pressed : null]}
           onPress={() => router.push("/alerts")}
           hitSlop={6}
@@ -1184,6 +1240,9 @@ export default function Index() {
         onConfirm={handleRestockPicked}
       />
 
+
+      {/* The feature tour ("Ipakita ni Sarry") */}
+      <Tour visible={tourOpen} steps={tourSteps} onDone={finishTour} />
 
       {/* The setup checklist: each step opens the screen where it's done */}
       <Sheet visible={setupOpen} title={t("setup.title")} onClose={() => setSetupOpen(false)}>
