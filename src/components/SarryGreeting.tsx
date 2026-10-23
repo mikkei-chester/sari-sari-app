@@ -57,14 +57,17 @@ export default function SarryGreeting(props: SarryGreetingProps) {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    // Sarry and her bubble line up at the TOP, so the tail points at her face
     row: {
       flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
+      alignItems: "flex-start",
+      gap: 6,
       marginBottom: 12,
     },
+    // As wide as the words (up to the screen's edge), not always full width
     bubble: {
-      flex: 1,
+      flexShrink: 1,
+      marginTop: 4,
     },
     title: {
       fontSize: font(15),
