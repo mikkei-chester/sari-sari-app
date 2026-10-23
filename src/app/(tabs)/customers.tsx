@@ -14,6 +14,7 @@ import Money from "@/components/Money";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
 import Sheet from "@/components/Sheet";
+import SwipeRow from "@/components/SwipeRow";
 import ScreenTip from "@/components/ScreenTip";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
@@ -288,92 +289,107 @@ export default function CustomersScreen() {
           return (
             // Fade in one after another; the press-shrink is on the row inside
             <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 35).duration(260)}>
-              <PressableScale
-                style={[styles.row, overdue ? styles.rowOverdue : null]}
-                onPress={() => router.push({ pathname: "/customer/[id]", params: { id: item.id } })}
-                // Hold = quick Bayad: their screen opens with the payment sheet ready
-                onLongPress={
-                  owes ? () => router.push({ pathname: "/customer/[id]", params: { id: item.id, bayad: "1" } }) : undefined
-                }
-                accessibilityLabel={
+              {/* Swipe right = quick Bayad, left = 💬 reminder (only when they owe) */}
+              <SwipeRow
+                left={
                   owes
-                    ? t("utang.owesLabel", { name: item.name, amount: formatPeso(item.balance) })
-                    : t("utang.paidLabel", { name: item.name })
+                    ? {
+                        icon: "payments",
+                        label: t("swipe.bayad"),
+                        tone: "green",
+                        onPress: () => router.push({ pathname: "/customer/[id]", params: { id: item.id, bayad: "1" } }),
+                      }
+                    : undefined
                 }
+                right={owes ? { icon: "chat", label: t("swipe.remind"), tone: "purple", onPress: () => remind(item) } : undefined}
               >
-                {/* A red bar on the left of overdue people (Stitch) */}
-                {overdue ? <View style={styles.overdueBar} /> : null}
-                <View style={[styles.avatar, { backgroundColor: avatar.background }]}>
-                  <Text style={[styles.avatarText, { color: avatar.color }]}>{initials(item.name)}</Text>
-                </View>
-
-                <View style={styles.flex1}>
-                  <View style={styles.nameRow}>
-                    <Text style={[styles.name, styles.flex1]} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    {owes ? (
-                      <Text style={styles.amount}>{formatPeso(item.balance)}</Text>
-                    ) : (
-                      <View style={styles.paidPill}>
-                        <Icon name="check" size={font(12)} color={colors.green} />
-                        <Text style={styles.paidPillText}>{t("utang.paid")}</Text>
-                      </View>
-                    )}
+                <PressableScale
+                  style={[styles.row, overdue ? styles.rowOverdue : null]}
+                  onPress={() => router.push({ pathname: "/customer/[id]", params: { id: item.id } })}
+                  // Hold = quick Bayad: their screen opens with the payment sheet ready
+                  onLongPress={
+                    owes ? () => router.push({ pathname: "/customer/[id]", params: { id: item.id, bayad: "1" } }) : undefined
+                  }
+                  accessibilityLabel={
+                    owes
+                      ? t("utang.owesLabel", { name: item.name, amount: formatPeso(item.balance) })
+                      : t("utang.paidLabel", { name: item.name })
+                  }
+                >
+                  {/* A red bar on the left of overdue people (Stitch) */}
+                  {overdue ? <View style={styles.overdueBar} /> : null}
+                  <View style={[styles.avatar, { backgroundColor: avatar.background }]}>
+                    <Text style={[styles.avatarText, { color: avatar.color }]}>{initials(item.name)}</Text>
                   </View>
-                  {owes && item.unpaidSince !== null ? (
-                    <Text style={[styles.since, overdue ? styles.sinceOverdue : null]} numberOfLines={1}>
-                      {overdue ? `⚠ ${t("utang.overdueLabel")} · ` : ""}
-                      {t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
-                    </Text>
-                  ) : null}
-                  {/* Promise to pay: "📅 Promised Fri, Oct 25" (red when missed) */}
-                  {owes && item.promiseDate !== null ? (
-                    <Text
-                      style={[
-                        styles.since,
-                        promiseStatus(item.promiseDate) === "missed" ? styles.sinceOverdue : styles.promiseText,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      📅{" "}
-                      {promiseStatus(item.promiseDate) === "missed"
-                        ? t("promise.missed", { date: promiseDateLabel(item.promiseDate) })
-                        : promiseStatus(item.promiseDate) === "today"
-                          ? t("promise.today")
-                          : t("promise.on", { date: promiseDateLabel(item.promiseDate) })}
-                    </Text>
-                  ) : null}
-                  {/* How much of everything they took is already paid */}
-                  {owes ? (
-                    <View style={styles.progressRow}>
-                      <View style={styles.flex1}>
-                        <ProgressBar
-                          value={paidShare}
-                          color={overdue ? colors.red : colors.green}
-                          track={colors.greyBg}
-                          height={5}
-                        />
-                      </View>
-                      <Text style={styles.percent}>
-                        {t("utang.paidPercent", { percent: Math.round(paidShare * 100) })}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
 
-                {owes ? (
-                  <Pressable
-                    style={styles.remindButton}
-                    onPress={() => remind(item)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t("utang.remind")}: ${item.name}`}
-                  >
-                    <Icon name="chat" size={font(16)} color={colors.purple} />
-                  </Pressable>
-                ) : null}
-              </PressableScale>
+                  <View style={styles.flex1}>
+                    <View style={styles.nameRow}>
+                      <Text style={[styles.name, styles.flex1]} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      {owes ? (
+                        <Text style={styles.amount}>{formatPeso(item.balance)}</Text>
+                      ) : (
+                        <View style={styles.paidPill}>
+                          <Icon name="check" size={font(12)} color={colors.green} />
+                          <Text style={styles.paidPillText}>{t("utang.paid")}</Text>
+                        </View>
+                      )}
+                    </View>
+                    {owes && item.unpaidSince !== null ? (
+                      <Text style={[styles.since, overdue ? styles.sinceOverdue : null]} numberOfLines={1}>
+                        {overdue ? `⚠ ${t("utang.overdueLabel")} · ` : ""}
+                        {t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
+                      </Text>
+                    ) : null}
+                    {/* Promise to pay: "📅 Promised Fri, Oct 25" (red when missed) */}
+                    {owes && item.promiseDate !== null ? (
+                      <Text
+                        style={[
+                          styles.since,
+                          promiseStatus(item.promiseDate) === "missed" ? styles.sinceOverdue : styles.promiseText,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        📅{" "}
+                        {promiseStatus(item.promiseDate) === "missed"
+                          ? t("promise.missed", { date: promiseDateLabel(item.promiseDate) })
+                          : promiseStatus(item.promiseDate) === "today"
+                            ? t("promise.today")
+                            : t("promise.on", { date: promiseDateLabel(item.promiseDate) })}
+                      </Text>
+                    ) : null}
+                    {/* How much of everything they took is already paid */}
+                    {owes ? (
+                      <View style={styles.progressRow}>
+                        <View style={styles.flex1}>
+                          <ProgressBar
+                            value={paidShare}
+                            color={overdue ? colors.red : colors.green}
+                            track={colors.greyBg}
+                            height={5}
+                          />
+                        </View>
+                        <Text style={styles.percent}>
+                          {t("utang.paidPercent", { percent: Math.round(paidShare * 100) })}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {owes ? (
+                    <Pressable
+                      style={styles.remindButton}
+                      onPress={() => remind(item)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t("utang.remind")}: ${item.name}`}
+                    >
+                      <Icon name="chat" size={font(16)} color={colors.purple} />
+                    </Pressable>
+                  ) : null}
+                </PressableScale>
+              </SwipeRow>
             </Animated.View>
           );
         }}

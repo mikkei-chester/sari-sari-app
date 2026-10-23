@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import EmptyState from "@/components/EmptyState";
+import SwipeRow from "@/components/SwipeRow";
 import { usePinGate } from "@/components/PinGate";
 import {
   deleteHistoryItem,
@@ -197,7 +198,7 @@ export default function TransactionsScreen() {
                 </View>
               ))}
             </View>
-            <Text style={styles.hint}>Tap a line to change how it was paid, or to void it.</Text>
+            <Text style={styles.hint}>Tap a line to change how it was paid, or to void it. Swipe it left to void quickly.</Text>
           </View>
         }
         ListEmptyComponent={<EmptyState icon="time-outline" title={t("empty.transactionsTitle")} message={t("empty.transactionsMessage")} />}
@@ -211,33 +212,44 @@ export default function TransactionsScreen() {
           return (
             <View>
               {newDay ? <Text style={styles.dayHeader}>{day}</Text> : null}
-              <Pressable
-                style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
-                onPress={() => openActions(item)}
+              {/* Swipe left = void the sale / delete the payment (asks the PIN, then "sure?") */}
+              <SwipeRow
+                right={{
+                  icon: isSale ? "undo" : "delete",
+                  label: isSale ? "Void" : "Delete",
+                  tone: "red",
+                  onPress: () =>
+                    isSale ? askPin(() => confirmVoid(item)) : askPin(() => confirmDeletePayment(item)),
+                }}
               >
-                <View style={[styles.icon, { backgroundColor: isSale ? colors.greenBg : colors.purpleBg }]}>
-                  <Ionicons
-                    name={isSale ? "cart-outline" : "arrow-down"}
-                    size={18}
-                    color={isSale ? colors.green : colors.purple}
-                  />
-                </View>
-                <View style={styles.flex1}>
-                  <Text style={styles.title} numberOfLines={1}>
-                    {isSale ? `${item.quantity} × ${item.title}` : `Utang paid · ${item.title}`}
-                  </Text>
-                  <Text style={styles.time}>
-                    {item.at.slice(11, 16)}
-                    {item.reference !== null ? ` · Ref ${item.reference}` : ""}
-                  </Text>
-                </View>
-                <View style={styles.right}>
-                  <Text style={styles.amount}>{formatPeso(item.amount)}</Text>
-                  <Text style={[styles.pill, { color: style.color, backgroundColor: style.background }]}>
-                    {style.label}
-                  </Text>
-                </View>
-              </Pressable>
+                <Pressable
+                  style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+                  onPress={() => openActions(item)}
+                >
+                  <View style={[styles.icon, { backgroundColor: isSale ? colors.greenBg : colors.purpleBg }]}>
+                    <Ionicons
+                      name={isSale ? "cart-outline" : "arrow-down"}
+                      size={18}
+                      color={isSale ? colors.green : colors.purple}
+                    />
+                  </View>
+                  <View style={styles.flex1}>
+                    <Text style={styles.title} numberOfLines={1}>
+                      {isSale ? `${item.quantity} × ${item.title}` : `Utang paid · ${item.title}`}
+                    </Text>
+                    <Text style={styles.time}>
+                      {item.at.slice(11, 16)}
+                      {item.reference !== null ? ` · Ref ${item.reference}` : ""}
+                    </Text>
+                  </View>
+                  <View style={styles.right}>
+                    <Text style={styles.amount}>{formatPeso(item.amount)}</Text>
+                    <Text style={[styles.pill, { color: style.color, backgroundColor: style.background }]}>
+                      {style.label}
+                    </Text>
+                  </View>
+                </Pressable>
+              </SwipeRow>
             </View>
           );
         }}

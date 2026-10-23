@@ -10,6 +10,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { SQLiteProvider } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { AppLockProvider, useAppLock } from "@/components/AppLock";
 import CounterMode from "@/components/CounterMode";
@@ -116,22 +117,25 @@ export default function RootLayout() {
   // ThemeProvider (inside it, because it reads the saved theme from the
   // database) gives every screen the colors and text size.
   // AppLockProvider shows the lock screen and knows about Counter Mode.
+  // GestureHandlerRootView: lets swipes work (SwipeRow). It must wrap the whole app.
   return (
-    <SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>
-      <ThemeProvider>
-        {/* The app lock + Counter Mode (needs the theme for its own screen) */}
-        <AppLockProvider>
-          <AppStack />
-          {/* The animated opening, on top while the app starts */}
-          <Opening />
-          {/* Sarry's celebrations (first sale, milestones, goal) */}
-          <Celebration />
-          {/* A tapped reminder opens its screen */}
-          <NotificationTaps />
-          {/* Sarry's popups (sarryAlert), instead of Android's grey boxes */}
-          <DialogHost />
-        </AppLockProvider>
-      </ThemeProvider>
-    </SQLiteProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>
+        <ThemeProvider>
+          {/* The app lock + Counter Mode (needs the theme for its own screen) */}
+          <AppLockProvider>
+            <AppStack />
+            {/* The animated opening, on top while the app starts */}
+            <Opening />
+            {/* Sarry's celebrations (first sale, milestones, goal) */}
+            <Celebration />
+            {/* A tapped reminder opens its screen */}
+            <NotificationTaps />
+            {/* Sarry's popups (sarryAlert), instead of Android's grey boxes */}
+            <DialogHost />
+          </AppLockProvider>
+        </ThemeProvider>
+      </SQLiteProvider>
+    </GestureHandlerRootView>
   );
 }

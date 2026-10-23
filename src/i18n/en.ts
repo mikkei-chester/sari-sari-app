@@ -317,17 +317,26 @@ export const en = {
     tip8: "Tap the money card's Hide when customers are near.",
   },
 
+  // The buttons that appear when you swipe a row sideways
+  swipe: {
+    bayad: "Bayad",
+    remind: "Remind",
+    bought: "Bought",
+    notYet: "Not yet",
+    delete: "Delete",
+  },
+
   // C: Sarry's first-time tip per screen
   screenTip: {
     gotIt: "Got it",
     utangTitle: "Utang, made easy",
-    utangText: "Tap a person for utang or Bayad; HOLD a person for a quick Bayad. 💬 sends a polite reminder. Red = owed 30+ days.",
+    utangText: "Tap a person for utang or Bayad. Swipe a person right for a quick Bayad, left for a 💬 reminder. Red = owed 30+ days.",
     sellTitle: "Scan to sell",
     sellText: "Every scan sells 1. Done gives the receipt with the sukli. Switch to Price check to only see a price.",
     lowStockTitle: "Running low",
     lowStockText: "Tap Restock on one, or Restock all low to add everything at once (whole cases too).",
     shoppingTitle: "Your shopping list",
-    shoppingText: "Add low stock in one tap, tick what you bought, then Add bought items to stock.",
+    shoppingText: "Add low stock in one tap, tick what you bought (or swipe it right), then Add bought items to stock. Swipe left to delete.",
     reportTitle: "Ulat Kita",
     reportText: "Today's sales and tubo. At night, tap Close the day to count the drawer.",
     catalogueTitle: "All your products",

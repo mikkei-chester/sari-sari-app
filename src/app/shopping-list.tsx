@@ -12,6 +12,7 @@ import Icon from "@/components/Icon";
 import Input from "@/components/Input";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Sheet from "@/components/Sheet";
+import SwipeRow from "@/components/SwipeRow";
 import Toast from "@/components/Toast";
 import ScreenTip from "@/components/ScreenTip";
 import {
@@ -431,92 +432,103 @@ export default function ShoppingListScreen() {
             entering={FadeInDown.delay(Math.min(index, 8) * 30).duration(240)}
             layout={LinearTransition.duration(220)}
           >
-            <View style={[styles.row, item.checked ? styles.rowChecked : null]}>
-              {/* The tick */}
-              <Pressable
-                onPress={() => toggle(item)}
-                hitSlop={10}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: item.checked }}
-                accessibilityLabel={item.name}
-              >
-                <Icon
-                  name={item.checked ? "check-circle" : "radio-button-unchecked"}
-                  size={font(26)}
-                  color={item.checked ? colors.green : colors.border}
-                />
-              </Pressable>
-
-              {item.photo !== null ? (
-                <Image source={{ uri: photoUri(item.photo) }} style={styles.thumb} />
-              ) : (
-                <View style={[styles.thumb, styles.thumbEmpty]}>
-                  <Icon name={item.productId === null ? "add-shopping-cart" : "inventory-2"} size={font(18)} color={colors.textMuted} />
-                </View>
-              )}
-
-              <View style={styles.flex1}>
-              <Pressable onLongPress={() => confirmDelete(item)} onPress={() => toggle(item)}>
-                <Text style={[styles.name, item.checked ? styles.nameChecked : null]} numberOfLines={1}>
-                  {item.name}
-                </Text>
-                <Text style={[styles.sub, item.stocked ? styles.subStocked : null]} numberOfLines={1}>
-                  {item.stocked
-                    ? t("shopping.inStock")
-                    : item.stock !== null
-                      ? t("shopping.onShelf", { count: item.stock })
-                      : t("shopping.newItem")}
-                </Text>
-              </Pressable>
-              {/* The price: tap to type / change it */}
-              <Pressable
-                onPress={() => openPrice(item)}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={t("shopping.priceTitle")}
-              >
-                {item.priceEach !== null ? (
-                  <Text style={styles.priceLine} numberOfLines={1}>
-                    {t("shopping.eachAndTotal", {
-                      each: formatPeso(item.priceEach),
-                      total: formatPeso(item.priceEach * item.quantity),
-                    })}
-                  </Text>
-                ) : (
-                  <Text style={styles.addPrice}>{t("shopping.addPrice")}</Text>
-                )}
-              </Pressable>
-              {item.checked && !item.stocked && item.productId === null ? (
+            {/* Swipe right = tick (or untick), left = delete */}
+            <SwipeRow
+              left={{
+                icon: item.checked ? "undo" : "check",
+                label: item.checked ? t("swipe.notYet") : t("swipe.bought"),
+                tone: "green",
+                onPress: () => toggle(item),
+              }}
+              right={{ icon: "delete", label: t("swipe.delete"), tone: "red", onPress: () => confirmDelete(item) }}
+            >
+              <View style={[styles.row, item.checked ? styles.rowChecked : null]}>
+                {/* The tick */}
                 <Pressable
-                  style={styles.makeProduct}
-                  onPress={() => makeProduct(item)}
+                  onPress={() => toggle(item)}
+                  hitSlop={10}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: item.checked }}
+                  accessibilityLabel={item.name}
+                >
+                  <Icon
+                    name={item.checked ? "check-circle" : "radio-button-unchecked"}
+                    size={font(26)}
+                    color={item.checked ? colors.green : colors.border}
+                  />
+                </Pressable>
+
+                {item.photo !== null ? (
+                  <Image source={{ uri: photoUri(item.photo) }} style={styles.thumb} />
+                ) : (
+                  <View style={[styles.thumb, styles.thumbEmpty]}>
+                    <Icon name={item.productId === null ? "add-shopping-cart" : "inventory-2"} size={font(18)} color={colors.textMuted} />
+                  </View>
+                )}
+
+                <View style={styles.flex1}>
+                <Pressable onLongPress={() => confirmDelete(item)} onPress={() => toggle(item)}>
+                  <Text style={[styles.name, item.checked ? styles.nameChecked : null]} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text style={[styles.sub, item.stocked ? styles.subStocked : null]} numberOfLines={1}>
+                    {item.stocked
+                      ? t("shopping.inStock")
+                      : item.stock !== null
+                        ? t("shopping.onShelf", { count: item.stock })
+                        : t("shopping.newItem")}
+                  </Text>
+                </Pressable>
+                {/* The price: tap to type / change it */}
+                <Pressable
+                  onPress={() => openPrice(item)}
                   hitSlop={6}
                   accessibilityRole="button"
+                  accessibilityLabel={t("shopping.priceTitle")}
                 >
-                  <Icon name="add-business" size={font(16)} color={colors.blue} />
-                  <Text style={styles.makeProductText}>{t("shopping.addAsProduct")}</Text>
+                  {item.priceEach !== null ? (
+                    <Text style={styles.priceLine} numberOfLines={1}>
+                      {t("shopping.eachAndTotal", {
+                        each: formatPeso(item.priceEach),
+                        total: formatPeso(item.priceEach * item.quantity),
+                      })}
+                    </Text>
+                  ) : (
+                    <Text style={styles.addPrice}>{t("shopping.addPrice")}</Text>
+                  )}
                 </Pressable>
-              ) : null}
-              </View>
-
-              {/* How many to buy */}
-              {!item.checked ? (
-                <View style={styles.stepper}>
-                  <Pressable style={styles.stepButton} onPress={() => changeQuantity(item, -1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("home.less")}>
-                    <Icon name="remove" size={font(16)} color={colors.textSoft} />
+                {item.checked && !item.stocked && item.productId === null ? (
+                  <Pressable
+                    style={styles.makeProduct}
+                    onPress={() => makeProduct(item)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                  >
+                    <Icon name="add-business" size={font(16)} color={colors.blue} />
+                    <Text style={styles.makeProductText}>{t("shopping.addAsProduct")}</Text>
                   </Pressable>
-                  <Text style={styles.quantity}>{item.quantity}</Text>
-                  <Pressable style={[styles.stepButton, styles.stepPlus]} onPress={() => changeQuantity(item, 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("home.more")}>
-                    <Icon name="add" size={font(16)} color={colors.green} />
-                  </Pressable>
+                ) : null}
                 </View>
-              ) : (
-                <Text style={styles.quantityDone}>× {item.quantity}</Text>
-              )}
-              <Pressable onPress={() => confirmDelete(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("common.delete")}>
-                <Icon name="close" size={font(18)} color={colors.textMuted} />
-              </Pressable>
-            </View>
+
+                {/* How many to buy */}
+                {!item.checked ? (
+                  <View style={styles.stepper}>
+                    <Pressable style={styles.stepButton} onPress={() => changeQuantity(item, -1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("home.less")}>
+                      <Icon name="remove" size={font(16)} color={colors.textSoft} />
+                    </Pressable>
+                    <Text style={styles.quantity}>{item.quantity}</Text>
+                    <Pressable style={[styles.stepButton, styles.stepPlus]} onPress={() => changeQuantity(item, 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("home.more")}>
+                      <Icon name="add" size={font(16)} color={colors.green} />
+                    </Pressable>
+                  </View>
+                ) : (
+                  <Text style={styles.quantityDone}>× {item.quantity}</Text>
+                )}
+                <Pressable onPress={() => confirmDelete(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("common.delete")}>
+                  <Icon name="close" size={font(18)} color={colors.textMuted} />
+                </Pressable>
+              </View>
+            </SwipeRow>
           </Animated.View>
         )}
       />
