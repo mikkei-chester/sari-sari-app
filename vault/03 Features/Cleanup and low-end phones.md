@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.3.1
 ---
 # Cleanup and low-end phones
