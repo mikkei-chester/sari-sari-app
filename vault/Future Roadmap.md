@@ -14,6 +14,7 @@ Write: date · who · what they said · which screen. Then turn it into a fix or
 - 2026-10-21 · Mikkei · [[Feedback 2026-10-21]]: Low stock → Restock (and many at once), Counter Mode receipt before Next customer + where receipts are, reuse past shopping lists, PIN once (stay unlocked a while).
 
 ## Next (after real use in the store)
+- [[Sarry's own look - icons, bubbles, poses]] (PARKED 2026-10-24, prompts + steps saved): own icon set, bubbles with feelings, more poses.
 - Whatever my parents complain about comes first (the section above).
 - [[End-of-day close]]: Shows at night if the drawer money matches the sales, and gives the family one summary to read.
 - [[Bilihin list]]: Shopping for the store gets faster and nothing gets forgotten at the supplier.

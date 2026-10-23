@@ -16,4 +16,6 @@ Mikkei's ideas (2026-10-23, with a food-app reference picture), after 1.5 + 1.6 
 5. [ ] **Choose what Home shows** — Settings: show / hide money card, fast actions, Quick sell, products (helps Dad's simpler phone).
 6. [x] (pulled into 1.5.0, ⚠ not tested: each doing pose moves by itself in `Mascot` (`still` turns it off). Report + Insights: investigating with what she found; Low stock: counting; Price check + no search results: searching; tips + tour: pointing; overdue strip, Close the day short, dangerous popups: worried; pull-to-refresh: busy) **Sarry's 6 new poses in the app, with small animations** (Reanimated, no new library). The poses are already in `Mascot` ([[Mascot Sarry]]): investigating (Reports / Insights / Close the day: the glass sways), searching (no results, Price check), counting (Low stock, Count shelf), pointing (tips, tour), worried (overdue utang, sold out), busy (pull-to-refresh: sweeps).
 
+**Parked with all prompts:** [[Sarry's own look - icons, bubbles, poses]] (own icon set, bubbles with feelings, 8 more poses). Item 2's bubble is the stand-in until then.
+
 Look refresh (gradient top + big greeting with one colored word, floating pill tab bar, from the reference) stays a separate step; real users' feedback first.

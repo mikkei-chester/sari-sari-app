@@ -1,0 +1,107 @@
+---
+status: todo
+version: after 1.5.0
+parked: 2026-10-24
+---
+# Sarry's own look: icons, bubbles with feelings, more poses
+
+**PARKED on 2026-10-24** by Mikkei: ship 1.5.0 first, pick this up after. Everything needed to restart is on this page.
+
+## What it does (one sentence)
+Gives Sarry a look nobody else has: her own icon set, speech bubbles whose shape shows her feeling, and poses for more features.
+
+## Why
+Mikkei: "we want to have our own style". Today the app mixes two stock icon sets, and Sarry talks in one plain bubble.
+
+## Decided so far
+- Icons: **our own set, drawn by Manus as SVG** → [[Own icon style made with Manus]] (beat stock styles A/B/C).
+- Bubbles: **drawn in code**, 5 feelings: Talk (greeting, tips) · Think (cloud + dots: Insights, Report) · Excited (spiky burst: first sale, goal, utang fully paid) · Worried (wobbly: overdue, sold out, red popups) · Whisper (dashed: Price check, no search results). Hand-drawn outline, white inside.
+- Sarry's looping pose animations: **removed** (Mikkei: "weird"). Tap hop + welcome bounce stay.
+- The current bubble (`src/components/SpeechBubble.tsx`, white + outline + tail) is the stand-in until then.
+
+## Where things are
+- Comparison page (icons A/B/C + the 5 bubble shapes with Sarry): `design/sarry-style-picker.html` (open in a browser) · online: claude.ai/artifact/Y7CLcfNZhyyVbt8xyjL7j2
+- Cutting a pose sheet into app files: `design/scripts/cut-pose-sheet.py` (usage at the top of the file)
+- Poses made so far: `assets/mascot/`, sheets in `design/mascot/`
+
+## Steps (when we pick it up)
+1. [ ] Mikkei stops the dev server → install `react-native-svg` (`npx expo install react-native-svg`; works in Expo Go)
+2. [ ] Manus round 1: the 20 main icons (prompt below) → files into `assets/icons/` → Claude checks they match → redo the odd ones
+3. [ ] Manus round 2: the other ~35 icons, with round 1's sheet attached as the style (Claude writes this prompt from the list of icons still on Material/Ionicons)
+4. [ ] `SarryIcon` component (SVG text via `SvgXml`, `color` → currentColor), then screen by screen off MaterialIcons + Ionicons
+5. [ ] Bubbles with feelings in code (`react-native-svg` paths that grow with the text; dark mode)
+6. [ ] Manus: 8 more poses (prompt below) → `cut-pose-sheet.py` → in `Mascot` → placed on their screens (no looping motion)
+7. [ ] Phone test, light + dark, Small and Extra large text
+
+## Prompt: Manus, icons round 1 (attach 2–3 Sarry poses)
+````
+Deliverable: "Sarry" app icon set, round 1 — 20 icons as separate SVG files, in ONE custom style that matches the attached mascot (a cheerful Filipino sari-sari store tindera, flat cartoon).
+
+The style (identical for every icon — this is the most important rule):
+- 24×24 viewBox; artwork stays inside 2–22
+- Outline drawing, ONE stroke width of 2 px, round caps and round joins, no fills
+- Friendly and soft like the mascot: generous rounded corners, slightly chunky proportions, simple shapes; one small playful detail per icon is welcome (a peso sign, a little sparkle), but never clutter
+- Readable at 20 px on a cheap phone
+- Single color only: stroke="currentColor" (the app recolors them); no other colors, no gradients, no text
+
+The 20 icons (file name — what it shows):
+home — small sari-sari store front with an awning
+utang — open notebook (listahan) with a peso sign
+scan — barcode inside a scanning frame
+report — bar chart going up
+more — three short lines
+add-product — box with a plus
+restock — box with an up arrow
+low-stock — box with a small warning mark
+expenses — wallet with a peso coin
+receipts — long paper receipt with a zigzag bottom
+shopping-list — woven market bag (bayong)
+remind — chat bubble with three dots
+alerts — bell
+search — magnifying glass
+settings — gear
+backup — cloud with an up arrow
+pin-lock — padlock
+price-check — price tag with a peso sign
+close-day — moon over a small store
+sell — cart with a plus
+
+For the 5 tab icons (home, utang, scan, report, more) ALSO make a "-filled" version (same drawing, solid shapes) for the chosen tab, e.g. home-filled.svg.
+
+Output:
+- 25 .svg files with clean code: plain paths, no embedded images, no unapplied transforms, no hidden layers, no width/height attributes (only the viewBox)
+- One preview sheet PNG: all icons in a grid on white, each labeled, plus a second row showing 6 of them at 20 px
+
+Before delivering: put all icons side by side and redo any that looks heavier, lighter, bigger or "from another set" than the rest. Check every file uses only stroke="currentColor", stroke-width 2, round caps and joins.
+````
+
+## Prompt: Manus, 8 more poses (attach the poses in assets/mascot/)
+````
+Deliverable: 8 more poses of my app mascot "Sarry", as separate image files.
+
+Character reference: the attached images are Sarry's official poses (a friendly Filipino sari-sari store tindera, flat cartoon style, green apron with a yellow tag). Every new pose MUST match them exactly: same face, hair, apron, outfit colors, proportions and line weight. Do not redesign her.
+
+The 8 poses (each tied to an app feature):
+1. scanning: holding a handheld barcode scanner toward the viewer, focused smile
+2. cash: fanning a few peso bills in one hand, cheerful
+3. listahan: writing in a small notebook with a pencil, the notebook open toward her
+4. restocking: carrying a cardboard box in both arms, slightly leaning back
+5. shopping: holding a woven market bag (bayong) on one arm, walking
+6. receipt: handing a long paper receipt forward with both hands
+7. backup: hugging a smartphone to her chest, relieved smile
+8. locking: holding up a small golden key, winking
+
+Output requirements:
+- 8 separate PNG files, 1024×1024 px, TRANSPARENT background, named sarry-scanning.png, sarry-cash.png, sarry-listahan.png, sarry-restocking.png, sarry-shopping.png, sarry-receipt.png, sarry-backup.png, sarry-locking.png
+- Full body, centered, the same scale in all 8, about a 6% empty margin on every side
+- No scenery, ground shadow, text, labels or watermark
+- Props use her outfit's palette plus one warm accent color
+- Each pose reads clearly at 80×80 px on a phone
+- Also deliver one preview sheet (4×2 grid on white)
+
+Before delivering: compare each pose with the reference and redo any where her face, hair or outfit differs. Tell me if any file could not be made with a truly transparent background.
+````
+Poses → where they'd go: scanning (Scan to sell, Counter Mode), cash (Close the day, money card, Bayad), listahan (Utang, + Utang), restocking (Restock, Add product), shopping (Shopping list), receipt (Receipts, after a sale), backup (Backup), locking (PIN, app lock, Security).
+
+## Links
+[[Version 1.7 plan]] · [[Own icon style made with Manus]] · [[Mascot - Sarry the Tindera]] · [[Future Roadmap]]
