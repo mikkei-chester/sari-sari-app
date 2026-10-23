@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import { IconName } from "@/components/Button";
 import Card from "@/components/Card";
@@ -13,6 +13,7 @@ import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
+import { allowNotifications, CLOSE_TIMES, DEFAULT_CLOSE_HOUR, planReminders } from "@/notify";
 import { scanOk, setScanSoundOn } from "@/feedback";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
 import { fonts, TextSize } from "@/theme";
@@ -68,6 +69,12 @@ export default function SettingsScreen() {
   const [goalText, setGoalText] = useState("");
   // Beep on a good scan (the vibration is always on)
   const [soundOn, setSoundOn] = useState(true);
+  // Reminders (phone notifications): which are on, and the closing hour
+  const [remindLow, setRemindLow] = useState(false);
+  const [remindClose, setRemindClose] = useState(false);
+  const [remindBackup, setRemindBackup] = useState(false);
+  const [closeHour, setCloseHour] = useState(DEFAULT_CLOSE_HOUR);
+  const [notAllowed, setNotAllowed] = useState(false);
   // When the last automatic backup was made (UTC text, null = never)
   const [autoBackupAt, setAutoBackupAt] = useState<string | null>(null);
 
@@ -75,6 +82,14 @@ export default function SettingsScreen() {
     getSetting(db, "store_name")
       .then((saved) => setStoreName(saved ?? ""))
       .catch((error) => console.log("Couldn't load the store name:", error));
+    async function loadReminders() {
+      setRemindLow((await getSetting(db, "notif_low")) === "1");
+      setRemindClose((await getSetting(db, "notif_close")) === "1");
+      setRemindBackup((await getSetting(db, "notif_backup")) === "1");
+      const hour = Number(await getSetting(db, "notif_close_hour"));
+      setCloseHour(CLOSE_TIMES.includes(hour) ? hour : DEFAULT_CLOSE_HOUR);
+    }
+    loadReminders().catch((error) => console.log("Couldn't load the reminders:", error));
     getSetting(db, "auto_backup_at")
       .then(setAutoBackupAt)
       .catch((error) => console.log("Couldn't load the backup time:", error));
@@ -95,6 +110,34 @@ export default function SettingsScreen() {
     setSetting(db, "scan_sound", on ? "1" : "0").catch((error) =>
       console.log("Couldn't save the scan sound:", error)
     );
+  }
+
+  // Turn one reminder on/off. Turning one ON asks Android for permission
+  // (once); then all reminders are planned again.
+  async function setReminder(key: "notif_low" | "notif_close" | "notif_backup", on: boolean) {
+    if (key === "notif_low") setRemindLow(on);
+    if (key === "notif_close") setRemindClose(on);
+    if (key === "notif_backup") setRemindBackup(on);
+    try {
+      if (on) {
+        const allowed = await allowNotifications();
+        setNotAllowed(!allowed);
+      }
+      await setSetting(db, key, on ? "1" : "0");
+      await planReminders(db);
+    } catch (error) {
+      console.log("Couldn't save the reminder:", error);
+    }
+  }
+
+  async function chooseCloseHour(hour: number) {
+    setCloseHour(hour);
+    try {
+      await setSetting(db, "notif_close_hour", String(hour));
+      await planReminders(db);
+    } catch (error) {
+      console.log("Couldn't save the hour:", error);
+    }
   }
 
   // Empty, 0 or not a number → no goal (the bar on Home hides)
@@ -185,6 +228,49 @@ export default function SettingsScreen() {
             accessibilityLabel={t("settings.simpleMode")}
           />
         </View>
+      </Card>
+
+      <Header title={t("settings.remindersTitle")} />
+      <Card>
+        <Text style={styles.note}>{t("settings.remindersHint")}</Text>
+        {notAllowed ? <Text style={[styles.note, { color: colors.red }]}>{t("settings.remindNotAllowed")}</Text> : null}
+        {(
+          [
+            { key: "notif_low", label: t("settings.remindLow"), on: remindLow },
+            { key: "notif_close", label: t("settings.remindClose"), on: remindClose },
+            { key: "notif_backup", label: t("settings.remindBackup"), on: remindBackup },
+          ] as const
+        ).map((item) => (
+          <View key={item.key}>
+            <View style={[styles.switchRow, styles.reminderRow]}>
+              <Text style={[styles.switchTitle, styles.switchText]}>{item.label}</Text>
+              <Switch
+                value={item.on}
+                onValueChange={(on) => setReminder(item.key, on)}
+                trackColor={{ false: colors.border, true: colors.green }}
+                thumbColor={colors.white}
+                accessibilityLabel={item.label}
+              />
+            </View>
+            {/* Close the day: pick the hour (6–9 PM) */}
+            {item.key === "notif_close" && item.on ? (
+              <View style={styles.hourRow}>
+                <Text style={styles.note}>{t("settings.remindCloseAt")}</Text>
+                {CLOSE_TIMES.map((hour) => (
+                  <Pressable
+                    key={hour}
+                    style={[styles.hourChip, closeHour === hour ? styles.hourChipOn : null]}
+                    onPress={() => chooseCloseHour(hour)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: closeHour === hour }}
+                  >
+                    <Text style={[styles.hourText, closeHour === hour ? styles.hourTextOn : null]}>{hour - 12} PM</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        ))}
       </Card>
 
       <Header title={t("settings.sarryTitle")} />
@@ -339,6 +425,35 @@ export default function SettingsScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    reminderRow: {
+      marginTop: 10,
+    },
+    hourRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      flexWrap: "wrap",
+      gap: 6,
+      marginTop: 6,
+    },
+    hourChip: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    hourChipOn: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
+    hourText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    hourTextOn: {
+      color: colors.white,
+    },
     switchRow: {
       flexDirection: "row",
       alignItems: "center",

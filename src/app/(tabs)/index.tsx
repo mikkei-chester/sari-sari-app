@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getAlerts } from "@/alerts";
 import { categoryIcon } from "@/categoryIcon";
 import { afterSale } from "@/celebrate";
+import { planReminders } from "@/notify";
 import { keyTap, scanError } from "@/feedback";
 import { autoBackupIfDue } from "@/backup";
 import { RestockPreset, suggestRestock } from "@/packs";
@@ -371,6 +372,7 @@ export default function Index() {
       setDailyGoal(goalText !== null ? Number(goalText) : null);
       setAlertCount((await getAlerts(db)).length);
       setSetupSteps(await getSetupSteps(db));
+      planReminders(db); // phone reminders with today's numbers (no await)
       setSetupHidden((await getSetting(db, "setup_card_hidden")) === "1");
     } catch (error) {
       console.log("Couldn't load the home screen:", error);

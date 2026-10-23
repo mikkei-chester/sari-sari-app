@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sarry",
     "slug": "sari-sari-app",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "sarisariapp",
@@ -22,7 +22,7 @@
       "permissions": [
         "android.permission.CAMERA"
       ],
-      "versionCode": 7
+      "versionCode": 8
     },
     "web": {
       "output": "static",

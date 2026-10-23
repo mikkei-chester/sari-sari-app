@@ -408,6 +408,18 @@ export const en = {
     couldntRemove: "Couldn't remove",
   },
 
+  // Phone notifications (src/notify.ts)
+  notify: {
+    lowTitle: "{{count}} items running low",
+    lowTitle_one: "1 item running low",
+    lowBody: "{{names}}. Tap to restock or add them to the shopping list.",
+    closeTitle: "Close the day? 🌙",
+    closeBody: "Count the drawer and see today's story with Sarry.",
+    backupTitle: "Time for a backup ☁️",
+    backupBody: "No backup sent for {{count}} days. Tap to send one to Google Drive.",
+    backupNever: "You haven't sent a backup yet. Tap to send one to Google Drive.",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",
@@ -587,6 +599,13 @@ export const en = {
     simpleTitle: "Simple mode",
     simpleMode: "Simple mode",
     simpleHint: "Only the essentials: sell, products, stock, utang. Hides the Report, puhunan / tubo, expenses and transactions. Turning it off needs the PIN.",
+    remindersTitle: "Reminders",
+    remindersHint: "Sarry reminds you on this phone, even when the app is closed.",
+    remindLow: "Low stock (every morning, 8 AM)",
+    remindClose: "Close the day",
+    remindCloseAt: "At",
+    remindBackup: "Backup (when none was sent for a week)",
+    remindNotAllowed: "Notifications are blocked for Sarry. Allow them in the phone's Settings → Apps → Sarry → Notifications.",
     sarryTitle: "Sarry",
     sarryOn: "Sarry's tips and reactions",
     sarryHint: "Her greeting on Home, her tips, and what she says when you tap her. Turn off for a quiet app.",

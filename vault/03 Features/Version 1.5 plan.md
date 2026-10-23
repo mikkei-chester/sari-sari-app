@@ -34,3 +34,8 @@ Picked by Mikkei on 2026-10-23, to build **after 1.4 is installed** (1.4 is froz
 Rule: Sarry never slows down selling; reduce motion respected.
 
 Later, with the look refresh (after 1–2 weeks of the parents' feedback): gradient top + Sarry greeting on Home, older screens, Stitch directions.
+
+## Phone reminders (2026-10-24)
+- [x] (⚠ not tested) [[Phone reminders]]: low stock, close the day, backup ([[Local reminders with expo-notifications]]). Closing reminder done this way.
+
+**1.5 complete → version 1.5.0 / versionCode 8.**

@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { AppLockProvider, useAppLock } from "@/components/AppLock";
 import CounterMode from "@/components/CounterMode";
 import Celebration from "@/components/Celebration";
+import NotificationTaps from "@/components/NotificationTaps";
 import Opening from "@/components/Opening";
 import { setUpDatabase } from "@/db";
 // Importing this file starts i18next (the translations) once, for the whole app
@@ -124,6 +125,8 @@ export default function RootLayout() {
           <Opening />
           {/* Sarry's celebrations (first sale, milestones, goal) */}
           <Celebration />
+          {/* A tapped reminder opens its screen */}
+          <NotificationTaps />
         </AppLockProvider>
       </ThemeProvider>
     </SQLiteProvider>

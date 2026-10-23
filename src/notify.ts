@@ -1,0 +1,107 @@
+// Phone notifications for the OWNER (Mikkei picked: low stock, close the
+// day, backup). All local: scheduled on this phone, no internet, no server.
+//
+// A scheduled notification's words are fixed when it's scheduled, so
+// planReminders(db) cancels them all and plans them again with TODAY's
+// numbers every time Sarry opens (Home calls it). Off by default: Settings →
+// Reminders turns each one on (and Android asks to allow notifications once).
+import * as Notifications from "expo-notifications";
+import { SQLiteDatabase } from "expo-sqlite";
+import { Platform } from "react-native";
+
+import { daysSince, localDateText } from "@/dates";
+import { getAllProducts, getSetting } from "@/db";
+import i18n from "@/i18n";
+
+const CHANNEL = "reminders";
+const LOW_STOCK_HOUR = 8; // 8:00 AM: before the store gets busy
+const BACKUP_HOUR = 10; // 10:00 AM
+const BACKUP_AFTER_DAYS = 7;
+export const CLOSE_TIMES = [18, 19, 20, 21]; // the choices in Settings (6–9 PM)
+export const DEFAULT_CLOSE_HOUR = 19;
+
+// While Sarry is open, still show a notification as a banner
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
+
+// Ask Android for permission (once; later it just answers). true = allowed.
+export async function allowNotifications(): Promise<boolean> {
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync(CHANNEL, {
+      name: "Sarry reminders",
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) {
+    return true;
+  }
+  const asked = await Notifications.requestPermissionsAsync();
+  return asked.granted;
+}
+
+// One daily reminder at hour:00, with a screen to open when it's tapped
+async function daily(title: string, body: string, hour: number, route: string) {
+  await Notifications.scheduleNotificationAsync({
+    content: { title: title, body: body, data: { route: route } },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour: hour,
+      minute: 0,
+      channelId: CHANNEL,
+    },
+  });
+}
+
+// Cancel everything, then plan what's switched on, with today's numbers
+export async function planReminders(db: SQLiteDatabase) {
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    const lowOn = (await getSetting(db, "notif_low")) === "1";
+    const closeOn = (await getSetting(db, "notif_close")) === "1";
+    const backupOn = (await getSetting(db, "notif_backup")) === "1";
+    if (!lowOn && !closeOn && !backupOn) {
+      return;
+    }
+    const permission = await Notifications.getPermissionsAsync();
+    if (!permission.granted) {
+      return; // not allowed: nothing would show anyway
+    }
+    const t = i18n.t.bind(i18n);
+
+    // 1. Low stock, every morning (only while something IS low)
+    if (lowOn) {
+      const products = await getAllProducts(db);
+      const low = products.filter((p) => p.trackStock && p.stock <= p.lowStockLevel);
+      if (low.length > 0) {
+        const names = low.slice(0, 3).map((p) => p.name).join(", ");
+        await daily(t("notify.lowTitle", { count: low.length }), t("notify.lowBody", { names: names }), LOW_STOCK_HOUR, "/low-stock");
+      }
+    }
+
+    // 2. Close the day, every evening at the chosen hour
+    if (closeOn) {
+      const saved = Number(await getSetting(db, "notif_close_hour"));
+      const hour = CLOSE_TIMES.includes(saved) ? saved : DEFAULT_CLOSE_HOUR;
+      await daily(t("notify.closeTitle"), t("notify.closeBody"), hour, "/today");
+    }
+
+    // 3. Backup: only when none was SENT for a week (or never)
+    if (backupOn) {
+      const last = await getSetting(db, "last_backup_at");
+      const days = last !== null ? daysSince(localDateText(new Date(last))) - 1 : null;
+      if (days === null || days >= BACKUP_AFTER_DAYS) {
+        const body = days === null ? t("notify.backupNever") : t("notify.backupBody", { count: days });
+        await daily(t("notify.backupTitle"), body, BACKUP_HOUR, "/backup");
+      }
+    }
+  } catch (error) {
+    console.log("Couldn't plan the reminders:", error); // never break the app over this
+  }
+}
