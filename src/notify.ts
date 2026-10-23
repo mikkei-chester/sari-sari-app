@@ -25,7 +25,8 @@ export const Notifications: typeof NotificationsModule | null = isRunningInExpoG
   : require("expo-notifications");
 
 const CHANNEL = "reminders";
-const LOW_STOCK_HOUR = 8; // 8:00 AM: before the store gets busy
+export const LOW_TIMES = [6, 7, 8, 9, 10]; // the morning choices in Settings (6–10 AM)
+export const DEFAULT_LOW_HOUR = 8; // before the store gets busy
 const BACKUP_HOUR = 10; // 10:00 AM
 const BACKUP_AFTER_DAYS = 7;
 export const CLOSE_TIMES = [18, 19, 20, 21]; // the choices in Settings (6–9 PM)
@@ -103,7 +104,9 @@ export async function planReminders(db: SQLiteDatabase) {
       const low = products.filter((p) => p.trackStock && p.stock <= p.lowStockLevel);
       if (low.length > 0) {
         const names = low.slice(0, 3).map((p) => p.name).join(", ");
-        await daily(t("notify.lowTitle", { count: low.length }), t("notify.lowBody", { names: names }), LOW_STOCK_HOUR, "/low-stock");
+        const savedLow = Number(await getSetting(db, "notif_low_hour"));
+        const lowHour = LOW_TIMES.includes(savedLow) ? savedLow : DEFAULT_LOW_HOUR;
+        await daily(t("notify.lowTitle", { count: low.length }), t("notify.lowBody", { names: names }), lowHour, "/low-stock");
       }
     }
 

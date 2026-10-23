@@ -442,13 +442,14 @@ export default function Index() {
 
   // The tour's stops (null = a tip in the middle of the screen)
   const tourSteps: TourStep[] = [
-    { target: "search", title: t("tour.searchTitle"), text: t("tour.searchText"), scroll: true },
-    { target: "money", title: t("tour.moneyTitle"), text: t("tour.moneyText"), scroll: true },
-    { target: "tiles", title: t("tour.tilesTitle"), text: t("tour.tilesText"), scroll: true },
-    { target: "products", title: t("tour.productsTitle"), text: t("tour.productsText"), scroll: true, wide: true },
-    { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText") },
-    { target: "bell", title: t("tour.bellTitle"), text: t("tour.bellText") },
-    { target: null, title: t("tour.doneTitle"), text: t("tour.doneText") },
+    // pose = what Sarry is doing at each stop
+    { target: "search", title: t("tour.searchTitle"), text: t("tour.searchText"), scroll: true, pose: "searching" },
+    { target: "money", title: t("tour.moneyTitle"), text: t("tour.moneyText"), scroll: true, pose: "cash" },
+    { target: "tiles", title: t("tour.tilesTitle"), text: t("tour.tilesText"), scroll: true, pose: "pointing" },
+    { target: "products", title: t("tour.productsTitle"), text: t("tour.productsText"), scroll: true, wide: true, pose: "restocking" },
+    { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText"), pose: "scanning" },
+    { target: "bell", title: t("tour.bellTitle"), text: t("tour.bellText"), pose: "worried" },
+    { target: null, title: t("tour.doneTitle"), text: t("tour.doneText"), pose: "celebrate" },
   ];
 
   // The very first time: open the first-time setup (once; it saves

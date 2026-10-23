@@ -51,9 +51,9 @@ function makeStyles({ colors, font }: Theme) {
       gap: 6,
       marginBottom: 12,
     },
-    // As wide as the words (up to the screen's edge), not always full width
+    // The bubble takes all the room next to Sarry, so the words never get cut
     bubble: {
-      flexShrink: 1,
+      flex: 1,
       marginTop: 4,
     },
     inside: {
@@ -62,7 +62,7 @@ function makeStyles({ colors, font }: Theme) {
       gap: 8,
     },
     flex1: {
-      flexShrink: 1,
+      flex: 1,
     },
     title: {
       fontSize: font(14),

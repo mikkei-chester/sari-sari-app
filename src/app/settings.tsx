@@ -13,7 +13,15 @@ import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
-import { allowNotifications, CLOSE_TIMES, DEFAULT_CLOSE_HOUR, Notifications, planReminders } from "@/notify";
+import {
+  allowNotifications,
+  CLOSE_TIMES,
+  DEFAULT_CLOSE_HOUR,
+  DEFAULT_LOW_HOUR,
+  LOW_TIMES,
+  Notifications,
+  planReminders,
+} from "@/notify";
 import { scanOk, setScanSoundOn } from "@/feedback";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
 import { fonts, TextSize } from "@/theme";
@@ -74,6 +82,7 @@ export default function SettingsScreen() {
   const [remindClose, setRemindClose] = useState(false);
   const [remindBackup, setRemindBackup] = useState(false);
   const [closeHour, setCloseHour] = useState(DEFAULT_CLOSE_HOUR);
+  const [lowHour, setLowHour] = useState(DEFAULT_LOW_HOUR);
   const [notAllowed, setNotAllowed] = useState(false);
   // When the last automatic backup was made (UTC text, null = never)
   const [autoBackupAt, setAutoBackupAt] = useState<string | null>(null);
@@ -88,6 +97,8 @@ export default function SettingsScreen() {
       setRemindBackup((await getSetting(db, "notif_backup")) === "1");
       const hour = Number(await getSetting(db, "notif_close_hour"));
       setCloseHour(CLOSE_TIMES.includes(hour) ? hour : DEFAULT_CLOSE_HOUR);
+      const low = Number(await getSetting(db, "notif_low_hour"));
+      setLowHour(LOW_TIMES.includes(low) ? low : DEFAULT_LOW_HOUR);
     }
     loadReminders().catch((error) => console.log("Couldn't load the reminders:", error));
     getSetting(db, "auto_backup_at")
@@ -130,10 +141,15 @@ export default function SettingsScreen() {
     }
   }
 
-  async function chooseCloseHour(hour: number) {
-    setCloseHour(hour);
+  // A reminder's time chip: save it, then plan the reminders again
+  async function chooseHour(key: "notif_low_hour" | "notif_close_hour", hour: number) {
+    if (key === "notif_low_hour") {
+      setLowHour(hour);
+    } else {
+      setCloseHour(hour);
+    }
     try {
-      await setSetting(db, "notif_close_hour", String(hour));
+      await setSetting(db, key, String(hour));
       await planReminders(db);
     } catch (error) {
       console.log("Couldn't save the hour:", error);
@@ -234,7 +250,7 @@ export default function SettingsScreen() {
       <Card>
         <Text style={styles.note}>{t("settings.remindersHint")}</Text>
         {/* Expo Go (testing): notifications aren't loaded there */}
-        {Notifications === null ? <Text style={[styles.note, { color: colors.red }]}>{t("settings.remindExpoGo")}</Text> : null}
+        {Notifications === null ? <Text style={styles.note}>{t("settings.remindExpoGo")}</Text> : null}
         {notAllowed && Notifications !== null ? <Text style={[styles.note, { color: colors.red }]}>{t("settings.remindNotAllowed")}</Text> : null}
         {(
           [
@@ -254,21 +270,25 @@ export default function SettingsScreen() {
                 accessibilityLabel={item.label}
               />
             </View>
-            {/* Close the day: pick the hour (6–9 PM) */}
-            {item.key === "notif_close" && item.on ? (
+            {/* When it's on: pick the time (low stock 6–10 AM, close the day 6–9 PM) */}
+            {(item.key === "notif_low" || item.key === "notif_close") && item.on ? (
               <View style={styles.hourRow}>
-                <Text style={styles.note}>{t("settings.remindCloseAt")}</Text>
-                {CLOSE_TIMES.map((hour) => (
-                  <Pressable
-                    key={hour}
-                    style={[styles.hourChip, closeHour === hour ? styles.hourChipOn : null]}
-                    onPress={() => chooseCloseHour(hour)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: closeHour === hour }}
-                  >
-                    <Text style={[styles.hourText, closeHour === hour ? styles.hourTextOn : null]}>{hour - 12} PM</Text>
-                  </Pressable>
-                ))}
+                {(item.key === "notif_low" ? LOW_TIMES : CLOSE_TIMES).map((hour) => {
+                  const chosen = (item.key === "notif_low" ? lowHour : closeHour) === hour;
+                  return (
+                    <Pressable
+                      key={hour}
+                      style={[styles.hourChip, chosen ? styles.hourChipOn : null]}
+                      onPress={() => chooseHour(item.key === "notif_low" ? "notif_low_hour" : "notif_close_hour", hour)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: chosen }}
+                    >
+                      <Text style={[styles.hourText, chosen ? styles.hourTextOn : null]}>
+                        {hour < 12 ? `${hour} AM` : `${hour - 12} PM`}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             ) : null}
           </View>

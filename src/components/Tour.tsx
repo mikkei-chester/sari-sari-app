@@ -4,7 +4,7 @@ import { Modal, Platform, Pressable, StatusBar, StyleSheet, Text, useWindowDimen
 import Animated from "react-native-reanimated";
 
 import Button from "@/components/Button";
-import Mascot from "@/components/Mascot";
+import Mascot, { MascotPose } from "@/components/Mascot";
 import { fonts, radius } from "@/theme";
 import { Box, measureTarget, TourTarget } from "@/tour";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -17,6 +17,7 @@ export type TourStep = {
   text: string;
   scroll?: boolean; // it's inside the screen's list: scroll it into view first
   wide?: boolean; // light up the whole width (e.g. a row of product cards)
+  pose?: MascotPose; // what Sarry is doing at this stop (default: pointing)
 };
 
 type TourProps = {
@@ -174,7 +175,7 @@ export default function Tour(props: TourProps) {
           style={[styles.tip, { top: tipTop, opacity: ready && coverHeight > 0 ? 1 : 0 }]}
         >
           <View style={styles.tipTop}>
-            <Mascot pose={isLast ? "celebrate" : "pointing"} size={isLast ? 72 : 56} />
+            <Mascot pose={step.pose ?? (isLast ? "celebrate" : "pointing")} size={isLast ? 80 : 64} />
             <View style={styles.flex1}>
               <Text style={styles.tipTitle}>{step.title}</Text>
               <Text style={styles.tipText}>{step.text}</Text>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Image, Pressable, StyleProp, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -83,7 +83,16 @@ type MascotProps = {
 const BUBBLE_MS = 2500;
 
 export default function Mascot(props: MascotProps) {
-  const size = props.size ?? 120;
+  // Narrow phones (like Dad's) get a slightly smaller Sarry, the same way the
+  // text auto-fits, so she never crowds the screen
+  const { width } = useWindowDimensions();
+  let fit = 1;
+  if (width < 360) {
+    fit = 0.85;
+  } else if (width < 400) {
+    fit = 0.92;
+  }
+  const size = Math.round((props.size ?? 120) * fit);
   const { colors, font, sarryOn } = useTheme();
   const { t } = useTranslation();
   // How far up she is right now (0 = resting): the slow breathing + a tap's hop

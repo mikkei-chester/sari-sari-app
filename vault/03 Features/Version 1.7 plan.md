@@ -7,7 +7,7 @@ version: 1.7
 Mikkei's ideas (2026-10-23, with a food-app reference picture), after 1.5 + 1.6 ship. Each: describe → OK → build → phone test.
 
 ## Quick wins
-1. [ ] **Reminder times** — Low stock and Backup get a time choice like Close the day (Low: 6–10 AM). Settings → Reminders tighter: one card, one row per reminder (switch + time).
+1. [x] (pulled into 1.5.0, ⚠ not tested: Low stock 6–10 AM chips like Close the day; no "At"; shorter Settings hints; calm grey Expo Go note. Backup keeps 10 AM) **Reminder times** — Low stock and Backup get a time choice like Close the day (Low: 6–10 AM). Settings → Reminders tighter: one card, one row per reminder (switch + time).
 2. [x] (pulled into 1.5.0, ⚠ not tested: `SpeechBubble` + `SarrySays`; Home greeting, first-time tips, empty screens) **Sarry talks in a speech bubble** — her greeting / tips in a rounded bubble with a tail pointing at her (not a square box).
 3. [ ] **Utang payer badges** (owner only, hidden in Counter Mode, never on receipts / reminders, neutral words): 🟢 Good payer (pays regularly, kept last promise) · 🟡 Slow (no payment 30+ days) · 🔴 Promise missed. From data we already have (payment dates, promise date).
 

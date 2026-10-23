@@ -44,10 +44,10 @@ export default function SarryGreeting(props: SarryGreetingProps) {
       <Mascot pose={props.pose ?? "hello"} size={72} />
       {/* The speech bubble, with a little tail pointing at her */}
       <SpeechBubble tail="left" style={styles.bubble}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={styles.title}>
           {t(greetingKey())}
         </Text>
-        <Text style={styles.line} numberOfLines={2}>
+        <Text style={styles.line}>
           {tip !== null ? `💡 ${t(tip)}` : props.line ?? t(greetingLineKey())}
         </Text>
       </SpeechBubble>
@@ -64,9 +64,9 @@ function makeStyles({ colors, font }: Theme) {
       gap: 6,
       marginBottom: 12,
     },
-    // As wide as the words (up to the screen's edge), not always full width
+    // The bubble takes all the room next to Sarry, so the words never get cut
     bubble: {
-      flexShrink: 1,
+      flex: 1,
       marginTop: 4,
     },
     title: {
