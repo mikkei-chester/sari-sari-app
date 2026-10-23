@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.4
 ---
 # PIN pad
@@ -11,5 +11,5 @@ Mikkei's idea (2026-10-23): number buttons instead of the keyboard, like GCash /
 - Not changed (yet): setting / changing the PIN in Lock & PIN still uses the keyboard (type it twice + recovery code).
 
 ## Done when
-- [x] Built
+- [x] Built, released in 1.4.0
 - [ ] Phone: unlock with the pad; wrong PIN shakes; fingerprint key; PIN popup before editing a product; leaving Counter Mode

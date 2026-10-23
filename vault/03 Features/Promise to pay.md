@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.4
 ---
 # Promise to pay
@@ -12,5 +12,5 @@ Idea #10 from [[Future features]], picked for 1.4. "Babayaran sa Biyernes."
 - DB v13: `customers.promise_date` (local "YYYY-MM-DD"), `customers.promise_note`; `setCustomerPromise`. Helpers in `src/promise.ts` (choices, status, label). No date-picker library (chips + ±1 day instead).
 
 ## Done when
-- [x] Built
+- [x] Built, released in 1.4.0
 - [ ] Phone: set Friday + note → row + list show it; set yesterday (−1) → red + 🔔 alert; pay all → promise gone

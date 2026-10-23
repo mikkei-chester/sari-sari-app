@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.4
 ---
 # Price check
@@ -12,5 +12,5 @@ Idea #3 from [[Future features]], picked for 1.4. For customers asking "magkano 
 - The switch resets when you leave the screen.
 
 ## Done when
-- [x] Built
+- [x] Built, released in 1.4.0
 - [ ] Phone: More → Price check → scan → price shows, stock unchanged → Sell 1 → it's in the list, mode is Sell

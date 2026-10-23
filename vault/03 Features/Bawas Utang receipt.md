@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.4
 ---
 # Bawas Utang receipt
@@ -11,5 +11,5 @@ Idea #13 from [[Future features]], picked for 1.4.
 - Code: `src/components/BayadReceipt.tsx` (Sheet), `bayadInfoFor` / `shareBayad` in `src/app/customer/[id].tsx`. No database change.
 
 ## Done when
-- [x] Built
+- [x] Built, released in 1.4.0
 - [ ] Phone: Bayad ₱200 of ₱500 → receipt Before 500 / Paid 200 / Still owes 300, 40%-ish bar; Share; tap an old payment → its receipt; Delete this payment (PIN)

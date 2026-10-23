@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.4
 ---
 # Setup checklist
@@ -10,5 +10,5 @@ version: 1.4
 - The card goes away when all 7 are done, or with **Hide this** (setting `setup_card_hidden`).
 
 ## Done when
-- [x] Built
+- [x] Built, released in 1.4.0
 - [ ] Phone: card shows the right count; tap a step → right screen; do it → back on Home it's ticked; Hide this

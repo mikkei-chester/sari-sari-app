@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.4
 ---
 # Feature tour
@@ -10,7 +10,7 @@ version: 1.4
 - Existing phones get the tour once too (new feature showcase).
 
 ## Done when
-- [x] Built
+- [x] Built, released in 1.4.0
 - [ ] Phone: the lit boxes line up with the real parts (status bar / edge-to-edge offsets!), Skip, Next, last step, Take the tour again
 
 ## Problems seen on the phone (2026-10-23) → fix in 1.5
