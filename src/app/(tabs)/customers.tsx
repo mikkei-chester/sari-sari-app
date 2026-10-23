@@ -10,6 +10,7 @@ import EmptyState from "@/components/EmptyState";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
 import Input from "@/components/Input";
+import Mascot from "@/components/Mascot";
 import Money from "@/components/Money";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
@@ -202,7 +203,7 @@ export default function CustomersScreen() {
         </View>
         {overdueCount > 0 ? (
           <Pressable style={styles.overdueStrip} onPress={() => setFilter("overdue")} accessibilityRole="button">
-            <Icon name="warning" size={font(18)} color={colors.yellow} />
+            <Mascot pose="worried" size={40} />
             <View style={styles.flex1}>
               <Text style={styles.overdueTitle}>
                 {t("utang.overdueStrip", { count: overdueCount, amount: formatPeso(overdueTotal) })}

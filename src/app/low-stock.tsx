@@ -8,6 +8,7 @@ import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import ScreenTip from "@/components/ScreenTip";
+import SarrySays from "@/components/SarrySays";
 import { getLowStockProducts, Product, restock } from "@/db";
 import { RestockPreset, suggestRestock } from "@/packs";
 import { cardShadow, fonts, radius } from "@/theme";
@@ -91,6 +92,9 @@ export default function LowStockScreen() {
     <View style={styles.screen}>
       {/* Sarry's tip, the first time only */}
       <ScreenTip id="lowStock" />
+      {products.length > 0 ? (
+        <SarrySays pose="counting" size={52} text={t("sarrySays.lowCounted", { count: products.length })} />
+      ) : null}
 
       {/* Only when there's something to buy */}
       {products.length > 0 ? (

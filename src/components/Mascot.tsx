@@ -8,6 +8,7 @@ import Animated, {
   withRepeat,
   withSequence,
   withSpring,
+  withDelay,
   withTiming,
 } from "react-native-reanimated";
 
@@ -60,6 +61,9 @@ type MascotProps = {
   // Tap her: she hops and says a friendly line in a bubble (2.5 s).
   // Off when Settings → Sarry's tips and reactions is off.
   talk?: boolean;
+  // The 6 "doing" poses move by themselves (the glass sways, she sweeps…).
+  // still = don't.
+  still?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -72,6 +76,10 @@ export default function Mascot(props: MascotProps) {
   // How far up she is right now (0 = resting): the slow breathing + a tap's hop
   const lift = useSharedValue(0);
   const hop = useSharedValue(0);
+  // The doing poses' own motion: tilt (degrees), sideways and down (px)
+  const rock = useSharedValue(0);
+  const shift = useSharedValue(0);
+  const nod = useSharedValue(0);
   // The line in her bubble (null = no bubble), and the last one (no repeats)
   const [line, setLine] = useState<SarryLineKey | null>(null);
   const lastLine = useRef<SarryLineKey | null>(null);
@@ -114,8 +122,71 @@ export default function Mascot(props: MascotProps) {
     );
   }, [props.bounce]);
 
+  // Each doing pose gets a small loop that fits what she's doing.
+  // Setting a value (= 0) stops the old loop when the pose changes.
+  useEffect(() => {
+    rock.value = 0;
+    shift.value = 0;
+    nod.value = 0;
+    if (props.still) {
+      return;
+    }
+    const ease = Easing.inOut(Easing.quad);
+    if (props.pose === "investigating") {
+      // The magnifying glass sways slowly
+      rock.value = withRepeat(
+        withSequence(withTiming(-5, { duration: 700, easing: ease }), withTiming(5, { duration: 700, easing: ease })),
+        -1,
+        true
+      );
+    } else if (props.pose === "searching") {
+      // Looking left and right
+      shift.value = withRepeat(
+        withSequence(withTiming(-4, { duration: 900, easing: ease }), withTiming(4, { duration: 900, easing: ease })),
+        -1,
+        true
+      );
+    } else if (props.pose === "counting") {
+      // A small nod per item counted
+      nod.value = withRepeat(
+        withSequence(withTiming(2, { duration: 300, easing: ease }), withTiming(0, { duration: 300, easing: ease })),
+        -1
+      );
+    } else if (props.pose === "pointing") {
+      // "Look here!": a little wiggle
+      rock.value = withRepeat(
+        withSequence(withTiming(-3, { duration: 500, easing: ease }), withTiming(3, { duration: 500, easing: ease })),
+        -1,
+        true
+      );
+    } else if (props.pose === "worried") {
+      // A quick shiver, then a pause (withDelay = wait first)
+      shift.value = withRepeat(
+        withSequence(
+          withTiming(-1.5, { duration: 70 }),
+          withTiming(1.5, { duration: 70 }),
+          withTiming(-1.5, { duration: 70 }),
+          withTiming(0, { duration: 70 }),
+          withDelay(1400, withTiming(0, { duration: 1 }))
+        ),
+        -1
+      );
+    } else if (props.pose === "busy") {
+      // Sweeping
+      rock.value = withRepeat(
+        withSequence(withTiming(-8, { duration: 220 }), withTiming(8, { duration: 220 })),
+        -1,
+        true
+      );
+    }
+  }, [props.pose, props.still]);
+
   const bounceStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: lift.value + hop.value }],
+    transform: [
+      { translateX: shift.value },
+      { translateY: lift.value + hop.value + nod.value },
+      { rotate: `${rock.value}deg` },
+    ],
   }));
 
   const picture = (

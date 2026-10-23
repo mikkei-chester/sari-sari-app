@@ -12,6 +12,7 @@ import Icon from "@/components/Icon";
 import Money from "@/components/Money";
 import ReceiptModal from "@/components/ReceiptModal";
 import ScreenTip from "@/components/ScreenTip";
+import SarrySays from "@/components/SarrySays";
 import { categoryIcon } from "@/categoryIcon";
 import { packBreakdown } from "@/packs";
 
@@ -387,6 +388,11 @@ export default function SellScreen() {
           />
           <Button title="Skip" color="grey" outline style={styles.flex1} onPress={skipUnknown} />
         </View>
+      ) : null}
+
+      {/* Price check, nothing scanned yet: Sarry is looking */}
+      {mode === "price" && checked === null ? (
+        <SarrySays pose="searching" size={56} text={t("sarrySays.priceHint")} />
       ) : null}
 
       {/* Price check: the scanned product's price, big. Sells nothing. */}

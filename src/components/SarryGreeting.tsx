@@ -1,19 +1,20 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
 import Mascot from "@/components/Mascot";
 import PressableScale from "@/components/PressableScale";
+import SpeechBubble from "@/components/SpeechBubble";
 import { keyTap } from "@/feedback";
 import { greetingKey, greetingLineKey, randomTipKey, SarryTipKey } from "@/sarry";
-import { fonts, radius } from "@/theme";
+import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // Sarry greets you at the top of Home: her face + a speech bubble with
 // "Magandang hapon!" and a line by time of day. Tap it: she gives a tip
 // (tap again for another). Hidden when Settings → Sarry's tips is off.
 export default function SarryGreeting() {
-  const { sarryOn } = useTheme();
+  const { colors, sarryOn } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   // The tip on show (null = the normal greeting line)
@@ -35,15 +36,14 @@ export default function SarryGreeting() {
     <PressableScale style={styles.row} onPress={nextTip} accessibilityLabel={t("sarry.greetingLabel")}>
       <Mascot pose="head" size={52} />
       {/* The speech bubble, with a little tail pointing at her */}
-      <View style={styles.bubble}>
-        <View style={styles.tail} />
+      <SpeechBubble tail="left" color={colors.greenBg} style={styles.bubble}>
         <Text style={styles.title} numberOfLines={1}>
           {t(greetingKey())}
         </Text>
         <Text style={styles.line} numberOfLines={2}>
           {tip !== null ? `💡 ${t(tip)}` : t(greetingLineKey())}
         </Text>
-      </View>
+      </SpeechBubble>
     </PressableScale>
   );
 }
@@ -58,25 +58,6 @@ function makeStyles({ colors, font }: Theme) {
     },
     bubble: {
       flex: 1,
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: radius.large,
-      backgroundColor: colors.greenBg,
-    },
-    // A small triangle on the bubble's left side (made from borders)
-    tail: {
-      position: "absolute",
-      left: -7,
-      top: "50%",
-      marginTop: -7,
-      width: 0,
-      height: 0,
-      borderTopWidth: 7,
-      borderBottomWidth: 7,
-      borderRightWidth: 8,
-      borderTopColor: "transparent",
-      borderBottomColor: "transparent",
-      borderRightColor: colors.greenBg,
     },
     title: {
       fontSize: font(15),

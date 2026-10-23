@@ -317,6 +317,20 @@ export const en = {
     tip8: "Tap the money card's Hide when customers are near.",
   },
 
+  // What Sarry says on screens (next to her, in a speech bubble)
+  sarrySays: {
+    reportNone: "No sales yet today. I'll keep an eye on it.",
+    reportSome: "I checked today: {{count}} items sold, {{tubo}} tubo so far.",
+    reportSome_one: "I checked today: 1 item sold, {{tubo}} tubo so far.",
+    insightsUp: "Sales are up {{percent}}% compared with last week.",
+    insightsDown: "Sales are down {{percent}}% compared with last week.",
+    insightsSame: "I looked through all your sales.",
+    insightsBestDay: "{{day}} sells the most.",
+    lowCounted: "I counted {{count}} items running low.",
+    lowCounted_one: "I counted 1 item running low.",
+    priceHint: "Scan an item and I'll find its price.",
+  },
+
   // Pull a list down to reload it
   refresh: {
     tidying: "Sarry is tidying up…",

@@ -25,6 +25,7 @@ import Button from "@/components/Button";
 import Icon, { MIconName } from "@/components/Icon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
+import EmptyState from "@/components/EmptyState";
 import Mascot from "@/components/Mascot";
 import SarryGreeting from "@/components/SarryGreeting";
 import PressableScale from "@/components/PressableScale";
@@ -1173,13 +1174,12 @@ export default function Index() {
         // Lets you tap Sell / − / + while the keyboard is open
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          <Text style={styles.empty}>
-            {products.length === 0
-              ? t("home.noProducts")
-              : search !== ""
-                ? t("home.noMatch", { search: search })
-                : t("home.nothingHere")}
-          </Text>
+          products.length > 0 && search !== "" ? (
+            // Sarry looks around: nothing found
+            <EmptyState icon="search-outline" title={t("home.noMatch", { search: search })} />
+          ) : (
+            <Text style={styles.empty}>{products.length === 0 ? t("home.noProducts") : t("home.nothingHere")}</Text>
+          )
         }
         // 3 small cards per row: many products fit on one screen.
         // (key: React Native can't change numColumns on a list that's

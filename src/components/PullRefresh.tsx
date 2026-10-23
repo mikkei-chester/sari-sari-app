@@ -1,15 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import Mascot from "@/components/Mascot";
 import { fonts } from "@/theme";
@@ -55,34 +47,14 @@ export function SarrySweeping(props: { visible: boolean }) {
   const { sarryOn } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
-  // She rocks left and right like she's sweeping
-  const tilt = useSharedValue(0);
-
-  useEffect(() => {
-    if (props.visible) {
-      tilt.value = withRepeat(
-        withSequence(withTiming(-8, { duration: 220 }), withTiming(8, { duration: 220 })),
-        -1, // -1 = forever (until she's hidden)
-        true
-      );
-    } else {
-      tilt.value = 0;
-    }
-  }, [props.visible]);
-
-  const sweepStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${tilt.value}deg` }],
-  }));
-
   if (!props.visible || !sarryOn) {
     return null;
   }
 
   return (
     <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} style={styles.row}>
-      <Animated.View style={sweepStyle}>
-        <Mascot pose="busy" size={52} />
-      </Animated.View>
+      {/* The busy pose sweeps by itself (Mascot) */}
+      <Mascot pose="busy" size={52} />
       <Text style={styles.text}>{t("refresh.tidying")}</Text>
     </Animated.View>
   );

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import Button, { IconName } from "@/components/Button";
+import SpeechBubble from "@/components/SpeechBubble";
 import Mascot, { MascotPose } from "@/components/Mascot";
 import { Theme, useStyles } from "@/useTheme";
 
@@ -21,7 +22,10 @@ type EmptyStateProps = {
 };
 
 function poseFor(icon: IconName): MascotPose {
-  if (icon === "search-outline" || icon === "alert-circle-outline" || icon === "person-outline") {
+  if (icon === "search-outline") {
+    return "searching";
+  }
+  if (icon === "alert-circle-outline" || icon === "person-outline") {
     return "thinking";
   }
   if (icon === "checkmark-circle-outline") {
@@ -37,8 +41,11 @@ export default function EmptyState(props: EmptyStateProps) {
     <View style={styles.box}>
       {/* Sarry the mascot (the icon still decides which pose) */}
       <Mascot pose={props.mascot ?? poseFor(props.icon)} size={110} talk style={styles.mascot} />
-      <Text style={styles.title}>{props.title}</Text>
-      {props.message !== undefined ? <Text style={styles.message}>{props.message}</Text> : null}
+      {/* What she says, in her speech bubble */}
+      <SpeechBubble tail="top" style={styles.bubble}>
+        <Text style={styles.title}>{props.title}</Text>
+        {props.message !== undefined ? <Text style={styles.message}>{props.message}</Text> : null}
+      </SpeechBubble>
       {props.actionLabel !== undefined && props.onAction !== undefined ? (
         <Button title={props.actionLabel} color="green" onPress={props.onAction} style={styles.button} />
       ) : null}
@@ -54,7 +61,11 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 20,
     },
     mascot: {
-      marginBottom: 8,
+      marginBottom: 14,
+    },
+    bubble: {
+      maxWidth: 320,
+      paddingHorizontal: 18,
     },
     title: {
       fontSize: font(17),

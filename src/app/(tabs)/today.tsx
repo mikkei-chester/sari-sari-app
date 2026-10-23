@@ -29,6 +29,7 @@ import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import ScreenTip from "@/components/ScreenTip";
 import Mascot from "@/components/Mascot";
+import SarrySays from "@/components/SarrySays";
 import Sheet from "@/components/Sheet";
 import { localDateText } from "@/dates";
 import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
@@ -323,6 +324,17 @@ export default function TodayScreen() {
       </View>
       <Text style={styles.date}>{isToday ? todayText : `${days === 7 ? t("report.week") : t("report.month")} · ${todayText}`}</Text>
 
+      {/* Sarry investigates today's numbers */}
+      {totals !== null ? (
+        <SarrySays
+          pose="investigating"
+          text={
+            totals.items === 0
+              ? t("sarrySays.reportNone")
+              : t("sarrySays.reportSome", { count: totals.items, tubo: formatPeso(totals.netProfit) })
+          }
+        />
+      ) : null}
       {/* The hero card: net tubo + margin, then sales and cash */}
       <Animated.View entering={FadeInDown.duration(260)}>
         <Gradient tone="green" style={styles.hero}>
@@ -608,7 +620,7 @@ export default function TodayScreen() {
       <Sheet visible={story !== null} title={t("story.closed")} onClose={() => setStory(null)}>
         {story !== null ? (
           <View style={styles.storyBox}>
-            <Mascot pose={story.difference < 0 ? "thinking" : "celebrate"} size={110} />
+            <Mascot pose={story.difference < 0 ? "worried" : "celebrate"} size={110} />
             <Text style={styles.storyTitle}>{story.difference < 0 ? t("story.titleShort") : t("story.title")}</Text>
             <Text style={styles.storyLine}>
               {t("story.sales", { amount: formatPeso(totals.pesos), count: totals.items })}

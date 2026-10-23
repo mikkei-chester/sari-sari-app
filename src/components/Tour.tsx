@@ -174,7 +174,7 @@ export default function Tour(props: TourProps) {
           style={[styles.tip, { top: tipTop, opacity: ready && coverHeight > 0 ? 1 : 0 }]}
         >
           <View style={styles.tipTop}>
-            <Mascot pose={isLast ? "celebrate" : "head"} size={isLast ? 72 : 44} />
+            <Mascot pose={isLast ? "celebrate" : "pointing"} size={isLast ? 72 : 56} />
             <View style={styles.flex1}>
               <Text style={styles.tipTitle}>{step.title}</Text>
               <Text style={styles.tipText}>{step.text}</Text>

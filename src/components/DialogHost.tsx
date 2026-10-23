@@ -52,7 +52,7 @@ export default function DialogHost() {
         {/* The card itself doesn't close when tapped */}
         <Pressable style={styles.cardWrap} onPress={() => {}}>
           <Animated.View entering={ZoomIn.duration(180)} style={styles.card}>
-            <Mascot pose={danger ? "thinking" : "happy"} size={72} style={styles.mascot} />
+            <Mascot pose={danger ? "worried" : "happy"} size={72} style={styles.mascot} />
             <Text style={styles.title}>{now.title}</Text>
             {now.message !== undefined && now.message !== "" ? <Text style={styles.message}>{now.message}</Text> : null}
             <View style={[styles.buttons, stacked ? styles.buttonsStacked : null]}>

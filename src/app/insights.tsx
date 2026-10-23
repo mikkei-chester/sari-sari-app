@@ -2,10 +2,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import BarChart, { Bar } from "@/components/BarChart";
 import Card from "@/components/Card";
+import SarrySays from "@/components/SarrySays";
 import { daysAgo, daysSince, localDateText } from "@/dates";
 import {
   getFirstSaleDate,
@@ -43,6 +45,7 @@ export default function InsightsScreen() {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
+  const { t } = useTranslation();
   const [loaded, setLoaded] = useState(false);
   const [historyDays, setHistoryDays] = useState(0); // days since the first sale
   const [thisWeek, setThisWeek] = useState(0); // sales, last 7 days
@@ -52,6 +55,8 @@ export default function InsightsScreen() {
   const [weekdayBars, setWeekdayBars] = useState<Bar[]>([]);
   const [hourBars, setHourBars] = useState<Bar[]>([]);
   const [categories, setCategories] = useState<{ category: string; pesos: number }[]>([]);
+  // The weekday that sells the most (for Sarry's bubble), -1 = not known yet
+  const [bestWeekday, setBestWeekday] = useState(-1);
 
   async function loadInsights() {
     try {
@@ -101,6 +106,7 @@ export default function InsightsScreen() {
         dayBars[bestDay].highlight = true; // the best day in dark green
       }
       setWeekdayBars(dayBars);
+      setBestWeekday(bestDay);
 
       // ── Busy hours: 6 AM to 10 PM ──
       const byHour = await getSalesByHour(db);
@@ -155,6 +161,18 @@ export default function InsightsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
+      {/* Sarry with her magnifying glass: what she found */}
+      <SarrySays
+        pose="investigating"
+        title={
+          trend === null
+            ? t("sarrySays.insightsSame")
+            : trend >= 0
+              ? t("sarrySays.insightsUp", { percent: Math.round(trend) })
+              : t("sarrySays.insightsDown", { percent: Math.round(-trend) })
+        }
+        text={bestWeekday >= 0 ? t("sarrySays.insightsBestDay", { day: WEEKDAYS[bestWeekday] }) : t("sarrySays.insightsSame")}
+      />
       {/* ── Forecast ── */}
       <View style={styles.forecastCard}>
         <Text style={styles.forecastLabel}>NEXT 7 DAYS (FORECAST)</Text>
