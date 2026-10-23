@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, AppState, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
+import PinPad from "@/components/PinPad";
 import Mascot from "@/components/Mascot";
 import Logo from "@/components/Logo";
 import {
@@ -159,7 +160,6 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
-  const [pinText, setPinText] = useState("");
   const [fingerprint, setFingerprint] = useState(false);
   // "Forgot the PIN?" shows the recovery code box instead
   const [recovering, setRecovering] = useState(false);
@@ -170,7 +170,6 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
     if (!props.visible) {
       return;
     }
-    setPinText("");
     setCodeText("");
     setRecovering(false);
     async function offerFingerprint() {
@@ -189,18 +188,6 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
     }
   }
 
-  async function handleUnlock() {
-    try {
-      if (await checkPin(pinText)) {
-        props.onUnlock();
-        return;
-      }
-      Alert.alert(t("lock.wrongPin"));
-      setPinText("");
-    } catch (error) {
-      Alert.alert(t("lock.couldntCheck"), String(error));
-    }
-  }
 
   async function handleRecovery() {
     try {
@@ -219,7 +206,7 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
     // onRequestClose does nothing: Android's back button can't skip the lock
     <Modal visible={props.visible} animationType="fade" onRequestClose={() => {}} statusBarTranslucent>
       <View style={styles.screen}>
-        <Mascot pose="head" size={88} />
+        <Mascot pose="head" size={72} />
         <Logo size={34} />
         <Text style={styles.title}>{t("lock.locked")}</Text>
 
@@ -241,36 +228,13 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
           </>
         ) : (
           <>
-            <Text style={styles.hint}>{t("lock.lockedHint")}</Text>
-            {fingerprint ? (
-              <Button
-                title={t("lock.useFingerprint")}
-                icon="finger-print"
-                color="green"
-                size="big"
-                style={styles.wide}
-                onPress={tryFingerprint}
-              />
-            ) : null}
-            <TextInput
-              style={styles.input}
-              placeholder={t("lock.pinPlaceholder")}
-              placeholderTextColor={colors.textMuted}
-              keyboardType="number-pad"
-              secureTextEntry
-              autoFocus={!fingerprint}
-              value={pinText}
-              onChangeText={setPinText}
-              onSubmitEditing={handleUnlock}
-              accessibilityLabel={t("lock.pinPlaceholder")}
-            />
-            <Button
-              title={t("lock.unlock")}
-              icon="lock-open-outline"
-              color="blue"
-              size="big"
-              style={styles.wide}
-              onPress={handleUnlock}
+            <Text style={styles.hint}>{t("lock.enterPin")}</Text>
+            {/* The number pad: the right PIN unlocks by itself */}
+            <PinPad
+              check={checkPin}
+              onSuccess={props.onUnlock}
+              onFingerprint={fingerprint ? tryFingerprint : undefined}
+              keySize={68}
             />
             <Pressable
               style={styles.link}
