@@ -6,6 +6,7 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "r
 
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
+import SarrySays from "@/components/SarrySays";
 import { getAllProducts, Product } from "@/db";
 import { RestockPreset } from "@/packs";
 import { cardShadow, formatPeso, radius } from "@/theme";
@@ -144,6 +145,8 @@ export default function ProductPicker(props: ProductPickerProps) {
     <Modal visible={props.visible} animationType="slide" onRequestClose={props.onCancel}>
       <View style={styles.screen}>
         <Text style={styles.title}>{props.title}</Text>
+        {/* Restocking: Sarry carrying a box */}
+        {isRestock ? <SarrySays pose="restocking" size={52} text={t("sarrySays.restockHint")} /> : null}
 
         <View style={styles.searchBar}>
           <Ionicons name="search-outline" size={18} color={colors.textMuted} />

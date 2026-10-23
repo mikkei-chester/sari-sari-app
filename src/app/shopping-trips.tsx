@@ -101,7 +101,7 @@ export default function ShoppingTripsScreen() {
           trips.length > 0 ? <Text style={styles.summary}>{t("trips.count", { count: trips.length })}</Text> : null
         }
         ListEmptyComponent={
-          <EmptyState icon="cart-outline" title={t("trips.empty")} message={t("trips.emptyMessage")} />
+          <EmptyState mascot="shopping" icon="cart-outline" title={t("trips.empty")} message={t("trips.emptyMessage")} />
         }
         renderItem={({ item }) => (
           <PressableScale

@@ -390,6 +390,11 @@ export default function SellScreen() {
         </View>
       ) : null}
 
+      {/* Selling, nothing scanned yet: Sarry with her scanner */}
+      {mode === "sell" && items.length === 0 ? (
+        <SarrySays pose="scanning" size={56} text={t("sarrySays.sellHint")} />
+      ) : null}
+
       {/* Price check, nothing scanned yet: Sarry is looking */}
       {mode === "price" && checked === null ? (
         <SarrySays pose="searching" size={56} text={t("sarrySays.priceHint")} />

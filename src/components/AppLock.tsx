@@ -207,7 +207,7 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
     // onRequestClose does nothing: Android's back button can't skip the lock
     <Modal visible={props.visible} animationType="fade" onRequestClose={() => {}} statusBarTranslucent>
       <View style={styles.screen}>
-        <Mascot pose="head" size={72} />
+        <Mascot pose="locking" size={84} />
         <Logo size={34} />
         <Text style={styles.title}>{t("lock.locked")}</Text>
 

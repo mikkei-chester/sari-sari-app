@@ -22,7 +22,8 @@ import { useTheme } from "@/useTheme";
 //
 // The pictures are 512 × 512 PNGs in assets/mascot/ (~20 KB each), made
 // from design/mascot/sarry-pose-sheet-chatgpt.png. The 6 "doing" poses
-// (investigating … busy) come from design/mascot/sarry-poses-2-sheet.png (Manus).
+// (investigating … busy) come from design/mascot/sarry-poses-2-sheet.png and the
+// 8 feature poses (scanning … locking) from sarry-poses-3-sheet.png (Manus).
 export type MascotPose =
   | "hello"
   | "happy"
@@ -35,7 +36,15 @@ export type MascotPose =
   | "counting" // clipboard: Low stock, Count shelf, Restock
   | "pointing" // tips, speech bubbles, the tour
   | "worried" // overdue utang, sold out
-  | "busy"; // sweeping: refreshing, loading
+  | "busy" // sweeping: refreshing, loading
+  | "scanning" // barcode scanner: Scan to sell
+  | "cash" // peso bills: expenses, transactions
+  | "listahan" // writing in her notebook: Utang
+  | "restocking" // carrying a box: restock
+  | "shopping" // bayong: Shopping list, past trips
+  | "receipt" // handing a receipt: Receipts
+  | "backup" // hugging her phone: Backup
+  | "locking"; // golden key: app lock
 
 // require() needs a fixed file name, so every pose is listed here once
 const POSES: Record<MascotPose, number> = {
@@ -51,6 +60,14 @@ const POSES: Record<MascotPose, number> = {
   pointing: require("../../assets/mascot/sarry-pointing.png"),
   worried: require("../../assets/mascot/sarry-worried.png"),
   busy: require("../../assets/mascot/sarry-busy.png"),
+  scanning: require("../../assets/mascot/sarry-scanning.png"),
+  cash: require("../../assets/mascot/sarry-cash.png"),
+  listahan: require("../../assets/mascot/sarry-listahan.png"),
+  restocking: require("../../assets/mascot/sarry-restocking.png"),
+  shopping: require("../../assets/mascot/sarry-shopping.png"),
+  receipt: require("../../assets/mascot/sarry-receipt.png"),
+  backup: require("../../assets/mascot/sarry-backup.png"),
+  locking: require("../../assets/mascot/sarry-locking.png"),
 };
 
 type MascotProps = {

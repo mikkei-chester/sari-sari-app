@@ -128,7 +128,7 @@ export default function ExpensesScreen() {
         data={expenses}
         keyExtractor={(item) => item.id.toString()}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<EmptyState icon="receipt-outline" title={t("empty.expensesTitle")} message={t("empty.expensesMessage")} />}
+        ListEmptyComponent={<EmptyState mascot="cash" icon="receipt-outline" title={t("empty.expensesTitle")} message={t("empty.expensesMessage")} />}
         renderItem={({ item }) => (
           <Pressable
             style={({ pressed }) => [styles.listRow, pressed ? styles.pressed : null]}

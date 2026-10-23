@@ -428,7 +428,7 @@ export default function ShoppingListScreen() {
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         ListEmptyComponent={
-          <EmptyState icon="cart-outline" title={t("shopping.empty")} message={t("shopping.emptyMessage")} />
+          <EmptyState mascot="shopping" icon="cart-outline" title={t("shopping.empty")} message={t("shopping.emptyMessage")} />
         }
         renderItem={({ item, index }) => (
           // LinearTransition: when a row moves (ticked items go down), it slides

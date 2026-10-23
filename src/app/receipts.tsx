@@ -174,7 +174,7 @@ export default function ReceiptsScreen() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <EmptyState icon="receipt-outline" title={t("receipts.empty")} message={t("receipts.emptyMessage")} />
+          <EmptyState mascot="receipt" icon="receipt-outline" title={t("receipts.empty")} message={t("receipts.emptyMessage")} />
         }
         renderItem={({ item, index }) => {
           // A date title when the day changes from the row above

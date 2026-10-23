@@ -276,6 +276,7 @@ export default function CustomersScreen() {
         ListEmptyComponent={
           customers.length === 0 ? (
             <EmptyState
+              mascot="listahan"
               icon="people-outline"
               title={t("utang.noCustomers")}
               message={t("utang.noCustomersMessage")}

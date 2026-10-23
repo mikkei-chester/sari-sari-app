@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/backup";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import SarrySays from "@/components/SarrySays";
 import { usePinGate } from "@/components/PinGate";
 import { getProductPhotoNames, getSetting, setSetting } from "@/db";
 import { shrinkOldPhotos } from "@/photos";
@@ -88,6 +90,7 @@ export default function BackupScreen() {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
+  const { t } = useTranslation();
   const { askPin, pinModal } = usePinGate();
   // UTC time text of the last backup made on this phone (null = never)
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
@@ -290,6 +293,11 @@ export default function BackupScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
+      {/* Sarry hugging her phone: is the store safe? */}
+      <SarrySays
+        pose="backup"
+        text={lastBackupAt === null ? t("sarrySays.backupNever") : lastIsOld ? t("sarrySays.backupOld") : t("sarrySays.backupOk")}
+      />
       {/* Last backup + the one main action */}
       <Card>
         <View style={styles.lastRow}>

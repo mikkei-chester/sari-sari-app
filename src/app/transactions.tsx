@@ -201,7 +201,7 @@ export default function TransactionsScreen() {
             <Text style={styles.hint}>Tap a line to change how it was paid, or to void it. Swipe it left to void quickly.</Text>
           </View>
         }
-        ListEmptyComponent={<EmptyState icon="time-outline" title={t("empty.transactionsTitle")} message={t("empty.transactionsMessage")} />}
+        ListEmptyComponent={<EmptyState mascot="cash" icon="time-outline" title={t("empty.transactionsTitle")} message={t("empty.transactionsMessage")} />}
         renderItem={({ item, index }) => {
           // A date header when the day changes from the row above
           const day = item.at.slice(0, 10);
