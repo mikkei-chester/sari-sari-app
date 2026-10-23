@@ -235,6 +235,29 @@ export const en = {
     clear: "Remove the promise",
   },
 
+  // "Finish setting up Sarry" (the card on Home + its checklist)
+  setup: {
+    title: "Finish setting up Sarry",
+    count: "{{done}} of {{total}}",
+    cardLabel: "Finish setting up Sarry, {{done}} of {{total}} done",
+    intro: "A few steps so Sarry works best for your store. They tick by themselves.",
+    hide: "Hide this",
+    storeTitle: "Store name",
+    storeHint: "Shown on Home, receipts and statements",
+    productsTitle: "Add 5 products",
+    productsHint: "The things you sell most",
+    photosTitle: "Photos for 3 products",
+    photosHint: "Easier to find on Home",
+    pinTitle: "Owner PIN",
+    pinHint: "Protects prices, voids and utang",
+    qrTitle: "GCash / Maya QR",
+    qrHint: "Customers can scan to pay",
+    backupTitle: "First backup to Google Drive",
+    backupHint: "So nothing is lost if the phone breaks",
+    goalTitle: "Daily sales goal",
+    goalHint: "A progress bar on the money card",
+  },
+
   summary: {
     share: "Share summary",
     lastDays: "last {{count}} days",

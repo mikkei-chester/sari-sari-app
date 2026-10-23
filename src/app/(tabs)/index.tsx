@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { Href, router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,7 @@ import { categoryIcon } from "@/categoryIcon";
 import { autoBackupIfDue } from "@/backup";
 import { RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
+import { getSetupSteps, SetupStep } from "@/setupChecklist";
 import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
@@ -322,6 +323,10 @@ export default function Index() {
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
+  // "Finish setting up Sarry": the steps, the sheet, and whether the card is hidden
+  const [setupSteps, setSetupSteps] = useState<SetupStep[]>([]);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [setupHidden, setSetupHidden] = useState(true); // true until loaded (no flash)
   // Room for the phone's status bar (Home has no navigation header)
   const insets = useSafeAreaInsets();
 
@@ -340,6 +345,8 @@ export default function Index() {
       const goalText = await getSetting(db, "daily_goal");
       setDailyGoal(goalText !== null ? Number(goalText) : null);
       setAlertCount((await getAlerts(db)).length);
+      setSetupSteps(await getSetupSteps(db));
+      setSetupHidden((await getSetting(db, "setup_card_hidden")) === "1");
     } catch (error) {
       console.log("Couldn't load the home screen:", error);
     }
@@ -678,6 +685,9 @@ export default function Index() {
     },
   ];
 
+  // How many setup steps are done (the card hides when it's all of them)
+  const setupDone = setupSteps.filter((step) => step.done).length;
+
   // Simple mode: leave out the money/report tools
   const shownOps = simpleMode ? fastOps.filter((op) => op.advanced !== true) : fastOps;
 
@@ -852,6 +862,27 @@ export default function Index() {
                 <Text style={styles.undoButtonText}>{t("home.undo")}</Text>
               </Pressable>
             </View>
+          ) : null}
+
+          {/* "Finish setting up Sarry · 3 of 7": until every step is done (or hidden) */}
+          {!setupHidden && setupSteps.length > 0 && setupDone < setupSteps.length ? (
+            <PressableScale
+              style={styles.setupCard}
+              onPress={() => setSetupOpen(true)}
+              accessibilityLabel={t("setup.cardLabel", { done: setupDone, total: setupSteps.length })}
+            >
+              <Mascot pose="head" size={40} />
+              <View style={styles.flex1}>
+                <Text style={styles.setupTitle}>{t("setup.title")}</Text>
+                <View style={styles.setupBarRow}>
+                  <View style={styles.flex1}>
+                    <ProgressBar value={setupDone / setupSteps.length} color={colors.green} track={colors.greyBg} height={6} />
+                  </View>
+                  <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
+                </View>
+              </View>
+              <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
+            </PressableScale>
           ) : null}
 
           {/* Fast operations: the first 5 tiles + "More", 3 per row */}
@@ -1154,6 +1185,52 @@ export default function Index() {
       />
 
 
+      {/* The setup checklist: each step opens the screen where it's done */}
+      <Sheet visible={setupOpen} title={t("setup.title")} onClose={() => setSetupOpen(false)}>
+        <Text style={styles.setupIntro}>{t("setup.intro")}</Text>
+        <View style={styles.setupBarRow}>
+          <View style={styles.flex1}>
+            <ProgressBar value={setupSteps.length > 0 ? setupDone / setupSteps.length : 0} color={colors.green} track={colors.greyBg} height={8} />
+          </View>
+          <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
+        </View>
+        {setupSteps.map((step) => (
+          <Pressable
+            key={step.key}
+            style={({ pressed }) => [styles.setupRow, pressed ? styles.pressed : null]}
+            onPress={() => {
+              setSetupOpen(false);
+              router.push(step.route as Href);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ checked: step.done }}
+          >
+            <View style={[styles.setupIcon, step.done ? styles.setupIconDone : null]}>
+              <Icon name={step.done ? "check" : step.icon} size={font(18)} color={step.done ? colors.white : colors.green} />
+            </View>
+            <View style={styles.flex1}>
+              <Text style={[styles.setupStepTitle, step.done ? styles.setupStepDone : null]}>
+                {t(`setup.${step.key}Title`)}
+              </Text>
+              {!step.done ? <Text style={styles.setupStepHint}>{t(`setup.${step.key}Hint`)}</Text> : null}
+            </View>
+            {!step.done ? <Icon name="chevron-right" size={font(20)} color={colors.textMuted} /> : null}
+          </Pressable>
+        ))}
+        <Pressable
+          style={styles.setupHide}
+          onPress={() => {
+            setSetupOpen(false);
+            setSetupHidden(true);
+            setSetting(db, "setup_card_hidden", "1").catch((error) => console.log("Couldn't hide:", error));
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Text style={styles.setupHideText}>{t("setup.hide")}</Text>
+        </Pressable>
+      </Sheet>
+
       {/* The More tile: every fast operation, same big tiles */}
       <Sheet visible={moreOpen} title={t("home.allOps")} onClose={() => setMoreOpen(false)}>
         <View style={styles.tileGrid}>
@@ -1171,6 +1248,80 @@ export default function Index() {
 // they look.
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    setupCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      padding: 12,
+      marginBottom: 14,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    setupTitle: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+      marginBottom: 6,
+    },
+    setupBarRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    setupCount: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.green,
+    },
+    setupIntro: {
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      marginBottom: 10,
+    },
+    setupRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    setupIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: colors.greenBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    setupIconDone: {
+      backgroundColor: colors.green,
+    },
+    setupStepTitle: {
+      fontSize: font(15),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    setupStepDone: {
+      color: colors.textMuted,
+      textDecorationLine: "line-through",
+    },
+    setupStepHint: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    setupHide: {
+      alignSelf: "center",
+      marginTop: 14,
+    },
+    setupHideText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
+    },
     screen: {
       flex: 1,
     },
