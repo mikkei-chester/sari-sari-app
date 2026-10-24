@@ -5,12 +5,32 @@ import { StyleSheet, Text, View } from "react-native";
 import { IconName } from "@/components/Button";
 import PressableScale from "@/components/PressableScale";
 import { fonts } from "@/theme";
+import SarryIcon from "@/components/SarryIcon";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One row of a list inside a Card: an icon in a colored circle, a title,
 // a small line under it, and something on the right (a value or a › arrow).
 //   <ListRow icon="cloud-upload-outline" tone="blue" title="Backup & restore"
 //            subtitle="Save everything to a file" onPress={...} />
+// Old icon → Sarry's cartoon twin. A row whose icon is in this list shows the
+// cartoon icon (same style as the tabs and tiles); the rest keep the old one.
+const CARTOON_TWIN: Partial<Record<IconName, CartoonIconName>> = {
+  "grid-outline": "catalogue",
+  "star-outline": "star",
+  "search-outline": "search",
+  "phone-portrait-outline": "phone",
+  "sunny-outline": "sun",
+  "moon-outline": "close-day",
+  "text-outline": "text-size",
+  "language-outline": "language",
+  "cloud-done-outline": "backup",
+  "cloud-upload-outline": "backup",
+  "lock-closed-outline": "pin-lock",
+  "school-outline": "tour",
+  "map-outline": "checklist",
+};
+
 type ListRowProps = {
   title: string;
   subtitle?: string;
@@ -41,7 +61,11 @@ export default function ListRow(props: ListRowProps) {
     <>
       {props.icon !== undefined ? (
         <View style={[styles.iconCircle, { backgroundColor: tone.background }]}>
-          <Ionicons name={props.icon} size={font(20)} color={tone.icon} />
+          {CARTOON_TWIN[props.icon] !== undefined ? (
+            <SarryIcon name={CARTOON_TWIN[props.icon]!} size={font(26)} />
+          ) : (
+            <Ionicons name={props.icon} size={font(20)} color={tone.icon} />
+          )}
         </View>
       ) : null}
       <View style={styles.texts}>

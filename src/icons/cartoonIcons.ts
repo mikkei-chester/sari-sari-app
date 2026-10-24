@@ -164,6 +164,40 @@ export const CARTOON_ICONS = {
   streak:
     `<path d="M12 2.8 C13.6 6.2 18 8.3 18 14 A6 6 0 0 1 6 14 C6 10.8 7.8 9 8.9 7.7 C9.2 9.6 10 10.6 11.2 11 C10.7 7.9 11.1 5 12 2.8 Z" fill="{R}" ${S}/>` +
     `<path d="M12 12.2 C13.5 13.4 14.6 14.6 14.6 16.2 A2.6 2.6 0 0 1 9.4 16.2 C9.4 14.6 10.6 13.4 12 12.2 Z" fill="{Y}" ${S}/>`,
+
+  // ── Settings ──
+  // A gold star (1-tap staples / Quick sell)
+  star:
+    `<path d="M12 3 L14.6 8.5 L20.5 9.2 L16.1 13.2 L17.3 19.1 L12 16.1 L6.7 19.1 L7.9 13.2 L3.5 9.2 L9.4 8.5 Z" fill="{Y}" ${S}/>`,
+  // A sun (light theme)
+  sun:
+    `<circle cx="12" cy="12" r="4.5" fill="{Y}" ${S}/>` +
+    `<path d="M12 2.8 V4.6 M12 19.4 V21.2 M2.8 12 H4.6 M19.4 12 H21.2 M5.5 5.5 L6.8 6.8 M17.2 17.2 L18.5 18.5 M18.5 5.5 L17.2 6.8 M6.8 17.2 L5.5 18.5" fill="none" ${S}/>`,
+  // A phone (same as the phone's setting)
+  phone:
+    `<rect x="6.5" y="2.8" width="11" height="18.4" rx="2.5" fill="{G}" ${S}/>` +
+    `<rect x="8.5" y="5.5" width="7" height="11" rx="1" fill="{C}" ${S}/>` +
+    `<path d="M11 18.8 H13" fill="none" ${S}/>`,
+  // Two speech bubbles (language)
+  language:
+    `<path d="M4 4 H13 a1.5 1.5 0 0 1 1.5 1.5 V10.5 a1.5 1.5 0 0 1 -1.5 1.5 H8 L5.2 14.5 V12 H4 a1.5 1.5 0 0 1 -1.5-1.5 V5.5 A1.5 1.5 0 0 1 4 4 Z" fill="{G}" ${S}/>` +
+    `<path d="M11.5 10 H20 a1.5 1.5 0 0 1 1.5 1.5 V16.5 a1.5 1.5 0 0 1 -1.5 1.5 H19 V20.5 L16.2 18 H11.5 a1.5 1.5 0 0 1 -1.5-1.5 V11.5 A1.5 1.5 0 0 1 11.5 10 Z" fill="{Y}" ${S}/>` +
+    `<path d="M5.8 9.5 L7.7 6.2 L9.7 9.5 M6.5 8.4 H8.9" fill="none" ${S}/>`,
+  // A big A and a small a (text size)
+  "text-size":
+    `<rect x="2.8" y="3.5" width="18.4" height="17" rx="2.5" fill="{C}" ${S}/>` +
+    `<path d="M5.5 17 L9.2 7 L12.9 17 M6.9 13.4 H11.5" fill="none" ${S}/>` +
+    `<path d="M14.5 17 L16.6 11.5 L18.7 17 M15.3 15.2 H17.9" fill="none" stroke="{G}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  // A clipboard with ticks (the setup guide)
+  checklist:
+    `<rect x="4.5" y="4" width="15" height="17" rx="2" fill="{C}" ${S}/>` +
+    `<rect x="8.5" y="2.6" width="7" height="3" rx="1" fill="{Y}" ${S}/>` +
+    `<path d="M7.5 10 L8.6 11.1 L10.6 9 M7.5 15 L8.6 16.1 L10.6 14" fill="none" stroke="{G}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M13 10 H16.5 M13 15 H16.5" fill="none" ${S}/>`,
+  // A little flag (the feature tour)
+  tour:
+    `<path d="M6 21 V3.5" fill="none" ${S}/>` +
+    `<path d="M6 4 H17.5 L15.2 7.8 L17.5 11.6 H6 Z" fill="{G}" ${S}/>`,
 } as const;
 
 export type CartoonIconName = keyof typeof CARTOON_ICONS;

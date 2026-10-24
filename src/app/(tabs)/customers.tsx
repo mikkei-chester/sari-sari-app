@@ -9,6 +9,7 @@ import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import Input from "@/components/Input";
 import Mascot from "@/components/Mascot";
 import Money from "@/components/Money";
@@ -392,7 +393,7 @@ export default function CustomersScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`${t("utang.remind")}: ${item.name}`}
                     >
-                      <Icon name="chat" size={font(16)} color={colors.purple} />
+                      <SarryIcon name="remind" size={font(22)} />
                     </Pressable>
                   ) : null}
                 </PressableScale>
@@ -640,9 +641,9 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.textMuted,
     },
     remindButton: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
+      width: 38,
+      height: 38,
+      borderRadius: 19,
       backgroundColor: colors.purpleBg,
       alignItems: "center",
       justifyContent: "center",
