@@ -25,27 +25,58 @@ const TIP_POSE: Record<ScreenTipId, MascotPose> = {
   catalogue: "pointing",
 };
 
-export default function ScreenTip(props: { id: ScreenTipId }) {
+// Which tips were already seen (filled from the settings as screens ask),
+// and who wants to know when one is dismissed. Plain variables outside the
+// components, shared by the tip and its screen (like dialog.ts).
+const seenTips: Partial<Record<ScreenTipId, boolean>> = {};
+const tipListeners = new Set<() => void>();
+
+// Is this screen's first-time tip on show right now?
+//   null = still checking, true = showing, false = seen (or Sarry is off)
+// Screens use it for "one Sarry at a time": their own Sarry line waits
+// until the tip is dismissed.
+export function useTipShowing(id: ScreenTipId): boolean | null {
   const db = useSQLiteContext();
-  const { colors, font, sarryOn } = useTheme();
-  const styles = useStyles(makeStyles);
-  const { t } = useTranslation();
-  // null = still checking (show nothing), true = show, false = seen already
-  const [show, setShow] = useState<boolean | null>(null);
-  const key = `tip_${props.id}`;
+  const { sarryOn } = useTheme();
+  const [seen, setSeen] = useState<boolean | undefined>(seenTips[id]);
 
   useEffect(() => {
-    getSetting(db, key)
-      .then((seen) => setShow(seen !== "1"))
-      .catch(() => setShow(false));
-  }, [key]);
+    // Hear about "Got it" from the tip, wherever it is on the screen
+    const listener = () => setSeen(seenTips[id]);
+    tipListeners.add(listener);
+    if (seenTips[id] === undefined) {
+      getSetting(db, `tip_${id}`)
+        .then((saved) => {
+          seenTips[id] = saved === "1";
+          setSeen(seenTips[id]);
+        })
+        .catch(() => setSeen(true));
+    }
+    return () => {
+      tipListeners.delete(listener);
+    };
+  }, [id]);
+
+  if (!sarryOn) {
+    return false;
+  }
+  return seen === undefined ? null : !seen;
+}
+
+export default function ScreenTip(props: { id: ScreenTipId }) {
+  const db = useSQLiteContext();
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const show = useTipShowing(props.id);
 
   function gotIt() {
-    setShow(false);
-    setSetting(db, key, "1").catch((error) => console.log("Couldn't save the tip:", error));
+    seenTips[props.id] = true;
+    tipListeners.forEach((listener) => listener()); // the screen's own Sarry can come back
+    setSetting(db, `tip_${props.id}`, "1").catch((error) => console.log("Couldn't save the tip:", error));
   }
 
-  if (!sarryOn || show !== true) {
+  if (show !== true) {
     return null;
   }
 

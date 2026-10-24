@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { BackHandler, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import Button from "@/components/Button";
@@ -63,6 +63,18 @@ export default function Tour(props: TourProps) {
   // measure the cover AND the stop the same way and subtract: whatever the
   // phone adds cancels out. (Guessing the status bar put the boxes 40 dp off.)
   const coverRef = useRef<View>(null);
+
+  // The phone's Back button skips the tour (it used to be the pop-up's job)
+  useEffect(() => {
+    if (!props.visible) {
+      return;
+    }
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      props.onDone();
+      return true; // handled: don't also go back a screen
+    });
+    return () => subscription.remove();
+  }, [props.visible]);
 
   // A new tour starts at the first stop
   useEffect(() => {
@@ -154,7 +166,8 @@ export default function Tour(props: TourProps) {
   }
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={props.onDone}>
+    // A full-screen layer on top of the app (in the root layout, see TourHost)
+    <View style={styles.layer}>
       {/* onLayout: the cover's real height (the whole screen) */}
       <View
         ref={coverRef}
@@ -216,12 +229,22 @@ export default function Tour(props: TourProps) {
           </View>
         </Animated.View>
       </View>
-    </Modal>
+    </View>
   );
 }
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    // Over everything (screens, tab bar), under nothing but Sarry's popups
+    layer: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      zIndex: 900,
+      elevation: 900,
+    },
     flex1: {
       flex: 1,
     },

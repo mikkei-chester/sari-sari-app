@@ -17,3 +17,8 @@ No error. In the 1.5.0 APK every tour stop lit the wrong spot: about 40 dp too l
 
 ## Lesson
 Don't guess platform offsets. Measure the two things you compare in the SAME coordinate system and subtract.
+
+## Again (2026-10-24, Expo Go): now too HIGH
+Measuring the cover didn't help: the tour was a **Modal**, and a Modal is a **separate window** on Android. `measureInWindow` measures inside each view's OWN window, so the cover (Modal window) and the stop (app window) still used different rulers, and Expo Go and the APK place that window differently.
+**Real fix:** no Modal. The tour is now a full-screen layer drawn by `TourHost` in the root layout (like the opening animation), so the tour and the screen share one window. Home asks for it with `openTour(...)` (`src/tour.ts`); the phone's Back button skips it (`BackHandler`).
+**Lesson:** a Modal is another window; don't compare its measurements with the screen's.

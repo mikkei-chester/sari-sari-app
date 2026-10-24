@@ -27,7 +27,7 @@ import Icon from "@/components/Icon";
 import Money from "@/components/Money";
 import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
-import ScreenTip from "@/components/ScreenTip";
+import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
 import Mascot from "@/components/Mascot";
 import SarrySays from "@/components/SarrySays";
 import Sheet from "@/components/Sheet";
@@ -77,6 +77,8 @@ export default function TodayScreen() {
   const [closeOpen, setCloseOpen] = useState(false);
   // Opened from Home's evening card (/today?close=1): open the form right away
   const params = useLocalSearchParams<{ close?: string }>();
+  // One Sarry at a time: her report line waits until the first-time tip is closed
+  const tipShowing = useTipShowing("report");
   // The day's story after closing (null = closed / not shown): the drawer result
   const [story, setStory] = useState<{ difference: number } | null>(null);
   const [startText, setStartText] = useState("");
@@ -337,7 +339,7 @@ export default function TodayScreen() {
       <Text style={styles.date}>{isToday ? todayText : `${days === 7 ? t("report.week") : t("report.month")} · ${todayText}`}</Text>
 
       {/* Sarry investigates today's numbers */}
-      {totals !== null ? (
+      {totals !== null && tipShowing === false ? (
         <SarrySays
           pose="investigating"
           kind="think"

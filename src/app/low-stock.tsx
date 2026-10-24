@@ -7,7 +7,7 @@ import { FlatList, Share, StyleSheet, Text, View } from "react-native";
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
-import ScreenTip from "@/components/ScreenTip";
+import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
 import { getLowStockProducts, Product, restock } from "@/db";
 import { RestockPreset, suggestRestock } from "@/packs";
@@ -22,6 +22,7 @@ export default function LowStockScreen() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const [products, setProducts] = useState<Product[]>([]);
+  const tipShowing = useTipShowing("lowStock");
   // The restock picker: open or not, and what's already picked in it
   const [pickerOpen, setPickerOpen] = useState(false);
   const [preset, setPreset] = useState<RestockPreset[]>([]);
@@ -92,7 +93,8 @@ export default function LowStockScreen() {
     <View style={styles.screen}>
       {/* Sarry's tip, the first time only */}
       <ScreenTip id="lowStock" />
-      {products.length > 0 ? (
+      {/* One Sarry at a time: her line waits until the first-time tip is closed */}
+      {products.length > 0 && tipShowing === false ? (
         <SarrySays pose="counting" size={52} text={t("sarrySays.lowCounted", { count: products.length })} />
       ) : null}
 

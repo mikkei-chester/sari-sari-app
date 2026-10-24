@@ -151,6 +151,12 @@ export const CARTOON_ICONS = {
   essentials:
     `<path d="M12 6.5 C9.5 4.8 6.5 4.5 3.5 5 V18.5 C6.5 18 9.5 18.3 12 20 C14.5 18.3 17.5 18 20.5 18.5 V5 C17.5 4.5 14.5 4.8 12 6.5 Z" fill="{C}" ${S}/>` +
     `<path d="M12 6.5 V20 M6 9 H9.5 M6 12 H9.5 M14.5 9 H18" fill="none" ${S}/>`,
+  // Four product cards (the Catalogue: all products with pictures)
+  catalogue:
+    `<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.8" fill="{Y}" ${S}/>` +
+    `<rect x="13" y="3.5" width="7.5" height="7.5" rx="1.8" fill="{G}" ${S}/>` +
+    `<rect x="3.5" y="13" width="7.5" height="7.5" rx="1.8" fill="{L}" ${S}/>` +
+    `<rect x="13" y="13" width="7.5" height="7.5" rx="1.8" fill="{T}" ${S}/>`,
 } as const;
 
 export type CartoonIconName = keyof typeof CARTOON_ICONS;

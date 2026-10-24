@@ -45,3 +45,30 @@ export function measureRef(ref: RefObject<View | null>): Promise<Box | null> {
     });
   });
 }
+
+// ── Showing the tour (Home asks, <TourHost /> in the root layout shows it) ──
+// import("…").TourStep = just the TYPE from Tour.tsx (no code is loaded, so no loop)
+export type TourRequest = {
+  steps: import("@/components/Tour").TourStep[];
+  scrollBy?: (dy: number) => void;
+  onDone: () => void;
+};
+
+let tourListener: ((request: TourRequest | null) => void) | null = null;
+
+export function onTourRequest(callback: (request: TourRequest | null) => void): () => void {
+  tourListener = callback;
+  return () => {
+    if (tourListener === callback) {
+      tourListener = null;
+    }
+  };
+}
+
+export function openTour(request: TourRequest) {
+  tourListener?.(request);
+}
+
+export function closeTour() {
+  tourListener?.(null);
+}

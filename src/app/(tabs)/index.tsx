@@ -17,8 +17,8 @@ import { RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
 import { getSetupSteps, SetupStep } from "@/setupChecklist";
 import { useAppLock } from "@/components/AppLock";
-import Tour, { TourStep } from "@/components/Tour";
-import { setTourTarget } from "@/tour";
+import { TourStep } from "@/components/Tour";
+import { closeTour, openTour, setTourTarget } from "@/tour";
 import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
@@ -479,6 +479,15 @@ export default function Index() {
     { target: null, title: t("tour.doneTitle"), text: t("tour.doneText"), pose: "celebrate" },
   ];
 
+  // Show / hide the tour (TourHost in the root layout draws it over the app)
+  useEffect(() => {
+    if (tourOpen) {
+      openTour({ steps: tourSteps, scrollBy: tourScrollBy, onDone: finishTour });
+    } else {
+      closeTour();
+    }
+  }, [tourOpen]);
+
   // The very first time: open the first-time setup (once; it saves
   // "setup_done" when finished or skipped). useEffect with [] = only when
   // Home first appears, not every time you come back to it.
@@ -832,6 +841,7 @@ export default function Index() {
     },
     {
       icon: "photo-library",
+      cartoon: "catalogue",
       title: t("home.catalogueTile"),
       subtitle: t("home.catalogueSub"),
       tone: "teal",
@@ -857,6 +867,7 @@ export default function Index() {
     },
     {
       icon: "point-of-sale",
+      cartoon: "counter",
       title: t("home.counterTile"),
       subtitle: t("home.counterSub"),
       tone: "green",
@@ -864,6 +875,7 @@ export default function Index() {
     },
     {
       icon: "qr-code-2",
+      cartoon: "qr",
       title: t("home.qrTile"),
       subtitle: t("home.qrSub"),
       tone: "blue",
@@ -1517,7 +1529,6 @@ export default function Index() {
 
 
       {/* The feature tour ("Ipakita ni Sarry") */}
-      <Tour visible={tourOpen} steps={tourSteps} onDone={finishTour} scrollBy={tourScrollBy} />
 
       {/* The setup checklist: each step opens the screen where it's done */}
       <Sheet visible={setupOpen} title={t("setup.title")} onClose={() => setSetupOpen(false)}>

@@ -85,10 +85,14 @@ function makeStyles({ colors, font }: Theme) {
       gap: 6,
       marginBottom: 12,
     },
-    // The bubble takes all the room next to Sarry, so the words never get cut
+    // The bubble takes all the room next to Sarry, so the words never get cut.
+    // minHeight = room for the greeting + 2 lines: tapping her for a shorter
+    // or longer line doesn't make the whole screen jump up and down.
     bubble: {
       flex: 1,
       marginTop: 4,
+      minHeight: font(88),
+      justifyContent: "center",
     },
     title: {
       fontSize: font(15),
