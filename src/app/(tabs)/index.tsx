@@ -2,11 +2,12 @@ import { Href, router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getAlerts } from "@/alerts";
+import { ClosedState, getClosedState, openStore } from "@/closed";
 import { categoryIcon } from "@/categoryIcon";
 import { afterSale } from "@/celebrate";
 import { planReminders } from "@/notify";
@@ -359,6 +360,8 @@ export default function Index() {
   // What Home shows under the tiles (Settings → Products on Home):
   // all = the whole grid, quick = only the 1-tap staples, hidden = neither
   const [homeProducts, setHomeProducts] = useState<"all" | "quick" | "hidden">("all");
+  // Sarado muna: the store is closed for a while (Settings)
+  const [closedState, setClosedState] = useState<ClosedState>({ closed: false, until: null });
   // Has today's drawer been counted (the day closed)? For the evening card
   const [closedToday, setClosedToday] = useState(false);
   // "Finish setting up Sarry": the steps, the sheet, and whether the card is hidden
@@ -402,6 +405,7 @@ export default function Index() {
       setDailyGoal(goalText !== null ? Number(goalText) : null);
       setAlertCount((await getAlerts(db)).length);
       setClosedToday((await getTodayDrawerCount(db)) !== null);
+      setClosedState(await getClosedState(db));
       const savedHome = await getSetting(db, "home_products");
       setHomeProducts(savedHome === "quick" || savedHome === "hidden" ? savedHome : "all");
       setSetupSteps(await getSetupSteps(db));
@@ -718,7 +722,7 @@ export default function Index() {
 
   // What Sarry is doing in her Home greeting: the most important thing first
   // The evening "Close the day" card: from 5 PM until the drawer is counted
-  const showCloseCard = new Date().getHours() >= CLOSE_CARD_HOUR && !closedToday;
+  const showCloseCard = new Date().getHours() >= CLOSE_CARD_HOUR && !closedToday && !closedState.closed;
 
   // What Sarry can do when you tap her: things that fit the store right now,
   // plus a few friendly ones (SarryGreeting also mixes in a tip)
@@ -748,7 +752,9 @@ export default function Index() {
 
   // (kind = the bubble's feeling: worried = wobbly, excited = a burst…)
   let sarryMood: { pose: MascotPose; line?: string; kind?: BubbleKind } = { pose: "hello" };
-  if (today !== null && dailyGoal !== null && dailyGoal > 0 && today.pesos >= dailyGoal) {
+  if (closedState.closed) {
+    sarryMood = { pose: "sleeping", line: t("closed.sarryLine") };
+  } else if (today !== null && dailyGoal !== null && dailyGoal > 0 && today.pesos >= dailyGoal) {
     sarryMood = { pose: "celebrate", kind: "excited", line: t("sarrySays.homeGoal", { amount: formatPeso(today.pesos) }) };
   } else if (peopleOld > 0) {
     sarryMood = { pose: "worried", kind: "worried", line: t("sarrySays.homeOverdue", { count: peopleOld }) };
@@ -919,6 +925,47 @@ export default function Index() {
       <SarrySweeping visible={pull.refreshing} />
       {/* Sarry says hi (tap her for a tip), doing what the store needs most */}
       <SarryGreeting pose={sarryMood.pose} line={sarryMood.line} kind={sarryMood.kind} reactions={sarryReactions} />
+
+      {/* Sarado muna: closed for a while → a calm banner (open again, tell the suki) */}
+      {closedState.closed ? (
+        <View style={styles.closedBanner}>
+          <View style={styles.closedTop}>
+            <SarryIcon name="pin-lock" size={font(30)} />
+            <View style={styles.flex1}>
+              <Text style={styles.closeCardTitle}>
+                {t("closed.banner")} ·{" "}
+                {closedState.until !== null ? t("closed.closedUntil", { date: shortDate(closedState.until) }) : t("closed.closedNoEnd")}
+              </Text>
+              <Text style={styles.closeCardSub}>{t("closed.bannerSub")}</Text>
+            </View>
+          </View>
+          <View style={styles.closedButtons}>
+            <Pressable
+              style={styles.closedButton}
+              onPress={() => {
+                const message =
+                  closedState.until !== null
+                    ? t("closed.message", { date: shortDate(closedState.until) })
+                    : t("closed.messageNoEnd");
+                Share.share({ message: message }).catch((error) => console.log("Couldn't share:", error));
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.closedButtonText}>💬 {t("closed.tellSuki")}</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.closedButton, styles.closedButtonMain]}
+              onPress={async () => {
+                await openStore(db);
+                await loadAll(); // banner goes away, reminders come back
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.closedButtonText, styles.closedButtonTextMain]}>{t("closed.openNow")}</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
 
       {/* From 5 PM until the day is closed: Close the day, easy to find */}
       {showCloseCard ? (
@@ -2177,6 +2224,45 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.purple,
       textTransform: "uppercase",
       letterSpacing: 0.5,
+    },
+    closedBanner: {
+      gap: 10,
+      padding: 12,
+      marginBottom: 12,
+      borderRadius: radius.large,
+      borderWidth: 1.5,
+      borderColor: colors.purple,
+      backgroundColor: colors.purpleBg,
+    },
+    closedTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    closedButtons: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    closedButton: {
+      flex: 1,
+      minHeight: 40,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: 999,
+      borderWidth: 1.5,
+      borderColor: colors.purple,
+      backgroundColor: colors.card,
+    },
+    closedButtonMain: {
+      backgroundColor: colors.purple,
+    },
+    closedButtonText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.purple,
+    },
+    closedButtonTextMain: {
+      color: colors.white,
     },
     productsLink: {
       flexDirection: "row",

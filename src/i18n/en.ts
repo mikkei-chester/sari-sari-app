@@ -638,6 +638,27 @@ export const en = {
     emptyMessage: "Add products with the Add item tile on Home.",
   },
 
+  // "Sarado muna": the store is closed for a while
+  closed: {
+    title: "Sarado muna (store closed)",
+    hint: "Going to an event or away? Close the store for a while: reminders pause and Home says you're closed.",
+    closeFor: "Close the store:",
+    today: "Today",
+    tomorrow: "Until tomorrow",
+    days3: "3 days",
+    week: "1 week",
+    noEnd: "Until I open",
+    closedUntil: "Closed until {{date}}",
+    closedNoEnd: "Closed for now",
+    openNow: "Open the store",
+    tellSuki: "Tell my suki",
+    banner: "Sarado muna",
+    bannerSub: "Reminders are paused. Rest well!",
+    sarryLine: "Rest well! I'll keep the store's records safe. 💤",
+    message: "Hi po! Sarado po muna ang tindahan hanggang {{date}}. Salamat po sa pag-intindi! 🙏",
+    messageNoEnd: "Hi po! Sarado po muna ang tindahan sa ngayon. Magbubukas po ulit kami agad. Salamat po! 🙏",
+  },
+
   settings: {
     theme: "Theme",
     themeSystem: "System",

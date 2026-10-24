@@ -11,6 +11,7 @@ import type * as NotificationsModule from "expo-notifications";
 import { SQLiteDatabase } from "expo-sqlite";
 import { Platform } from "react-native";
 
+import { getClosedState } from "@/closed";
 import { daysSince, localDateText } from "@/dates";
 import { getAllProducts, getSetting } from "@/db";
 import i18n from "@/i18n";
@@ -86,6 +87,10 @@ export async function planReminders(db: SQLiteDatabase) {
   }
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
+    // Sarado muna: no reminders while the store is closed
+    if ((await getClosedState(db)).closed) {
+      return;
+    }
     const lowOn = (await getSetting(db, "notif_low")) === "1";
     const closeOn = (await getSetting(db, "notif_close")) === "1";
     const backupOn = (await getSetting(db, "notif_backup")) === "1";

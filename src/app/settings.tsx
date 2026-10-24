@@ -3,10 +3,12 @@ import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
 
 import { IconName } from "@/components/Button";
 import Card from "@/components/Card";
+import { ClosedState, closeStore, dayFromToday, getClosedState, openStore } from "@/closed";
+import { shortDate } from "@/utang";
 import Header from "@/components/Header";
 import Input from "@/components/Input";
 import ListRow from "@/components/ListRow";
@@ -97,6 +99,8 @@ export default function SettingsScreen() {
   const [closeHour, setCloseHour] = useState(DEFAULT_CLOSE_HOUR);
   const [lowHour, setLowHour] = useState(DEFAULT_LOW_HOUR);
   const [homeProducts, setHomeProducts] = useState<HomeProducts>("all");
+  // Sarado muna: is the store closed, and until when
+  const [closedState, setClosedState] = useState<ClosedState>({ closed: false, until: null });
   const [notAllowed, setNotAllowed] = useState(false);
   // When the last automatic backup was made (UTC text, null = never)
   const [autoBackupAt, setAutoBackupAt] = useState<string | null>(null);
@@ -115,6 +119,9 @@ export default function SettingsScreen() {
       setLowHour(LOW_TIMES.includes(low) ? low : DEFAULT_LOW_HOUR);
     }
     loadReminders().catch((error) => console.log("Couldn't load the reminders:", error));
+    getClosedState(db)
+      .then(setClosedState)
+      .catch((error) => console.log("Couldn't load the closed state:", error));
     getSetting(db, "home_products")
       .then((saved) => setHomeProducts(saved === "quick" || saved === "hidden" ? saved : "all"))
       .catch((error) => console.log("Couldn't load the Home choice:", error));
@@ -156,6 +163,29 @@ export default function SettingsScreen() {
     } catch (error) {
       console.log("Couldn't save the reminder:", error);
     }
+  }
+
+  // Sarado muna: close until a day (null = no end date), or open again.
+  // Then plan the reminders again (none while closed).
+  async function setClosed(until: string | null, open: boolean) {
+    try {
+      if (open) {
+        await openStore(db);
+      } else {
+        await closeStore(db, until);
+      }
+      setClosedState(await getClosedState(db));
+      await planReminders(db);
+    } catch (error) {
+      console.log("Couldn't change the closed state:", error);
+    }
+  }
+
+  // The phone's share menu (SMS, Messenger…) with a polite "we're closed"
+  function tellSuki(until: string | null) {
+    const message =
+      until !== null ? t("closed.message", { date: shortDate(until) }) : t("closed.messageNoEnd");
+    Share.share({ message: message }).catch((error) => console.log("Couldn't share:", error));
   }
 
   // A reminder's time chip: save it, then plan the reminders again
@@ -237,6 +267,50 @@ export default function SettingsScreen() {
           containerStyle={styles.goalInput}
         />
         <Text style={styles.note}>{t("settings.dailyGoalHint")}</Text>
+      </Card>
+
+      <Header title={t("closed.title")} />
+      <Card>
+        <Text style={styles.note}>{t("closed.hint")}</Text>
+        {closedState.closed ? (
+          <View style={styles.closedBox}>
+            <Text style={styles.switchTitle}>
+              🔒 {closedState.until !== null ? t("closed.closedUntil", { date: shortDate(closedState.until) }) : t("closed.closedNoEnd")}
+            </Text>
+            <View style={styles.hourRow}>
+              <Pressable style={[styles.hourChip, styles.hourChipOn]} onPress={() => setClosed(null, true)} accessibilityRole="button">
+                <Text style={[styles.hourText, styles.hourTextOn]}>{t("closed.openNow")}</Text>
+              </Pressable>
+              <Pressable style={styles.hourChip} onPress={() => tellSuki(closedState.until)} accessibilityRole="button">
+                <Text style={styles.hourText}>💬 {t("closed.tellSuki")}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.closedBox}>
+            <Text style={styles.note}>{t("closed.closeFor")}</Text>
+            <View style={styles.hourRow}>
+              {(
+                [
+                  { label: t("closed.today"), days: 0 },
+                  { label: t("closed.tomorrow"), days: 1 },
+                  { label: t("closed.days3"), days: 2 },
+                  { label: t("closed.week"), days: 6 },
+                  { label: t("closed.noEnd"), days: -1 },
+                ] as const
+              ).map((choice) => (
+                <Pressable
+                  key={choice.days}
+                  style={styles.hourChip}
+                  onPress={() => setClosed(choice.days < 0 ? null : dayFromToday(choice.days), false)}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.hourText}>{choice.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
       </Card>
 
       <Header title={t("settings.homeProductsTitle")} />
@@ -487,6 +561,10 @@ function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     reminderRow: {
       marginTop: 10,
+    },
+    closedBox: {
+      gap: 6,
+      marginTop: 8,
     },
     hourRow: {
       flexDirection: "row",
