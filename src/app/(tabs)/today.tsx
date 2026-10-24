@@ -144,7 +144,7 @@ export default function TodayScreen() {
     const cashSales = totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya;
 
     const lines: string[] = [];
-    lines.push(`🏪 ${storeName ?? "Sarry"} · ${period}`);
+    lines.push(`${storeName ?? "Sarry"} · ${period}`);
     lines.push("");
     lines.push(t("summary.sales", { amount: formatPeso(totals.pesos), count: totals.items }));
     lines.push(`  ${t("summary.cash")}: ${formatPeso(cashSales)}`);
@@ -507,7 +507,7 @@ export default function TodayScreen() {
       {/* A short warning, only when profit is missing some sales */}
       {totals.pesosWithoutCost > 0 ? (
         <Text style={styles.warning}>
-          ⚠ {formatPeso(totals.pesosWithoutCost)} of sales have no puhunan, so they're not in the tubo.
+          {formatPeso(totals.pesosWithoutCost)} of sales have no puhunan, so they're not in the tubo.
         </Text>
       ) : null}
 

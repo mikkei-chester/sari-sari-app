@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import Mascot, { MascotPose } from "@/components/Mascot";
 import PressableScale from "@/components/PressableScale";
@@ -34,7 +34,7 @@ export default function SarryGreeting(props: SarryGreetingProps) {
   const [shown, setShown] = useState<SarryReaction | null>(null);
   const lastLine = useRef<string | null>(null);
   const lastTip = useRef<SarryTipKey | null>(null);
-  // A little hop on every tap (up 12 px, then a springy landing)
+  // A quick little hop on every tap: up 8 px and down, about a quarter second
   const hop = useSharedValue(0);
   const hopStyle = useAnimatedStyle(() => ({ transform: [{ translateY: hop.value }] }));
 
@@ -44,14 +44,18 @@ export default function SarryGreeting(props: SarryGreetingProps) {
 
   function react() {
     keyTap();
-    hop.value = withSequence(withTiming(-12, { duration: 130 }), withSpring(0, { damping: 6 }));
+    hop.value = withSequence(
+      withTiming(-8, { duration: 90, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: 150, easing: Easing.in(Easing.quad) })
+    );
     // A tip is always one of the choices, next to Home's reactions
     const tip = randomTipKey(lastTip.current);
-    const choices: SarryReaction[] = [...(props.reactions ?? []), { pose: "pointing", line: `💡 ${t(tip)}` }];
+    const tipLine = t(tip);
+    const choices: SarryReaction[] = [...(props.reactions ?? []), { pose: "pointing", line: tipLine }];
     // Never the same line twice in a row
     const fresh = choices.filter((choice) => choice.line !== lastLine.current);
     const next = fresh[Math.floor(Math.random() * fresh.length)] ?? choices[0];
-    if (next.line.startsWith("💡")) {
+    if (next.line === tipLine) {
       lastTip.current = tip;
     }
     lastLine.current = next.line;

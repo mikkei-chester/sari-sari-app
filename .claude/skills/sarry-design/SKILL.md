@@ -63,6 +63,8 @@ Sarry is a POS + inventory app for a real sari-sari store. Users: Mikkei and the
 ## Motion (Reanimated only, already installed)
 - 150–250 ms for feedback, up to 350 ms for sheets; ease-out in, ease-in out; springs for press and the receipt ✓ pop.
 - Animate `transform` and `opacity` only. `entering` animations go on a wrapper `Animated.View`, never on the pressable that shrinks (they fight over `transform`).
+- Sarry's hops: quick (~240 ms, no spring/wobble); no looping idle animations on her (Mikkei found both "weird" / "prolonged").
+- **No emojis in app text** (Mikkei dislikes them): poses, bubble shapes and cartoon icons carry feeling. ✓ / ☑ / ☐ / ₱ are fine.
 - Delight only at peaks: sale done (✓ pop + haptic), goal reached. Lists: fade in only the first screen (≤ 12 items), nothing while scrolling.
 - Don't name an inline style field `value` (Reanimated false warning).
 

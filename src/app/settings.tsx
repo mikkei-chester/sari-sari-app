@@ -275,14 +275,14 @@ export default function SettingsScreen() {
         {closedState.closed ? (
           <View style={styles.closedBox}>
             <Text style={styles.switchTitle}>
-              🔒 {closedState.until !== null ? t("closed.closedUntil", { date: shortDate(closedState.until) }) : t("closed.closedNoEnd")}
+              {closedState.until !== null ? t("closed.closedUntil", { date: shortDate(closedState.until) }) : t("closed.closedNoEnd")}
             </Text>
             <View style={styles.hourRow}>
               <Pressable style={[styles.hourChip, styles.hourChipOn]} onPress={() => setClosed(null, true)} accessibilityRole="button">
                 <Text style={[styles.hourText, styles.hourTextOn]}>{t("closed.openNow")}</Text>
               </Pressable>
               <Pressable style={styles.hourChip} onPress={() => tellSuki(closedState.until)} accessibilityRole="button">
-                <Text style={styles.hourText}>💬 {t("closed.tellSuki")}</Text>
+                <Text style={styles.hourText}>{t("closed.tellSuki")}</Text>
               </Pressable>
             </View>
           </View>

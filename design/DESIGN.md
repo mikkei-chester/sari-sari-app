@@ -154,6 +154,7 @@ Reanimated only.
 - Lists fade in the first screen only (≤ 12 items, 25–40 ms stagger), nothing while scrolling.
 - Money counts up when it changes (`Money countUp`, 500 ms).
 - Delight only at peaks (sale done ✓ + haptic, goal reached).
+- **Sarry's hops are quick: ~240 ms total (up 8 px in 90 ms, down in 150 ms), no spring, no wobble.** Mikkei (2026-10-24): the springy hop felt "prolonged". No looping idle animations on Sarry either (removed 2026-10-24: "weird").
 - Reduce motion: every Reanimated animation skips itself when the phone's "Remove animations" is on (Reanimated's default `ReduceMotion.System`); Android does the same for screen changes and popups. Hand-made animations (like `Money`'s count-up) check `useReducedMotion()` themselves.
 
 ## 9. Feedback (haptics and sound)
@@ -164,7 +165,8 @@ Reanimated only.
 
 - All text via i18n keys (`src/i18n/en.ts`; Tagalog and Bisaya to come). Counts have a `_one` key ("1 item").
 - Store words stay the same in every language: **utang, puhunan, tubo, bayad, sukli, kulang, sakto**.
-- Short, friendly, plain: "Sold 1 × Coke · ₱20.00", "Everything is stocked 👍", "Add puhunan to see tubo".
+- Short, friendly, plain: "Sold 1 × Coke · ₱20.00", "Everything is stocked.", "Add puhunan to see tubo".
+- **No emojis** in app text, buttons, Sarry's lines or messages to customers (Mikkei, 2026-10-24: dislikes them). Sarry's poses, the bubble shapes and the cartoon icons carry the feeling instead. Plain marks that do a job are fine: ✓, ☑ / ☐ in a shared checklist, ₱.
 
 ## 11. Do's and don'ts
 

@@ -346,11 +346,11 @@ export default function CustomersScreen() {
                     </View>
                     {owes && item.unpaidSince !== null ? (
                       <Text style={[styles.since, overdue ? styles.sinceOverdue : null]} numberOfLines={1}>
-                        {overdue ? `⚠ ${t("utang.overdueLabel")} · ` : ""}
+                        {overdue ? `${t("utang.overdueLabel")} · ` : ""}
                         {t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
                       </Text>
                     ) : null}
-                    {/* Promise to pay: "📅 Promised Fri, Oct 25" (red when missed) */}
+                    {/* Promise to pay: "Promised Fri, Oct 25" (red when missed) */}
                     {owes && item.promiseDate !== null ? (
                       <Text
                         style={[
@@ -359,7 +359,6 @@ export default function CustomersScreen() {
                         ]}
                         numberOfLines={1}
                       >
-                        📅{" "}
                         {promiseStatus(item.promiseDate) === "missed"
                           ? t("promise.missed", { date: promiseDateLabel(item.promiseDate) })
                           : promiseStatus(item.promiseDate) === "today"

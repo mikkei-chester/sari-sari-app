@@ -228,7 +228,7 @@ export default function SecurityScreen() {
               style={styles.gapTop}
               onPress={() => askPin(confirmRemovePin)}
             />
-            {!recoveryIsSet ? <Text style={styles.warning}>⚠ {t("security.noRecovery")}</Text> : null}
+            {!recoveryIsSet ? <Text style={styles.warning}>{t("security.noRecovery")}</Text> : null}
             <Button
               title={t("security.newRecovery")}
               icon="document-lock-outline"

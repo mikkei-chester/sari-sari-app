@@ -205,7 +205,7 @@ export default function InsightsScreen() {
         <Text style={styles.cardTitle}>Running out soon</Text>
         <Text style={styles.hint}>At the speed they sold in the last 2 weeks · order enough for a week</Text>
         {runningOut.length === 0 ? (
-          <Text style={styles.empty}>Nothing runs out this week. 👍</Text>
+          <Text style={styles.empty}>Nothing runs out this week.</Text>
         ) : (
           runningOut.map((item) => (
             <Pressable
@@ -274,7 +274,7 @@ export default function InsightsScreen() {
         {historyDays < 7 ? (
           <Text style={styles.empty}>Shows up after a week of sales.</Text>
         ) : slowMovers.length === 0 ? (
-          <Text style={styles.empty}>Everything sells. 👍</Text>
+          <Text style={styles.empty}>Everything sells.</Text>
         ) : (
           slowMovers.map((item) => (
             <Pressable

@@ -603,7 +603,6 @@ export default function CustomerScreen() {
               </Text>
               {unpaidSince !== null ? (
                 <Text style={[styles.balanceSince, owedDays > OLD_UTANG_DAYS ? styles.balanceSinceOld : null]}>
-                  {owedDays > OLD_UTANG_DAYS ? "⚠ " : ""}
                   {t("customer.owingSince", { date: dayTitle(unpaidSince), days: daysWords(owedDays) })}
                 </Text>
               ) : null}

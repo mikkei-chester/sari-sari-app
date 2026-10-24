@@ -963,7 +963,7 @@ export default function Index() {
               }}
               accessibilityRole="button"
             >
-              <Text style={styles.closedButtonText}>💬 {t("closed.tellSuki")}</Text>
+              <Text style={styles.closedButtonText}>{t("closed.tellSuki")}</Text>
             </Pressable>
             <Pressable
               style={[styles.closedButton, styles.closedButtonMain]}

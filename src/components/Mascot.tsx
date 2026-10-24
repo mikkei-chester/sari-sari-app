@@ -7,7 +7,6 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 
@@ -114,8 +113,11 @@ export default function Mascot(props: MascotProps) {
 
   function react() {
     keyTap();
-    // A little hop: up 14 px, then a springy landing
-    hop.value = withSequence(withTiming(-14, { duration: 140 }), withSpring(0, { damping: 6 }));
+    // A quick little hop: up 8 px and down, about a quarter second (no wobble)
+    hop.value = withSequence(
+      withTiming(-8, { duration: 90, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: 150, easing: Easing.in(Easing.quad) })
+    );
     const next = randomLineKey(lastLine.current);
     lastLine.current = next;
     setLine(next);
