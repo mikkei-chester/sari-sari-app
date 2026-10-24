@@ -29,6 +29,19 @@ import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
 
 // The choices, as lists, so the screen can draw one row per choice.
 // The words are translation KEYS (the screen turns them into words with t()).
+// What Home shows under the tiles (setting "home_products")
+type HomeProducts = "all" | "quick" | "hidden";
+const HOME_PRODUCT_CHOICES: {
+  value: HomeProducts;
+  title: "settings.homeProductsAll" | "settings.homeProductsQuick" | "settings.homeProductsHidden";
+  subtitle: "settings.homeProductsAllHint" | "settings.homeProductsQuickHint" | "settings.homeProductsHiddenHint";
+  icon: IconName;
+}[] = [
+  { value: "all", title: "settings.homeProductsAll", subtitle: "settings.homeProductsAllHint", icon: "grid-outline" },
+  { value: "quick", title: "settings.homeProductsQuick", subtitle: "settings.homeProductsQuickHint", icon: "star-outline" },
+  { value: "hidden", title: "settings.homeProductsHidden", subtitle: "settings.homeProductsHiddenHint", icon: "search-outline" },
+];
+
 const THEME_CHOICES: {
   value: ThemeSetting;
   title: "settings.themeSystem" | "settings.themeLight" | "settings.themeDark";
@@ -83,6 +96,7 @@ export default function SettingsScreen() {
   const [remindBackup, setRemindBackup] = useState(false);
   const [closeHour, setCloseHour] = useState(DEFAULT_CLOSE_HOUR);
   const [lowHour, setLowHour] = useState(DEFAULT_LOW_HOUR);
+  const [homeProducts, setHomeProducts] = useState<HomeProducts>("all");
   const [notAllowed, setNotAllowed] = useState(false);
   // When the last automatic backup was made (UTC text, null = never)
   const [autoBackupAt, setAutoBackupAt] = useState<string | null>(null);
@@ -101,6 +115,9 @@ export default function SettingsScreen() {
       setLowHour(LOW_TIMES.includes(low) ? low : DEFAULT_LOW_HOUR);
     }
     loadReminders().catch((error) => console.log("Couldn't load the reminders:", error));
+    getSetting(db, "home_products")
+      .then((saved) => setHomeProducts(saved === "quick" || saved === "hidden" ? saved : "all"))
+      .catch((error) => console.log("Couldn't load the Home choice:", error));
     getSetting(db, "auto_backup_at")
       .then(setAutoBackupAt)
       .catch((error) => console.log("Couldn't load the backup time:", error));
@@ -220,6 +237,27 @@ export default function SettingsScreen() {
           containerStyle={styles.goalInput}
         />
         <Text style={styles.note}>{t("settings.dailyGoalHint")}</Text>
+      </Card>
+
+      <Header title={t("settings.homeProductsTitle")} />
+      <Card>
+        {HOME_PRODUCT_CHOICES.map((choice, index) => (
+          <ListRow
+            key={choice.value}
+            icon={choice.icon}
+            tone="green"
+            title={t(choice.title)}
+            subtitle={t(choice.subtitle)}
+            right={check(homeProducts === choice.value)}
+            onPress={() => {
+              setHomeProducts(choice.value);
+              setSetting(db, "home_products", choice.value).catch((error) =>
+                console.log("Couldn't save the Home choice:", error)
+              );
+            }}
+            last={index === HOME_PRODUCT_CHOICES.length - 1}
+          />
+        ))}
       </Card>
 
       <Header title={t("settings.simpleTitle")} />

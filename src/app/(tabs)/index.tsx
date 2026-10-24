@@ -356,6 +356,9 @@ export default function Index() {
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
+  // What Home shows under the tiles (Settings → Products on Home):
+  // all = the whole grid, quick = only the 1-tap staples, hidden = neither
+  const [homeProducts, setHomeProducts] = useState<"all" | "quick" | "hidden">("all");
   // Has today's drawer been counted (the day closed)? For the evening card
   const [closedToday, setClosedToday] = useState(false);
   // "Finish setting up Sarry": the steps, the sheet, and whether the card is hidden
@@ -399,6 +402,8 @@ export default function Index() {
       setDailyGoal(goalText !== null ? Number(goalText) : null);
       setAlertCount((await getAlerts(db)).length);
       setClosedToday((await getTodayDrawerCount(db)) !== null);
+      const savedHome = await getSetting(db, "home_products");
+      setHomeProducts(savedHome === "quick" || savedHome === "hidden" ? savedHome : "all");
       setSetupSteps(await getSetupSteps(db));
       planReminders(db); // phone reminders with today's numbers (no await)
       setSetupHidden((await getSetting(db, "setup_card_hidden")) === "1");
@@ -867,7 +872,13 @@ export default function Index() {
   } else if (!isSearching && filter === "loose") {
     chipProducts = looseProducts;
   }
+  // The grid shows when it's switched on, or while searching (search always
+  // finds every product, whatever Home shows)
+  const showGrid = isSearching || homeProducts === "all";
   const shownProducts = chipProducts.filter((product) => {
+    if (!showGrid) {
+      return false;
+    }
     if (!isSearching && categoryFilter !== null && product.category !== categoryFilter) {
       return false;
     }
@@ -1084,7 +1095,7 @@ export default function Index() {
           </View>
 
           {/* 1-tap counter staples: the starred products, "+ Sell" sells 1 */}
-          {favorites.length > 0 ? (
+          {favorites.length > 0 && homeProducts !== "hidden" ? (
             <>
               <View style={styles.sectionRow}>
                 <Text style={[styles.sectionCaps, styles.flex1, styles.noMargin]}>{t("home.staples")}</Text>
@@ -1117,14 +1128,26 @@ export default function Index() {
             </>
           ) : null}
 
-          <View style={styles.sectionRow}>
-            <Text style={[styles.sectionCaps, styles.flex1, styles.noMargin]}>{t("home.inventory")}</Text>
-            <Text style={styles.sectionHint}>{t("home.totalItems", { count: products.length })}</Text>
-            {/* The Catalogue: all products as big picture cards */}
-            <Pressable onPress={() => router.push("/catalogue")} hitSlop={10} accessibilityRole="link">
+          {/* Grid switched off: one row to the full list instead */}
+          {!showGrid ? (
+            <PressableScale style={styles.productsLink} onPress={() => router.push("/catalogue")} accessibilityLabel={t("home.seeAll")}>
+              <SarryIcon name="restock" size={font(30)} />
+              <View style={styles.flex1}>
+                <Text style={styles.productsLinkTitle}>{t("home.productsLink", { count: products.length })}</Text>
+                <Text style={styles.productsLinkHint}>{t("home.productsLinkHint")}</Text>
+              </View>
               <Text style={styles.seeAll}>{t("home.seeAll")} ›</Text>
-            </Pressable>
-          </View>
+            </PressableScale>
+          ) : (
+            <View style={styles.sectionRow}>
+              <Text style={[styles.sectionCaps, styles.flex1, styles.noMargin]}>{t("home.inventory")}</Text>
+              <Text style={styles.sectionHint}>{t("home.totalItems", { count: products.length })}</Text>
+              {/* The Catalogue: all products as big picture cards */}
+              <Pressable onPress={() => router.push("/catalogue")} hitSlop={10} accessibilityRole="link">
+                <Text style={styles.seeAll}>{t("home.seeAll")} ›</Text>
+              </Pressable>
+            </View>
+          )}
         </>
       )}
 
@@ -1132,7 +1155,7 @@ export default function Index() {
         <Text style={styles.resultsTitle}>
           {shownProducts.length === 1 ? t("home.resultsOne") : t("home.resultsMany", { count: shownProducts.length })}
         </Text>
-      ) : (
+      ) : !showGrid ? null : (
         // All chips in ONE sideways row: All / Low / Loose, then the categories
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           <Chip
@@ -1239,7 +1262,7 @@ export default function Index() {
         // Lets you tap Sell / − / + while the keyboard is open
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          products.length > 0 && search !== "" ? (
+          !showGrid ? null : products.length > 0 && search !== "" ? (
             // Sarry looks around: nothing found
             <EmptyState icon="search-outline" title={t("home.noMatch", { search: search })} />
           ) : (
@@ -2128,6 +2151,26 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.purple,
       textTransform: "uppercase",
       letterSpacing: 0.5,
+    },
+    productsLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      padding: 12,
+      marginTop: 4,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    productsLinkTitle: {
+      fontSize: font(15),
+      fontFamily: fonts.title,
+      color: colors.text,
+    },
+    productsLinkHint: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
     },
     closeCard: {
       flexDirection: "row",
