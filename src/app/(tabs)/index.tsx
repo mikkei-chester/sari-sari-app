@@ -29,7 +29,7 @@ import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import EmptyState from "@/components/EmptyState";
 import Mascot, { MascotPose } from "@/components/Mascot";
-import SarryGreeting from "@/components/SarryGreeting";
+import SarryGreeting, { SarryReaction } from "@/components/SarryGreeting";
 import { BubbleKind } from "@/components/SpeechBubble";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
@@ -720,6 +720,32 @@ export default function Index() {
   // The evening "Close the day" card: from 5 PM until the drawer is counted
   const showCloseCard = new Date().getHours() >= CLOSE_CARD_HOUR && !closedToday;
 
+  // What Sarry can do when you tap her: things that fit the store right now,
+  // plus a few friendly ones (SarryGreeting also mixes in a tip)
+  const sarryReactions: SarryReaction[] = [
+    { pose: "happy", line: t("sarrySays.tapHello") },
+    { pose: "shopping", line: t("sarrySays.tapShopping") },
+    { pose: "backup", line: t("sarrySays.tapBackup") },
+  ];
+  if (today !== null && today.items > 0) {
+    sarryReactions.push({ pose: "cash", line: t("sarrySays.tapSales", { amount: formatPeso(today.pesos) }) });
+  } else {
+    sarryReactions.push({ pose: "scanning", line: t("sarrySays.tapFirstSale") });
+  }
+  if (lowProducts.length > 0) {
+    sarryReactions.push({ pose: "counting", line: t("sarrySays.homeLow", { count: lowProducts.length }) });
+    sarryReactions.push({ pose: "restocking", line: t("sarrySays.tapRestock") });
+  }
+  if (peopleOld > 0) {
+    sarryReactions.push({ pose: "worried", kind: "worried", line: t("sarrySays.homeOverdue", { count: peopleOld }) });
+  }
+  if (biggest !== null) {
+    sarryReactions.push({ pose: "listahan", line: t("sarrySays.tapBiggest", { name: biggest.name, amount: formatPeso(biggest.balance) }) });
+  }
+  if (showCloseCard) {
+    sarryReactions.push({ pose: "sleeping", line: t("sarrySays.tapEvening") });
+  }
+
   // (kind = the bubble's feeling: worried = wobbly, excited = a burst…)
   let sarryMood: { pose: MascotPose; line?: string; kind?: BubbleKind } = { pose: "hello" };
   if (today !== null && dailyGoal !== null && dailyGoal > 0 && today.pesos >= dailyGoal) {
@@ -892,7 +918,7 @@ export default function Index() {
     <View>
       <SarrySweeping visible={pull.refreshing} />
       {/* Sarry says hi (tap her for a tip), doing what the store needs most */}
-      <SarryGreeting pose={sarryMood.pose} line={sarryMood.line} kind={sarryMood.kind} />
+      <SarryGreeting pose={sarryMood.pose} line={sarryMood.line} kind={sarryMood.kind} reactions={sarryReactions} />
 
       {/* From 5 PM until the day is closed: Close the day, easy to find */}
       {showCloseCard ? (

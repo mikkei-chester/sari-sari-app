@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from "react-native-reanimated";
 
 import Mascot, { MascotPose } from "@/components/Mascot";
 import PressableScale from "@/components/PressableScale";
@@ -10,47 +11,66 @@ import { greetingKey, greetingLineKey, randomTipKey, SarryTipKey } from "@/sarry
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
+// One thing Sarry can do + say when you tap her
+export type SarryReaction = { pose: MascotPose; line: string; kind?: BubbleKind };
+
 // Sarry greets you at the top of Home: Sarry + a speech bubble with
 // "Magandang hapon!" and a line. Home picks what she's DOING and saying from
-// the store's state (pose + line), e.g. counting when stock is low. Without
-// them: waving, with a line by time of day. Tap it: she gives a tip
-// (tap again for another). Hidden when Settings → Sarry's tips is off.
+// the store's state (pose + line), e.g. counting when stock is low.
+// Tap her: she hops and does something else that fits right now (Home passes
+// those as `reactions`), or gives a tip. Hidden when Sarry's tips are off.
 type SarryGreetingProps = {
   pose?: MascotPose;
   line?: string;
   kind?: BubbleKind; // the bubble's feeling (default: talk)
+  reactions?: SarryReaction[];
 };
 
 export default function SarryGreeting(props: SarryGreetingProps) {
   const { sarryOn } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
-  // The tip on show (null = the normal greeting line)
-  const [tip, setTip] = useState<SarryTipKey | null>(null);
+  // What she's doing after a tap (null = the normal greeting)
+  const [shown, setShown] = useState<SarryReaction | null>(null);
+  const lastLine = useRef<string | null>(null);
   const lastTip = useRef<SarryTipKey | null>(null);
+  // A little hop on every tap (up 12 px, then a springy landing)
+  const hop = useSharedValue(0);
+  const hopStyle = useAnimatedStyle(() => ({ transform: [{ translateY: hop.value }] }));
 
   if (!sarryOn) {
     return null;
   }
 
-  function nextTip() {
+  function react() {
     keyTap();
-    const next = randomTipKey(lastTip.current);
-    lastTip.current = next;
-    setTip(next);
+    hop.value = withSequence(withTiming(-12, { duration: 130 }), withSpring(0, { damping: 6 }));
+    // A tip is always one of the choices, next to Home's reactions
+    const tip = randomTipKey(lastTip.current);
+    const choices: SarryReaction[] = [...(props.reactions ?? []), { pose: "pointing", line: `💡 ${t(tip)}` }];
+    // Never the same line twice in a row
+    const fresh = choices.filter((choice) => choice.line !== lastLine.current);
+    const next = fresh[Math.floor(Math.random() * fresh.length)] ?? choices[0];
+    if (next.line.startsWith("💡")) {
+      lastTip.current = tip;
+    }
+    lastLine.current = next.line;
+    setShown(next);
   }
 
+  const pose = shown !== null ? shown.pose : props.pose ?? "hello";
+  const kind = shown !== null ? shown.kind : props.kind;
+  const line = shown !== null ? shown.line : props.line ?? t(greetingLineKey());
+
   return (
-    <PressableScale style={styles.row} onPress={nextTip} accessibilityLabel={t("sarry.greetingLabel")}>
-      <Mascot pose={props.pose ?? "hello"} size={72} />
+    <PressableScale style={styles.row} onPress={react} accessibilityLabel={t("sarry.greetingLabel")}>
+      <Animated.View style={hopStyle}>
+        <Mascot pose={pose} size={72} />
+      </Animated.View>
       {/* The speech bubble, with a little tail pointing at her */}
-      <SpeechBubble tail="left" kind={props.kind} style={styles.bubble}>
-        <Text style={styles.title}>
-          {t(greetingKey())}
-        </Text>
-        <Text style={styles.line}>
-          {tip !== null ? `💡 ${t(tip)}` : props.line ?? t(greetingLineKey())}
-        </Text>
+      <SpeechBubble tail="left" kind={kind} style={styles.bubble}>
+        <Text style={styles.title}>{t(greetingKey())}</Text>
+        <Text style={styles.line}>{line}</Text>
       </SpeechBubble>
     </PressableScale>
   );
