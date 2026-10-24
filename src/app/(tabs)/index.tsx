@@ -360,6 +360,8 @@ export default function Index() {
   const tilesRef = useRef<View>(null);
   const bellRef = useRef<View>(null);
   const firstCardRef = useRef<View>(null);
+  // The fixed header: the tour keeps list stops below it
+  const headerRef = useRef<View>(null);
   // The product list, and how far it's scrolled (a ref: no redraw needed),
   // so the tour can scroll to its stops
   const listRef = useRef<FlatList<Product>>(null);
@@ -407,6 +409,7 @@ export default function Index() {
     setTourTarget("tiles", tilesRef);
     setTourTarget("bell", bellRef);
     setTourTarget("products", firstCardRef);
+    setTourTarget("header", headerRef);
   }, []);
 
   // The tour shows once, after the first-time setup (and again when
@@ -1148,7 +1151,7 @@ export default function Index() {
   return (
     <KeyboardSafe style={styles.screen}>
       {/* The header: logo + store name on the left, 🔔 alerts on the right */}
-      <View style={[styles.appBar, { paddingTop: insets.top + 8 }]}>
+      <View ref={headerRef} collapsable={false} style={[styles.appBar, { paddingTop: insets.top + 8 }]}>
         <View style={styles.flex1}>
           <Logo size={20} />
           {storeName !== null && storeName.trim() !== "" ? (

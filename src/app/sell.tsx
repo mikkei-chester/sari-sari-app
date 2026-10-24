@@ -390,11 +390,6 @@ export default function SellScreen() {
         </View>
       ) : null}
 
-      {/* Selling, nothing scanned yet: Sarry with her scanner */}
-      {mode === "sell" && items.length === 0 ? (
-        <SarrySays pose="scanning" size={56} text={t("sarrySays.sellHint")} />
-      ) : null}
-
       {/* Price check, nothing scanned yet: Sarry is looking */}
       {mode === "price" && checked === null ? (
         <SarrySays pose="searching" size={56} text={t("sarrySays.priceHint")} />
@@ -625,6 +620,10 @@ function makeStyles({ colors, font }: Theme) {
     },
     cameraArea: {
       height: 280,
+      // On a short phone (or with big text) the camera gives way, not the
+      // customer card below it: it may shrink down to 120
+      flexShrink: 1,
+      minHeight: 120,
       borderRadius: radius.large,
       overflow: "hidden", // keeps the camera inside the round corners
       backgroundColor: colors.black,
@@ -665,6 +664,9 @@ function makeStyles({ colors, font }: Theme) {
     },
     sheet: {
       flex: 1,
+      // Always room for the total, one line and the 3 buttons (grows with
+      // the text size), so the buttons never stick out of the card
+      minHeight: font(180),
       marginTop: 12,
       padding: 14,
       borderRadius: radius.large,

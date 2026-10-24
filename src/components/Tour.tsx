@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Platform, Pressable, StatusBar, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import Button from "@/components/Button";
 import Mascot, { MascotPose } from "@/components/Mascot";
 import { fonts, radius } from "@/theme";
-import { Box, measureTarget, TourTarget } from "@/tour";
+import { Box, measureRef, measureTarget, TourTarget } from "@/tour";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One stop: which part of the screen to light up (null = no part, the tip
@@ -58,10 +58,11 @@ export default function Tour(props: TourProps) {
   const [tipHeight, setTipHeight] = useState(0);
   // A new stop can start while an old one is still measuring: only the newest counts
   const run = useRef(0);
-  // On Android, measureInWindow counts from just BELOW the status bar, but
-  // this Modal covers the whole screen from the very top (statusBarTranslucent).
-  // So measured boxes move down by the status bar's height.
-  const topOffset = Platform.OS === "android" ? StatusBar.currentHeight ?? 0 : 0;
+  // The dark cover itself. Phones (and Expo Go vs the installed app) count
+  // "the top of the screen" differently, with or without the status bar. So we
+  // measure the cover AND the stop the same way and subtract: whatever the
+  // phone adds cancels out. (Guessing the status bar put the boxes 40 dp off.)
+  const coverRef = useRef<View>(null);
 
   // A new tour starts at the first stop
   useEffect(() => {
@@ -86,11 +87,15 @@ export default function Tour(props: TourProps) {
     }
     const target = step.target;
     async function findIt() {
+      const cover = await measureRef(coverRef);
       let found = await measureTarget(target);
-      // In the list and not near the top: scroll it there, wait, measure again
+      // In the list and not near the top: scroll it to just BELOW the screen's
+      // fixed header (not under it), wait, measure again
       if (found !== null && step.scroll === true && props.scrollBy !== undefined && coverHeight > 0) {
-        const wanted = coverHeight * TARGET_TOP;
-        const delta = found.y + topOffset - wanted;
+        const header = await measureTarget("header");
+        const wanted =
+          header !== null ? header.y + header.height + 16 : (cover !== null ? cover.y : 0) + coverHeight * TARGET_TOP;
+        const delta = found.y - wanted;
         if (Math.abs(delta) > 24) {
           props.scrollBy(delta);
           await wait(SCROLL_SETTLE_MS);
@@ -98,6 +103,10 @@ export default function Tour(props: TourProps) {
         }
       }
       if (run.current === thisRun) {
+        // From "where on the screen" to "where on the cover"
+        if (found !== null && cover !== null) {
+          found = { ...found, x: found.x - cover.x, y: found.y - cover.y };
+        }
         setBox(found);
         setReady(true);
       }
@@ -120,7 +129,7 @@ export default function Tour(props: TourProps) {
   const pad = 6;
   let hole =
     box !== null
-      ? { x: box.x - pad, y: box.y + topOffset - pad, width: box.width + pad * 2, height: box.height + pad * 2 }
+      ? { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 }
       : null;
   if (hole !== null && step.wide === true) {
     hole = { ...hole, x: 10, width: width - 20 }; // the whole row
@@ -147,7 +156,12 @@ export default function Tour(props: TourProps) {
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={props.onDone}>
       {/* onLayout: the cover's real height (the whole screen) */}
-      <View style={styles.flex1} onLayout={(e) => setCoverHeight(e.nativeEvent.layout.height)}>
+      <View
+        ref={coverRef}
+        collapsable={false}
+        style={styles.flex1}
+        onLayout={(e) => setCoverHeight(e.nativeEvent.layout.height)}
+      >
         {!ready ? null : hole !== null ? (
           <>
             {/* Dark everywhere except the hole */}
