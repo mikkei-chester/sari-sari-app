@@ -108,6 +108,16 @@ export default function TodayScreen() {
     }, [days])
   );
 
+  // Opened from Home's evening card (/today?close=1): open the close form.
+  // (Hooks like this one must come BEFORE any early "return", so React
+  // calls them in the same order on every render.)
+  useEffect(() => {
+    if (params.close === "1") {
+      router.setParams({ close: "" }); // only once: coming back later won't reopen it
+      openClose();
+    }
+  }, [params.close]);
+
   if (totals === null) {
     return null; // still loading
   }
@@ -187,13 +197,6 @@ export default function TodayScreen() {
     setDrawerText("");
     setCloseOpen(true);
   }
-
-  useEffect(() => {
-    if (params.close === "1") {
-      router.setParams({ close: "" }); // only once: coming back later won't reopen it
-      openClose();
-    }
-  }, [params.close]);
 
   async function handleSaveClose() {
     if (totals === null) {

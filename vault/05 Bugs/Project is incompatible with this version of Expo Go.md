@@ -25,3 +25,6 @@ See [[Pin Expo SDK 57]].
 
 ## Lesson (one line, so future me finds it)
 The project's SDK must match the SDK that Expo Go on my phone supports.
+
+## Again on 2026-10-24
+The Play Store auto-updated Expo Go to SDK 58 (the project stays on SDK 57, [[Pin Expo SDK 57]]). Fix: uninstall Expo Go, install the SDK 57 one from expo.dev/go, and turn OFF auto-update for Expo Go in the Play Store. Lasting fix: a development build ("Sarry Dev", `expo-dev-client`) that doesn't depend on Expo Go.
