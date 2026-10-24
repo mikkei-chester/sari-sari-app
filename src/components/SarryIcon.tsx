@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { SvgXml } from "react-native-svg";
 
 import { CARTOON_ICONS, CartoonIconName, ICON_COLORS } from "@/icons/cartoonIcons";
+import { useTheme } from "@/useTheme";
 
 // One of Sarry's cartoon icons (src/icons/cartoonIcons.ts).
 //   <SarryIcon name="restock" size={28} />
@@ -14,7 +15,12 @@ type SarryIconProps = {
 };
 
 export default function SarryIcon(props: SarryIconProps) {
-  const mode = props.off ? "off" : "on";
+  const { mode: theme } = useTheme();
+  // Which colors: on / off, and the dark-mode versions on a dark screen
+  let mode: keyof typeof ICON_COLORS = props.off ? "off" : "on";
+  if (theme === "dark") {
+    mode = props.off ? "offDark" : "onDark";
+  }
   // useMemo: build the SVG text only when the icon or on/off changes,
   // not on every redraw
   const xml = useMemo(() => {

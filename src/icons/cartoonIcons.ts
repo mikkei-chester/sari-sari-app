@@ -7,10 +7,13 @@
 //   badges (＋ ↑ !) sit bottom-right: a circle r 4 at (17.5, 17.5)
 //
 // The {X} tokens are swapped for real colors by SarryIcon: full colors
-// normally, greys for "off" (a tab that isn't chosen).
+// normally, greys for "off" (a tab that isn't chosen). Dark mode has its own:
+// a light mint outline (a dark one disappears on a dark screen), same fills.
 export const ICON_COLORS = {
   on: { O: "#1E3A2B", G: "#1F8A50", L: "#BFE6CF", Y: "#F4C542", T: "#E9B872", R: "#E5534B", P: "#7B5CC4", C: "#FFFDF7", W: "#FFFFFF" },
   off: { O: "#7D8681", G: "#A9B1AC", L: "#E2E6E3", Y: "#D3D8D4", T: "#D3D8D4", R: "#A9B1AC", P: "#A9B1AC", C: "#F7F8F7", W: "#FFFFFF" },
+  onDark: { O: "#D7EFE0", G: "#2FA067", L: "#2E5A44", Y: "#F4C542", T: "#D9A562", R: "#EF6B63", P: "#9277D6", C: "#33403A", W: "#FFFFFF" },
+  offDark: { O: "#8C9590", G: "#525A56", L: "#3A413D", Y: "#5E6662", T: "#5E6662", R: "#525A56", P: "#525A56", C: "#2C322F", W: "#C9CFCB" },
 };
 export type IconColorKey = keyof typeof ICON_COLORS.on;
 

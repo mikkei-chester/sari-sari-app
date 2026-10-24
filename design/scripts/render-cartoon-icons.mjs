@@ -14,14 +14,15 @@ function svg(inner, mode, size) {
 }
 const names = Object.keys(CARTOON_ICONS);
 const cells = names.map((n) => `<div class="c"><div class="big">${svg(CARTOON_ICONS[n], "on", 112)}</div>
-  <div class="row">${svg(CARTOON_ICONS[n], "on", 28)}${svg(CARTOON_ICONS[n], "on", 22)}${svg(CARTOON_ICONS[n], "off", 28)}</div><p>${n}</p></div>`).join("");
+  <div class="row">${svg(CARTOON_ICONS[n], "on", 28)}${svg(CARTOON_ICONS[n], "on", 22)}${svg(CARTOON_ICONS[n], "off", 28)}</div>
+  <div class="row dark">${svg(CARTOON_ICONS[n], "onDark", 28)}${svg(CARTOON_ICONS[n], "onDark", 22)}${svg(CARTOON_ICONS[n], "offDark", 28)}</div><p>${n}</p></div>`).join("");
 const html = `<html><body style="margin:0;background:#f8f5ef;font:13px sans-serif;color:#1b1e1d">
-<style>.g{display:grid;grid-template-columns:repeat(5,200px)}.c{border:1px solid #e6e1d8;padding:10px;display:grid;justify-items:center;gap:6px}.row{display:flex;gap:10px;align-items:center}p{margin:0}</style>
+<style>.g{display:grid;grid-template-columns:repeat(5,200px)}.c{border:1px solid #e6e1d8;padding:10px;display:grid;justify-items:center;gap:6px}.row{display:flex;gap:10px;align-items:center}.dark{background:#1b1e1d;padding:6px 10px;border-radius:8px}p{margin:0}</style>
 <div class="g">${cells}</div></body></html>`;
 const dir = resolve("design/icons");
 writeFileSync(dir + "/cartoon.html", html);
 const rows = Math.ceil(names.length / 5);
 execFileSync("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", ["--headless=new", "--disable-gpu", "--hide-scrollbars",
-  `--screenshot=${dir}/cartoon-icons-sheet.png`, `--window-size=1000,${rows * 200 + 10}`, "file:///" + dir.split("\\").join("/") + "/cartoon.html"]);
+  `--screenshot=${dir}/cartoon-icons-sheet.png`, `--window-size=1000,${rows * 240 + 10}`, "file:///" + dir.split("\\").join("/") + "/cartoon.html"]);
 unlinkSync(dir + "/cartoon.html");
 console.log(names.length, "icons");
