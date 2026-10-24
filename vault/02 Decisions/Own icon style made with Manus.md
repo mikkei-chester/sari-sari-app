@@ -21,6 +21,9 @@ The app should feel like Sarry's own, not a stock icon kit. SVG (not PNG): sharp
 ## Update 2026-10-24
 Manus's icon round came back empty (blank preview, no SVG files). Mikkei: "your call" → Claude draws the set in code, same rules: `src/icons/sarryIcons.ts`. One author + written rules = consistent.
 
+## Update 2026-10-24 (later)
+Mikkei: make them **cartoonish like Sarry**. Manus's second try (colored PNGs) was weak again (box icons identical, "-off" not grey; kept in `design/manus-2026-10-24/`). → Claude drew a **cartoon set**: thick dark outline + flat fills in Sarry's palette, a badge where icons would look alike (box ＋ / ↑ / !), automatic grey "off" versions. `src/icons/cartoonIcons.ts` + `SarryIcon`. The thin-line set (`sarryIcons.ts`) was retired.
+
 ## How
 - Batch 1 = the 20 most-seen icons (tabs + main actions); batch 2 = the rest, with batch 1's sheet as the style reference (AI icon sets drift, so one batch can't be too big).
 - Needs `react-native-svg` (Expo's, works in Expo Go). Icons go into the app as SVG text (`SvgXml`), so no extra build setup.

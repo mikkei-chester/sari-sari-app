@@ -6,7 +6,9 @@ import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "@/components/Gradient";
-import Icon, { MIconName } from "@/components/Icon";
+import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 import { cardShadow, fonts } from "@/theme";
 import { setTourTarget } from "@/tour";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -19,10 +21,11 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The icon for a normal tab: a filled Material icon (Stitch design).
 // The chosen tab is green, the others grey (Tabs gives the right color).
-function tabIcon(name: MIconName) {
+// Sarry's cartoon icon: full color on the chosen tab, grey on the others
+function tabIcon(name: CartoonIconName) {
   // Tabs calls this with `focused` (is this tab open?) and the color to use.
   // ColorValue = React Native's type for "any color" (not only text like "#fff")
-  return (props: { focused: boolean; color: ColorValue }) => <Icon name={name} size={26} color={props.color} />;
+  return (props: { focused: boolean; color: ColorValue }) => <SarryIcon name={name} size={28} off={!props.focused} />;
 }
 
 // The big round button in the middle. It doesn't open a tab:
@@ -94,7 +97,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="customers"
-        options={{ title: t("tabs.utang"), tabBarIcon: tabIcon("menu-book") }}
+        options={{ title: t("tabs.utang"), tabBarIcon: tabIcon("utang") }}
       />
       {/* The middle: our own button instead of a normal tab */}
       <Tabs.Screen
@@ -106,14 +109,14 @@ export default function TabsLayout() {
         options={{
           title: t("tabs.salesReport"),
           tabBarLabel: t("tabs.report"),
-          tabBarIcon: tabIcon("bar-chart"),
+          tabBarIcon: tabIcon("report"),
           // href: null hides a tab from the bar (Simple mode: no reports)
           href: simpleMode ? null : undefined,
         }}
       />
       <Tabs.Screen
         name="more"
-        options={{ title: t("tabs.more"), tabBarIcon: tabIcon("grid-view") }}
+        options={{ title: t("tabs.more"), tabBarIcon: tabIcon("more") }}
       />
     </Tabs>
   );

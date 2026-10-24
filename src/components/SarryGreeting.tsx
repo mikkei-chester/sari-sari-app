@@ -4,7 +4,7 @@ import { StyleSheet, Text } from "react-native";
 
 import Mascot, { MascotPose } from "@/components/Mascot";
 import PressableScale from "@/components/PressableScale";
-import SpeechBubble from "@/components/SpeechBubble";
+import SpeechBubble, { BubbleKind } from "@/components/SpeechBubble";
 import { keyTap } from "@/feedback";
 import { greetingKey, greetingLineKey, randomTipKey, SarryTipKey } from "@/sarry";
 import { fonts } from "@/theme";
@@ -18,6 +18,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 type SarryGreetingProps = {
   pose?: MascotPose;
   line?: string;
+  kind?: BubbleKind; // the bubble's feeling (default: talk)
 };
 
 export default function SarryGreeting(props: SarryGreetingProps) {
@@ -43,7 +44,7 @@ export default function SarryGreeting(props: SarryGreetingProps) {
     <PressableScale style={styles.row} onPress={nextTip} accessibilityLabel={t("sarry.greetingLabel")}>
       <Mascot pose={props.pose ?? "hello"} size={72} />
       {/* The speech bubble, with a little tail pointing at her */}
-      <SpeechBubble tail="left" style={styles.bubble}>
+      <SpeechBubble tail="left" kind={props.kind} style={styles.bubble}>
         <Text style={styles.title}>
           {t(greetingKey())}
         </Text>

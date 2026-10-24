@@ -23,11 +23,14 @@ import Logo from "@/components/Logo";
 import Gradient from "@/components/Gradient";
 import Button from "@/components/Button";
 import Icon, { MIconName } from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import EmptyState from "@/components/EmptyState";
 import Mascot, { MascotPose } from "@/components/Mascot";
 import SarryGreeting from "@/components/SarryGreeting";
+import { BubbleKind } from "@/components/SpeechBubble";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
 import HoldMenu from "@/components/HoldMenu";
@@ -96,6 +99,7 @@ const HOME_TILES = 5;
 type TileProps = {
   index: number; // its place in the grid, for the fade-in delay
   icon: MIconName;
+  cartoon?: CartoonIconName; // Sarry's own cartoon icon (used instead of `icon`)
   title: string;
   subtitle: string;
   tone: Tone;
@@ -127,7 +131,11 @@ function Tile(props: TileProps) {
       onPress={props.onPress}
       accessibilityLabel={`${props.title}, ${props.subtitle}`}
     >
-      {props.highlight ? (
+      {props.cartoon !== undefined ? (
+        <View style={[styles.tileIcon, { backgroundColor: tone.background }]}>
+          <SarryIcon name={props.cartoon} size={font(28)} />
+        </View>
+      ) : props.highlight ? (
         <Gradient tone="green" style={styles.tileIcon}>
           <Icon name={props.icon} size={font(21)} color={colors.white} />
         </Gradient>
@@ -697,13 +705,16 @@ export default function Index() {
   }
 
   // What Sarry is doing in her Home greeting: the most important thing first
-  let sarryMood: { pose: MascotPose; line?: string } = { pose: "hello" };
-  if (peopleOld > 0) {
-    sarryMood = { pose: "worried", line: t("sarrySays.homeOverdue", { count: peopleOld }) };
+  // (kind = the bubble's feeling: worried = wobbly, excited = a burst…)
+  let sarryMood: { pose: MascotPose; line?: string; kind?: BubbleKind } = { pose: "hello" };
+  if (today !== null && dailyGoal !== null && dailyGoal > 0 && today.pesos >= dailyGoal) {
+    sarryMood = { pose: "celebrate", kind: "excited", line: t("sarrySays.homeGoal", { amount: formatPeso(today.pesos) }) };
+  } else if (peopleOld > 0) {
+    sarryMood = { pose: "worried", kind: "worried", line: t("sarrySays.homeOverdue", { count: peopleOld }) };
   } else if (lowProducts.length > 0) {
     sarryMood = { pose: "counting", line: t("sarrySays.homeLow", { count: lowProducts.length }) };
   } else if (today !== null && today.items > 0) {
-    sarryMood = { pose: "investigating", line: t("sarrySays.homeSales", { count: today.items }) };
+    sarryMood = { pose: "investigating", kind: "think", line: t("sarrySays.homeSales", { count: today.items }) };
   }
 
   // All 12 fast operations in ONE list. Home shows the first HOME_TILES of
@@ -712,6 +723,7 @@ export default function Index() {
   const fastOps: FastOp[] = [
     {
       icon: "barcode-reader",
+      cartoon: "scan",
       title: t("home.fastSell"),
       subtitle: t("home.fastSellSub"),
       tone: "green",
@@ -720,6 +732,7 @@ export default function Index() {
     },
     {
       icon: "add-circle",
+      cartoon: "add-product",
       title: t("home.addItem"),
       subtitle: t("home.addItemSub"),
       tone: "blue",
@@ -727,6 +740,7 @@ export default function Index() {
     },
     {
       icon: "menu-book",
+      cartoon: "utang",
       title: t("home.tileUtang"),
       subtitle: t("home.utangSub"),
       tone: "purple",
@@ -734,6 +748,7 @@ export default function Index() {
     },
     {
       icon: "warning",
+      cartoon: "low-stock",
       title: t("home.tileLowStock"),
       subtitle: t("home.lowStockSub"),
       tone: "red",
@@ -742,6 +757,7 @@ export default function Index() {
     },
     {
       icon: "inventory-2",
+      cartoon: "restock",
       title: t("home.tileRestock"),
       subtitle: t("home.restockSub"),
       tone: "yellow",
@@ -752,6 +768,7 @@ export default function Index() {
     },
     {
       icon: "checklist",
+      cartoon: "shopping-list",
       title: t("home.shoppingTile"),
       subtitle: t("home.shoppingSub"),
       tone: "yellow",
@@ -759,6 +776,7 @@ export default function Index() {
     },
     {
       icon: "receipt-long",
+      cartoon: "expenses",
       title: t("home.tileExpenses"),
       subtitle: t("home.expensesSub"),
       tone: "red",
@@ -774,6 +792,7 @@ export default function Index() {
     },
     {
       icon: "bar-chart",
+      cartoon: "report",
       title: t("home.summary"),
       subtitle: t("home.summarySub"),
       tone: "blue",
@@ -782,6 +801,7 @@ export default function Index() {
     },
     {
       icon: "receipt",
+      cartoon: "receipts",
       title: t("home.transactionsTile"),
       subtitle: t("home.transactionsSub"),
       tone: "purple",
@@ -804,6 +824,7 @@ export default function Index() {
     },
     {
       icon: "price-check",
+      cartoon: "price-check",
       title: t("price.tile"),
       subtitle: t("price.tileSub"),
       tone: "green",
@@ -850,7 +871,7 @@ export default function Index() {
     <View>
       <SarrySweeping visible={pull.refreshing} />
       {/* Sarry says hi (tap her for a tip), doing what the store needs most */}
-      <SarryGreeting pose={sarryMood.pose} line={sarryMood.line} />
+      <SarryGreeting pose={sarryMood.pose} line={sarryMood.line} kind={sarryMood.kind} />
 
       {/* Search, with a "Scan" pill inside (find a product by its barcode) */}
       <View style={styles.searchBar} ref={searchRef} collapsable={false}>
@@ -1026,6 +1047,7 @@ export default function Index() {
             <Tile
               index={HOME_TILES}
               icon="apps"
+              cartoon="more"
               title={t("home.moreTile")}
               subtitle={t("home.moreSub")}
               tone="grey"
@@ -1825,8 +1847,8 @@ function makeStyles({ colors, font }: Theme) {
       ...cardShadow, // a soft shadow instead of a border
     },
     tileIcon: {
-      width: 38,
-      height: 38,
+      width: 42,
+      height: 42,
       borderRadius: 14, // a soft rounded square (Stitch)
       alignItems: "center",
       justifyContent: "center",

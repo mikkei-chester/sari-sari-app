@@ -164,6 +164,7 @@ export default function InsightsScreen() {
       {/* Sarry with her magnifying glass: what she found */}
       <SarrySays
         pose="investigating"
+        kind="think"
         title={
           trend === null
             ? t("sarrySays.insightsSame")

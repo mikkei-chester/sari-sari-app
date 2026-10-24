@@ -1,0 +1,126 @@
+// Sarry's cartoon icons: drawn to match the mascot (thick dark outline, flat
+// colored fills, one small badge where icons would look alike).
+// The style rules — keep them when adding icons:
+//   24 × 24 grid, drawings inside 2.5–21.5
+//   outline: {O}, stroke-width 1.6, round ends and corners, on EVERY shape
+//   fills only from the palette tokens below (never a raw color)
+//   badges (＋ ↑ !) sit bottom-right: a circle r 4 at (17.5, 17.5)
+//
+// The {X} tokens are swapped for real colors by SarryIcon: full colors
+// normally, greys for "off" (a tab that isn't chosen).
+export const ICON_COLORS = {
+  on: { O: "#1E3A2B", G: "#1F8A50", L: "#BFE6CF", Y: "#F4C542", T: "#E9B872", R: "#E5534B", P: "#7B5CC4", C: "#FFFDF7", W: "#FFFFFF" },
+  off: { O: "#7D8681", G: "#A9B1AC", L: "#E2E6E3", Y: "#D3D8D4", T: "#D3D8D4", R: "#A9B1AC", P: "#A9B1AC", C: "#F7F8F7", W: "#FFFFFF" },
+};
+export type IconColorKey = keyof typeof ICON_COLORS.on;
+
+// Every shape gets the outline
+const S = 'stroke="{O}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+
+// The cardboard box (add product, restock, low stock) and its corner badge
+const BOX =
+  `<path d="M4.5 9.5 H19.5 V18.8 a1.7 1.7 0 0 1 -1.7 1.7 H6.2 a1.7 1.7 0 0 1 -1.7-1.7 Z" fill="{T}" ${S}/>` +
+  `<rect x="3" y="5" width="18" height="4.5" rx="1.3" fill="{T}" ${S}/>` +
+  `<path d="M10 12.5 H14" fill="none" ${S}/>`;
+function badge(color: string, inside: string): string {
+  return `<circle cx="17.5" cy="17.5" r="4" fill="{${color}}" ${S}/>` + inside;
+}
+const WHITE_LINE = 'fill="none" stroke="{W}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+
+export const CARTOON_ICONS = {
+  // ── Tabs ──
+  // A sari-sari store: green awning with yellow scallops, cream walls, a door
+  home:
+    `<rect x="5" y="10" width="14" height="10.5" rx="1" fill="{C}" ${S}/>` +
+    `<path d="M10 20.5 V16.5 a2 2 0 0 1 4 0 V20.5" fill="{L}" ${S}/>` +
+    `<path d="M3.5 10 L5 4.5 H19 L20.5 10 Z" fill="{G}" ${S}/>` +
+    `<path d="M3.5 10 a2.83 2.83 0 0 0 5.67 0 a2.83 2.83 0 0 0 5.67 0 a2.83 2.83 0 0 0 5.66 0 Z" fill="{Y}" ${S}/>`,
+  // The listahan: a purple notebook with a cream page and a ₱
+  utang:
+    `<rect x="4.5" y="3" width="15" height="18" rx="2" fill="{P}" ${S}/>` +
+    `<rect x="8" y="5.5" width="9" height="13" rx="1" fill="{C}" ${S}/>` +
+    `<path d="M11 16 V8.5 H13 a1.9 1.9 0 0 1 0 3.8 H11 M10 10.4 H15" fill="none" ${S}/>`,
+  // A handheld barcode scanner with a yellow beam
+  scan:
+    `<path d="M4 8 a2 2 0 0 1 2-2 H15 a2 2 0 0 1 2 2 V11 a2 2 0 0 1 -2 2 H11.2 L9.8 19.2 a1 1 0 0 1 -1 .8 H7.4 a1 1 0 0 1 -1-1.2 L7.6 13 H6 a2 2 0 0 1 -2-2 Z" fill="{G}" ${S}/>` +
+    `<rect x="12.5" y="7.8" width="2.5" height="3.4" rx=".6" fill="{Y}" ${S}/>` +
+    `<path d="M19.2 7 L21 6 M19.6 9.5 H21.6 M19.2 12 L21 13" fill="none" ${S}/>`,
+  // Bars going up: yellow, light green, green
+  report:
+    `<rect x="4.5" y="12.5" width="4" height="8" rx="1" fill="{Y}" ${S}/>` +
+    `<rect x="10" y="8.5" width="4" height="12" rx="1" fill="{L}" ${S}/>` +
+    `<rect x="15.5" y="4" width="4" height="16.5" rx="1" fill="{G}" ${S}/>`,
+  // Three round dots
+  more:
+    `<circle cx="5.5" cy="12" r="2.3" fill="{G}" ${S}/>` +
+    `<circle cx="12" cy="12" r="2.3" fill="{Y}" ${S}/>` +
+    `<circle cx="18.5" cy="12" r="2.3" fill="{G}" ${S}/>`,
+
+  // ── Stock: the same box, a different badge ──
+  "add-product": BOX + badge("G", `<path d="M17.5 15.6 V19.4 M15.6 17.5 H19.4" ${WHITE_LINE}/>`),
+  restock: BOX + badge("G", `<path d="M17.5 19.5 V15.7 M15.9 17.2 L17.5 15.6 L19.1 17.2" ${WHITE_LINE}/>`),
+  "low-stock": BOX + badge("R", `<path d="M17.5 15.4 V17.8 M17.5 19.6 V19.65" ${WHITE_LINE}/>`),
+  // A yellow price tag with a ₱
+  "price-check":
+    `<path d="M3.5 12.4 V5 a1.5 1.5 0 0 1 1.5-1.5 H12.4 L20.5 11.6 a1.6 1.6 0 0 1 0 2.2 L13.8 20.5 a1.6 1.6 0 0 1 -2.2 0 Z" fill="{Y}" ${S}/>` +
+    `<circle cx="7.8" cy="7.8" r="1.5" fill="{C}" ${S}/>` +
+    `<path d="M12 16.2 V10.2 H13.6 a1.6 1.6 0 0 1 0 3.2 H12 M11 11.8 H15.3" fill="none" ${S}/>`,
+  // A light-green cart with a ＋ badge
+  sell:
+    `<path d="M2.8 4 H5 L5.8 7.5 H20.5 L18.9 14.6 a1.5 1.5 0 0 1 -1.5 1.2 H8.6 a1.5 1.5 0 0 1 -1.5-1.2 L5.8 7.5" fill="{L}" ${S}/>` +
+    `<circle cx="9.2" cy="19.6" r="1.4" fill="{O}" ${S}/><circle cx="16.4" cy="19.6" r="1.4" fill="{O}" ${S}/>` +
+    `<path d="M13 9.3 V13.7 M10.8 11.5 H15.2" fill="none" ${S}/>`,
+
+  // ── Money ──
+  // A green wallet with a gold coin
+  expenses:
+    `<rect x="3" y="7" width="18" height="13" rx="2.3" fill="{G}" ${S}/>` +
+    `<path d="M5.5 7 L15.5 3.8 a1 1 0 0 1 1.3 .9 V7" fill="{L}" ${S}/>` +
+    `<rect x="14" y="11" width="7" height="5" rx="1.5" fill="{L}" ${S}/>` +
+    `<circle cx="16.5" cy="13.5" r="1.1" fill="{Y}" ${S}/>`,
+  // A cream receipt with a zigzag bottom
+  receipts:
+    `<path d="M5.5 3.5 H18.5 V20.5 L16.3 19 L14.2 20.5 L12 19 L9.8 20.5 L7.7 19 L5.5 20.5 Z" fill="{C}" ${S}/>` +
+    `<path d="M8.5 8 H15.5 M8.5 11.5 H15.5 M8.5 15 H12" fill="none" ${S}/>`,
+  // A gold moon and a star
+  "close-day":
+    `<path d="M12.5 4 A8 8 0 1 0 20 14.5 A6.5 6.5 0 0 1 12.5 4 Z" fill="{Y}" ${S}/>` +
+    `<path d="M19.4 2.2 L19.95 3.65 L21.4 4.2 L19.95 4.75 L19.4 6.2 L18.85 4.75 L17.4 4.2 L18.85 3.65 Z" fill="{Y}" ${S}/>`,
+
+  // ── People ──
+  // The bayong: a yellow woven bag with green weave
+  "shopping-list":
+    `<path d="M8.5 9 V7.5 a3.5 3.5 0 0 1 7 0 V9" fill="none" ${S}/>` +
+    `<path d="M4 9 H20 L18.6 18.8 a2 2 0 0 1 -2 1.7 H7.4 a2 2 0 0 1 -2-1.7 Z" fill="{Y}" ${S}/>` +
+    `<path d="M6.5 13 L8.5 15.5 L10.5 13 L12.5 15.5 L14.5 13 L16.5 15.5" fill="none" stroke="{G}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  // A light-green chat bubble with three dots
+  remind:
+    `<path d="M6 4.5 H18 a2.5 2.5 0 0 1 2.5 2.5 V14 a2.5 2.5 0 0 1 -2.5 2.5 H11 L7 20 V16.5 H6 a2.5 2.5 0 0 1 -2.5-2.5 V7 A2.5 2.5 0 0 1 6 4.5 Z" fill="{L}" ${S}/>` +
+    `<circle cx="8.5" cy="10.5" r="1" fill="{O}"/><circle cx="12" cy="10.5" r="1" fill="{O}"/><circle cx="15.5" cy="10.5" r="1" fill="{O}"/>`,
+
+  // ── The app ──
+  // A gold bell
+  alerts:
+    `<path d="M6 16.5 V11 a6 6 0 0 1 12 0 V16.5 L19.5 18.5 H4.5 Z" fill="{Y}" ${S}/>` +
+    `<path d="M10 20.5 a2.1 2.1 0 0 0 4 0 Z" fill="{O}" ${S}/>`,
+  // A magnifying glass with a green handle
+  search:
+    `<path d="M15.2 15.2 L20 20" fill="none" stroke="{O}" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M15.2 15.2 L20 20" fill="none" stroke="{G}" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<circle cx="10.5" cy="10.5" r="6" fill="{L}" ${S}/>`,
+  // Two sliders with yellow and green knobs
+  settings:
+    `<path d="M4 7.5 H20 M4 16.5 H20" fill="none" ${S}/>` +
+    `<circle cx="14" cy="7.5" r="2.6" fill="{Y}" ${S}/><circle cx="9" cy="16.5" r="2.6" fill="{G}" ${S}/>`,
+  // A cream cloud with a green arrow
+  backup:
+    `<path d="M7 19 H17.5 a3.5 3.5 0 0 0 .3-6.98 A5.5 5.5 0 0 0 7.1 11.03 A4 4 0 0 0 7 19 Z" fill="{C}" ${S}/>` +
+    `<path d="M12 16.5 V11.5 M9.8 13.7 L12 11.5 L14.2 13.7" fill="none" stroke="{G}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  // A gold padlock
+  "pin-lock":
+    `<path d="M8 10.5 V8 a4 4 0 0 1 8 0 V10.5" fill="none" ${S}/>` +
+    `<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="{Y}" ${S}/>` +
+    `<path d="M12 14.5 V16.5" fill="none" ${S}/>`,
+} as const;
+
+export type CartoonIconName = keyof typeof CARTOON_ICONS;

@@ -328,6 +328,7 @@ export default function TodayScreen() {
       {totals !== null ? (
         <SarrySays
           pose="investigating"
+          kind="think"
           text={
             totals.items === 0
               ? t("sarrySays.reportNone")

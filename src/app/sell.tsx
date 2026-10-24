@@ -392,7 +392,7 @@ export default function SellScreen() {
 
       {/* Price check, nothing scanned yet: Sarry is looking */}
       {mode === "price" && checked === null ? (
-        <SarrySays pose="searching" size={56} text={t("sarrySays.priceHint")} />
+        <SarrySays pose="searching" kind="whisper" size={56} text={t("sarrySays.priceHint")} />
       ) : null}
 
       {/* Price check: the scanned product's price, big. Sells nothing. */}

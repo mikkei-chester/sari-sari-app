@@ -1,7 +1,7 @@
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
 import Mascot, { MascotPose } from "@/components/Mascot";
-import SpeechBubble from "@/components/SpeechBubble";
+import SpeechBubble, { BubbleKind } from "@/components/SpeechBubble";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -10,6 +10,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 // Hidden when Settings → Sarry's tips and reactions is off.
 type SarrySaysProps = {
   pose: MascotPose;
+  kind?: BubbleKind; // the bubble's feeling (default: talk)
   title?: string;
   text: string;
   color?: string; // the bubble's inside color (default: white)
@@ -29,7 +30,7 @@ export default function SarrySays(props: SarrySaysProps) {
   return (
     <View style={[styles.row, props.style]}>
       <Mascot pose={props.pose} size={props.size ?? 64} />
-      <SpeechBubble tail="left" color={props.color} style={styles.bubble}>
+      <SpeechBubble tail="left" kind={props.kind} color={props.color} style={styles.bubble}>
         <View style={styles.inside}>
           <View style={styles.flex1}>
             {props.title !== undefined ? <Text style={styles.title}>{props.title}</Text> : null}

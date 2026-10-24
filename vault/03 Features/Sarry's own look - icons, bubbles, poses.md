@@ -1,7 +1,7 @@
 ---
-status: todo
+status: doing
 version: after 1.5.0
-parked: 2026-10-24
+parked: 2026-10-24 (picked up again the same day)
 ---
 # Sarry's own look: icons, bubbles with feelings, more poses
 
@@ -23,6 +23,12 @@ Mikkei: "we want to have our own style". Today the app mixes two stock icon sets
 - Comparison page (icons A/B/C + the 5 bubble shapes with Sarry): `design/sarry-style-picker.html` (open in a browser) · online: claude.ai/artifact/Y7CLcfNZhyyVbt8xyjL7j2
 - Cutting a pose sheet into app files: `design/scripts/cut-pose-sheet.py` (usage at the top of the file)
 - Poses made so far: `assets/mascot/`, sheets in `design/mascot/`
+
+## Progress 2026-10-24 (feature/1.6)
+- [x] `react-native-svg` 15.15.4 installed (`npx expo install`)
+- [x] **Cartoon icons** (20): `src/icons/cartoonIcons.ts` + `src/components/SarryIcon.tsx`; on the **tab bar** (grey when not chosen) and the **Home tiles**. Sheet: `design/icons/cartoon-icons-sheet.png` (re-draw: `node --experimental-strip-types design/scripts/render-cartoon-icons.mjs`). ⚠ not tested
+- [x] **Bubbles with feelings** in `SpeechBubble` (`kind`: talk · think · excited · worried · whisper), drawn around the words. Home greeting: excited = goal reached, worried = old utang, think = sales; Report + Insights = think; Price check = whisper. Mock: `design/bubbles-with-feelings.png`. ⚠ not tested
+- [ ] The other screens' icons (~35 more cartoon icons, screen by screen)
 
 ## Steps (when we pick it up)
 1. [ ] Mikkei stops the dev server → install `react-native-svg` (`npx expo install react-native-svg`; works in Expo Go)

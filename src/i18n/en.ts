@@ -338,6 +338,7 @@ export const en = {
     homeLow: "I counted {{count}} items running low.",
     homeLow_one: "I counted 1 item running low.",
     homeSales: "{{count}} items sold today. Keep it up!",
+    homeGoal: "Goal reached! {{amount}} today 🎉",
     homeSales_one: "1 item sold today. Keep it up!",
   },
 
