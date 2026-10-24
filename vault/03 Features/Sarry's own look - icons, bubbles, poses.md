@@ -28,7 +28,8 @@ Mikkei: "we want to have our own style". Today the app mixes two stock icon sets
 - [x] `react-native-svg` 15.15.4 installed (`npx expo install`)
 - [x] **Cartoon icons** (20): `src/icons/cartoonIcons.ts` + `src/components/SarryIcon.tsx`; on the **tab bar** (grey when not chosen) and the **Home tiles**. Sheet: `design/icons/cartoon-icons-sheet.png` (re-draw: `node --experimental-strip-types design/scripts/render-cartoon-icons.mjs`). ⚠ not tested
 - [x] **Bubbles with feelings** in `SpeechBubble` (`kind`: talk · think · excited · worried · whisper), drawn around the words. Home greeting: excited = goal reached, worried = old utang, think = sales; Report + Insights = think; Price check = whisper. Mock: `design/bubbles-with-feelings.png`. ⚠ not tested
-- [ ] The other screens' icons (~35 more cartoon icons, screen by screen)
+- [x] More screen: 6 new icons (history, insights, archive, qr, counter, essentials) + tools and settings rows use cartoon icons ⚠ not tested
+- [ ] The other screens' icons (screen by screen)
 
 ## Steps (when we pick it up)
 1. [ ] Mikkei stops the dev server → install `react-native-svg` (`npx expo install react-native-svg`; works in Expo Go)

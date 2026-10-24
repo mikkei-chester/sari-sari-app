@@ -47,6 +47,7 @@ import {
   getSalesTotals,
   getUsedCategories,
   getSetting,
+  getTodayDrawerCount,
   Product,
   RecentSale,
   restock,
@@ -113,6 +114,9 @@ type TileProps = {
 // `index` (that comes from its place in the grid).
 // Omit<A, "x"> = "type A without the field x".
 type FastOp = Omit<TileProps, "index">;
+
+// From this hour Home shows the "Close the day" card (until it's done)
+const CLOSE_CARD_HOUR = 17; // 5 PM
 
 function Tile(props: TileProps) {
   const { colors, font } = useTheme();
@@ -352,6 +356,8 @@ export default function Index() {
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
+  // Has today's drawer been counted (the day closed)? For the evening card
+  const [closedToday, setClosedToday] = useState(false);
   // "Finish setting up Sarry": the steps, the sheet, and whether the card is hidden
   const [setupSteps, setSetupSteps] = useState<SetupStep[]>([]);
   const [setupOpen, setSetupOpen] = useState(false);
@@ -392,6 +398,7 @@ export default function Index() {
       const goalText = await getSetting(db, "daily_goal");
       setDailyGoal(goalText !== null ? Number(goalText) : null);
       setAlertCount((await getAlerts(db)).length);
+      setClosedToday((await getTodayDrawerCount(db)) !== null);
       setSetupSteps(await getSetupSteps(db));
       planReminders(db); // phone reminders with today's numbers (no await)
       setSetupHidden((await getSetting(db, "setup_card_hidden")) === "1");
@@ -705,6 +712,9 @@ export default function Index() {
   }
 
   // What Sarry is doing in her Home greeting: the most important thing first
+  // The evening "Close the day" card: from 5 PM until the drawer is counted
+  const showCloseCard = new Date().getHours() >= CLOSE_CARD_HOUR && !closedToday;
+
   // (kind = the bubble's feeling: worried = wobbly, excited = a burst…)
   let sarryMood: { pose: MascotPose; line?: string; kind?: BubbleKind } = { pose: "hello" };
   if (today !== null && dailyGoal !== null && dailyGoal > 0 && today.pesos >= dailyGoal) {
@@ -872,6 +882,24 @@ export default function Index() {
       <SarrySweeping visible={pull.refreshing} />
       {/* Sarry says hi (tap her for a tip), doing what the store needs most */}
       <SarryGreeting pose={sarryMood.pose} line={sarryMood.line} kind={sarryMood.kind} />
+
+      {/* From 5 PM until the day is closed: Close the day, easy to find */}
+      {showCloseCard ? (
+        <PressableScale
+          style={styles.closeCard}
+          onPress={() => router.push({ pathname: "/today", params: { close: "1" } })}
+          accessibilityLabel={t("home.closeCardTitle")}
+        >
+          <SarryIcon name="close-day" size={font(34)} />
+          <View style={styles.flex1}>
+            <Text style={styles.closeCardTitle}>{t("home.closeCardTitle")}</Text>
+            <Text style={styles.closeCardSub}>{t("home.closeCardSub")}</Text>
+          </View>
+          <View style={styles.closeCardButton}>
+            <Text style={styles.closeCardButtonText}>{t("home.closeCardButton")}</Text>
+          </View>
+        </PressableScale>
+      ) : null}
 
       {/* Search, with a "Scan" pill inside (find a product by its barcode) */}
       <View style={styles.searchBar} ref={searchRef} collapsable={false}>
@@ -1152,9 +1180,10 @@ export default function Index() {
         accessibilityLabel={t("home.owesReminder", { name: biggest.name, amount: formatPeso(biggest.balance) })}
       >
         <View style={styles.reminderIcon}>
-          <Icon name="event-note" size={font(22)} color={colors.purple} />
+          <SarryIcon name="utang" size={font(26)} />
         </View>
         <View style={styles.flex1}>
+          <Text style={styles.reminderLabel}>{t("home.biggestUtang")}</Text>
           <Text style={styles.reminderTitle} numberOfLines={1}>
             {t("home.owesReminder", { name: biggest.name, amount: formatPeso(biggest.balance) })}
           </Text>
@@ -2092,6 +2121,45 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.purpleBg,
       alignItems: "center",
       justifyContent: "center",
+    },
+    reminderLabel: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.purple,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+    },
+    closeCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      padding: 12,
+      marginBottom: 12,
+      borderRadius: radius.large,
+      borderWidth: 1.5,
+      borderColor: colors.yellow,
+      backgroundColor: colors.card,
+    },
+    closeCardTitle: {
+      fontSize: font(15),
+      fontFamily: fonts.title,
+      color: colors.text,
+    },
+    closeCardSub: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+    },
+    closeCardButton: {
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+      borderRadius: 999,
+      backgroundColor: colors.green,
+    },
+    closeCardButtonText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.white,
     },
     reminderTitle: {
       fontSize: font(13),

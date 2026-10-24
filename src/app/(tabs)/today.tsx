@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Modal, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -75,6 +75,8 @@ export default function TodayScreen() {
   // whether the form is open, and what's typed in it
   const [closing, setClosing] = useState<DrawerCount | null>(null);
   const [closeOpen, setCloseOpen] = useState(false);
+  // Opened from Home's evening card (/today?close=1): open the form right away
+  const params = useLocalSearchParams<{ close?: string }>();
   // The day's story after closing (null = closed / not shown): the drawer result
   const [story, setStory] = useState<{ difference: number } | null>(null);
   const [startText, setStartText] = useState("");
@@ -185,6 +187,13 @@ export default function TodayScreen() {
     setDrawerText("");
     setCloseOpen(true);
   }
+
+  useEffect(() => {
+    if (params.close === "1") {
+      router.setParams({ close: "" }); // only once: coming back later won't reopen it
+      openClose();
+    }
+  }, [params.close]);
 
   async function handleSaveClose() {
     if (totals === null) {

@@ -121,6 +121,36 @@ export const CARTOON_ICONS = {
     `<path d="M8 10.5 V8 a4 4 0 0 1 8 0 V10.5" fill="none" ${S}/>` +
     `<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="{Y}" ${S}/>` +
     `<path d="M12 14.5 V16.5" fill="none" ${S}/>`,
+
+  // ── More screen ──
+  // A clock (Transactions: everything that happened)
+  history:
+    `<circle cx="12" cy="12" r="8.5" fill="{L}" ${S}/>` +
+    `<path d="M12 7.5 V12 L15 14" fill="none" ${S}/>`,
+  // A light bulb (Insights)
+  insights:
+    `<path d="M12 3 a6 6 0 0 0 -3.5 10.9 V16 H15.5 V13.9 A6 6 0 0 0 12 3 Z" fill="{Y}" ${S}/>` +
+    `<rect x="9" y="16" width="6" height="3.5" rx="1" fill="{L}" ${S}/>` +
+    `<path d="M3.5 9 H2.5 M21.5 9 H20.5 M5 3.5 L4.3 2.8 M19 3.5 L19.7 2.8" fill="none" ${S}/>`,
+  // The box, put away (Removed products)
+  archive: BOX + badge("Y", `<path d="M15.8 17.5 H19.2" fill="none" ${S}/>`),
+  // A QR code with green corner squares (GCash / Maya QR)
+  qr:
+    `<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" fill="{C}" ${S}/>` +
+    `<rect x="6.2" y="6.2" width="4.3" height="4.3" rx=".8" fill="{G}" ${S}/>` +
+    `<rect x="13.5" y="6.2" width="4.3" height="4.3" rx=".8" fill="{G}" ${S}/>` +
+    `<rect x="6.2" y="13.5" width="4.3" height="4.3" rx=".8" fill="{G}" ${S}/>` +
+    `<path d="M14 14 H15.3 M17.3 14 H17.8 M14 17.6 H17.8" fill="none" ${S}/>`,
+  // A cash register (Counter Mode)
+  counter:
+    `<rect x="6.5" y="3.5" width="8" height="5" rx="1" fill="{Y}" ${S}/>` +
+    `<path d="M4.5 10.5 H19.5 L20.5 17 H3.5 Z" fill="{G}" ${S}/>` +
+    `<rect x="3" y="17" width="18" height="3.8" rx="1" fill="{L}" ${S}/>` +
+    `<path d="M10.5 8.5 V10.5 M11 19 H13" fill="none" ${S}/>`,
+  // An open book (Essentials: the list of well-known products)
+  essentials:
+    `<path d="M12 6.5 C9.5 4.8 6.5 4.5 3.5 5 V18.5 C6.5 18 9.5 18.3 12 20 C14.5 18.3 17.5 18 20.5 18.5 V5 C17.5 4.5 14.5 4.8 12 6.5 Z" fill="{C}" ${S}/>` +
+    `<path d="M12 6.5 V20 M6 9 H9.5 M6 12 H9.5 M14.5 9 H18" fill="none" ${S}/>`,
 } as const;
 
 export type CartoonIconName = keyof typeof CARTOON_ICONS;

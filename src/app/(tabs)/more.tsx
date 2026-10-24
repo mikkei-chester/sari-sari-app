@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import Icon, { MIconName } from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 import PressableScale from "@/components/PressableScale";
 import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting } from "@/db";
 import { daysSince, localDateText } from "@/dates";
@@ -28,6 +30,7 @@ function toneColors(colors: Colors, tone: Tone): { background: string; color: st
 // arrow on top, the name, one line about it, and maybe a status line
 type ToolProps = {
   icon: MIconName;
+  cartoon?: CartoonIconName; // Sarry's cartoon icon (used instead of `icon`)
   tone: Tone;
   title: string;
   description: string;
@@ -48,7 +51,11 @@ function Tool(props: ToolProps) {
     <PressableScale style={styles.tool} onPress={props.onPress} accessibilityLabel={`${props.title}. ${props.description}`}>
       <View style={styles.toolTop}>
         <View style={[styles.toolIcon, { backgroundColor: tone.background }]}>
-          <Icon name={props.icon} size={font(20)} color={tone.color} />
+          {props.cartoon !== undefined ? (
+            <SarryIcon name={props.cartoon} size={font(26)} />
+          ) : (
+            <Icon name={props.icon} size={font(20)} color={tone.color} />
+          )}
         </View>
         <Icon name="arrow-forward" size={font(18)} color={colors.textMuted} />
       </View>
@@ -73,6 +80,7 @@ function Tool(props: ToolProps) {
 // One row of the Settings card: icon, name, one line, and something on the right
 type SettingRowProps = {
   icon: MIconName;
+  cartoon?: CartoonIconName; // Sarry's cartoon icon (used instead of `icon`)
   title: string;
   description: string;
   right?: string; // e.g. "On"
@@ -90,7 +98,11 @@ function SettingRow(props: SettingRowProps) {
       accessibilityLabel={`${props.title}. ${props.description}`}
     >
       <View style={styles.settingIcon}>
-        <Icon name={props.icon} size={font(18)} color={colors.textSoft} />
+        {props.cartoon !== undefined ? (
+          <SarryIcon name={props.cartoon} size={font(24)} />
+        ) : (
+          <Icon name={props.icon} size={font(18)} color={colors.textSoft} />
+        )}
       </View>
       <View style={styles.flex1}>
         <Text style={styles.settingTitle}>{props.title}</Text>
@@ -167,7 +179,7 @@ export default function MoreScreen() {
       <View style={styles.storeCard}>
         <View style={styles.storeTop}>
           <View style={styles.storeIcon}>
-            <Icon name="storefront" size={24} color={colors.green} />
+            <SarryIcon name="home" size={30} />
           </View>
           <View style={styles.flex1}>
             <Text style={styles.storeName} numberOfLines={1}>
@@ -202,6 +214,7 @@ export default function MoreScreen() {
       <View style={styles.toolGrid}>
         <Tool
           icon="cloud-upload"
+          cartoon="backup"
           tone="blue"
           title={t("more.backup")}
           description={t("more.backupDesc")}
@@ -212,6 +225,7 @@ export default function MoreScreen() {
         {simpleMode ? null : (
           <Tool
             icon="receipt"
+            cartoon="history"
             tone="green"
             title={t("more.transactions")}
             description={t("more.transactionsDesc")}
@@ -220,6 +234,7 @@ export default function MoreScreen() {
         )}
         <Tool
           icon="receipt-long"
+          cartoon="receipts"
           tone="blue"
           title={t("more.receipts")}
           description={t("more.receiptsDesc")}
@@ -228,6 +243,7 @@ export default function MoreScreen() {
         {simpleMode ? null : (
           <Tool
             icon="insights"
+            cartoon="insights"
             tone="purple"
             title={t("more.insights")}
             description={t("more.insightsDesc")}
@@ -239,6 +255,7 @@ export default function MoreScreen() {
         {simpleMode ? null : (
           <Tool
             icon="account-balance-wallet"
+            cartoon="close-day"
             tone="yellow"
             title={t("more.closings")}
             description={t("more.closingsDesc")}
@@ -247,6 +264,7 @@ export default function MoreScreen() {
         )}
         <Tool
           icon="shopping-basket"
+          cartoon="essentials"
           tone="green"
           title={t("more.essentials")}
           description={t("more.essentialsDesc")}
@@ -254,6 +272,7 @@ export default function MoreScreen() {
         />
         <Tool
           icon="archive"
+          cartoon="archive"
           tone="grey"
           title={t("more.removed")}
           description={t("more.removedDesc")}
@@ -261,6 +280,7 @@ export default function MoreScreen() {
         />
         <Tool
           icon="qr-code-2"
+          cartoon="qr"
           tone="blue"
           title={t("more.qr")}
           description={t("more.qrDesc")}
@@ -268,6 +288,7 @@ export default function MoreScreen() {
         />
         <Tool
           icon="point-of-sale"
+          cartoon="counter"
           tone="green"
           title={t("more.counter")}
           description={t("more.counterDesc")}
@@ -282,12 +303,14 @@ export default function MoreScreen() {
       <View style={styles.settingsCard}>
         <SettingRow
           icon="tune"
+          cartoon="settings"
           title={t("more.settings")}
           description={t("more.settingsHint")}
           onPress={() => router.push("/settings")}
         />
         <SettingRow
           icon="lock"
+          cartoon="pin-lock"
           title={t("more.pin")}
           description={t("more.pinHint")}
           right={lockOn ? t("more.on") : t("more.off")}
