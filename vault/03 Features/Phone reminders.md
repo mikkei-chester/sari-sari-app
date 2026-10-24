@@ -13,3 +13,6 @@ version: 1.5
 ## Done when
 - [x] Built
 - [ ] Build: turn each on, allow; set Close the day to the next hour → it arrives; tap it → the Report
+
+## Added 2026-10-25
+- Weekly summary (Sundays 7 PM): sales, best seller, streak. Setting `notif_weekly`. All reminders pause during [[Sarado muna]]; low stock time is choosable (6–10 AM).

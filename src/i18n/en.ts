@@ -486,6 +486,10 @@ export const en = {
     backupTitle: "Time for a backup",
     backupBody: "No backup sent for {{count}} days. Tap to send one to Google Drive.",
     backupNever: "You haven't sent a backup yet. Tap to send one to Google Drive.",
+    weeklyTitle: "Your week with Sarry",
+    weeklySales: "{{amount}} in sales",
+    weeklyBest: "best seller: {{name}}",
+    weeklyStreak: "{{count}}-day streak",
   },
 
   summary: {
@@ -701,6 +705,7 @@ export const en = {
     remindClose: "Close the day",
     remindCloseAt: "At",
     remindBackup: "Backup (when none was sent for a week)",
+    remindWeekly: "Weekly summary (Sundays, 7 PM)",
     remindExpoGo: "(Testing in Expo Go: reminders only ring in the installed app.)",
     remindNotAllowed: "Notifications are blocked for Sarry. Allow them in the phone's Settings → Apps → Sarry → Notifications.",
     sarryTitle: "Sarry",

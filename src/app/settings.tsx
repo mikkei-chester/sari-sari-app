@@ -96,6 +96,7 @@ export default function SettingsScreen() {
   const [remindLow, setRemindLow] = useState(false);
   const [remindClose, setRemindClose] = useState(false);
   const [remindBackup, setRemindBackup] = useState(false);
+  const [remindWeekly, setRemindWeekly] = useState(false);
   const [closeHour, setCloseHour] = useState(DEFAULT_CLOSE_HOUR);
   const [lowHour, setLowHour] = useState(DEFAULT_LOW_HOUR);
   const [homeProducts, setHomeProducts] = useState<HomeProducts>("all");
@@ -113,6 +114,7 @@ export default function SettingsScreen() {
       setRemindLow((await getSetting(db, "notif_low")) === "1");
       setRemindClose((await getSetting(db, "notif_close")) === "1");
       setRemindBackup((await getSetting(db, "notif_backup")) === "1");
+      setRemindWeekly((await getSetting(db, "notif_weekly")) === "1");
       const hour = Number(await getSetting(db, "notif_close_hour"));
       setCloseHour(CLOSE_TIMES.includes(hour) ? hour : DEFAULT_CLOSE_HOUR);
       const low = Number(await getSetting(db, "notif_low_hour"));
@@ -149,10 +151,11 @@ export default function SettingsScreen() {
 
   // Turn one reminder on/off. Turning one ON asks Android for permission
   // (once); then all reminders are planned again.
-  async function setReminder(key: "notif_low" | "notif_close" | "notif_backup", on: boolean) {
+  async function setReminder(key: "notif_low" | "notif_close" | "notif_backup" | "notif_weekly", on: boolean) {
     if (key === "notif_low") setRemindLow(on);
     if (key === "notif_close") setRemindClose(on);
     if (key === "notif_backup") setRemindBackup(on);
+    if (key === "notif_weekly") setRemindWeekly(on);
     try {
       if (on) {
         const allowed = await allowNotifications();
@@ -369,6 +372,7 @@ export default function SettingsScreen() {
             { key: "notif_low", label: t("settings.remindLow"), on: remindLow },
             { key: "notif_close", label: t("settings.remindClose"), on: remindClose },
             { key: "notif_backup", label: t("settings.remindBackup"), on: remindBackup },
+            { key: "notif_weekly", label: t("settings.remindWeekly"), on: remindWeekly },
           ] as const
         ).map((item) => (
           <View key={item.key}>

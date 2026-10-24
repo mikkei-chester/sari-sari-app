@@ -13,7 +13,9 @@ import { Platform } from "react-native";
 
 import { getClosedState } from "@/closed";
 import { daysSince, localDateText } from "@/dates";
-import { getAllProducts, getSetting } from "@/db";
+import { getAllProducts, getBestSeller, getSalesTotals, getSetting } from "@/db";
+import { getStreak } from "@/streak";
+import { formatPeso } from "@/theme";
 import i18n from "@/i18n";
 
 // Expo Go (SDK 53+) is missing a part of expo-notifications, and just LOADING
@@ -29,6 +31,8 @@ const CHANNEL = "reminders";
 export const LOW_TIMES = [6, 7, 8, 9, 10]; // the morning choices in Settings (6–10 AM)
 export const DEFAULT_LOW_HOUR = 8; // before the store gets busy
 const BACKUP_HOUR = 10; // 10:00 AM
+const WEEKLY_DAY = 1; // Sunday (expo-notifications counts 1 = Sunday … 7 = Saturday)
+const WEEKLY_HOUR = 19; // 7 PM, after the day's selling
 const BACKUP_AFTER_DAYS = 7;
 export const CLOSE_TIMES = [18, 19, 20, 21]; // the choices in Settings (6–9 PM)
 export const DEFAULT_CLOSE_HOUR = 19;
@@ -80,6 +84,23 @@ async function daily(title: string, body: string, hour: number, route: string) {
   });
 }
 
+// The weekly summary: every Sunday at 7 PM
+async function weekly(title: string, body: string, route: string) {
+  if (Notifications === null) {
+    return;
+  }
+  await Notifications.scheduleNotificationAsync({
+    content: { title: title, body: body, data: { route: route } },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+      weekday: WEEKLY_DAY,
+      hour: WEEKLY_HOUR,
+      minute: 0,
+      channelId: CHANNEL,
+    },
+  });
+}
+
 // Cancel everything, then plan what's switched on, with today's numbers
 export async function planReminders(db: SQLiteDatabase) {
   if (Notifications === null) {
@@ -94,7 +115,8 @@ export async function planReminders(db: SQLiteDatabase) {
     const lowOn = (await getSetting(db, "notif_low")) === "1";
     const closeOn = (await getSetting(db, "notif_close")) === "1";
     const backupOn = (await getSetting(db, "notif_backup")) === "1";
-    if (!lowOn && !closeOn && !backupOn) {
+    const weeklyOn = (await getSetting(db, "notif_weekly")) === "1";
+    if (!lowOn && !closeOn && !backupOn && !weeklyOn) {
       return;
     }
     const permission = await Notifications.getPermissionsAsync();
@@ -130,6 +152,23 @@ export async function planReminders(db: SQLiteDatabase) {
         const body = days === null ? t("notify.backupNever") : t("notify.backupBody", { count: days });
         await daily(t("notify.backupTitle"), body, BACKUP_HOUR, "/backup");
       }
+    }
+
+    // 4. Sunday evening: the week in one line (sales, best seller, streak).
+    // Its words are fixed when planned, and Sarry plans again every time she
+    // opens, so the numbers are as fresh as the last time the app was used.
+    if (weeklyOn) {
+      const week = await getSalesTotals(db, 7);
+      const best = await getBestSeller(db, 7);
+      const streak = await getStreak(db);
+      const parts = [t("notify.weeklySales", { amount: formatPeso(week.pesos) })];
+      if (best !== null) {
+        parts.push(t("notify.weeklyBest", { name: best }));
+      }
+      if (streak >= 2) {
+        parts.push(t("notify.weeklyStreak", { count: streak }));
+      }
+      await weekly(t("notify.weeklyTitle"), parts.join(" · "), "/today");
     }
   } catch (error) {
     console.log("Couldn't plan the reminders:", error); // never break the app over this

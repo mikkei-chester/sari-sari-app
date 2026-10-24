@@ -1464,6 +1464,20 @@ export type DaySales = {
   pesos: number;
 };
 
+// The product sold most (by pieces) in the last `days` days, or null
+export async function getBestSeller(db: SQLiteDatabase, days: number): Promise<string | null> {
+  const row = await db.getFirstAsync<{ name: string }>(
+    `SELECT p.name AS name
+     FROM sales s JOIN products p ON p.id = s.product_id
+     WHERE date(s.sold_at, 'localtime') >= date('now', 'localtime', ?)
+     GROUP BY s.product_id
+     ORDER BY SUM(s.quantity) DESC
+     LIMIT 1`,
+    `-${days - 1} days`
+  );
+  return row !== null ? row.name : null;
+}
+
 export async function getSalesPerDay(db: SQLiteDatabase, days: number): Promise<DaySales[]> {
   return await db.getAllAsync<DaySales>(
     `SELECT date(sold_at, 'localtime') AS day,
