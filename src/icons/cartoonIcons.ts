@@ -160,6 +160,10 @@ export const CARTOON_ICONS = {
     `<rect x="13" y="3.5" width="7.5" height="7.5" rx="1.8" fill="{G}" ${S}/>` +
     `<rect x="3.5" y="13" width="7.5" height="7.5" rx="1.8" fill="{L}" ${S}/>` +
     `<rect x="13" y="13" width="7.5" height="7.5" rx="1.8" fill="{T}" ${S}/>`,
+  // A flame: red outside, yellow inside (the selling streak)
+  streak:
+    `<path d="M12 2.8 C13.6 6.2 18 8.3 18 14 A6 6 0 0 1 6 14 C6 10.8 7.8 9 8.9 7.7 C9.2 9.6 10 10.6 11.2 11 C10.7 7.9 11.1 5 12 2.8 Z" fill="{R}" ${S}/>` +
+    `<path d="M12 12.2 C13.5 13.4 14.6 14.6 14.6 16.2 A2.6 2.6 0 0 1 9.4 16.2 C9.4 14.6 10.6 13.4 12 12.2 Z" fill="{Y}" ${S}/>`,
 } as const;
 
 export type CartoonIconName = keyof typeof CARTOON_ICONS;

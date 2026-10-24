@@ -7,9 +7,10 @@ import { SQLiteDatabase } from "expo-sqlite";
 
 import { localDateText } from "@/dates";
 import { getSalesTotals, getSetting, setSetting } from "@/db";
+import { getStreak, STREAK_MILESTONES } from "@/streak";
 import { formatPeso } from "@/theme";
 
-export type CelebrationKind = "firstSale" | "milestone" | "goal";
+export type CelebrationKind = "firstSale" | "milestone" | "goal" | "streak";
 
 export type Celebration = {
   kind: CelebrationKind;
@@ -59,7 +60,19 @@ export async function afterSale(db: SQLiteDatabase) {
       }
     }
 
-    // 3. The first sale of the day
+    // 3. The first sale of the day: maybe it made a streak milestone (3, 7,
+    // 14, 30… days in a row), which is the bigger news that day
+    if (totals.sales >= 1 && (await getSetting(db, "celebrated_streak")) !== today) {
+      const streak = await getStreak(db);
+      if (STREAK_MILESTONES.includes(streak)) {
+        await setSetting(db, "celebrated_streak", today);
+        await setSetting(db, "celebrated_first", today); // this one says it all
+        listener({ kind: "streak", params: { count: streak } });
+        return;
+      }
+    }
+
+    // 4. The first sale of the day
     if (totals.sales >= 1 && (await getSetting(db, "celebrated_first")) !== today) {
       await setSetting(db, "celebrated_first", today);
       listener({ kind: "firstSale", params: { amount: formatPeso(totals.pesos) } });

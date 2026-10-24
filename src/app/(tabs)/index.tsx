@@ -10,6 +10,7 @@ import { getAlerts } from "@/alerts";
 import { ClosedState, getClosedState, openStore } from "@/closed";
 import { categoryIcon } from "@/categoryIcon";
 import { afterSale } from "@/celebrate";
+import { getStreak } from "@/streak";
 import { planReminders } from "@/notify";
 import { keyTap, scanError } from "@/feedback";
 import { autoBackupIfDue } from "@/backup";
@@ -360,6 +361,8 @@ export default function Index() {
   // What Home shows under the tiles (Settings → Products on Home):
   // all = the whole grid, quick = only the 1-tap staples, hidden = neither
   const [homeProducts, setHomeProducts] = useState<"all" | "quick" | "hidden">("all");
+  // Store days in a row with a sale (the small flame next to the bell)
+  const [streak, setStreak] = useState(0);
   // Sarado muna: the store is closed for a while (Settings)
   const [closedState, setClosedState] = useState<ClosedState>({ closed: false, until: null });
   // Has today's drawer been counted (the day closed)? For the evening card
@@ -406,6 +409,7 @@ export default function Index() {
       setAlertCount((await getAlerts(db)).length);
       setClosedToday((await getTodayDrawerCount(db)) !== null);
       setClosedState(await getClosedState(db));
+      setStreak(await getStreak(db));
       const savedHome = await getSetting(db, "home_products");
       setHomeProducts(savedHome === "quick" || savedHome === "hidden" ? savedHome : "all");
       setSetupSteps(await getSetupSteps(db));
@@ -1319,6 +1323,19 @@ export default function Index() {
             </Text>
           ) : null}
         </View>
+        {/* The selling streak: from 2 days in a row. Tap = what it means */}
+        {streak >= 2 ? (
+          <Pressable
+            style={({ pressed }) => [styles.streakPill, pressed ? styles.pressed : null]}
+            onPress={() => sarryAlert(t("home.streakTitle"), t("home.streakAbout", { count: streak }))}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t("home.streakLabel", { count: streak })}
+          >
+            <SarryIcon name="streak" size={font(22)} />
+            <Text style={styles.streakText}>{t("home.streakPill", { count: streak })}</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           ref={bellRef}
           style={({ pressed }) => [styles.bell, pressed ? styles.pressed : null]}
@@ -2235,6 +2252,22 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.purple,
       textTransform: "uppercase",
       letterSpacing: 0.5,
+    },
+    streakPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      marginRight: 8,
+      borderRadius: 999,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    streakText: {
+      fontSize: font(15),
+      fontFamily: fonts.title,
+      color: colors.text,
     },
     closedBanner: {
       gap: 10,

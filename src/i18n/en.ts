@@ -408,6 +408,8 @@ export const en = {
     milestoneText: "Ang sipag! Tuloy lang.",
     goalTitle: "Goal reached!",
     goalText: "{{amount}} today. Ang galing mo!",
+    streakTitle: "{{count}} days in a row!",
+    streakText: "You've sold with Sarry {{count}} store days in a row. Tuloy lang!",
   },
 
   // E: the day's story after Close the day
@@ -825,6 +827,10 @@ export const en = {
     productsLink_one: "1 product",
     productsLinkHint: "Search above, scan, or see them all",
     biggestUtang: "Biggest utang",
+    streakPill: "{{count}}",
+    streakLabel: "{{count}} store days in a row",
+    streakTitle: "Selling streak",
+    streakAbout: "{{count}} store days in a row with at least one sale. Today counts after your first sale. Days marked Sarado muna are skipped, so a day off never breaks it.",
     closeCardTitle: "Time to close the day",
     closeCardSub: "Count the drawer and see today's story.",
     closeCardButton: "Close",
