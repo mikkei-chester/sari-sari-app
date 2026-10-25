@@ -362,6 +362,9 @@ export default function Index() {
   // What Home shows under the tiles (Settings → Products on Home):
   // all = the whole grid, quick = only the 1-tap staples, hidden = neither
   const [homeProducts, setHomeProducts] = useState<"all" | "quick" | "hidden">("all");
+  // Settings → Home screen: the money card and the fast operations can be hidden
+  const [showMoney, setShowMoney] = useState(true);
+  const [showTiles, setShowTiles] = useState(true);
   // Store days in a row with a sale (the small flame next to the bell)
   const [streak, setStreak] = useState(0);
   // Sarado muna: the store is closed for a while (Settings)
@@ -413,6 +416,8 @@ export default function Index() {
       setStreak(await getStreak(db));
       const savedHome = await getSetting(db, "home_products");
       setHomeProducts(savedHome === "quick" || savedHome === "hidden" ? savedHome : "all");
+      setShowMoney((await getSetting(db, "home_show_money")) !== "0");
+      setShowTiles((await getSetting(db, "home_show_tiles")) !== "0");
       setSetupSteps(await getSetupSteps(db));
       planReminders(db); // phone reminders with today's numbers (no await)
       setSetupHidden((await getSetting(db, "setup_card_hidden")) === "1");
@@ -1040,8 +1045,8 @@ export default function Index() {
           the keyboard while the rest disappears.) */}
       {isSearching ? null : (
         <>
-          {/* The money card, like GCash's balance card */}
-          {today !== null ? (
+          {/* The money card, like GCash's balance card (Settings can hide it) */}
+          {today !== null && showMoney ? (
             <View ref={moneyRef} collapsable={false}>
             <Gradient tone="green" style={styles.moneyCard}>
               {/* Decoration: two see-through circles in the corner */}
@@ -1167,22 +1172,26 @@ export default function Index() {
             </PressableScale>
           ) : null}
 
-          {/* Fast operations: the first 5 tiles + "More", 3 per row */}
-          <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
-          <View style={styles.tileGrid} ref={tilesRef} collapsable={false}>
-            {shownOps.slice(0, HOME_TILES).map((op, index) => (
-              <Tile key={op.title} index={index} {...op} />
-            ))}
-            <Tile
-              index={HOME_TILES}
-              icon="apps"
-              cartoon="more"
-              title={t("home.moreTile")}
-              subtitle={t("home.moreSub")}
-              tone="grey"
-              onPress={() => setMoreOpen(true)}
-            />
-          </View>
+          {/* Fast operations: the first 5 tiles + "More", 3 per row (Settings can hide them) */}
+          {showTiles ? (
+            <>
+            <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
+            <View style={styles.tileGrid} ref={tilesRef} collapsable={false}>
+              {shownOps.slice(0, HOME_TILES).map((op, index) => (
+                <Tile key={op.title} index={index} {...op} />
+              ))}
+              <Tile
+                index={HOME_TILES}
+                icon="apps"
+                cartoon="more"
+                title={t("home.moreTile")}
+                subtitle={t("home.moreSub")}
+                tone="grey"
+                onPress={() => setMoreOpen(true)}
+              />
+            </View>
+            </>
+          ) : null}
 
           {/* 1-tap counter staples: the starred products, "+ Sell" sells 1 */}
           {favorites.length > 0 && homeProducts !== "hidden" ? (

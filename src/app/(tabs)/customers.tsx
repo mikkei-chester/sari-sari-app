@@ -23,7 +23,7 @@ import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db"
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { promiseDateLabel, promiseStatus } from "@/promise";
-import { daysOld, OLD_UTANG_DAYS, shortDate, smsLink } from "@/utang";
+import { daysOld, OLD_UTANG_DAYS, payerBadge, shortDate, smsLink } from "@/utang";
 import { sarryAlert } from "@/dialog";
 
 // Every customer gets their own avatar color, picked from their name
@@ -336,6 +336,8 @@ export default function CustomersScreen() {
                       <Text style={[styles.name, styles.flex1]} numberOfLines={1}>
                         {item.name}
                       </Text>
+                      {/* How they pay (owner only): Good payer / Slow / Promise missed */}
+                      <PayerPill customer={item} />
                       {owes ? (
                         <Text style={styles.amount}>{formatPeso(item.balance)}</Text>
                       ) : (
@@ -419,6 +421,27 @@ export default function CustomersScreen() {
         <Button title={t("utang.addCustomer")} mIcon="person-add" color="purple" size="big" onPress={handleAdd} />
       </Sheet>
     </View>
+  );
+}
+
+// A small label about how someone pays (see payerBadge in src/utang.ts)
+function PayerPill(props: { customer: CustomerWithBalance }) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const badge = payerBadge(props.customer);
+  if (badge === null) {
+    return null;
+  }
+  const look = {
+    good: { text: t("utang.badgeGood"), color: colors.green, background: colors.greenBg },
+    slow: { text: t("utang.badgeSlow"), color: colors.orange, background: colors.yellowBg },
+    missed: { text: t("utang.badgeMissed"), color: colors.red, background: colors.redBg },
+  }[badge];
+  return (
+    <Text style={[styles.payerPill, { color: look.color, backgroundColor: look.background }]} numberOfLines={1}>
+      {look.text}
+    </Text>
   );
 }
 
@@ -594,6 +617,14 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
+    },
+    payerPill: {
+      fontSize: font(10),
+      fontFamily: fonts.label,
+      paddingVertical: 2,
+      paddingHorizontal: 7,
+      borderRadius: 999,
+      overflow: "hidden",
     },
     name: {
       fontSize: font(14),

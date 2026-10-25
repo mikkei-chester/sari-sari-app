@@ -100,6 +100,9 @@ export default function SettingsScreen() {
   const [closeHour, setCloseHour] = useState(DEFAULT_CLOSE_HOUR);
   const [lowHour, setLowHour] = useState(DEFAULT_LOW_HOUR);
   const [homeProducts, setHomeProducts] = useState<HomeProducts>("all");
+  // Home sections you can hide (both shown unless switched off)
+  const [showMoney, setShowMoney] = useState(true);
+  const [showTiles, setShowTiles] = useState(true);
   // Sarado muna: is the store closed, and until when
   const [closedState, setClosedState] = useState<ClosedState>({ closed: false, until: null });
   const [notAllowed, setNotAllowed] = useState(false);
@@ -124,6 +127,12 @@ export default function SettingsScreen() {
     getClosedState(db)
       .then(setClosedState)
       .catch((error) => console.log("Couldn't load the closed state:", error));
+    getSetting(db, "home_show_money")
+      .then((saved) => setShowMoney(saved !== "0"))
+      .catch((error) => console.log("Couldn't load the Home choice:", error));
+    getSetting(db, "home_show_tiles")
+      .then((saved) => setShowTiles(saved !== "0"))
+      .catch((error) => console.log("Couldn't load the Home choice:", error));
     getSetting(db, "home_products")
       .then((saved) => setHomeProducts(saved === "quick" || saved === "hidden" ? saved : "all"))
       .catch((error) => console.log("Couldn't load the Home choice:", error));
@@ -318,6 +327,31 @@ export default function SettingsScreen() {
 
       <Header title={t("settings.homeProductsTitle")} />
       <Card>
+        {/* Two sections that can be switched off, for a shorter Home */}
+        {(
+          [
+            { key: "home_show_money", title: t("settings.homeShowMoney"), hint: t("settings.homeShowMoneyHint"), on: showMoney, set: setShowMoney },
+            { key: "home_show_tiles", title: t("settings.homeShowTiles"), hint: t("settings.homeShowTilesHint"), on: showTiles, set: setShowTiles },
+          ] as const
+        ).map((item) => (
+          <View key={item.key} style={[styles.switchRow, styles.reminderRow]}>
+            <View style={styles.switchText}>
+              <Text style={styles.switchTitle}>{item.title}</Text>
+              <Text style={styles.note}>{item.hint}</Text>
+            </View>
+            <Switch
+              value={item.on}
+              onValueChange={(on) => {
+                item.set(on);
+                setSetting(db, item.key, on ? "1" : "0").catch((error) => console.log("Couldn't save the Home choice:", error));
+              }}
+              trackColor={{ false: colors.border, true: colors.green }}
+              thumbColor={colors.white}
+              accessibilityLabel={item.title}
+            />
+          </View>
+        ))}
+        <Text style={[styles.note, styles.homeProductsLabel]}>{t("settings.homeProductsLabel")}</Text>
         {HOME_PRODUCT_CHOICES.map((choice, index) => (
           <ListRow
             key={choice.value}
@@ -564,6 +598,9 @@ export default function SettingsScreen() {
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     reminderRow: {
+      marginTop: 10,
+    },
+    homeProductsLabel: {
       marginTop: 10,
     },
     closedBox: {

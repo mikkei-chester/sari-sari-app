@@ -692,7 +692,12 @@ export const en = {
     simpleTitle: "Simple mode",
     simpleMode: "Simple mode",
     simpleHint: "Only selling, products, stock and utang. Turning it off needs the PIN.",
-    homeProductsTitle: "Products on Home",
+    homeProductsTitle: "Home screen",
+    homeShowMoney: "Money card",
+    homeShowMoneyHint: "Today's cash, sales and utang at the top.",
+    homeShowTiles: "Fast operations",
+    homeShowTilesHint: "The big tool buttons. Everything stays in the More tab.",
+    homeProductsLabel: "Products on Home:",
     homeProductsAll: "All products",
     homeProductsAllHint: "The whole list, with the category chips.",
     homeProductsQuick: "Only 1-tap staples",
@@ -878,6 +883,9 @@ export const en = {
   },
 
   utang: {
+    badgeGood: "Good payer",
+    badgeSlow: "Slow",
+    badgeMissed: "Promise missed",
     outside: "Utang outside",
     peopleOweOne: "1 person owes the store",
     peopleOweMany: "{{count}} people owe the store",

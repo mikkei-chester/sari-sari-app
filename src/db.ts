@@ -759,6 +759,7 @@ export type CustomerWithBalance = {
   utangLimit: number | null;
   promiseDate: string | null;
   promiseNote: string | null;
+  lastPaidAt: string | null; // local time of their newest payment (null = never paid)
 };
 
 // Every customer with their balance (utang − payments), A to Z.
@@ -779,8 +780,11 @@ export async function getCustomersWithBalance(
     utangLimit: number | null;
     promiseDate: string | null;
     promiseNote: string | null;
+    lastPaidAt: string | null;
   }>(
     `SELECT customers.id, customers.name, customers.phone, customers.utang_limit AS utangLimit,
+            (SELECT MAX(datetime(paid_at, 'localtime')) FROM utang_payments
+             WHERE utang_payments.customer_id = customers.id) AS lastPaidAt,
             customers.promise_date AS promiseDate, customers.promise_note AS promiseNote,
             ROUND(
               COALESCE((SELECT SUM(amount) FROM utang_entries
@@ -823,6 +827,7 @@ export async function getCustomersWithBalance(
       utangLimit: row.utangLimit,
       promiseDate: row.promiseDate,
       promiseNote: row.promiseNote,
+      lastPaidAt: row.lastPaidAt,
     };
   });
 }
