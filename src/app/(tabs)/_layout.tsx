@@ -80,7 +80,8 @@ export default function TabsLayout() {
         // Our bar + the phone's bottom bar, so the ◁ ○ □ buttons never cover our tabs
         tabBarStyle: [
           styles.tabBar,
-          { height: 64 + insets.bottom, paddingBottom: 8 + insets.bottom },
+          // 64 at normal text; taller with bigger text, so the labels are never squeezed
+          { height: 44 + font(20) + insets.bottom, paddingBottom: 8 + insets.bottom },
         ],
         // The mint fade along the bar's top edge (the same glow as Home's top)
         tabBarBackground: () => (

@@ -1844,7 +1844,8 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      height: 26,
+      // grows with the text size (a fixed height cut "Hide" at Extra large)
+      minHeight: font(26),
       paddingHorizontal: 10,
       borderRadius: 999,
       backgroundColor: "rgba(255, 255, 255, 0.16)", // white, mostly see-through
@@ -2027,9 +2028,10 @@ function makeStyles({ colors, font }: Theme) {
       position: "absolute",
       top: 4,
       right: 4,
-      minWidth: 18,
-      height: 18,
-      borderRadius: 9,
+      // grows with the text size, so a big "12" still fits
+      minWidth: font(18),
+      height: font(18),
+      borderRadius: font(9),
       paddingHorizontal: 4,
       borderWidth: 1.5,
       borderColor: colors.card,
