@@ -25,7 +25,7 @@ Mikkei (2026-10-20): "add something like a notification feature". Busy days → 
 - [x] In-app alerts screen (`/alerts`, `src/alerts.ts` → `getAlerts`: sold out, running low, utang overdue 30+, bought not stocked, no backup 7+ days, day not closed after 6 PM) + 🔔 with a red count in the new Home header. ⚠ NOT TESTED
 - [x] Each alert opens the right screen. ⚠ NOT TESTED
 - [x] Phone notifications: close the day (evening), backup (weekly), low stock (morning), each on/off in Settings → built in 1.5 ([[Phone reminders]]). ⚠ NOT TESTED; only works in the installed app, not Expo Go ([[Cannot find native module ExpoTopicSubscriptionModule]])
-- [ ] Tested on the phone (in the 1.5.0 APK)
+- [x] Tested on the phone (Mikkei, 2026-10-25: notifications come through)
 
 ## Notes / links
 - [[Future features]] · [[Shopping List]] · [[Phase 3 - Utang Redesign]]
