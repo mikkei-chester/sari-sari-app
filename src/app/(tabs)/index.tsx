@@ -1587,7 +1587,12 @@ export default function Index() {
             accessibilityState={{ checked: step.done }}
           >
             <View style={[styles.setupIcon, step.done ? styles.setupIconDone : null]}>
-              <Icon name={step.done ? "check" : step.icon} size={font(18)} color={step.done ? colors.white : colors.green} />
+              {/* Done = a white tick on green; to do = the step's cartoon icon */}
+              {step.done ? (
+                <Icon name="check" size={font(18)} color={colors.white} />
+              ) : (
+                <SarryIcon name={step.icon} size={font(24)} />
+              )}
             </View>
             <View style={styles.flex1}>
               <Text style={[styles.setupStepTitle, step.done ? styles.setupStepDone : null]}>
@@ -1670,9 +1675,9 @@ function makeStyles({ colors, font }: Theme) {
       borderBottomColor: colors.divider,
     },
     setupIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       backgroundColor: colors.greenBg,
       alignItems: "center",
       justifyContent: "center",

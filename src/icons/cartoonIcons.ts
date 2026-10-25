@@ -198,6 +198,17 @@ export const CARTOON_ICONS = {
   tour:
     `<path d="M6 21 V3.5" fill="none" ${S}/>` +
     `<path d="M6 4 H17.5 L15.2 7.8 L17.5 11.6 H6 Z" fill="{G}" ${S}/>`,
+  // A camera (product photos)
+  camera:
+    `<path d="M3.5 8.5 a2 2 0 0 1 2-2 H8 L9.5 4.5 H14.5 L16 6.5 H18.5 a2 2 0 0 1 2 2 V17.5 a2 2 0 0 1 -2 2 H5.5 a2 2 0 0 1 -2-2 Z" fill="{G}" ${S}/>` +
+    `<circle cx="12" cy="13" r="3.8" fill="{L}" ${S}/>` +
+    `<circle cx="17.3" cy="9.3" r=".9" fill="{Y}"/>`,
+  // A calendar page (promise to pay)
+  calendar:
+    `<rect x="3.5" y="5" width="17" height="15.5" rx="2.2" fill="{C}" ${S}/>` +
+    `<path d="M3.5 7.2 a2.2 2.2 0 0 1 2.2-2.2 H18.3 a2.2 2.2 0 0 1 2.2 2.2 V10 H3.5 Z" fill="{R}" ${S}/>` +
+    `<path d="M8 3 V6.5 M16 3 V6.5" fill="none" ${S}/>` +
+    `<rect x="12.8" y="13" width="4" height="4" rx=".8" fill="{Y}" ${S}/>`,
 } as const;
 
 export type CartoonIconName = keyof typeof CARTOON_ICONS;

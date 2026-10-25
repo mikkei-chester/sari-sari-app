@@ -30,6 +30,7 @@ Mikkei: "we want to have our own style". Today the app mixes two stock icon sets
 - [x] **Bubbles with feelings** in `SpeechBubble` (`kind`: talk · think · excited · worried · whisper), drawn around the words. Home greeting: excited = goal reached, worried = old utang, think = sales; Report + Insights = think; Price check = whisper. Mock: `design/bubbles-with-feelings.png`. ⚠ not tested
 - [x] More screen: 6 new icons (history, insights, archive, qr, counter, essentials) + tools and settings rows use cartoon icons ⚠ not tested
 - [x] Settings rows (via `ListRow` cartoon twins: 7 new icons) + Utang remind button ⚠ not tested
+- [x] 2026-10-25: setup guide, Alerts, welcome tips, Shopping list links, Receipts, Past trips, Transactions (camera + calendar icons added) ⚠ not tested
 - [ ] Still on old icons: icons inside buttons (kept on purpose: white symbols on colored buttons), customer screen, Report section icons, product screen, forms
 
 ## Steps (when we pick it up)

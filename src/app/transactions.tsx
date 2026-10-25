@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import EmptyState from "@/components/EmptyState";
+import SarryIcon from "@/components/SarryIcon";
 import SwipeRow from "@/components/SwipeRow";
 import { usePinGate } from "@/components/PinGate";
 import {
@@ -227,11 +228,7 @@ export default function TransactionsScreen() {
                   onPress={() => openActions(item)}
                 >
                   <View style={[styles.icon, { backgroundColor: isSale ? colors.greenBg : colors.purpleBg }]}>
-                    <Ionicons
-                      name={isSale ? "cart-outline" : "arrow-down"}
-                      size={18}
-                      color={isSale ? colors.green : colors.purple}
-                    />
+                    <SarryIcon name={isSale ? "sell" : "expenses"} size={24} />
                   </View>
                   <View style={styles.flex1}>
                     <Text style={styles.title} numberOfLines={1}>

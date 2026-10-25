@@ -6,13 +6,26 @@ import { FlatList, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { AppAlert, getAlerts } from "@/alerts";
-import Icon from "@/components/Icon";
+import Icon, { MIconName } from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 import PressableScale from "@/components/PressableScale";
 import { fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/alerts" (the 🔔 on Home): what needs attention
 // now, worked out from the saved data (src/alerts.ts). Tap one to fix it.
+// Each alert's old icon → Sarry's cartoon icon (the rest keep the old one)
+const ALERT_CARTOON: Partial<Record<MIconName, CartoonIconName>> = {
+  "remove-shopping-cart": "low-stock", // sold out
+  warning: "low-stock", // running low
+  "menu-book": "utang", // utang overdue
+  event: "calendar", // a promise to pay
+  inventory: "restock", // bought, not in stock yet
+  "cloud-upload": "backup",
+  "lock-clock": "close-day", // the day isn't closed
+};
+
 export default function AlertsScreen() {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
@@ -81,7 +94,11 @@ export default function AlertsScreen() {
               accessibilityLabel={`${t(item.titleKey, item.params)}. ${t(item.messageKey, item.params)}`}
             >
               <View style={[styles.icon, { backgroundColor: tone.background }]}>
-                <Icon name={item.icon} size={font(18)} color={tone.color} />
+                {ALERT_CARTOON[item.icon] !== undefined ? (
+                  <SarryIcon name={ALERT_CARTOON[item.icon]!} size={font(24)} />
+                ) : (
+                  <Icon name={item.icon} size={font(18)} color={tone.color} />
+                )}
               </View>
               <View style={styles.flex1}>
                 <Text style={styles.title}>{t(item.titleKey, item.params)}</Text>

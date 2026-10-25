@@ -7,7 +7,9 @@ import Animated, { FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Button from "@/components/Button";
-import Icon, { MIconName } from "@/components/Icon";
+import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 import Input from "@/components/Input";
 import Logo from "@/components/Logo";
 import Mascot from "@/components/Mascot";
@@ -82,10 +84,10 @@ export default function WelcomeScreen() {
   }
 
   // The 3 "how to sell" cards
-  const tips: { icon: MIconName; title: string; text: string }[] = [
-    { icon: "barcode-reader", title: t("welcome.tipScanTitle"), text: t("welcome.tipScanText") },
-    { icon: "touch-app", title: t("welcome.tipTapTitle"), text: t("welcome.tipTapText") },
-    { icon: "menu-book", title: t("welcome.tipUtangTitle"), text: t("welcome.tipUtangText") },
+  const tips: { icon: CartoonIconName; title: string; text: string }[] = [
+    { icon: "scan", title: t("welcome.tipScanTitle"), text: t("welcome.tipScanText") },
+    { icon: "sell", title: t("welcome.tipTapTitle"), text: t("welcome.tipTapText") },
+    { icon: "utang", title: t("welcome.tipUtangTitle"), text: t("welcome.tipUtangText") },
   ];
 
   return (
@@ -180,7 +182,7 @@ export default function WelcomeScreen() {
               {tips.map((tip) => (
                 <View key={tip.title} style={styles.tip}>
                   <View style={styles.tipIcon}>
-                    <Icon name={tip.icon} size={font(24)} color={colors.green} />
+                    <SarryIcon name={tip.icon} size={font(30)} />
                   </View>
                   <View style={styles.flex1}>
                     <Text style={styles.tipTitle}>{tip.title}</Text>

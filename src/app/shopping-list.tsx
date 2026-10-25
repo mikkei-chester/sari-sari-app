@@ -9,6 +9,7 @@ import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import Input from "@/components/Input";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Sheet from "@/components/Sheet";
@@ -352,8 +353,8 @@ export default function ShoppingListScreen() {
       <View style={styles.navRow}>
         {[
           { icon: "history" as const, label: t("shopping.navTrips"), route: "/shopping-trips" as const, color: colors.blue, bg: colors.blueBg },
-          { icon: "photo-library" as const, label: t("shopping.navProducts"), route: "/catalogue" as const, color: colors.green, bg: colors.greenBg },
-          { icon: "warning" as const, label: t("shopping.navLow"), route: "/low-stock" as const, color: colors.red, bg: colors.redBg },
+          { icon: "catalogue" as const, label: t("shopping.navProducts"), route: "/catalogue" as const, color: colors.green, bg: colors.greenBg },
+          { icon: "low-stock" as const, label: t("shopping.navLow"), route: "/low-stock" as const, color: colors.red, bg: colors.redBg },
         ].map((link) => (
           <Pressable
             key={link.route}
@@ -362,7 +363,7 @@ export default function ShoppingListScreen() {
             hitSlop={4}
             accessibilityRole="button"
           >
-            <Icon name={link.icon} size={font(18)} color={link.color} />
+            <SarryIcon name={link.icon} size={font(24)} />
             <Text style={[styles.navText, { color: link.color }]} numberOfLines={1}>
               {link.label}
             </Text>

@@ -8,6 +8,7 @@ import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import PressableScale from "@/components/PressableScale";
 import { usePinGate } from "@/components/PinGate";
 import Sheet from "@/components/Sheet";
@@ -189,7 +190,7 @@ export default function ReceiptsScreen() {
                 accessibilityRole="button"
               >
                 <View style={styles.icon}>
-                  <Icon name="receipt-long" size={font(20)} color={colors.green} />
+                  <SarryIcon name="receipts" size={font(26)} />
                 </View>
                 <View style={styles.flex1}>
                   <Text style={styles.title} numberOfLines={1}>

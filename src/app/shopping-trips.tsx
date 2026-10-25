@@ -7,6 +7,7 @@ import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import PressableScale from "@/components/PressableScale";
 import Sheet from "@/components/Sheet";
 import { copyTripToList, getShoppingTripItems, getShoppingTrips, ShoppingTrip, ShoppingTripItem } from "@/db";
@@ -110,7 +111,7 @@ export default function ShoppingTripsScreen() {
             accessibilityRole="button"
           >
             <View style={styles.icon}>
-              <Icon name="shopping-cart" size={font(20)} color={colors.orange} />
+              <SarryIcon name="shopping-list" size={font(26)} />
             </View>
             <View style={styles.flex1}>
               <Text style={styles.title}>{item.at.slice(0, 16)}</Text>
