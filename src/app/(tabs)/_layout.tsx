@@ -3,6 +3,7 @@ import { Tabs } from "expo-router/js-tabs";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "@/components/Gradient";
@@ -81,6 +82,10 @@ export default function TabsLayout() {
           styles.tabBar,
           { height: 64 + insets.bottom, paddingBottom: 8 + insets.bottom },
         ],
+        // The mint fade along the bar's top edge (the same glow as Home's top)
+        tabBarBackground: () => (
+          <LinearGradient colors={[colors.glowTab, colors.card]} locations={[0, 0.7]} style={StyleSheet.absoluteFill} />
+        ),
         tabBarLabelStyle: styles.tabLabel,
         tabBarHideOnKeyboard: true, // the bar hides while typing (Android)
       }}

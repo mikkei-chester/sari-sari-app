@@ -4,6 +4,7 @@ import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useS
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getAlerts } from "@/alerts";
@@ -1313,6 +1314,15 @@ export default function Index() {
 
   return (
     <KeyboardSafe style={styles.screen}>
+      {/* The mint glow behind the top (logo, Sarry), fading into the page.
+          It stays put; the list scrolls over it. pointerEvents="none": taps
+          go through it. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[colors.glowTop, colors.background]}
+        locations={[0.15, 1]}
+        style={[styles.glow, { height: insets.top + 300 }]}
+      />
       {/* The header: logo + store name on the left, 🔔 alerts on the right */}
       <View ref={headerRef} collapsable={false} style={[styles.appBar, { paddingTop: insets.top + 8 }]}>
         <View style={styles.flex1}>
@@ -1704,6 +1714,12 @@ function makeStyles({ colors, font }: Theme) {
     },
 
     // Header
+    glow: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+    },
     appBar: {
       flexDirection: "row",
       alignItems: "center",

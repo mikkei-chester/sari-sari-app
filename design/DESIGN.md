@@ -146,6 +146,8 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 - **Receipt:** green gradient screen, white card with the ✓ half above it.
 - **Counter Mode:** camera, big green total, the basket, Paid by, Next customer.
 
+**Glow (2026-10-25):** Home's top has a soft mint glow (`glowTop` → page color) and the tab bar a mint fade along its top edge (`glowTab` → card). Direction A of the gradient preview, "a bit more noticeable" ([[Soft mint glow on the top and tab bar]]).
+
 ## 8. Motion
 
 Reanimated only.

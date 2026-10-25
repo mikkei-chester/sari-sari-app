@@ -44,6 +44,9 @@ export const lightColors = {
   // Gradients (top-left → bottom-right) for the hero cards and main buttons
   gradGreenFrom: "#23995a",
   gradGreenTo: "#0f5c35",
+  // The soft mint glow (Direction A): behind Home's top, and the tab bar's top edge
+  glowTop: "#c6e7d3",
+  glowTab: "#d6eedf",
   gradPurpleFrom: "#9356d6",
   gradPurpleTo: "#5b2696",
 };
@@ -86,6 +89,8 @@ export const darkColors: Colors = {
 
   gradGreenFrom: "#2fa067",
   gradGreenTo: "#145a37",
+  glowTop: "#25513b",
+  glowTab: "#22412f",
   gradPurpleFrom: "#a86ce4",
   gradPurpleTo: "#5e2f94",
 };
