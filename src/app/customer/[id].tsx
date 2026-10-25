@@ -38,7 +38,7 @@ import Sheet from "@/components/Sheet";
 import { photoUri } from "@/photos";
 import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, smsLink } from "@/utang";
+import { daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, payerBadge, smsLink } from "@/utang";
 import { sarryAlert } from "@/dialog";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -142,6 +142,19 @@ export default function CustomerScreen() {
   const unpaidIds = unpaid.map((entry) => entry.id);
   const unpaidSince = unpaid.length > 0 && balance > 0 ? unpaid[0].at : null;
   const owedDays = unpaidSince !== null ? daysOld(unpaidSince) : 0;
+  // How they pay (owner only): history is newest first, so the first payment
+  // in it is their last one
+  const lastPayment = history.find((item) => item.kind === "payment");
+  const badge =
+    customer !== null
+      ? payerBadge({
+          balance: balance,
+          paid: totalPaid,
+          unpaidSince: unpaidSince,
+          lastPaidAt: lastPayment !== undefined ? lastPayment.at : null,
+          promiseDate: customer.promiseDate,
+        })
+      : null;
 
   // "today" / "yesterday" / "5 days", in the chosen language
   function daysWords(days: number): string {
@@ -604,6 +617,12 @@ export default function CustomerScreen() {
               {unpaidSince !== null ? (
                 <Text style={[styles.balanceSince, owedDays > OLD_UTANG_DAYS ? styles.balanceSinceOld : null]}>
                   {t("customer.owingSince", { date: dayTitle(unpaidSince), days: daysWords(owedDays) })}
+                </Text>
+              ) : null}
+              {/* How they pay (owner only): Good payer / Slow / Promise missed */}
+              {badge !== null ? (
+                <Text style={styles.payerBadge}>
+                  {badge === "good" ? t("utang.badgeGood") : badge === "slow" ? t("utang.badgeSlow") : t("utang.badgeMissed")}
                 </Text>
               ) : null}
               {history.length > 0 ? (
@@ -1209,6 +1228,19 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(14),
       color: colors.white,
       opacity: 0.9,
+    },
+    // A light pill on the purple / green balance card
+    payerBadge: {
+      alignSelf: "flex-start",
+      marginTop: 8,
+      paddingVertical: 3,
+      paddingHorizontal: 10,
+      borderRadius: 999,
+      overflow: "hidden",
+      backgroundColor: "rgba(255, 255, 255, 0.2)",
+      color: colors.white,
+      fontSize: font(12),
+      fontFamily: fonts.label,
     },
     balanceSince: {
       fontSize: font(14),

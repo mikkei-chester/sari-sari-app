@@ -16,7 +16,9 @@ import {
   getSalesByHour,
   getSalesByWeekday,
   getSalesPerDay,
+  getTopTubo,
   ProductMovement,
+  ProductTubo,
 } from "@/db";
 import { formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -55,6 +57,8 @@ export default function InsightsScreen() {
   const [weekdayBars, setWeekdayBars] = useState<Bar[]>([]);
   const [hourBars, setHourBars] = useState<Bar[]>([]);
   const [categories, setCategories] = useState<{ category: string; pesos: number }[]>([]);
+  // The 5 products that made the most tubo in the last 30 days
+  const [topTubo, setTopTubo] = useState<ProductTubo[]>([]);
   // The weekday that sells the most (for Sarry's bubble), -1 = not known yet
   const [bestWeekday, setBestWeekday] = useState(-1);
 
@@ -130,6 +134,9 @@ export default function InsightsScreen() {
 
       // ── Sales by category ──
       setCategories(await getSalesByCategory(db));
+
+      // ── Most tubo: what actually makes money, not just what sells ──
+      setTopTubo(await getTopTubo(db, 30, 5));
     } catch (error) {
       console.log("Couldn't load insights:", error);
     }
@@ -263,6 +270,29 @@ export default function InsightsScreen() {
                 <View style={[styles.fill, { width: `${(c.pesos / biggestCategory) * 100}%` }]} />
               </View>
             </View>
+          ))
+        )}
+      </Card>
+
+      {/* ── Most tubo ── */}
+      <Card>
+        <Text style={styles.cardTitle}>Most tubo</Text>
+        <Text style={styles.hint}>Profit per product, last 30 days · only sales with a puhunan</Text>
+        {topTubo.length === 0 ? (
+          <Text style={styles.empty}>Add a puhunan to your products to see their tubo.</Text>
+        ) : (
+          topTubo.map((item) => (
+            <Pressable
+              key={item.id}
+              style={styles.row}
+              onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+            >
+              <Text style={styles.rowName} numberOfLines={1}>
+                {item.name}
+              </Text>
+              <Text style={styles.small}>{item.pieces} sold</Text>
+              <Text style={styles.order}>{formatPeso(item.tubo)}</Text>
+            </Pressable>
           ))
         )}
       </Card>

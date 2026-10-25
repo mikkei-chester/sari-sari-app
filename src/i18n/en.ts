@@ -732,6 +732,7 @@ export const en = {
   more: {
     settings: "Settings",
     settingsHint: "Theme (light / dark), text size, language, lock",
+    version: "Sarry {{version}}",
     backup: "Backup & restore",
     transactions: "Transactions",
     insights: "Insights & forecast",

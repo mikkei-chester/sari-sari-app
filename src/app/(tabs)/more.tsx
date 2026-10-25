@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
@@ -318,6 +319,9 @@ export default function MoreScreen() {
           onPress={() => router.push("/security")}
         />
       </View>
+
+      {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
+      <Text style={styles.version}>{t("more.version", { version: Constants.expoConfig?.version ?? "?" })}</Text>
     </ScrollView>
   );
 }
@@ -331,6 +335,13 @@ function makeStyles({ colors, font }: Theme) {
     },
     flex1: {
       flex: 1,
+    },
+    version: {
+      marginTop: 16,
+      textAlign: "center",
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
     },
 
     // Store card

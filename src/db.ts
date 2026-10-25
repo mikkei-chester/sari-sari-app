@@ -1469,6 +1469,28 @@ export type DaySales = {
   pesos: number;
 };
 
+// The products that made the most tubo (profit) in the last `days` days.
+// Tubo of a sale = pieces × (price − puhunan). Sales without a puhunan
+// (cost_each NULL) can't be counted, so they're left out.
+export type ProductTubo = { id: number; name: string; tubo: number; pieces: number };
+
+export async function getTopTubo(db: SQLiteDatabase, days: number, limit: number): Promise<ProductTubo[]> {
+  return await db.getAllAsync<ProductTubo>(
+    `SELECT p.id AS id, p.name AS name,
+            ROUND(SUM(s.quantity * (s.price_each - s.cost_each)), 2) AS tubo,
+            SUM(s.quantity) AS pieces
+     FROM sales s JOIN products p ON p.id = s.product_id
+     WHERE s.cost_each IS NOT NULL
+       AND date(s.sold_at, 'localtime') >= date('now', 'localtime', ?)
+     GROUP BY s.product_id
+     HAVING tubo > 0
+     ORDER BY tubo DESC
+     LIMIT ?`,
+    `-${days - 1} days`,
+    limit
+  );
+}
+
 // The product sold most (by pieces) in the last `days` days, or null
 export async function getBestSeller(db: SQLiteDatabase, days: number): Promise<string | null> {
   const row = await db.getFirstAsync<{ name: string }>(
