@@ -557,7 +557,10 @@ export default function Index() {
     { target: "search", title: t("tour.searchTitle"), text: t("tour.searchText"), scroll: true, pose: "searching" },
     { target: "money", title: t("tour.moneyTitle"), text: t("tour.moneyText"), scroll: true, pose: "cash" },
     { target: "tiles", title: t("tour.tilesTitle"), text: t("tour.tilesText"), scroll: true, pose: "pointing" },
-    { target: "products", title: t("tour.productsTitle"), text: t("tour.productsText"), scroll: true, wide: true, pose: "restocking" },
+    // No products yet (a new store): the tip shows in the middle and says where they'll be
+    products.length > 0
+      ? { target: "products", title: t("tour.productsTitle"), text: t("tour.productsText"), scroll: true, wide: true, pose: "restocking" }
+      : { target: null, title: t("tour.productsTitle"), text: t("tour.productsEmptyText"), pose: "restocking" },
     { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText"), pose: "scanning" },
     { target: "bell", title: t("tour.bellTitle"), text: t("tour.bellText"), pose: "worried" },
     { target: null, title: t("tour.doneTitle"), text: t("tour.doneText"), pose: "celebrate" },

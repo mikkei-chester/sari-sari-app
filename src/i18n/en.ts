@@ -277,6 +277,7 @@ export const en = {
     tilesText: "Add items, restock, utang, low stock. More opens every tool: Price check, Counter Mode, your QR and more.",
     productsTitle: "Your products",
     productsText: "Below this are your products. Tap one to sell 1. Hold it (or tap ⋯) to sell more or restock.",
+    productsEmptyText: "Your products will show on Home. Add your first one with Add, or pick from Essentials (More). Then tap a product to sell 1.",
     scanTitle: "Scan to sell",
     scanText: "The fastest way: point the camera at a barcode. Beep = sold. Done gives the receipt and the sukli.",
     bellTitle: "Alerts",

@@ -55,16 +55,6 @@ type ProductRow = {
 const PRODUCT_COLUMNS =
   "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, favorite, pack_name, pack_size";
 
-// Put into the database only the very first time, so the list isn't empty.
-const fakeProducts = [
-  { name: "Lucky Me Pancit Canton", price: 16, stock: 24, lowStockLevel: 6 },
-  { name: "Coke Mismo", price: 20, stock: 3, lowStockLevel: 6 },
-  { name: "Bear Brand Sachet", price: 12, stock: 40, lowStockLevel: 10 },
-  { name: "Skyflakes", price: 9, stock: 15, lowStockLevel: 5 },
-  { name: "Egg", price: 9, stock: 2, lowStockLevel: 6 },
-  { name: "Kopiko Brown Coffee", price: 8, stock: 30, lowStockLevel: 10 },
-];
-
 // Runs once when the app starts (see src/app/_layout.tsx).
 // Tables come from vault/06 Reference/Data Model.md.
 export async function setUpDatabase(db: SQLiteDatabase) {
@@ -322,23 +312,9 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     await db.execAsync("ALTER TABLE products ADD COLUMN pack_size INTEGER");
   }
 
-  // Count the products. If there are none yet, add the fake ones.
-  const result = await db.getFirstAsync<{ count: number }>(
-    "SELECT COUNT(*) AS count FROM products"
-  );
-
-  if (result === null || result.count === 0) {
-    for (const product of fakeProducts) {
-      // The ? marks are filled in with the values after the SQL, in order.
-      await db.runAsync(
-        "INSERT INTO products (name, price, stock, low_stock_level) VALUES (?, ?, ?, ?)",
-        product.name,
-        product.price,
-        product.stock,
-        product.lowStockLevel
-      );
-    }
-  }
+  // A new install starts with NO products (no sample ones): the store adds
+  // its own (Add, Scan, or Essentials). Phones that already have products
+  // keep them, nothing is deleted here.
 }
 
 // Turn one SQLite row into an app Product.
