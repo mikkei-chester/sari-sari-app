@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-27
-last_commit: (see git log) version 1.1.0 ready to build
+last_commit: 564570a (vault: wrap 2026-10-27), 1.6.0 / versionCode 10 ready to build
 ---
 # Roadmap & Checkpoint
 
