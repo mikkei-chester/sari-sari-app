@@ -271,13 +271,15 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
 
 // One BIG photo card, 2 per row: the fast grid for items without a barcode
 // (the Loose and No barcode chips). A big picture is the quickest way to find
-// pandesal or ice candy. Tap = sell 1, hold = choose how many (the sheet).
+// pandesal or ice candy. Tap = sell 1, hold = the small menu (same as the
+// small cards: one meaning for "hold" everywhere on Home).
 // memo: like ProductCard, only the card that changed redraws.
 type PhotoCardProps = {
   item: Product;
   size: number; // the photo's width and height, worked out from the screen
   onSell: (product: Product) => void;
   onMore: (product: Product) => void;
+  onHold: (product: Product, x: number, y: number) => void;
 };
 
 const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
@@ -293,7 +295,7 @@ const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
       <PressableScale
         style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
         onPress={() => props.onSell(item)}
-        onLongPress={() => props.onMore(item)}
+        onLongPress={(event) => props.onHold(item, event.nativeEvent.pageX, event.nativeEvent.pageY)}
         accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
       >
         <Thumb photo={item.photo} name={item.name} category={item.category} size={props.size} />
@@ -1268,7 +1270,8 @@ export default function Index() {
                       disabled={soldOut}
                       style={[styles.stapleCard, soldOut ? styles.soldOut : null]}
                       onPress={() => handleSell(item, 1)}
-                      onLongPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+                      // Hold = the same small menu as the product cards
+                      onLongPress={(event) => onHoldCard(item, event.nativeEvent.pageX, event.nativeEvent.pageY)}
                       accessibilityLabel={t("home.quickSellLabel", { name: item.name, price: formatPeso(item.price) })}
                     >
                       <Thumb photo={item.photo} name={item.name} category={item.category} size={40} />
@@ -1469,7 +1472,7 @@ export default function Index() {
         columnWrapperStyle={styles.gridRow}
         renderItem={({ item, index }) =>
           bigGrid ? (
-            <PhotoCard item={item} size={photoSize} onSell={onSellCard} onMore={onMoreCard} />
+            <PhotoCard item={item} size={photoSize} onSell={onSellCard} onMore={onMoreCard} onHold={onHoldCard} />
           ) : (
             <ProductCard
               item={item}

@@ -886,7 +886,7 @@ export const en = {
     nothingHere: "Nothing here.",
     loose: "loose",
     left: "{{count}} left",
-    cardLabel: "{{name}}, {{price}}, {{stock}}. Tap to sell 1, hold to choose how many.",
+    cardLabel: "{{name}}, {{price}}, {{stock}}. Tap to sell 1, hold for more options.",
     moreOptions: "How many {{name}}, or open it",
     outToast: "{{name}} is out of stock. Not sold.",
     eachLeft: "{{price}} each · {{count}} left",
