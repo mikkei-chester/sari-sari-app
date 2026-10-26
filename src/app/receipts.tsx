@@ -365,6 +365,7 @@ function makeStyles({ colors, font }: Theme) {
     amount: {
       fontSize: font(16),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     sheetTime: {
@@ -398,6 +399,7 @@ function makeStyles({ colors, font }: Theme) {
     totalText: {
       fontSize: font(18),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     utangNote: {

@@ -638,6 +638,7 @@ function makeStyles({ colors, font }: Theme) {
     amount: {
       fontSize: font(15),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.purple,
     },
     paidPill: {

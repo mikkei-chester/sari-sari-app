@@ -400,6 +400,7 @@ function makeStyles({ colors, font }: Theme) {
     statValue: {
       fontSize: font(15),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
       marginTop: 2,
     },

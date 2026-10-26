@@ -555,6 +555,7 @@ function makeStyles({ colors, font }: Theme) {
       textAlign: "center",
       fontSize: font(32),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     amountRow: {
@@ -586,6 +587,7 @@ function makeStyles({ colors, font }: Theme) {
     statValue: {
       fontSize: font(22),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     statSub: {

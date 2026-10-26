@@ -1345,6 +1345,7 @@ function makeStyles({ colors, font }: Theme) {
     amount: {
       fontSize: font(15),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
     },
     time: {
       fontSize: font(11),

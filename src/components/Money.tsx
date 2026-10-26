@@ -68,6 +68,8 @@ export default function Money(props: MoneyProps) {
     <Text
       style={[
         { fontSize: font(props.size ?? 17), fontFamily: fonts.money, color: props.color ?? colors.text },
+        // Equal-width digits: the count-up doesn't wiggle, and amounts line up
+        { fontVariant: ["tabular-nums"] },
         props.style,
       ]}
       // A screen reader reads the real amount, not the rolling one

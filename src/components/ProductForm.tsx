@@ -683,6 +683,7 @@ function makeStyles({ colors, font }: Theme) {
     peso: {
       fontSize: font(15),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.textSoft,
       marginRight: 4,
     },
@@ -690,6 +691,7 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       fontSize: font(16),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
       paddingVertical: 0,
     },
@@ -778,6 +780,7 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       fontSize: font(14),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.blue,
     },
     chipRow: {

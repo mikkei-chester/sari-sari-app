@@ -2176,6 +2176,7 @@ function makeStyles({ colors, font }: Theme) {
     staplePrice: {
       fontSize: font(13),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.green,
     },
     staplePlus: {
@@ -2250,6 +2251,7 @@ function makeStyles({ colors, font }: Theme) {
       flexShrink: 1,
       fontSize: font(18),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.green,
     },
     gridCard: {
@@ -2288,6 +2290,7 @@ function makeStyles({ colors, font }: Theme) {
     gridPrice: {
       fontSize: font(14),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.green,
       marginTop: 4,
     },
@@ -2326,6 +2329,7 @@ function makeStyles({ colors, font }: Theme) {
       textAlign: "center",
       fontSize: font(34),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     qtyChips: {

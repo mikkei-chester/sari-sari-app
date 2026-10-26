@@ -794,6 +794,7 @@ function makeStyles({ colors, font }: Theme) {
     heroMiniValue: {
       fontSize: font(16),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.white,
       marginTop: 2,
     },
@@ -850,6 +851,7 @@ function makeStyles({ colors, font }: Theme) {
     flowValue: {
       fontSize: font(14),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     linkRow: {
@@ -899,6 +901,7 @@ function makeStyles({ colors, font }: Theme) {
     expenseAmount: {
       fontSize: font(15),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.red,
     },
     rankCircle: {
@@ -1069,6 +1072,7 @@ function makeStyles({ colors, font }: Theme) {
     pesos: {
       fontSize: font(15),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.green,
     },
     modal: {
