@@ -853,6 +853,7 @@ export const en = {
     chipAllCount: "All ({{count}})",
     chipLowCount: "Low stock ({{count}})",
     chipLooseCount: "Loose ({{count}})",
+    chipNoBarcodeCount: "No barcode ({{count}})",
     owesReminder: "{{name}} owes {{amount}}",
     productsLink: "{{count}} products",
     productsLink_one: "1 product",

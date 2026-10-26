@@ -2,7 +2,7 @@ import { Href, router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +12,7 @@ import { ClosedState, getClosedState, openStore } from "@/closed";
 import { categoryIcon } from "@/categoryIcon";
 import { afterSale } from "@/celebrate";
 import { getStreak } from "@/streak";
+import { isStoreCode } from "@/labels";
 import { planReminders } from "@/notify";
 import { keyTap, scanError } from "@/feedback";
 import { autoBackupIfDue } from "@/backup";
@@ -268,6 +269,50 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
   );
 });
 
+// One BIG photo card, 2 per row: the fast grid for items without a barcode
+// (the Loose and No barcode chips). A big picture is the quickest way to find
+// pandesal or ice candy. Tap = sell 1, hold = choose how many (the sheet).
+// memo: like ProductCard, only the card that changed redraws.
+type PhotoCardProps = {
+  item: Product;
+  size: number; // the photo's width and height, worked out from the screen
+  onSell: (product: Product) => void;
+  onMore: (product: Product) => void;
+};
+
+const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const item = props.item;
+  const isSoldOut = item.trackStock && item.stock === 0;
+  const isLow = item.trackStock && item.stock <= item.lowStockLevel;
+  const stockText = !item.trackStock ? t("home.loose") : isSoldOut ? t("home.out") : t("home.left", { count: item.stock });
+  return (
+    <View style={styles.photoCard}>
+      <PressableScale
+        style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
+        onPress={() => props.onSell(item)}
+        onLongPress={() => props.onMore(item)}
+        accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
+      >
+        <Thumb photo={item.photo} name={item.name} category={item.category} size={props.size} />
+        <Text style={styles.photoName} numberOfLines={2}>
+          {item.name}
+        </Text>
+        <View style={styles.photoBottom}>
+          <Text style={styles.photoPrice} numberOfLines={1} adjustsFontSizeToFit>
+            {formatPeso(item.price)}
+          </Text>
+          <Text style={[styles.gridStock, { color: isSoldOut || isLow ? colors.red : colors.textSoft }]} numberOfLines={1}>
+            {stockText}
+          </Text>
+        </View>
+      </PressableScale>
+    </View>
+  );
+});
+
 // A filter chip, e.g. "All (124)" or "● Low stock (4)"
 type ChipProps = {
   label: string;
@@ -303,7 +348,8 @@ function Chip(props: ChipProps) {
 }
 
 // Which products the list shows (the chips above the list)
-type Filter = "all" | "low" | "loose";
+// nobarcode = no factory barcode (none, or only our printed label code)
+type Filter = "all" | "low" | "loose" | "nobarcode";
 
 // ─── The screen ───────────────────────────────────────────────────────
 
@@ -395,6 +441,8 @@ export default function Index() {
   const scrollY = useRef(0);
   // Room for the phone's status bar (Home has no navigation header)
   const insets = useSafeAreaInsets();
+  // The screen's width, for the big photo cards' size
+  const { width: screenWidth } = useWindowDimensions();
 
   // Read everything the screen shows from the database.
   // Called when the screen opens, and again after every sale or restock,
@@ -717,6 +765,9 @@ export default function Index() {
   // Low and loose products (counted from ALL products, for the tiles and chips)
   const lowProducts = products.filter((product) => product.trackStock && product.stock <= product.lowStockLevel);
   const looseProducts = products.filter((product) => !product.trackStock);
+  const noBarcodeProducts = products.filter(
+    (product) => product.barcode === null || product.barcode === "" || isStoreCode(product.barcode)
+  );
   // ★ products for the 1-tap staples row
   const favorites = products.filter((product) => product.favorite);
 
@@ -925,7 +976,15 @@ export default function Index() {
     chipProducts = lowProducts;
   } else if (!isSearching && filter === "loose") {
     chipProducts = looseProducts;
+  } else if (!isSearching && filter === "nobarcode") {
+    chipProducts = noBarcodeProducts;
   }
+  // Loose and No barcode: the big photo grid (2 per row). Searching goes
+  // back to the compact grid, so results stay quick to scan by eye.
+  const bigGrid = !isSearching && (filter === "loose" || filter === "nobarcode");
+  // The photo's size: half the screen, minus the side padding, the gap and
+  // the card's own padding
+  const photoSize = Math.floor((screenWidth - 28 - 8) / 2 - 16);
   // The grid shows when it's switched on, or while searching (search always
   // finds every product, whatever Home shows)
   const showGrid = isSearching || homeProducts === "all";
@@ -1279,6 +1338,12 @@ export default function Index() {
             active={filter === "loose"}
             onPress={() => setFilter(filter === "loose" ? "all" : "loose")}
           />
+          <Chip
+            label={t("home.chipNoBarcodeCount", { count: noBarcodeProducts.length })}
+            tone="grey"
+            active={filter === "nobarcode"}
+            onPress={() => setFilter(filter === "nobarcode" ? "all" : "nobarcode")}
+          />
           {categories.map((name) => (
             <Chip
               key={name}
@@ -1390,22 +1455,26 @@ export default function Index() {
             <Text style={styles.empty}>{products.length === 0 ? t("home.noProducts") : t("home.nothingHere")}</Text>
           )
         }
-        // 3 small cards per row: many products fit on one screen.
-        // (key: React Native can't change numColumns on a list that's
-        // already showing, so a new key = a new list.)
-        key="grid-3"
-        numColumns={3}
+        // 3 small cards per row: many products fit on one screen. Loose / No
+        // barcode: 2 big photo cards per row. (key: React Native can't change
+        // numColumns on a list that's already showing, so a new key = a new list.)
+        key={bigGrid ? "grid-2" : "grid-3"}
+        numColumns={bigGrid ? 2 : 3}
         columnWrapperStyle={styles.gridRow}
-        renderItem={({ item, index }) => (
-          <ProductCard
-            item={item}
-            index={index}
-            onSell={onSellCard}
-            onMore={onMoreCard}
-            onHold={onHoldCard}
-            cardRef={index === 0 ? firstCardRef : undefined}
-          />
-        )}
+        renderItem={({ item, index }) =>
+          bigGrid ? (
+            <PhotoCard item={item} size={photoSize} onSell={onSellCard} onMore={onMoreCard} />
+          ) : (
+            <ProductCard
+              item={item}
+              index={index}
+              onSell={onSellCard}
+              onMore={onMoreCard}
+              onHold={onHoldCard}
+              cardRef={index === 0 ? firstCardRef : undefined}
+            />
+          )
+        }
         // Draw about 2 screens of rows at first, then a few more at a time;
         // rows far off screen are let go (big lists stay light)
         initialNumToRender={18}
@@ -2146,6 +2215,31 @@ function makeStyles({ colors, font }: Theme) {
     // Product grid: 2 cards per row
     gridRow: {
       gap: 8,
+    },
+    photoCard: {
+      flex: 1, // half the row
+      maxWidth: "49%", // ...also the last one when the row isn't full
+      marginBottom: 8,
+    },
+    photoName: {
+      fontSize: font(15),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+      marginTop: 6,
+      minHeight: font(36), // 2 lines, so the cards in a row line up
+    },
+    photoBottom: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      gap: 6,
+      marginTop: 2,
+    },
+    photoPrice: {
+      flexShrink: 1,
+      fontSize: font(18),
+      fontFamily: fonts.money,
+      color: colors.green,
     },
     gridCard: {
       flex: 1, // each card takes a third of the row
