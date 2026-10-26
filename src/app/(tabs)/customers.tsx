@@ -67,6 +67,9 @@ export default function CustomersScreen() {
   useScrollToTop(listRef);
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   const [search, setSearch] = useState("");
+  // true = reading the database failed: show "Couldn't load · Try again"
+  // instead of "No customers yet" (which would look like the utang is gone)
+  const [loadFailed, setLoadFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   // The "New customer" sheet
   const [addOpen, setAddOpen] = useState(false);
@@ -75,8 +78,10 @@ export default function CustomersScreen() {
   async function loadCustomers() {
     try {
       setCustomers(await getCustomersWithBalance(db));
+      setLoadFailed(false);
     } catch (error) {
       console.log("Couldn't load customers:", error);
+      setLoadFailed(true);
     }
   }
 
@@ -279,7 +284,15 @@ export default function CustomersScreen() {
           ) : null
         }
         ListEmptyComponent={
-          customers.length === 0 ? (
+          loadFailed && customers.length === 0 ? (
+            <EmptyState
+              icon="alert-circle-outline"
+              title={t("empty.loadFailedTitle")}
+              message={t("empty.loadFailedMessage")}
+              actionLabel={t("empty.tryAgain")}
+              onAction={loadCustomers}
+            />
+          ) : customers.length === 0 ? (
             <EmptyState
               mascot="listahan"
               icon="people-outline"

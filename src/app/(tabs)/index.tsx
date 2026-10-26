@@ -273,8 +273,8 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
 // One BIG photo card, 2 per row: the fast grid for items without a barcode
 // (the Loose and No barcode chips). A big picture is the quickest way to find
 // pandesal or ice candy. No photo yet → a small 📷 to take one right here.
-// Tap = sell 1, hold = the small menu (same as the
-// small cards: one meaning for "hold" everywhere on Home).
+// Tap = sell 1, hold = the small menu (same as the small cards: one meaning
+// for "hold" everywhere on Home).
 // memo: like ProductCard, only the card that changed redraws.
 type PhotoCardProps = {
   item: Product;
@@ -408,6 +408,9 @@ export default function Index() {
   const { askPin, pinModal } = usePinGate();
   // The "✓ Sold 2 × Coke" message at the top (null = hidden)
   const [toast, setToast] = useState<string | null>(null);
+  // true = reading the database failed: show "Couldn't load · Try again"
+  // instead of an empty screen that looks like the products are gone
+  const [loadFailed, setLoadFailed] = useState(false);
   const [toastTone, setToastTone] = useState<"success" | "error">("success");
   // The sale that toast is about, for its UNDO button (null = no button)
   const [toastSale, setToastSale] = useState<RecentSale | null>(null);
@@ -471,6 +474,7 @@ export default function Index() {
   async function loadAll() {
     try {
       setProducts(await getAllProducts(db));
+      setLoadFailed(false);
       setRecentSale(await getRecentSale(db));
       setToday(await getSalesTotals(db, 1)); // 1 day = today
       setCategories(await getUsedCategories(db));
@@ -492,6 +496,7 @@ export default function Index() {
       setSetupHidden((await getSetting(db, "setup_card_hidden")) === "1");
     } catch (error) {
       console.log("Couldn't load the home screen:", error);
+      setLoadFailed(true);
     }
   }
 
@@ -1492,7 +1497,15 @@ export default function Index() {
         // Lets you tap Sell / − / + while the keyboard is open
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          !showGrid ? null : products.length > 0 && search !== "" ? (
+          loadFailed && products.length === 0 ? (
+            <EmptyState
+              icon="alert-circle-outline"
+              title={t("empty.loadFailedTitle")}
+              message={t("empty.loadFailedMessage")}
+              actionLabel={t("empty.tryAgain")}
+              onAction={loadAll}
+            />
+          ) : !showGrid ? null : products.length > 0 && search !== "" ? (
             // Sarry looks around: nothing found
             // The button opens Add with the searched name filled in
             <EmptyState

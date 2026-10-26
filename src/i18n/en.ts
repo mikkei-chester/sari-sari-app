@@ -141,6 +141,9 @@ export const en = {
     pickerMessage: "Try a shorter word, or add the product first.",
     noSalesTitle: "Nothing sold yet",
     noSalesMessage: "The best sellers show up here after the first sale.",
+    loadFailedTitle: "Couldn't load",
+    loadFailedMessage: "Something went wrong reading your data. It's still saved on the phone.",
+    tryAgain: "Try again",
   },
 
   // First-time setup (src/app/welcome.tsx)
