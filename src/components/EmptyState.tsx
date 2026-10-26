@@ -65,7 +65,6 @@ function makeStyles({ colors, font }: Theme) {
     },
     bubble: {
       maxWidth: 320,
-      paddingHorizontal: 18,
     },
     title: {
       fontSize: font(17),

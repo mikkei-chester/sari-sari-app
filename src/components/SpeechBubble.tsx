@@ -14,6 +14,9 @@ import { useTheme } from "@/useTheme";
 // tail "top"  = Sarry is above.
 // The bubble measures itself (onLayout) and draws its outline around the
 // words with react-native-svg, so it fits any text length and text size.
+// EVERYTHING is drawn inside the bubble's own box (the tail, spikes and
+// thought-dots too): a list on Android cuts off whatever pokes outside an
+// item (removeClippedSubviews), which used to crop the bubble.
 //   <SpeechBubble tail="left" kind="think">...</SpeechBubble>
 export type BubbleKind = "talk" | "think" | "excited" | "worried" | "whisper";
 
@@ -25,7 +28,8 @@ type SpeechBubbleProps = {
   children: ReactNode;
 };
 
-const M = 16; // room around the bubble for the tail and the spikes
+const EDGE = 8; // room inside the box on the plain sides (spikes reach ~6)
+const TAIL = 16; // room on the tail's side (the tail reaches ~12)
 const LINE = 1.8; // the outline: a little bold, like Sarry's drawing
 
 // Walks around a rounded rectangle and gives back points on it, each with the
@@ -70,14 +74,15 @@ function roundedRect(x0: number, y0: number, w: number, h: number, r: number): s
 }
 
 // The outline of the bubble's body, for each feeling
-function bodyPath(kind: BubbleKind, w: number, h: number): string {
+// (x0, y0) = the body's top-left corner, w × h = its size
+function bodyPath(kind: BubbleKind, x0: number, y0: number, w: number, h: number): string {
   const r = Math.min(18, h / 2);
   if (kind === "talk" || kind === "whisper") {
-    return roundedRect(M, M, w, h, r);
+    return roundedRect(x0, y0, w, h, r);
   }
   if (kind === "think") {
     // A cloud: little arcs from point to point, each bulging outward
-    const points = aroundRect(M + 3, M + 3, w - 6, h - 6, r, 16);
+    const points = aroundRect(x0 + 3, y0 + 3, w - 6, h - 6, r, 16);
     let d = `M${points[0].x} ${points[0].y}`;
     for (let i = 1; i <= points.length; i++) {
       const p = points[i % points.length];
@@ -87,7 +92,7 @@ function bodyPath(kind: BubbleKind, w: number, h: number): string {
   }
   // excited: every other point pushed out = spikes; worried: a gentle wave
   const step = kind === "excited" ? 9 : 4;
-  const points = aroundRect(M + 2, M + 2, w - 4, h - 4, r, step);
+  const points = aroundRect(x0 + 2, y0 + 2, w - 4, h - 4, r, step);
   let d = "";
   points.forEach((p, i) => {
     const push = kind === "excited" ? (i % 2 === 0 ? 7 : 0) : Math.sin(i * 1.3) * 1.6;
@@ -98,12 +103,12 @@ function bodyPath(kind: BubbleKind, w: number, h: number): string {
 
 // The tail: an OPEN path (two sides only). Its fill hides the body's outline
 // where they meet, so bubble and tail look like one shape.
-function tailPath(tail: "left" | "top", w: number): string {
+function tailPath(tail: "left" | "top", x0: number, y0: number, w: number): string {
   if (tail === "left") {
-    return `M${M + 3} ${M + 30} L${M - 11} ${M + 12} L${M + 3} ${M + 18}`;
+    return `M${x0 + 3} ${y0 + 30} L${x0 - 11} ${y0 + 12} L${x0 + 3} ${y0 + 18}`;
   }
-  const mid = M + w / 2;
-  return `M${mid - 8} ${M + 3} L${mid} ${M - 11} L${mid + 8} ${M + 3}`;
+  const mid = x0 + w / 2;
+  return `M${mid - 8} ${y0 + 3} L${mid} ${y0 - 11} L${mid + 8} ${y0 + 3}`;
 }
 
 export default function SpeechBubble(props: SpeechBubbleProps) {
@@ -111,41 +116,42 @@ export default function SpeechBubble(props: SpeechBubbleProps) {
   const kind = props.kind ?? "talk";
   const fill = props.color ?? colors.card;
   const outline = colors.text;
-  // The bubble's own size, known after it's drawn once
+  // The whole box's size, known after it's drawn once
   const [size, setSize] = useState({ w: 0, h: 0 });
 
+  // Where the body sits inside the box: TAIL room on the tail's side
+  const x0 = props.tail === "left" ? TAIL : EDGE;
+  const y0 = props.tail === "top" ? TAIL : EDGE;
+  const bodyW = size.w - x0 - EDGE;
+  const bodyH = size.h - y0 - EDGE;
+
   const dash = kind === "whisper" ? "6 5" : undefined;
-  const mid = M + size.w / 2;
+  const mid = x0 + bodyW / 2;
 
   return (
     <View
-      style={[styles.bubble, props.tail === "left" ? styles.roomLeft : styles.roomTop, props.style]}
+      style={[{ paddingLeft: x0, paddingTop: y0, paddingRight: EDGE, paddingBottom: EDGE }, props.style]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
-      {size.w > 0 ? (
-        <Svg
-          pointerEvents="none"
-          width={size.w + M * 2}
-          height={size.h + M * 2}
-          style={styles.drawing}
-        >
-          <Path d={bodyPath(kind, size.w, size.h)} fill={fill} stroke={outline} strokeWidth={LINE} strokeLinejoin="round" strokeDasharray={dash} />
+      {bodyW > 0 && bodyH > 0 ? (
+        <Svg pointerEvents="none" width={size.w} height={size.h} style={styles.drawing}>
+          <Path d={bodyPath(kind, x0, y0, bodyW, bodyH)} fill={fill} stroke={outline} strokeWidth={LINE} strokeLinejoin="round" strokeDasharray={dash} />
           {kind === "think" ? (
             // Thought-dots instead of a tail
             props.tail === "left" ? (
               <>
-                <Circle cx={M - 8} cy={M + 26} r={4} fill={fill} stroke={outline} strokeWidth={LINE} />
-                <Circle cx={M - 16} cy={M + 16} r={2.5} fill={fill} stroke={outline} strokeWidth={LINE} />
+                <Circle cx={x0 - 6} cy={y0 + 26} r={4} fill={fill} stroke={outline} strokeWidth={LINE} />
+                <Circle cx={x0 - 12} cy={y0 + 16} r={2.5} fill={fill} stroke={outline} strokeWidth={LINE} />
               </>
             ) : (
               <>
-                <Circle cx={mid} cy={M - 6} r={4} fill={fill} stroke={outline} strokeWidth={LINE} />
-                <Circle cx={mid + 7} cy={M - 13} r={2.5} fill={fill} stroke={outline} strokeWidth={LINE} />
+                <Circle cx={mid} cy={y0 - 6} r={4} fill={fill} stroke={outline} strokeWidth={LINE} />
+                <Circle cx={mid + 7} cy={y0 - 12} r={2.5} fill={fill} stroke={outline} strokeWidth={LINE} />
               </>
             )
           ) : (
             <Path
-              d={tailPath(props.tail, size.w)}
+              d={tailPath(props.tail, x0, y0, bodyW)}
               fill={fill}
               stroke={outline}
               strokeWidth={LINE}
@@ -156,27 +162,23 @@ export default function SpeechBubble(props: SpeechBubbleProps) {
           )}
         </Svg>
       ) : null}
-      {props.children}
+      {/* The words, with room inside the outline */}
+      <View style={styles.inside}>{props.children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bubble: {
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-  },
-  // The drawing sits under the words and reaches M past every edge
+  // The drawing fills the box, under the words
   drawing: {
     position: "absolute",
-    left: -M,
-    top: -M,
+    left: 0,
+    top: 0,
   },
-  // Room for the tail, so it never touches Sarry
-  roomLeft: {
-    marginLeft: 12,
-  },
-  roomTop: {
-    marginTop: 12,
+  inside: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
   },
 });
