@@ -131,36 +131,48 @@ export default function SpeechBubble(props: SpeechBubbleProps) {
   return (
     <View
       style={[{ paddingLeft: x0, paddingTop: y0, paddingRight: EDGE, paddingBottom: EDGE }, props.style]}
-      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      onLayout={(e) => {
+        const w = e.nativeEvent.layout.width;
+        const h = e.nativeEvent.layout.height;
+        // Only when the size really changed (no endless redraw loop)
+        if (Math.abs(w - size.w) > 0.5 || Math.abs(h - size.h) > 0.5) {
+          setSize({ w: w, h: h });
+        }
+      }}
     >
+      {/* The drawing lives in its own layer that covers the box (absoluteFill)
+          and never counts toward the box's size: before, on the phone, it
+          made the bubble grow taller on every redraw and pushed the words out */}
       {bodyW > 0 && bodyH > 0 ? (
-        <Svg pointerEvents="none" width={size.w} height={size.h} style={styles.drawing}>
-          <Path d={bodyPath(kind, x0, y0, bodyW, bodyH)} fill={fill} stroke={outline} strokeWidth={LINE} strokeLinejoin="round" strokeDasharray={dash} />
-          {kind === "think" ? (
-            // Thought-dots instead of a tail
-            props.tail === "left" ? (
-              <>
-                <Circle cx={x0 - 6} cy={y0 + 26} r={4} fill={fill} stroke={outline} strokeWidth={LINE} />
-                <Circle cx={x0 - 12} cy={y0 + 16} r={2.5} fill={fill} stroke={outline} strokeWidth={LINE} />
-              </>
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Svg width={size.w} height={size.h}>
+            <Path d={bodyPath(kind, x0, y0, bodyW, bodyH)} fill={fill} stroke={outline} strokeWidth={LINE} strokeLinejoin="round" strokeDasharray={dash} />
+            {kind === "think" ? (
+              // Thought-dots instead of a tail
+              props.tail === "left" ? (
+                <>
+                  <Circle cx={x0 - 6} cy={y0 + 26} r={4} fill={fill} stroke={outline} strokeWidth={LINE} />
+                  <Circle cx={x0 - 12} cy={y0 + 16} r={2.5} fill={fill} stroke={outline} strokeWidth={LINE} />
+                </>
+              ) : (
+                <>
+                  <Circle cx={mid} cy={y0 - 6} r={4} fill={fill} stroke={outline} strokeWidth={LINE} />
+                  <Circle cx={mid + 7} cy={y0 - 12} r={2.5} fill={fill} stroke={outline} strokeWidth={LINE} />
+                </>
+              )
             ) : (
-              <>
-                <Circle cx={mid} cy={y0 - 6} r={4} fill={fill} stroke={outline} strokeWidth={LINE} />
-                <Circle cx={mid + 7} cy={y0 - 12} r={2.5} fill={fill} stroke={outline} strokeWidth={LINE} />
-              </>
-            )
-          ) : (
-            <Path
-              d={tailPath(props.tail, x0, y0, bodyW)}
-              fill={fill}
-              stroke={outline}
-              strokeWidth={LINE}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              strokeDasharray={dash}
-            />
-          )}
-        </Svg>
+              <Path
+                d={tailPath(props.tail, x0, y0, bodyW)}
+                fill={fill}
+                stroke={outline}
+                strokeWidth={LINE}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                strokeDasharray={dash}
+              />
+            )}
+          </Svg>
+        </View>
       ) : null}
       {/* The words, with room inside the outline */}
       <View style={styles.inside}>{props.children}</View>
@@ -169,15 +181,7 @@ export default function SpeechBubble(props: SpeechBubbleProps) {
 }
 
 const styles = StyleSheet.create({
-  // The drawing fills the box, under the words
-  drawing: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-  },
   inside: {
-    flexGrow: 1,
-    justifyContent: "center",
     paddingVertical: 12,
     paddingHorizontal: 16,
   },

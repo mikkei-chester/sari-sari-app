@@ -96,6 +96,7 @@ function makeStyles({ colors, font }: Theme) {
     bubble: {
       flex: 1,
       minHeight: font(88) + 16,
+      justifyContent: "center", // short lines sit in the middle
     },
     title: {
       fontSize: font(15),
