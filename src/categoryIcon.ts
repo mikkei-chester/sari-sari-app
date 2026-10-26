@@ -1,24 +1,25 @@
-import { MIconName } from "@/components/Icon";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 
-// The icon shown for a product without a photo, from its category.
+// The cartoon icon shown for a product without a photo, from its category
+// (drawn in the same style as Sarry's other icons, src/icons/cartoonIcons.ts).
 // Names match DEFAULT_CATEGORIES in db.ts; any other category (or none)
-// gets a shopping basket.
-const ICONS: Record<string, MIconName> = {
-  Drinks: "local-drink",
-  Snacks: "cookie",
-  Noodles: "ramen-dining",
-  Canned: "inventory-2",
-  "Rice & grains": "rice-bowl",
-  Condiments: "soup-kitchen",
-  "Coffee & milk": "coffee",
-  Household: "cleaning-services",
-  "Personal care": "soap",
-  "Loose items": "scale",
+// gets the bayong (shopping bag).
+const ICONS: Record<string, CartoonIconName> = {
+  Drinks: "cat-drinks",
+  Snacks: "cat-snacks",
+  Noodles: "cat-noodles",
+  Canned: "cat-canned",
+  "Rice & grains": "cat-rice",
+  Condiments: "cat-condiments",
+  "Coffee & milk": "cat-coffee",
+  Household: "cat-household",
+  "Personal care": "cat-personal",
+  "Loose items": "cat-loose",
 };
 
-export function categoryIcon(category: string | null): MIconName {
+export function categoryIcon(category: string | null): CartoonIconName {
   if (category !== null && ICONS[category] !== undefined) {
     return ICONS[category];
   }
-  return "shopping-basket";
+  return "shopping-list";
 }

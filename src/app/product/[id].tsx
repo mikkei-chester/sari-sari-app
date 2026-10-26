@@ -21,6 +21,7 @@ import Button from "@/components/Button";
 import Card from "@/components/Card";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import Input from "@/components/Input";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
@@ -264,7 +265,7 @@ export default function ProductDetailScreen() {
             <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} />
           ) : (
             <View style={styles.photoEmpty}>
-              <Icon name={categoryIcon(product.category)} size={52} color={colors.green} />
+              <SarryIcon name={categoryIcon(product.category)} size={60} />
             </View>
           )}
           <Text style={styles.name}>{product.name}</Text>

@@ -8,6 +8,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import Badge from "@/components/Badge";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import Toast from "@/components/Toast";
 import ScreenTip from "@/components/ScreenTip";
 import { categoryIcon } from "@/categoryIcon";
@@ -74,7 +75,7 @@ function ProductCard(props: CardProps) {
             />
           ) : (
             <View style={[styles.iconCircle, { backgroundColor: pale.background }]}>
-              <Icon name={categoryIcon(product.category)} size={font(36)} color={pale.color} />
+              <SarryIcon name={categoryIcon(product.category)} size={font(44)} />
             </View>
           )}
 

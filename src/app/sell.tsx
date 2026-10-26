@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import Money from "@/components/Money";
 import ReceiptModal from "@/components/ReceiptModal";
 import ScreenTip from "@/components/ScreenTip";
@@ -400,7 +401,7 @@ export default function SellScreen() {
         <View style={styles.priceCard}>
           <View style={styles.priceTop}>
             <View style={styles.priceIcon}>
-              <Icon name={categoryIcon(checked.category)} size={24} color={colors.green} />
+              <SarryIcon name={categoryIcon(checked.category)} size={28} />
             </View>
             <Text style={styles.priceName} numberOfLines={2}>
               {checked.name}

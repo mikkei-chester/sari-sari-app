@@ -170,7 +170,7 @@ function Tile(props: TileProps) {
 }
 
 // A product's picture: the photo, or (no photo / the file is missing, e.g.
-// after a restore) its category's icon on a soft colored tile.
+// after a restore) its category's cartoon icon on a soft colored tile.
 // Products in the same category get the same color.
 function Thumb(props: { photo: string | null; name: string; category: string | null; size: number }) {
   const { colors } = useTheme();
@@ -185,7 +185,7 @@ function Thumb(props: { photo: string | null; name: string; category: string | n
   const tone = toneColors(colors, toneForName(props.category ?? props.name));
   return (
     <View style={[styles.thumb, box, { backgroundColor: tone.background }]}>
-      <Icon name={categoryIcon(props.category)} size={Math.round(props.size * 0.55)} color={tone.color} />
+      <SarryIcon name={categoryIcon(props.category)} size={Math.round(props.size * 0.62)} />
     </View>
   );
 }
@@ -332,12 +332,11 @@ const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
   );
 });
 
-// A filter chip, e.g. "All (124)" or "● Low stock (4)"
+// A filter chip, e.g. "All (124)" or "Low stock (4)"
 type ChipProps = {
   label: string;
   tone: "green" | "red" | "grey";
   active: boolean;
-  dot?: boolean; // a small dot in front (Low stock)
   onPress: () => void;
 };
 
@@ -360,7 +359,6 @@ function Chip(props: ChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected: props.active }}
     >
-      {props.dot ? <View style={[styles.chipDot, { backgroundColor: props.active ? colors.white : strong }]} /> : null}
       <Text style={[styles.chipText, { color: props.active ? colors.white : strong }]}>{props.label}</Text>
     </Pressable>
   );
@@ -1380,7 +1378,6 @@ export default function Index() {
           <Chip
             label={t("home.chipLowCount", { count: lowProducts.length })}
             tone="red"
-            dot
             active={filter === "low"}
             onPress={() => setFilter(filter === "low" ? "all" : "low")}
           />
@@ -2188,10 +2185,17 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
     },
+    // Android adds extra room above the letters (font padding) and Plus
+    // Jakarta Sans sits a little high: without these the number looked
+    // off-center in its circle
     countText: {
       fontSize: font(10),
+      lineHeight: font(12),
       fontFamily: fonts.label,
       color: colors.white,
+      textAlign: "center",
+      textAlignVertical: "center",
+      includeFontPadding: false,
     },
     tileTitle: {
       fontSize: font(13),
@@ -2262,11 +2266,6 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 11,
       borderRadius: 999, // a pill
       borderWidth: 1,
-    },
-    chipDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
     },
     chipText: {
       fontSize: font(12),

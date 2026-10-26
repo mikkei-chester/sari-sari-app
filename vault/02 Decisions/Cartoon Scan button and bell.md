@@ -17,3 +17,8 @@ Option 1 (Mikkei, 2026-10-27). Also: search-bar pill → cartoon `scan`; bell �
 ## Update 2026-10-27: new scan icon + small icons
 - Mikkei found the handheld scanner gun odd. Options: a barcode in a scan frame, or a phone scanning. **Picked: barcode in a frame** (cream label, dark bars, green corner brackets, red scan line): reads as "scan" even at 18 px and looks like the camera screen.
 - Rule for small icons: **cartoon on light cards / tiles / link rows; Material inside colored buttons and for tiny marks** (chevrons, + / −, ✓, ×). Switched 8: Report (Insights, All transactions, Expenses), Home last-sale bar, Shopping list (Past trips, Add as product), Customer "No QR yet", Product form "Add photo".
+
+## Update 2026-10-27 (2): product placeholders, Low stock chip
+- Products without a photo now show a **cartoon category icon** (10 new drawings: bottle, chip bag, noodle bowl, can, rice bowl, sauce bottle, mug, spray bottle, soap, paper bag; no category = the bayong) on the same soft tile. Same style as the rest.
+- The red dot on the **Low stock** chip is gone: the chip is already red (text + pale red background) and says "Low stock (4)", so the dot was a third signal saying the same thing. Cleaner row.
+- The Report's Sarry bubble fits its words (it was stretched across the screen): `SarrySays` bubbles everywhere size to their text now.

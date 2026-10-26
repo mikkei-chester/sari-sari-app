@@ -47,10 +47,10 @@ export const CARTOON_ICONS = {
   // (what the camera screen looks like; the old scanner gun looked odd)
   scan:
     `<path d="M3.3 7.5 V5.3 a2 2 0 0 1 2-2 H7.5 M16.5 3.3 H18.7 a2 2 0 0 1 2 2 V7.5 M20.7 16.5 V18.7 a2 2 0 0 1 -2 2 H16.5 M7.5 20.7 H5.3 a2 2 0 0 1 -2-2 V16.5" fill="none" stroke="{G}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<rect x="6" y="6.5" width="12" height="11" rx="1.5" fill="{C}" ${S}/>` +
-    `<path d="M8.6 9 V15 M13.2 9 V15 M15.6 9 V15" fill="none" stroke="{O}" stroke-width="1.1" stroke-linecap="round"/>` +
-    `<path d="M10.8 9 V15" fill="none" stroke="{O}" stroke-width="2" stroke-linecap="round"/>` +
-    `<path d="M4.6 12 H19.4" fill="none" stroke="{R}" stroke-width="1.8" stroke-linecap="round"/>`,
+    `<rect x="5.5" y="6.5" width="13" height="11" rx="1.5" fill="{C}" ${S}/>` +
+    `<path d="M8.5 9.5 V14.5 M13.5 9.5 V14.5 M15.5 9.5 V14.5" fill="none" stroke="{O}" stroke-width="1" stroke-linecap="round"/>` +
+    `<path d="M10.8 9.5 V14.5" fill="none" stroke="{O}" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M4.5 12 H19.5" fill="none" stroke="{R}" stroke-width="1.6" stroke-linecap="round"/>`,
   // Bars going up: yellow, light green, green
   report:
     `<rect x="4.5" y="12.5" width="4" height="8" rx="1" fill="{Y}" ${S}/>` +
@@ -212,6 +212,65 @@ export const CARTOON_ICONS = {
     `<path d="M3.5 7.2 a2.2 2.2 0 0 1 2.2-2.2 H18.3 a2.2 2.2 0 0 1 2.2 2.2 V10 H3.5 Z" fill="{R}" ${S}/>` +
     `<path d="M8 3 V6.5 M16 3 V6.5" fill="none" ${S}/>` +
     `<rect x="12.8" y="13" width="4" height="4" rx=".8" fill="{Y}" ${S}/>`,
+
+  // ── Product categories (a product without a photo) ──
+  // A green soft-drink bottle with a red cap and a cream label
+  "cat-drinks":
+    `<path d="M10 4 H14 V6.5 L15.8 9.5 V19.3 a1.7 1.7 0 0 1 -1.7 1.7 H9.9 a1.7 1.7 0 0 1 -1.7-1.7 V9.5 L10 6.5 Z" fill="{G}" ${S}/>` +
+    `<rect x="9.6" y="2.6" width="4.8" height="2" rx=".7" fill="{R}" ${S}/>` +
+    `<rect x="8.2" y="12.5" width="7.6" height="4" fill="{C}" ${S}/>`,
+  // A yellow chip bag with crimped ends and a red logo
+  "cat-snacks":
+    `<path d="M6 3.5 H18 L16.8 12 L18 20.5 H6 L7.2 12 Z" fill="{Y}" ${S}/>` +
+    `<path d="M6.3 5.8 H17.7 M6.3 18.2 H17.7" fill="none" ${S}/>` +
+    `<circle cx="12" cy="12" r="2.6" fill="{R}" ${S}/>`,
+  // A bowl of yellow noodles with chopsticks
+  "cat-noodles":
+    `<path d="M13.5 9 L20 3.5 M15.5 10 L21 5.5" fill="none" ${S}/>` +
+    `<path d="M6.5 12 Q7.5 7.5 8.8 12 Q10 7.5 11.2 12 Q12.4 7.5 13.6 12 Q14.8 7.5 16 12 Q17 8.5 17.5 12" fill="{Y}" ${S}/>` +
+    `<path d="M3.5 12 H20.5 A8.5 8.5 0 0 1 3.5 12 Z" fill="{C}" ${S}/>` +
+    `<path d="M7 16 H17" fill="none" stroke="{R}" stroke-width="1.6" stroke-linecap="round"/>`,
+  // A red can with a cream label
+  "cat-canned":
+    `<rect x="6" y="5" width="12" height="15.5" rx="2" fill="{R}" ${S}/>` +
+    `<rect x="6" y="9.5" width="12" height="6.5" fill="{C}" ${S}/>` +
+    `<ellipse cx="12" cy="5" rx="6" ry="1.8" fill="{C}" ${S}/>` +
+    `<circle cx="12" cy="12.75" r="1.5" fill="{G}" ${S}/>`,
+  // A green bowl with a heap of white rice
+  "cat-rice":
+    `<path d="M5.5 12 A6.5 5.5 0 0 1 18.5 12 Z" fill="{C}" ${S}/>` +
+    `<path d="M3.5 12 H20.5 A8.5 8.5 0 0 1 3.5 12 Z" fill="{G}" ${S}/>` +
+    `<path d="M9.5 9.5 H9.51 M12.5 8.3 H12.51 M14.8 10 H14.81 M11.5 10.5 H11.51" fill="none" ${S}/>`,
+  // A red sauce bottle with a green cap and a cream label
+  "cat-condiments":
+    `<path d="M10.5 4.5 H13.5 V7 a3 3 0 0 1 3 3 V19.3 a1.7 1.7 0 0 1 -1.7 1.7 H9.2 a1.7 1.7 0 0 1 -1.7-1.7 V10 a3 3 0 0 1 3-3 Z" fill="{R}" ${S}/>` +
+    `<rect x="10" y="2.6" width="4" height="2.2" rx=".7" fill="{G}" ${S}/>` +
+    `<rect x="7.5" y="12.5" width="9" height="4.5" fill="{C}" ${S}/>`,
+  // A cream mug of coffee with steam
+  "cat-coffee":
+    `<path d="M8.5 7 Q7.5 5.5 8.5 4 M12 7 Q11 5.5 12 4" fill="none" ${S}/>` +
+    `<path d="M16 11 H17.3 a2.4 2.4 0 0 1 0 4.8 H16" fill="none" ${S}/>` +
+    `<path d="M4.5 9 H16 V17.5 a3 3 0 0 1 -3 3 H7.5 a3 3 0 0 1 -3-3 Z" fill="{C}" ${S}/>` +
+    `<path d="M4.5 9 H16 V11.5 H4.5 Z" fill="{T}" ${S}/>`,
+  // A spray bottle (cleaning)
+  "cat-household":
+    `<path d="M15 5 H18.5" fill="none" ${S}/>` +
+    `<rect x="8.5" y="3" width="6.5" height="4" rx="1.2" fill="{G}" ${S}/>` +
+    `<rect x="10.2" y="7" width="3" height="2.5" fill="{C}" ${S}/>` +
+    `<rect x="7" y="9.5" width="9.5" height="11" rx="2.2" fill="{L}" ${S}/>` +
+    `<path d="M10 13 V17" fill="none" stroke="{W}" stroke-width="1.6" stroke-linecap="round"/>`,
+  // A bar of soap with bubbles
+  "cat-personal":
+    `<circle cx="16.5" cy="6.5" r="2.6" fill="{C}" ${S}/>` +
+    `<circle cx="11.5" cy="5" r="1.4" fill="{C}" ${S}/>` +
+    `<circle cx="20" cy="10.5" r="1.5" fill="{C}" ${S}/>` +
+    `<rect x="3" y="10.5" width="15" height="9" rx="3.5" fill="{L}" ${S}/>` +
+    `<path d="M6.5 13.5 H10" fill="none" stroke="{W}" stroke-width="1.6" stroke-linecap="round"/>`,
+  // A brown paper bag (pandesal, loose items by the piece)
+  "cat-loose":
+    `<path d="M6 4.5 L7.5 6 L9 4.5 L10.5 6 L12 4.5 L13.5 6 L15 4.5 L16.5 6 L18 4.5 V19 a1.5 1.5 0 0 1 -1.5 1.5 H7.5 A1.5 1.5 0 0 1 6 19 Z" fill="{T}" ${S}/>` +
+    `<path d="M9 11.5 a3 2.5 0 0 1 6 0 Z" fill="{Y}" ${S}/>` +
+    `<path d="M9 15 H15" fill="none" ${S}/>`,
 } as const;
 
 export type CartoonIconName = keyof typeof CARTOON_ICONS;

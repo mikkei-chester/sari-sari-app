@@ -32,7 +32,7 @@ export default function SarrySays(props: SarrySaysProps) {
       <Mascot pose={props.pose} size={props.size ?? 64} />
       <SpeechBubble tail="left" kind={props.kind} color={props.color} style={styles.bubble}>
         <View style={styles.inside}>
-          <View style={styles.flex1}>
+          <View style={styles.words}>
             {props.title !== undefined ? <Text style={styles.title}>{props.title}</Text> : null}
             <Text style={styles.text}>{props.text}</Text>
           </View>
@@ -52,17 +52,20 @@ function makeStyles({ colors, font }: Theme) {
       gap: 2, // the bubble keeps its own room for the tail
       marginBottom: 12,
     },
-    // The bubble takes all the room next to Sarry, so the words never get cut
+    // The bubble is as wide as its words (a short line = a small bubble, not
+    // one stretched across the screen); flexShrink lets long lines wrap
     bubble: {
-      flex: 1,
+      flexShrink: 1,
     },
     inside: {
       flexDirection: "row",
       alignItems: "flex-start",
       gap: 8,
     },
-    flex1: {
-      flex: 1,
+    // flexShrink, not flex: 1 (flex: 1 starts from 0 width, which would
+    // squeeze the words into a thin column now that the bubble fits them)
+    words: {
+      flexShrink: 1,
     },
     title: {
       fontSize: font(14),
