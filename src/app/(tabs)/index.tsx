@@ -58,10 +58,11 @@ import {
   sell,
   SalesTotals,
   setFavorite,
+  setProductPhoto,
   setSetting,
   undoSale,
 } from "@/db";
-import { photoUri } from "@/photos";
+import { photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
@@ -271,7 +272,8 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
 
 // One BIG photo card, 2 per row: the fast grid for items without a barcode
 // (the Loose and No barcode chips). A big picture is the quickest way to find
-// pandesal or ice candy. Tap = sell 1, hold = the small menu (same as the
+// pandesal or ice candy. No photo yet → a small 📷 to take one right here.
+// Tap = sell 1, hold = the small menu (same as the
 // small cards: one meaning for "hold" everywhere on Home).
 // memo: like ProductCard, only the card that changed redraws.
 type PhotoCardProps = {
@@ -280,10 +282,11 @@ type PhotoCardProps = {
   onSell: (product: Product) => void;
   onMore: (product: Product) => void;
   onHold: (product: Product, x: number, y: number) => void;
+  onTakePhoto: (product: Product) => void;
 };
 
 const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
-  const { colors } = useTheme();
+  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const item = props.item;
@@ -298,7 +301,21 @@ const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
         onLongPress={(event) => props.onHold(item, event.nativeEvent.pageX, event.nativeEvent.pageY)}
         accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
       >
-        <Thumb photo={item.photo} name={item.name} category={item.category} size={props.size} />
+        <View>
+          <Thumb photo={item.photo} name={item.name} category={item.category} size={props.size} />
+          {/* No photo yet: take one right here (like the Catalogue) */}
+          {item.photo === null ? (
+            <Pressable
+              style={styles.cameraButton}
+              onPress={() => props.onTakePhoto(item)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={`${t("catalogue.noPhoto")}: ${item.name}`}
+            >
+              <Icon name="add-a-photo" size={font(17)} color={colors.white} />
+            </Pressable>
+          ) : null}
+        </View>
         <Text style={styles.photoName} numberOfLines={2}>
           {item.name}
         </Text>
@@ -636,11 +653,33 @@ export default function Index() {
   openQuantityRef.current = openQuantity;
   const onSellCard = useCallback((product: Product) => quickSellRef.current(product), []);
   const onMoreCard = useCallback((product: Product) => openQuantityRef.current(product), []);
+  const takePhotoRef = useRef(takePhotoFor);
+  takePhotoRef.current = takePhotoFor;
+  const onTakePhotoCard = useCallback((product: Product) => takePhotoRef.current(product), []);
   // setHold never changes, so this one needs no ref
   const onHoldCard = useCallback((product: Product, x: number, y: number) => {
     keyTap();
     setHold({ product: product, x: x, y: y });
   }, []);
+
+  // The 📷 on a big photo card: camera → save the photo on that product.
+  // Only this product gets a new object, so only its card redraws.
+  async function takePhotoFor(product: Product) {
+    try {
+      const fileName = await takeProductPhoto();
+      if (fileName === null) {
+        return; // cancelled
+      }
+      await setProductPhoto(db, product.id, fileName);
+      setProducts((current) => current.map((p) => (p.id === product.id ? { ...p, photo: fileName } : p)));
+      setToastSale(null);
+      setToastRestock(null);
+      setToastTone("success");
+      setToast(t("catalogue.photoSaved"));
+    } catch (error) {
+      sarryAlert(t("catalogue.couldntSave"), String(error));
+    }
+  }
 
   // Long-press / ⋯ → the sheet, starting at 1
   function openQuantity(product: Product) {
@@ -1474,7 +1513,7 @@ export default function Index() {
         columnWrapperStyle={styles.gridRow}
         renderItem={({ item, index }) =>
           bigGrid ? (
-            <PhotoCard item={item} size={photoSize} onSell={onSellCard} onMore={onMoreCard} onHold={onHoldCard} />
+            <PhotoCard item={item} size={photoSize} onSell={onSellCard} onMore={onMoreCard} onHold={onHoldCard} onTakePhoto={onTakePhotoCard} />
           ) : (
             <ProductCard
               item={item}
@@ -2227,6 +2266,18 @@ function makeStyles({ colors, font }: Theme) {
     // Product grid: 2 cards per row
     gridRow: {
       gap: 8,
+    },
+    // The small round 📷 on a big photo card without a photo
+    cameraButton: {
+      position: "absolute",
+      top: 8,
+      right: 8,
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "rgba(0, 0, 0, 0.45)",
     },
     photoCard: {
       flex: 1, // half the row
