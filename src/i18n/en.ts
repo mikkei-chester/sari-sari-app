@@ -34,6 +34,7 @@ export const en = {
   // Screen titles at the top (header)
   titles: {
     addProduct: "Add Product",
+    labels: "Print labels",
     lowStock: "Low Stock",
     product: "Product",
     editProduct: "Edit Product",
@@ -348,6 +349,23 @@ export const en = {
     tapShopping: "Going to the supplier? Add what you need to the Shopping list.",
     tapBackup: "Back up once a week, so the store's records are safe.",
     homeSales_one: "1 item sold today. Keep it up!",
+  },
+
+  // Printable labels for products without a barcode
+  labels: {
+    hint: "Print, stick, scan. Each label gets its own code; scanning it sells the item like any barcode.",
+    newCode: "gets a code when printed",
+    total: "{{count}} labels · {{sheets}} A4 sheets",
+    total_one: "1 label · 1 A4 sheet",
+    print: "Print or save as PDF",
+    share: "Share the PDF",
+    shareTitle: "Sarry labels",
+    failed: "Couldn't make the labels",
+    clashTitle: "Code already used",
+    clashText: "{{name}} can't get its code: {{other}} already uses it. Change one of their barcodes first.",
+    allHaveBarcodes: "Every product has a barcode",
+    allHaveBarcodesText: "Labels are for products without one (loose items, homemade food).",
+    makeLabel: "Print a label",
   },
 
   // Pull a list down to reload it
@@ -733,6 +751,8 @@ export const en = {
     settings: "Settings",
     settingsHint: "Theme (light / dark), text size, language, lock",
     version: "Sarry {{version}}",
+    labels: "Print labels",
+    labelsHint: "Barcodes for items without one",
     backup: "Backup & restore",
     transactions: "Transactions",
     insights: "Insights & forecast",

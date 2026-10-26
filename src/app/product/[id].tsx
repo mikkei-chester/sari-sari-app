@@ -33,6 +33,7 @@ import { photoUri } from "@/photos";
 import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { isStoreCode } from "@/labels";
 import { showUndo } from "@/undo";
 
 // This file is the route "/product/[id]".
@@ -418,6 +419,18 @@ export default function ProductDetailScreen() {
           ) : null}
         </Card>
 
+        {/* No barcode (or one of our label codes): print a label for it */}
+        {product.barcode === null || product.barcode === "" || isStoreCode(product.barcode) ? (
+          <Button
+            title={t("labels.makeLabel")}
+            mIcon="qr-code-2"
+            color="green"
+            outline
+            style={styles.labelButton}
+            onPress={() => router.push({ pathname: "/labels", params: { id: product.id } })}
+          />
+        ) : null}
+
         {/* ── Edit / Remove (need the owner PIN if one is set) ── */}
         <View style={styles.actionRow}>
           <Button
@@ -591,6 +604,9 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       gap: 8,
       marginTop: 12,
+    },
+    labelButton: {
+      marginBottom: 10,
     },
     actionRow: {
       flexDirection: "row",

@@ -272,6 +272,14 @@ export default function MoreScreen() {
           onPress={() => router.push("/essentials")}
         />
         <Tool
+          icon="qr-code-2"
+          cartoon="price-check"
+          tone="green"
+          title={t("more.labels")}
+          description={t("more.labelsHint")}
+          onPress={() => router.push("/labels")}
+        />
+        <Tool
           icon="archive"
           cartoon="archive"
           tone="grey"

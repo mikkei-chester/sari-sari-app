@@ -506,6 +506,11 @@ export async function getProductPhotoNames(db: SQLiteDatabase): Promise<string[]
 
 // Save a new photo for a product (the Catalogue's "Take photo" button).
 // `photo` = the file name from takeProductPhoto() in src/photos.ts.
+// Give a product a barcode (e.g. its printed label's code, src/labels.ts)
+export async function setProductBarcode(db: SQLiteDatabase, id: number, barcode: string) {
+  await db.runAsync("UPDATE products SET barcode = ? WHERE id = ?", barcode, id);
+}
+
 export async function setProductPhoto(db: SQLiteDatabase, id: number, photo: string) {
   await db.runAsync("UPDATE products SET photo = ? WHERE id = ?", photo, id);
 }

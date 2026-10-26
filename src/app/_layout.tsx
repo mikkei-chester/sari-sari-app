@@ -65,6 +65,7 @@ function AppStack() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="add" options={{ title: t("titles.addProduct") }} />
         <Stack.Screen name="low-stock" options={{ title: t("titles.lowStock") }} />
+        <Stack.Screen name="labels" options={{ title: t("titles.labels") }} />
         {/* The product screen sets its own title to the product's name */}
         <Stack.Screen name="product/[id]" options={{ title: t("titles.product") }} />
         <Stack.Screen name="edit/[id]" options={{ title: t("titles.editProduct") }} />
