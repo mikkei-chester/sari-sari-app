@@ -1,4 +1,4 @@
-import { Href, router, useFocusEffect } from "expo-router";
+import { Href, router, useFocusEffect, useScrollToTop } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -441,6 +441,8 @@ export default function Index() {
   // so the tour can scroll to its stops
   const listRef = useRef<FlatList<Product>>(null);
   const scrollY = useRef(0);
+  // Tap the Home tab again while on Home = scroll back to the top (like most apps)
+  useScrollToTop(listRef);
   // Room for the phone's status bar (Home has no navigation header)
   const insets = useSafeAreaInsets();
   // The screen's width, for the big photo cards' size

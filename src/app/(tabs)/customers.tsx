@@ -1,6 +1,6 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useScrollToTop } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -62,6 +62,9 @@ export default function CustomersScreen() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
+  // Tap the Utang tab again while on it = scroll back to the top
+  const listRef = useRef<FlatList<CustomerWithBalance>>(null);
+  useScrollToTop(listRef);
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -260,6 +263,7 @@ export default function CustomersScreen() {
       {/* Sarry's tip, the first time only */}
       <ScreenTip id="utang" />
       <FlatList
+        ref={listRef}
         data={shown}
         keyExtractor={(item) => item.id.toString()}
         keyboardShouldPersistTaps="handled"
