@@ -22,3 +22,6 @@ Option 1 (Mikkei, 2026-10-27). Also: search-bar pill â†’ cartoon `scan`; bell â†
 - Products without a photo now show a **cartoon category icon** (10 new drawings: bottle, chip bag, noodle bowl, can, rice bowl, sauce bottle, mug, spray bottle, soap, paper bag; no category = the bayong) on the same soft tile. Same style as the rest.
 - The red dot on the **Low stock** chip is gone: the chip is already red (text + pale red background) and says "Low stock (4)", so the dot was a third signal saying the same thing. Cleaner row.
 - The Report's Sarry bubble fits its words (it was stretched across the screen): `SarrySays` bubbles everywhere size to their text now.
+
+## Update 2026-10-27 (3): Sarry's size
+- Home greeting and Report: Sarry 88 (was 72; Mikkei: easy to miss). Report bubble = a normal speech bubble filling the row next to her (the thought cloud was busy and the compact one left an empty gap).

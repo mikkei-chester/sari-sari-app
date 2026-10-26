@@ -16,7 +16,6 @@ type SarrySaysProps = {
   color?: string; // the bubble's inside color (default: white)
   size?: number; // Sarry's size (default 64)
   right?: React.ReactNode; // e.g. an × button inside the bubble
-  narrow?: boolean; // a compact bubble (about 2/3 of the screen): one short line wraps into a neat block
   style?: StyleProp<ViewStyle>;
 };
 
@@ -35,7 +34,7 @@ export default function SarrySays(props: SarrySaysProps) {
         tail="left"
         kind={props.kind}
         color={props.color}
-        style={[styles.bubble, props.narrow ? styles.narrow : null]}
+        style={styles.bubble}
       >
         <View style={styles.inside}>
           <View style={styles.words}>
@@ -60,22 +59,18 @@ function makeStyles({ colors, font }: Theme) {
     },
     // The bubble is as wide as its words (a short line = a small bubble, not
     // one stretched across the screen); flexShrink lets long lines wrap
+    // The bubble takes the rest of the row next to Sarry
     bubble: {
-      flexShrink: 1,
-    },
-    // font(...) so the bubble gets wider with Large / Extra large text
-    narrow: {
-      maxWidth: font(250),
+      flex: 1,
     },
     inside: {
       flexDirection: "row",
       alignItems: "flex-start",
       gap: 8,
     },
-    // flexShrink, not flex: 1 (flex: 1 starts from 0 width, which would
-    // squeeze the words into a thin column now that the bubble fits them)
+    // The words fill the bubble, so an × button sits at the right edge
     words: {
-      flexShrink: 1,
+      flex: 1,
     },
     title: {
       fontSize: font(14),

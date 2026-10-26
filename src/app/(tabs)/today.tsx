@@ -343,8 +343,7 @@ export default function TodayScreen() {
       {totals !== null && tipShowing === false ? (
         <SarrySays
           pose="investigating"
-          size={72}
-          narrow
+          size={88}
           text={
             totals.items === 0
               ? t("sarrySays.reportNone")

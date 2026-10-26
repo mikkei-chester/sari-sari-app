@@ -69,7 +69,8 @@ export default function SarryGreeting(props: SarryGreetingProps) {
   return (
     <PressableScale style={styles.row} onPress={react} accessibilityLabel={t("sarry.greetingLabel")}>
       <Animated.View style={hopStyle}>
-        <Mascot pose={pose} size={72} />
+        {/* 88: big enough to notice next to her bubble */}
+        <Mascot pose={pose} size={88} />
       </Animated.View>
       {/* The speech bubble, with a little tail pointing at her */}
       <SpeechBubble tail="left" kind={kind} style={styles.bubble}>
