@@ -123,7 +123,7 @@ export default function WelcomeScreen() {
           {step === 1 ? (
             <View>
               <View style={styles.bigIcon}>
-                <Icon name="translate" size={font(40)} color={colors.green} />
+                <SarryIcon name="language" size={font(44)} />
               </View>
               <Text style={styles.title}>{t("welcome.languageTitle")}</Text>
               <Text style={styles.text}>{t("settings.translationNote")}</Text>
@@ -152,7 +152,7 @@ export default function WelcomeScreen() {
           {step === 2 ? (
             <View>
               <View style={styles.bigIcon}>
-                <Icon name="lock" size={font(40)} color={colors.green} />
+                <SarryIcon name="pin-lock" size={font(44)} />
               </View>
               <Text style={styles.title}>{t("welcome.pinTitle")}</Text>
               <Text style={styles.text}>{t("welcome.pinText")}</Text>

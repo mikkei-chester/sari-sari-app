@@ -1145,7 +1145,7 @@ export default function Index() {
           accessibilityRole="button"
           accessibilityLabel={t("home.findByBarcode")}
         >
-          <Icon name="barcode-reader" size={font(16)} color={colors.green} />
+          <SarryIcon name="scan" size={font(18)} />
           <Text style={styles.scanPillText}>{t("home.scanPill")}</Text>
         </Pressable>
       </View>
@@ -1480,7 +1480,8 @@ export default function Index() {
           accessibilityRole="button"
           accessibilityLabel={t("alerts.bell", { count: alertCount })}
         >
-          <Icon name={alertCount > 0 ? "notifications" : "notifications-none"} size={font(22)} color={colors.text} />
+          {/* Sarry's gold bell; grey when there's nothing to look at */}
+          <SarryIcon name="alerts" size={font(24)} off={alertCount === 0} />
           {/* Something to look at → a small red dot (no number to read) */}
           {alertCount > 0 ? <View style={styles.bellDot} /> : null}
         </Pressable>

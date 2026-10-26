@@ -7,7 +7,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "@/components/Gradient";
-import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import { cardShadow, fonts } from "@/theme";
@@ -32,7 +31,6 @@ function tabIcon(name: CartoonIconName) {
 // The big round button in the middle. It doesn't open a tab:
 // it opens Scan to sell on top of everything, from any screen.
 function ScanButton() {
-  const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   // A stop on the feature tour (src/tour.ts)
@@ -48,8 +46,12 @@ function ScanButton() {
         accessibilityRole="button"
         accessibilityLabel={t("tabs.scanToSell")}
       >
+        {/* Sarry's cartoon scanner on a light disc (its green body would
+            disappear straight on the green button) */}
         <Gradient tone="green" style={styles.scanGradient}>
-          <Icon name="barcode-reader" size={30} color={colors.white} />
+          <View style={styles.scanDisc}>
+            <SarryIcon name="scan" size={28} />
+          </View>
         </Gradient>
       </Pressable>
       <Text style={styles.scanLabel}>{t("tabs.scan")}</Text>
@@ -169,6 +171,14 @@ function makeStyles({ colors, font }: Theme) {
     scanGradient: {
     width: "100%",
     height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scanDisc: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
   },
