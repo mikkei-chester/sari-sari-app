@@ -31,7 +31,9 @@ export default function LabelsScreen() {
   const [products, setProducts] = useState<Product[]>([]);
   // How many labels of each product (by id); 0 = none
   const [copies, setCopies] = useState<Record<number, number>>({});
-  const [busy, setBusy] = useState(false);
+  // Which button is working right now (null = none). The pressed button says
+  // "Making labels…" so you know the phone is busy (it takes 1–3 seconds).
+  const [busy, setBusy] = useState<"print" | "share" | null>(null);
   // Room for the phone's own bottom bar under our buttons
   const insets = useSafeAreaInsets();
 
@@ -94,10 +96,14 @@ export default function LabelsScreen() {
   // Print / save as PDF: the phone's own print screen (it has "Save as PDF")
   // share = make the PDF file and open the share menu (Drive, Messenger…)
   async function makeLabels(share: boolean) {
-    if (total === 0 || busy) {
+    if (total === 0 || busy !== null) {
       return;
     }
-    setBusy(true);
+    if (share) {
+      setBusy("share");
+    } else {
+      setBusy("print");
+    }
     try {
       const items = await prepare();
       if (items === null) {
@@ -114,7 +120,7 @@ export default function LabelsScreen() {
     } catch (error) {
       sarryAlert(t("labels.failed"), String(error));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -164,19 +170,19 @@ export default function LabelsScreen() {
           {t("labels.total", { count: total, sheets: Math.max(1, Math.ceil(total / 24)) })}
         </Text>
         <Button
-          title={t("labels.print")}
+          title={busy === "print" ? t("labels.making") : t("labels.print")}
           mIcon="print"
           color="green"
           size="big"
-          disabled={total === 0 || busy}
+          disabled={total === 0 || busy !== null}
           onPress={() => makeLabels(false)}
         />
         <Button
-          title={t("labels.share")}
+          title={busy === "share" ? t("labels.making") : t("labels.share")}
           mIcon="share"
           color="blue"
           outline
-          disabled={total === 0 || busy}
+          disabled={total === 0 || busy !== null}
           onPress={() => makeLabels(true)}
         />
       </View>

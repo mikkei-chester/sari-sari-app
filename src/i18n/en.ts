@@ -359,6 +359,7 @@ export const en = {
     total_one: "1 label · 1 A4 sheet",
     print: "Print or save as PDF",
     share: "Share the PDF",
+    making: "Making labels…",
     shareTitle: "Sarry labels",
     failed: "Couldn't make the labels",
     clashTitle: "Code already used",
