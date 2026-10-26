@@ -43,11 +43,14 @@ export const CARTOON_ICONS = {
     `<rect x="4.5" y="3" width="15" height="18" rx="2" fill="{P}" ${S}/>` +
     `<rect x="8" y="5.5" width="9" height="13" rx="1" fill="{C}" ${S}/>` +
     `<path d="M11 16 V8.5 H13 a1.9 1.9 0 0 1 0 3.8 H11 M10 10.4 H15" fill="none" ${S}/>`,
-  // A handheld barcode scanner with a yellow beam
+  // A barcode label in a green scan frame, with a red scan line across
+  // (what the camera screen looks like; the old scanner gun looked odd)
   scan:
-    `<path d="M4 8 a2 2 0 0 1 2-2 H15 a2 2 0 0 1 2 2 V11 a2 2 0 0 1 -2 2 H11.2 L9.8 19.2 a1 1 0 0 1 -1 .8 H7.4 a1 1 0 0 1 -1-1.2 L7.6 13 H6 a2 2 0 0 1 -2-2 Z" fill="{G}" ${S}/>` +
-    `<rect x="12.5" y="7.8" width="2.5" height="3.4" rx=".6" fill="{Y}" ${S}/>` +
-    `<path d="M19.2 7 L21 6 M19.6 9.5 H21.6 M19.2 12 L21 13" fill="none" ${S}/>`,
+    `<path d="M3.3 7.5 V5.3 a2 2 0 0 1 2-2 H7.5 M16.5 3.3 H18.7 a2 2 0 0 1 2 2 V7.5 M20.7 16.5 V18.7 a2 2 0 0 1 -2 2 H16.5 M7.5 20.7 H5.3 a2 2 0 0 1 -2-2 V16.5" fill="none" stroke="{G}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<rect x="6" y="6.5" width="12" height="11" rx="1.5" fill="{C}" ${S}/>` +
+    `<path d="M8.6 9 V15 M13.2 9 V15 M15.6 9 V15" fill="none" stroke="{O}" stroke-width="1.1" stroke-linecap="round"/>` +
+    `<path d="M10.8 9 V15" fill="none" stroke="{O}" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M4.6 12 H19.4" fill="none" stroke="{R}" stroke-width="1.8" stroke-linecap="round"/>`,
   // Bars going up: yellow, light green, green
   report:
     `<rect x="4.5" y="12.5" width="4" height="8" rx="1" fill="{Y}" ${S}/>` +

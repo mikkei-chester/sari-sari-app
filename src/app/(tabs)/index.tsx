@@ -1246,7 +1246,7 @@ export default function Index() {
           {/* Only shown when there's a sale from the last 5 minutes */}
           {recentSale !== null ? (
             <View style={styles.undoBar}>
-              <Icon name="history" size={font(20)} color={colors.orange} />
+              <SarryIcon name="history" size={font(22)} />
               <Text style={styles.undoText} numberOfLines={1}>
                 {t("home.lastSale", { quantity: recentSale.quantity, name: recentSale.productName })}
               </Text>

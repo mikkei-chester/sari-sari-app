@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
 import { scanOk } from "@/feedback";
@@ -260,7 +261,7 @@ export default function ProductForm(props: ProductFormProps) {
                 <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
               ) : (
                 <>
-                  <Icon name="add-a-photo" size={font(24)} color={colors.green} />
+                  <SarryIcon name="camera" size={font(28)} />
                   <Text style={styles.photoText}>{t("form.addPhoto")}</Text>
                 </>
               )}

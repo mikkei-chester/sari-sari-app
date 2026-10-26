@@ -24,6 +24,7 @@ import EmptyState from "@/components/EmptyState";
 import BarChart, { Bar } from "@/components/BarChart";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import Money from "@/components/Money";
 import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
@@ -453,11 +454,11 @@ export default function TodayScreen() {
       {/* Shortcuts */}
       <View style={styles.linkRow}>
         <Pressable style={styles.linkCard} onPress={() => router.push("/insights")} accessibilityRole="button">
-          <Icon name="insights" size={font(18)} color={colors.blue} />
+          <SarryIcon name="insights" size={font(24)} />
           <Text style={styles.linkCardText}>{t("report.insights")}</Text>
         </Pressable>
         <Pressable style={styles.linkCard} onPress={() => router.push("/transactions")} accessibilityRole="button">
-          <Icon name="receipt" size={font(18)} color={colors.purple} />
+          <SarryIcon name="history" size={font(24)} />
           <Text style={styles.linkCardText}>{t("report.transactions")}</Text>
         </Pressable>
       </View>
@@ -466,7 +467,7 @@ export default function TodayScreen() {
       {totals.expenses > 0 ? (
         <Pressable style={styles.expenseCard} onPress={() => router.push("/expenses")} accessibilityRole="button">
           <View style={styles.expenseIcon}>
-            <Icon name="receipt-long" size={font(18)} color={colors.red} />
+            <SarryIcon name="expenses" size={font(24)} />
           </View>
           <Text style={[styles.expenseTitle, styles.flex1]}>{t("report.expenses")}</Text>
           <Text style={styles.expenseAmount}>−{formatPeso(totals.expenses)}</Text>

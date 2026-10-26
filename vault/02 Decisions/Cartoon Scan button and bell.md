@@ -13,3 +13,7 @@ Option 1 (Mikkei, 2026-10-27). Also: search-bar pill → cartoon `scan`; bell �
 ## Why
 - The green glowing circle is the easiest thing to find at the counter (selling comes first); the light disc keeps the cartoon's green body visible on green.
 - Same cartoon set everywhere = one look ([[Look - Direction A Clean and light]]).
+
+## Update 2026-10-27: new scan icon + small icons
+- Mikkei found the handheld scanner gun odd. Options: a barcode in a scan frame, or a phone scanning. **Picked: barcode in a frame** (cream label, dark bars, green corner brackets, red scan line): reads as "scan" even at 18 px and looks like the camera screen.
+- Rule for small icons: **cartoon on light cards / tiles / link rows; Material inside colored buttons and for tiny marks** (chevrons, + / −, ✓, ×). Switched 8: Report (Insights, All transactions, Expenses), Home last-sale bar, Shopping list (Past trips, Add as product), Customer "No QR yet", Product form "Add photo".

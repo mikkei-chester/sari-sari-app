@@ -414,7 +414,7 @@ export default function ShoppingListScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("shopping.navTrips")}
             >
-              <Icon name="history" size={font(18)} color={colors.green} />
+              <SarryIcon name="history" size={font(20)} />
               <Text style={styles.headerButtonText}>{t("shopping.navTrips")}</Text>
             </Pressable>
           ),
@@ -509,7 +509,7 @@ export default function ShoppingListScreen() {
                     hitSlop={6}
                     accessibilityRole="button"
                   >
-                    <Icon name="add-business" size={font(16)} color={colors.blue} />
+                    <SarryIcon name="add-product" size={font(18)} />
                     <Text style={styles.makeProductText}>{t("shopping.addAsProduct")}</Text>
                   </Pressable>
                 ) : null}

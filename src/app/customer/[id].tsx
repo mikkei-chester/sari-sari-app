@@ -25,6 +25,7 @@ import { addDays, promiseChoices, promiseDateLabel, promiseStatus } from "@/prom
 import { askYesNo } from "@/confirm";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import Badge from "@/components/Badge";
 import BayadReceipt, { BayadInfo } from "@/components/BayadReceipt";
 import Button from "@/components/Button";
@@ -877,7 +878,7 @@ export default function CustomerScreen() {
       <Sheet visible={sheet === "online"} title={t("customer.payOnlineTitle")} onClose={() => setSheet(null)}>
         {myQrs.gcash === null && myQrs.maya === null ? (
           <View style={styles.noQrBox}>
-            <Icon name="qr-code-2" size={font(40)} color={colors.textMuted} />
+            <SarryIcon name="qr" size={font(44)} />
             <Text style={styles.noQrTitle}>{t("customer.noQrYet")}</Text>
             <Text style={styles.noQrText}>{t("customer.noQrYetMessage")}</Text>
             <Button
