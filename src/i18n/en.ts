@@ -882,6 +882,7 @@ export const en = {
     resultsMany_one: "1 result",
     noProducts: "No products yet. Tap Add.",
     noMatch: "No product matches \"{{search}}\".",
+    addAsProduct: "Add \"{{name}}\" as a product",
     nothingHere: "Nothing here.",
     loose: "loose",
     left: "{{count}} left",

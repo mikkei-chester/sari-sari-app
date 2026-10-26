@@ -1450,7 +1450,13 @@ export default function Index() {
         ListEmptyComponent={
           !showGrid ? null : products.length > 0 && search !== "" ? (
             // Sarry looks around: nothing found
-            <EmptyState icon="search-outline" title={t("home.noMatch", { search: search })} />
+            // The button opens Add with the searched name filled in
+            <EmptyState
+              icon="search-outline"
+              title={t("home.noMatch", { search: search })}
+              actionLabel={t("home.addAsProduct", { name: search.trim() })}
+              onAction={() => router.push({ pathname: "/add", params: { name: search.trim() } })}
+            />
           ) : (
             <Text style={styles.empty}>{products.length === 0 ? t("home.noProducts") : t("home.nothingHere")}</Text>
           )
