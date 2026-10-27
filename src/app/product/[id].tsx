@@ -5,8 +5,11 @@ import { useTranslation } from "react-i18next";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import {
+  addSnapPhoto,
   archiveProduct,
   countStock,
+  deleteSnapPhoto,
+  getSnapPhotos,
   getLastCount,
   getProductById,
   LastCount,
@@ -14,6 +17,9 @@ import {
   restock,
   sell,
   setFavorite,
+  SNAP_MAX,
+  SNAP_MIN,
+  SnapPhoto,
   unarchiveProduct,
 } from "@/db";
 import Badge from "@/components/Badge";
@@ -30,7 +36,7 @@ import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import { categoryIcon } from "@/categoryIcon";
 import { keyTap } from "@/feedback";
 import { packBreakdown, RestockPreset, suggestRestock } from "@/packs";
-import { photoUri } from "@/photos";
+import { photoUri, takeProductPhoto } from "@/photos";
 import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
@@ -65,6 +71,8 @@ export default function ProductDetailScreen() {
   const [countText, setCountText] = useState("");
   // Restock: the picker, with this product already picked
   const [restockPreset, setRestockPreset] = useState<RestockPreset[] | null>(null);
+  // Reference photos for Snap to identify (loose / no-barcode items)
+  const [snapPhotos, setSnapPhotos] = useState<SnapPhoto[]>([]);
 
   async function loadProduct() {
     try {
@@ -72,6 +80,7 @@ export default function ProductDetailScreen() {
       setProduct(found);
       const count = await getLastCount(db, id);
       setLastCount(count);
+      setSnapPhotos(await getSnapPhotos(db, id));
     } catch (error) {
       console.log("Couldn't load product:", error);
     }
@@ -83,6 +92,34 @@ export default function ProductDetailScreen() {
       loadProduct();
     }, [id])
   );
+
+  // Snap photos: open the camera, save the picture as one more reference photo
+  async function handleAddSnapPhoto() {
+    try {
+      const file = await takeProductPhoto();
+      if (file === null) {
+        return; // cancelled
+      }
+      await addSnapPhoto(db, id, file);
+      setSnapPhotos(await getSnapPhotos(db, id));
+    } catch (error) {
+      sarryAlert(t("snap.couldntSave"), String(error));
+    }
+  }
+
+  // Tap a Snap photo: it's removed at once, with Undo in the toast
+  async function handleRemoveSnapPhoto(photo: SnapPhoto) {
+    try {
+      await deleteSnapPhoto(db, photo.id);
+      setSnapPhotos(await getSnapPhotos(db, id));
+      showUndo(t("snap.removed"), async () => {
+        await addSnapPhoto(db, id, photo.file);
+        setSnapPhotos(await getSnapPhotos(db, id));
+      });
+    } catch (error) {
+      sarryAlert(t("snap.couldntSave"), String(error));
+    }
+  }
 
   // – and + buttons. Never below 1.
   function decreaseQuantity() {
@@ -220,6 +257,9 @@ export default function ProductDetailScreen() {
 
   // Loose items (trackStock false) are never low or sold out
   const isLow = product.trackStock && product.stock <= product.lowStockLevel;
+  // No factory barcode (none, or only our printed label code): found by eye,
+  // so it gets the label button and the Snap photos card
+  const needsSnap = product.barcode === null || product.barcode === "" || isStoreCode(product.barcode);
   const isSoldOut = product.trackStock && product.stock === 0;
   const total = product.price * quantity;
 
@@ -420,8 +460,44 @@ export default function ProductDetailScreen() {
           ) : null}
         </Card>
 
+        {/* No factory barcode: reference photos for Snap to identify */}
+        {needsSnap ? (
+          <Card>
+            <Text style={styles.cardTitle}>
+              {t("snap.title", { count: snapPhotos.length, max: SNAP_MAX })}
+            </Text>
+            <Text style={styles.small}>
+              {snapPhotos.length < SNAP_MIN ? t("snap.hintFew", { min: SNAP_MIN }) : t("snap.hintEnough")}
+            </Text>
+            <View style={styles.snapRow}>
+              {snapPhotos.map((photo) => (
+                <Pressable
+                  key={photo.id}
+                  onPress={() => handleRemoveSnapPhoto(photo)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("snap.remove")}
+                >
+                  <Image source={{ uri: photoUri(photo.file) }} style={styles.snapThumb} />
+                </Pressable>
+              ))}
+              {snapPhotos.length < SNAP_MAX ? (
+                <Pressable
+                  style={({ pressed }) => [styles.snapThumb, styles.snapAdd, pressed ? styles.snapPressed : null]}
+                  onPress={handleAddSnapPhoto}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("snap.add")}
+                >
+                  <SarryIcon name="camera" size={font(24)} />
+                  <Text style={styles.snapAddText}>{t("snap.add")}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {snapPhotos.length > 0 ? <Text style={styles.small}>{t("snap.tapToRemove")}</Text> : null}
+          </Card>
+        ) : null}
+
         {/* No barcode (or one of our label codes): print a label for it */}
-        {product.barcode === null || product.barcode === "" || isStoreCode(product.barcode) ? (
+        {needsSnap ? (
           <Button
             title={t("labels.makeLabel")}
             mIcon="qr-code-2"
@@ -558,6 +634,34 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.money,
       fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
+    },
+    snapRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      marginTop: 10,
+    },
+    snapThumb: {
+      width: 72,
+      height: 72,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
+    },
+    snapAdd: {
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderStyle: "dashed",
+      borderColor: colors.border,
+    },
+    snapPressed: {
+      opacity: 0.7,
+    },
+    snapAddText: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+      marginTop: 2,
     },
     amountRow: {
       flexDirection: "row",

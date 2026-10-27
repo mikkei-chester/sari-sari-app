@@ -453,6 +453,16 @@ export const en = {
   },
 
   // The product screen (product/[id])
+  snap: {
+    title: "Photos for Snap ({{count}} of {{max}})",
+    hintFew: "Take at least {{min}} photos in the store, from different sides. Later, Sarry will recognize this item from the camera.",
+    hintEnough: "Enough photos. More angles help Sarry tell look-alikes apart.",
+    add: "Add photo",
+    remove: "Remove this photo",
+    tapToRemove: "Tap a photo to remove it.",
+    removed: "Photo removed",
+    couldntSave: "Couldn't save the photo",
+  },
   product: {
     favorite: "Add to Quick sell on Home",
     unfavorite: "Remove from Quick sell",
@@ -905,6 +915,7 @@ export const en = {
     otherAmount: "Other amount",
     byPiece: "Or by the piece",
     soldAmountToast: "Sold {{name}} · {{amount}}",
+    snapPhotos: "Snap photos {{count}}/{{min}}",
     openProduct: "Open product",
     restockPickerTitle: "What arrived? (+ adds to stock)",
     restockPickerConfirm: "Add to stock",

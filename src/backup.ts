@@ -41,10 +41,13 @@ async function makeBackupBytes(db: SQLiteDatabase): Promise<Uint8Array> {
     await copy.execAsync(
       "CREATE TABLE backup_photos (name TEXT PRIMARY KEY, data BLOB NOT NULL)"
     );
-    // Photos that a product still uses + my GCash/Maya QR pictures (settings).
+    // Photos that a product still uses + Snap reference photos + my GCash/Maya
+    // QR pictures (settings).
     // UNION (without ALL) also removes any name that appears twice.
     const rows = await copy.getAllAsync<{ photo: string }>(
       `SELECT photo FROM products WHERE photo IS NOT NULL
+       UNION
+       SELECT file AS photo FROM snap_photos
        UNION
        SELECT value AS photo FROM settings
        WHERE key IN ('qr_gcash', 'qr_maya') AND value IS NOT NULL`

@@ -193,6 +193,15 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       method TEXT NOT NULL DEFAULT 'cash',
       reference TEXT
     );
+
+    -- v15: reference photos for Snap to identify (3-5 per loose product).
+    -- A new table, so CREATE TABLE IF NOT EXISTS adds it on old phones too.
+    CREATE TABLE IF NOT EXISTS snap_photos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      file TEXT NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Migration: phones that made the products table before 2026-10-18 don't have
@@ -2231,4 +2240,46 @@ export async function voidReceipt(db: SQLiteDatabase, receiptId: number) {
     await db.runAsync("DELETE FROM utang_entries WHERE receipt_id = ?", receiptId);
     await db.runAsync("DELETE FROM receipts WHERE id = ?", receiptId);
   });
+}
+
+// ─── v15: reference photos for Snap to identify ─────────────────────
+
+// Snap to identify needs a few photos of each loose / no-barcode product,
+// taken in the store. Fewer than SNAP_MIN = "needs photos".
+export const SNAP_MIN = 3;
+export const SNAP_MAX = 5;
+
+export type SnapPhoto = {
+  id: number;
+  file: string; // file name in the photo folder (src/photos.ts)
+};
+
+// One product's reference photos, oldest first
+export async function getSnapPhotos(db: SQLiteDatabase, productId: number): Promise<SnapPhoto[]> {
+  return await db.getAllAsync<SnapPhoto>(
+    "SELECT id, file FROM snap_photos WHERE product_id = ? ORDER BY id",
+    productId
+  );
+}
+
+export async function addSnapPhoto(db: SQLiteDatabase, productId: number, file: string) {
+  await db.runAsync("INSERT INTO snap_photos (product_id, file) VALUES (?, ?)", productId, file);
+}
+
+// Removes the row only. The file stays, so Undo can put the row back.
+export async function deleteSnapPhoto(db: SQLiteDatabase, id: number) {
+  await db.runAsync("DELETE FROM snap_photos WHERE id = ?", id);
+}
+
+// How many reference photos each product has: { 12: 3, 15: 1 }.
+// Products with none are not in it (read them as 0).
+export async function getSnapPhotoCounts(db: SQLiteDatabase): Promise<Record<number, number>> {
+  const rows = await db.getAllAsync<{ product_id: number; count: number }>(
+    "SELECT product_id, COUNT(*) AS count FROM snap_photos GROUP BY product_id"
+  );
+  const counts: Record<number, number> = {};
+  for (const row of rows) {
+    counts[row.product_id] = row.count;
+  }
+  return counts;
 }

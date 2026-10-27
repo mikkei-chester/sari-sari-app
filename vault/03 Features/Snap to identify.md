@@ -1,8 +1,8 @@
 ---
-status: idea
-version: later
+status: doing
+version: 1.7
 ---
-# Snap to identify (future, don't build yet)
+# Snap to identify
 
 ## What it does (one sentence)
 Point the camera at an item that has no barcode (pandesal, loose candy, a homemade item) and Sarry shows the **3 closest products** from its own photos; the owner taps the right one. It **never sells by itself**.
@@ -27,6 +27,17 @@ Loose / no-barcode items are the slowest to sell (search or scroll). Printable l
 ## Risks / open questions
 - Lighting and similar-looking items (two kinds of bread) → that's why it always shows 3 to confirm.
 - Needs the development build first ([[Release on Google Play]] is not needed; family builds are fine).
+
+## Steps
+1. **Reference photos** (works in Expo Go) — built 2026-10-28, ⚠ NOT TESTED. DB v15 table `snap_photos` (id, product_id, file, created_at); `SNAP_MIN` 3 / `SNAP_MAX` 5, `getSnapPhotos`, `addSnapPhoto`, `deleteSnapPhoto` (row only, file kept for Undo), `getSnapPhotoCounts` in db.ts. Product screen: **Photos for Snap (N of 5)** card on products without a factory barcode (same rule as the label button): Add photo (camera, 600 px), tap a photo = remove with Undo. Home big photo cards: "Snap photos N/3" pill until 3. Backups carry the photos.
+2. **Sarry Dev build** — needs an OK (uses the EAS build quota).
+3. **Matching**: model + Snap button on Home / Counter Mode, top 3 + None of these.
+
+## Done when
+- [x] Step 1 built (⚠ NOT TESTED)
+- [ ] Phone: a no-barcode product → Add photo ×3 → the card says enough; tap one → removed → Undo brings it back; Home Loose chip: the pill is gone at 3; backup → restore keeps them
+- [ ] Step 2: Sarry Dev build installed
+- [ ] Step 3: snap shows the right product in the top 3
 
 ## Links
 [[Future Roadmap]] · [[Feedback 2026-10-24]]

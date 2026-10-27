@@ -48,6 +48,8 @@ import {
   CustomerWithBalance,
   getAllProducts,
   getCustomersWithBalance,
+  getSnapPhotoCounts,
+  SNAP_MIN,
   getRecentSale,
   getSalesTotals,
   getUsedCategories,
@@ -288,6 +290,8 @@ type PhotoCardProps = {
   onMore: (product: Product) => void;
   onHold: (product: Product, x: number, y: number) => void;
   onTakePhoto: (product: Product) => void;
+  // How many Snap reference photos it has (see the product screen)
+  snapCount: number;
 };
 
 const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
@@ -298,6 +302,9 @@ const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
   const isSoldOut = item.trackStock && item.stock === 0;
   const isLow = item.trackStock && item.stock <= item.lowStockLevel;
   const stockText = !item.trackStock ? t("home.loose") : isSoldOut ? t("home.out") : t("home.left", { count: item.stock });
+  // No factory barcode and fewer than SNAP_MIN Snap photos: a small reminder
+  const noFactoryCode = item.barcode === null || item.barcode === "" || isStoreCode(item.barcode);
+  const needsSnapPhotos = noFactoryCode && props.snapCount < SNAP_MIN;
   return (
     <View style={styles.photoCard}>
       <PressableScale
@@ -319,6 +326,13 @@ const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
             >
               <Icon name="add-a-photo" size={font(17)} color={colors.white} />
             </Pressable>
+          ) : null}
+          {needsSnapPhotos ? (
+            <View style={styles.snapBadge}>
+              <Text style={styles.snapBadgeText}>
+                {t("home.snapPhotos", { count: props.snapCount, min: SNAP_MIN })}
+              </Text>
+            </View>
           ) : null}
         </View>
         <Text style={styles.photoName} numberOfLines={2}>
@@ -405,6 +419,8 @@ export default function Index() {
   // The quantity sheet (long-press or ⋯ on a card): which product, how many
   const [qtyProduct, setQtyProduct] = useState<Product | null>(null);
   const [qtyCount, setQtyCount] = useState(1);
+  // Snap reference photos per product id: { 12: 3 } (missing = 0)
+  const [snapCounts, setSnapCounts] = useState<Record<number, number>>({});
   // The sheet's "Other amount" box for loose items, as typed
   const [amountText, setAmountText] = useState("");
   // The hold menu: which product, and where the finger was (null = closed)
@@ -479,6 +495,7 @@ export default function Index() {
   async function loadAll() {
     try {
       setProducts(await getAllProducts(db));
+      setSnapCounts(await getSnapPhotoCounts(db));
       setLoadFailed(false);
       setRecentSale(await getRecentSale(db));
       setToday(await getSalesTotals(db, 1)); // 1 day = today
@@ -1569,7 +1586,7 @@ export default function Index() {
         columnWrapperStyle={styles.gridRow}
         renderItem={({ item, index }) =>
           bigGrid ? (
-            <PhotoCard item={item} size={photoSize} onSell={onSellCard} onMore={onMoreCard} onHold={onHoldCard} onTakePhoto={onTakePhotoCard} />
+            <PhotoCard item={item} size={photoSize} onSell={onSellCard} onMore={onMoreCard} onHold={onHoldCard} onTakePhoto={onTakePhotoCard} snapCount={snapCounts[item.id] ?? 0} />
           ) : (
             <ProductCard
               item={item}
@@ -2393,6 +2410,20 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "rgba(0, 0, 0, 0.45)",
+    },
+    snapBadge: {
+      position: "absolute",
+      left: 8,
+      bottom: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 999,
+      backgroundColor: "rgba(0, 0, 0, 0.55)",
+    },
+    snapBadgeText: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.white,
     },
     photoCard: {
       flex: 1, // half the row
