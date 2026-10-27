@@ -17,6 +17,7 @@ import { photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { productMatches } from "@/search";
 
 // Each product without a photo gets the same soft color, picked from its name
 function paleFor(colors: Colors, name: string): { background: string; color: string } {
@@ -174,7 +175,7 @@ export default function CatalogueScreen() {
   const searchText = search.trim().toLowerCase();
   const shown = products.filter((product) => {
     if (searchText !== "") {
-      return product.name.toLowerCase().includes(searchText);
+      return productMatches(product, searchText);
     }
     if (chip === "__low") {
       return product.trackStock && product.stock <= product.lowStockLevel;

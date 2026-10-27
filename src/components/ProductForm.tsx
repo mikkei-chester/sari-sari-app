@@ -54,6 +54,10 @@ export default function ProductForm(props: ProductFormProps) {
   // Fill the boxes from `initial` if we got one, otherwise start empty.
   // TextInputs need text, so numbers become strings with String(...)
   const [name, setName] = useState(props.initial ? props.initial.name : props.startName ?? "");
+  // Other names, as typed: "yelo, ice tubig" ("" = none)
+  const [otherNames, setOtherNames] = useState(
+    props.initial && props.initial.otherNames !== null ? props.initial.otherNames : ""
+  );
   const [priceText, setPriceText] = useState(props.initial ? String(props.initial.price) : "");
   // Cost (puhunan): empty box = not entered yet (null)
   const [costText, setCostText] = useState(
@@ -235,6 +239,7 @@ export default function ProductForm(props: ProductFormProps) {
         category: category.trim() === "" ? null : category.trim(),
         packName: savedPackName,
         packSize: savedPackSize,
+        otherNames: cleanOtherNames(otherNames),
       });
     } catch (error) {
       // `instanceof Error` checks it's a real Error object, so we can show
@@ -317,6 +322,18 @@ export default function ProductForm(props: ProductFormProps) {
               <Text style={styles.removePhoto}>{t("form.removePhoto")}</Text>
             </Pressable>
           ) : null}
+          {/* Other names: full width under the photo row */}
+          <Text style={[styles.label, styles.labelGap]}>{t("form.otherNames")}</Text>
+          <TextInput
+            style={styles.input}
+            placeholder={t("form.otherNamesPlaceholder")}
+            placeholderTextColor={colors.textMuted}
+            value={otherNames}
+            onChangeText={setOtherNames}
+            autoCapitalize="none"
+            accessibilityLabel={t("form.otherNames")}
+          />
+          <Text style={styles.otherNamesHint}>{t("form.otherNamesHint")}</Text>
         </View>
 
         {/* ── Money: selling price, puhunan, the tubo line, the pack helper ── */}
@@ -566,6 +583,19 @@ export default function ProductForm(props: ProductFormProps) {
   );
 }
 
+// Tidy the other names before saving: " Yelo ,, ice tubig " → "yelo, ice tubig".
+// Nothing left = null (no other names).
+function cleanOtherNames(typed: string): string | null {
+  const kept: string[] = [];
+  for (const part of typed.split(",")) {
+    const word = part.trim().toLowerCase();
+    if (word !== "" && !kept.includes(word)) {
+      kept.push(word);
+    }
+  }
+  return kept.length > 0 ? kept.join(", ") : null;
+}
+
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
@@ -638,6 +668,11 @@ function makeStyles({ colors, font }: Theme) {
     },
     labelGap: {
       marginTop: 8,
+    },
+    otherNamesHint: {
+      fontSize: font(12),
+      color: colors.textMuted,
+      marginTop: 4,
     },
     input: {
       minHeight: 42, // grows with Large / Extra large text

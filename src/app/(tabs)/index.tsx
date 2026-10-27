@@ -67,6 +67,7 @@ import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 import { sarryAlert } from "@/dialog";
+import { productMatches } from "@/search";
 
 // ─── Small helpers ────────────────────────────────────────────────────
 
@@ -1044,7 +1045,7 @@ export default function Index() {
     if (!isSearching && categoryFilter !== null && product.category !== categoryFilter) {
       return false;
     }
-    return product.name.toLowerCase().includes(searchText);
+    return productMatches(product, searchText);
   });
 
   // ─── Everything above the product list ──────────────────────────────

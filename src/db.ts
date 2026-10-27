@@ -31,6 +31,9 @@ export type Product = {
   // null = no pack (bought by the piece).
   packName: string | null;
   packSize: number | null;
+  // Other words people use for it, split by commas: "yelo, ice tubig".
+  // Search finds the product by these too. null = none.
+  otherNames: string | null;
 };
 
 // The shape of a row coming out of SQLite.
@@ -49,11 +52,12 @@ type ProductRow = {
   favorite: number; // 1 = favorite, 0 = not
   pack_name: string | null;
   pack_size: number | null;
+  other_names: string | null;
 };
 
 // The columns every product query reads, written once so they all match.
 const PRODUCT_COLUMNS =
-  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, favorite, pack_name, pack_size";
+  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, favorite, pack_name, pack_size, other_names";
 
 // Runs once when the app starts (see src/app/_layout.tsx).
 // Tables come from vault/06 Reference/Data Model.md.
@@ -311,6 +315,11 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!productCols.some((column) => column.name === "pack_size")) {
     await db.execAsync("ALTER TABLE products ADD COLUMN pack_size INTEGER");
   }
+  // v14: products.other_names ("yelo, ice tubig"), so search finds loose
+  // items by the word the customer says. NULL = none.
+  if (!productCols.some((column) => column.name === "other_names")) {
+    await db.execAsync("ALTER TABLE products ADD COLUMN other_names TEXT");
+  }
 
   // A new install starts with NO products (no sample ones): the store adds
   // its own (Add, Scan, or Essentials). Phones that already have products
@@ -333,6 +342,7 @@ function rowToProduct(row: ProductRow): Product {
     favorite: row.favorite === 1,
     packName: row.pack_name,
     packSize: row.pack_size,
+    otherNames: row.other_names,
   };
 }
 
@@ -431,12 +441,13 @@ export type NewProduct = {
   category: string | null;
   packName: string | null;
   packSize: number | null;
+  otherNames: string | null;
 };
 
 // Gives back the new product's id (shopping list: to link the list row)
 export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promise<number> {
   const result = await db.runAsync(
-    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, pack_name, pack_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, pack_name, pack_size, other_names) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     product.name,
     product.price,
     product.stock,
@@ -447,7 +458,8 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promi
     product.cost,
     product.category,
     product.packName,
-    product.packSize
+    product.packSize,
+    product.otherNames
   );
   // lastInsertRowId = the id SQLite just gave the new row
   return result.lastInsertRowId;
@@ -457,7 +469,7 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promi
 // Stock is left alone on purpose: it only changes through sell and restock.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
   await db.runAsync(
-    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ? WHERE id = ?",
+    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ?, other_names = ? WHERE id = ?",
     product.name,
     product.price,
     product.lowStockLevel,
@@ -468,6 +480,7 @@ export async function updateProduct(db: SQLiteDatabase, id: number, product: New
     product.category,
     product.packName,
     product.packSize,
+    product.otherNames,
     id
   );
 }

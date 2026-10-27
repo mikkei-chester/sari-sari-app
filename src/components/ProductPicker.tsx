@@ -11,6 +11,7 @@ import { getAllProducts, Product } from "@/db";
 import { RestockPreset } from "@/packs";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { productMatches } from "@/search";
 
 // One chosen product and how many (always in PIECES, also when restocking
 // by the pack: 2 cases of 24 → quantity 48)
@@ -128,7 +129,7 @@ export default function ProductPicker(props: ProductPickerProps) {
     if (isRestock && !p.trackStock) {
       return false; // loose items: nothing to restock
     }
-    return p.name.toLowerCase().includes(searchText);
+    return productMatches(p, searchText);
   });
   // Preselected products first (the ones the screen opened this for)
   const presetIds = (props.preselect ?? []).map((preset) => preset.productId);
