@@ -1,0 +1,33 @@
+---
+status: doing
+version: 1.7
+---
+# GCash QR with the amount
+
+## What it does (one sentence)
+Sarry shows my own GCash / Maya QR with the total already inside, so the customer's wallet app fills in the amount by itself (no typing, no wrong amounts).
+
+## Why the store needs it
+Mikkei (2026-10-27): customers type the amount by hand and sometimes get it wrong, or the owner has to say it out loud twice.
+
+## How it works
+- My QR picture holds a line of **QR Ph** text (the standard for every PH wallet): pieces of ID + length + value, ending with a 4-character checksum.
+- When I choose the QR picture in More → GCash / Maya QR, Sarry reads the code inside it (`scanFromURLAsync` from expo-camera, no camera needed) and saves the text as setting `qr_gcash_text` / `qr_maya_text`. Old pictures: **Read the QR code** button.
+- `src/qrph.ts`: `readQrPh(text)` checks it's a real payment QR (checksum must match), `withAmount(text, amount)` adds piece `54` (amount), switches `01` to `12` (dynamic QR) and makes a new checksum (CRC-16/CCITT).
+- The new QR is drawn with `react-native-qrcode-svg` (new, uses `react-native-svg`, works in Expo Go), in a white box even in dark mode.
+
+## Step 1 (built 2026-10-27, ⚠ NOT TESTED): test on the QR screen
+- Checked on the computer: the checksum gives the standard's test value (`29B1`), and a made-up QR with ₱87.50 added passes its own check and a second, separate one.
+- Unknown: whether GCash reads the amount from a **personal** QR (merchant QRs do). That's what the phone test is for.
+
+## Step 2 (after step 1 works): use it at checkout
+"Show GCash QR for ₱total" on the receipt and in Counter Mode (and Bayad on the customer screen).
+
+## Done when
+- [x] Step 1 built (⚠ NOT TESTED)
+- [ ] Phone: More → GCash / Maya QR → Replace (or Read the QR code) → "Test" box → ₱10 → Show QR → scan with GCash on another phone → ₱10 is already filled in
+- [ ] Same test with Maya
+- [ ] Step 2: checkout buttons
+
+## Links
+[[Version 1.7 plan]] · [[Smaller buttons, motion, Pay online]]
