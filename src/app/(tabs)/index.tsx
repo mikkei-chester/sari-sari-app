@@ -26,6 +26,7 @@ import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
 import Button from "@/components/Button";
+import Input from "@/components/Input";
 import Icon, { MIconName } from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
@@ -99,6 +100,9 @@ function toneForName(name: string): Tone {
 
 // How many fast operations sit on Home (the 6th tile is "More")
 const HOME_TILES = 5;
+
+// Loose items (ice, kakanin) sold by peso amount: the quick amounts, in pesos
+const AMOUNT_CHIPS = [5, 10, 20, 50];
 
 // One of the "Fast operations" tiles: a filled icon in a soft rounded
 // square, a name and a short line under it, maybe a count bubble.
@@ -401,6 +405,8 @@ export default function Index() {
   // The quantity sheet (long-press or ⋯ on a card): which product, how many
   const [qtyProduct, setQtyProduct] = useState<Product | null>(null);
   const [qtyCount, setQtyCount] = useState(1);
+  // The sheet's "Other amount" box for loose items, as typed
+  const [amountText, setAmountText] = useState("");
   // The hold menu: which product, and where the finger was (null = closed)
   const [hold, setHold] = useState<{ product: Product; x: number; y: number } | null>(null);
   // Owner PIN before Edit (if one is set)
@@ -716,6 +722,41 @@ export default function Index() {
     const product = qtyProduct;
     setQtyProduct(null);
     handleSell(product, qtyCount);
+  }
+
+  // The sheet's "Other amount" box (loose items): check it, then sell
+  function sellTypedAmount() {
+    if (qtyProduct === null) {
+      return;
+    }
+    const amount = parseFloat(amountText);
+    if (isNaN(amount) || amount <= 0) {
+      sarryAlert(t("product.invalidAmount"), t("product.invalidAmountMessage"));
+      return;
+    }
+    const product = qtyProduct;
+    setQtyProduct(null);
+    setAmountText("");
+    handleSellAmount(product, amount);
+  }
+
+  // Loose items: one sale for a peso amount (₱5 of ice). The amount is the
+  // price; no stock changes (see `amount?` in sell, db.ts).
+  async function handleSellAmount(product: Product, amount: number) {
+    keyTap();
+    try {
+      const saleId = await sell(db, product, 1, amount);
+      if (saleId !== null) {
+        refreshAfterSale();
+        afterSale(db);
+        setToastRestock(null);
+        setToastTone("success");
+        setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: 1 });
+        setToast(t("home.soldAmountToast", { name: product.name, amount: formatPeso(amount) }));
+      }
+    } catch (error) {
+      sarryAlert(t("home.couldntSell"), String(error));
+    }
   }
 
   async function handleSell(product: Product, quantity: number) {
@@ -1557,6 +1598,41 @@ export default function Index() {
                 ? t("home.eachLeft", { price: formatPeso(qtyProduct.price), count: qtyProduct.stock })
                 : t("home.each", { price: formatPeso(qtyProduct.price) })}
             </Text>
+            {/* Loose items only: sell by peso amount (chips, or type one) */}
+            {!qtyProduct.trackStock ? (
+              <View style={styles.amountBox}>
+                <Text style={styles.amountTitle}>{t("home.byAmount")}</Text>
+                <View style={styles.qtyChips}>
+                  {AMOUNT_CHIPS.map((amount) => (
+                    <Pressable
+                      key={amount}
+                      style={({ pressed }) => [styles.qtyChip, pressed ? styles.pressed : null]}
+                      onPress={() => {
+                        const product = qtyProduct;
+                        setQtyProduct(null);
+                        handleSellAmount(product, amount);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("home.sellAmount", { amount: formatPeso(amount) })}
+                    >
+                      <Text style={styles.qtyChipText}>₱{amount}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <View style={styles.amountRow}>
+                  <Input
+                    prefix="₱"
+                    placeholder={t("home.otherAmount")}
+                    keyboardType="decimal-pad"
+                    value={amountText}
+                    onChangeText={setAmountText}
+                    containerStyle={styles.flex1}
+                  />
+                  <Button title={t("product.sellShort")} color="green" onPress={sellTypedAmount} />
+                </View>
+                <Text style={styles.amountTitle}>{t("home.byPiece")}</Text>
+              </View>
+            ) : null}
             <View style={styles.qtyRow}>
               <Pressable
                 style={({ pressed }) => [styles.qtyButton, pressed ? styles.pressed : null]}
@@ -1635,7 +1711,14 @@ export default function Index() {
         title={hold !== null ? `${hold.product.name} · ${formatPeso(hold.product.price)}` : ""}
         onClose={() => setHold(null)}
         quick={
-          hold !== null
+          hold !== null && !hold.product.trackStock
+            ? // Loose items (ice, kakanin): sell by peso amount, one tap each
+              AMOUNT_CHIPS.map((amount) => ({
+                icon: "shopping-cart" as const,
+                label: "₱" + amount,
+                onPress: () => handleSellAmount(hold.product, amount),
+              }))
+            : hold !== null
             ? [1, 5, 10].map((count) => ({
                 icon: "shopping-cart" as const, // "as const" = exactly this icon name, not any text
                 label: t("hold.sell", { count: count }),
@@ -1855,6 +1938,21 @@ function makeStyles({ colors, font }: Theme) {
     },
     flex1: {
       flex: 1,
+    },
+    amountBox: {
+      marginBottom: 4,
+    },
+    amountTitle: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+      marginBottom: 8,
+    },
+    amountRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 16,
     },
     noMargin: {
       marginBottom: 0,
