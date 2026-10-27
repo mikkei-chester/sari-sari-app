@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.7
 ---
 # Other names for products
@@ -16,8 +16,8 @@ Mikkei (2026-10-27): finding loose / no-barcode items is the slow part. Customer
 - `src/search.ts` → `productMatches(product, searchText)`: name OR any other name contains the text. Used by Home search, the Catalogue and ProductPicker (Restock, Add utang, Counter Mode's Pick product).
 
 ## Done when
-- [x] Built (⚠ NOT TESTED)
-- [ ] Phone (back up first: DB change): edit Ice → Other names "yelo" → Save → Home search "yelo" → Ice shows; also in the Catalogue and Restock picker
+- [x] Built
+- [x] Phone (tested 2026-10-28) (back up first: DB change): edit Ice → Other names "yelo" → Save → Home search "yelo" → Ice shows; also in the Catalogue and Restock picker
 
 ## Links
 Next for loose items: sell by amount from Home ([[Future features]] #5). Later: [[Snap to identify]]. · [[Fast photo grid for no-barcode items]] · [[Printable labels for no-barcode items]]

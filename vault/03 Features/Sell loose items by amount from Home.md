@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.7
 ---
 # Sell loose items by amount from Home
@@ -17,5 +17,5 @@ Loose items are sold by peso ("₱5 na yelo"), not by piece. Before, that meant 
 - Tap on a loose card still sells 1 at its normal price.
 
 ## Done when
-- [x] Built (⚠ NOT TESTED)
-- [ ] Phone: hold Ice → ₱10 → toast "Sold Ice · ₱10.00" → Undo works; Other → type 15 → Sell; the report shows the sales
+- [x] Built
+- [x] Phone (tested 2026-10-28): hold Ice → ₱10 → toast "Sold Ice · ₱10.00" → Undo works; Other → type 15 → Sell; the report shows the sales
