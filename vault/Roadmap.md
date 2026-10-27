@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-27
-last_commit: 564570a (vault: wrap 2026-10-27), 1.6.0 / versionCode 10 ready to build
+last_commit: 7e5dfe8 (GCash / Maya QR with the amount, step 1)
 ---
 # Roadmap & Checkpoint
 
@@ -22,6 +22,7 @@ What's in it since the 1.0 APK: v8 (payment methods, transactions, GCash/Maya QR
 **2026-10-23: 1.4.0 RELEASED** (built from `e9b98b3`, installed on both phones; tag `v1.4.0`): Price check, Bawas Utang receipt, Promise to pay, Sarry the mascot, Small text + auto-fit, setup checklist, feature tour, PIN pad, reduce motion, Sarry app icon + new logo.
 **2026-10-23:** 1.5 started: splash fix + [[Animated opening]] (⚠ not tested).
 ▶ **Next (resume here):** branch `feature/1.7` (name only), **release 1.6.0 / versionCode 10** = everything since 1.5.0, incl. today's: mint glow, one logo (Sarry's face badge) + splash, big-text fixes, utang payer badges, Home screen switches (⚠ none tested on the phone). + reminder icon, version number in More, payer badge on the customer screen, Most tubo in Insights. + cartoon icons on the setup guide / alerts / lists, [[Printable labels for no-barcode items]], [[Fast photo grid for no-barcode items]]. (⚠ A too-early `v1.6.0` tag at `f4c8fd6` is still on GitHub: move it when 1.6.0 really ships.) ▶ Mikkei tests → backup → `eas build -p android --profile preview` → install both phones → tag `v1.6.0` on the shipped commit, merge into `main`. Then 1.7: Tagalog / Bisaya, monthly report, profit per product, optional Sarry Dev build. [[UX audit 2026-10-27]]: all 7 fixes built (⚠ not tested). Also built 2026-10-27 (⚠ not tested): no sample products on a new install, cartoon Scan button / bell / small icons / product category icons, new scan icon, speech bubble fixes, Sarry 88 on Home and Report. ▶▶ **Next: Mikkei checks it in Expo Go → build 1.6.0 → ship** (see the dev log 2026-10-27). After that: [[Monthly report]] step 1 (spec agreed); "Help & words" screen waiting for an OK.
+**2026-10-27 (1.7):** [[GCash QR with the amount]] step 1 built (⚠ not tested): Test box on the QR screen. ▶ Mikkei tests ₱10 with GCash on another phone → step 2 (checkout buttons) → loose items: other names + sell by amount from Home.
 (Older:) 1.1.0 is installed on the phone. [[Home and shopping feedback 2026-10-20]] steps 1–5 all built, ⚠ NOT TESTED (Home 5 tiles + More, product cards; shopping prices + total; new items → Add product; Receipts; Past trips). → Mikkei starts the server (new routes `/receipts`, `/shopping-trips` clear the tsc route errors), tests, sends screenshots. Then [[Notifications]] step 2 (stop the server first to install expo-notifications), Phase 5, Phase 6.
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 
@@ -74,7 +75,8 @@ Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
 | `src/app/shopping-list.tsx` + `shopping-trips.tsx` | `/shopping-list` (v9/v10): price per row (`priceEach` = typed `price` ?? puhunan, price `Sheet`, `setShoppingPrice`), Total to spend / Bought so far / no-price count, Add as product → `/add?shoppingId&name&cost&stock` (`linkShoppingToProduct`), Done shopping → `saveShoppingTrip`. `/shopping-trips`: `getShoppingTrips`, `getShoppingTripItems`, share |
 | `src/app/insights.tsx` | `/insights`: forecast card, Running out soon (order N), Best days + Busy hours (`BarChart`), Sales by category bars, Slow movers |
 | `src/app/transactions.tsx` | `/transactions`: sales + utang payments list, method pills, change payment / void sale / delete payment (askPin) |
-| `src/app/payment-qr.tsx` | `/payment-qr`: my GCash / Maya QR pictures (choose / replace / remove, PIN) |
+| `src/app/payment-qr.tsx` | `/payment-qr`: my GCash / Maya QR pictures (choose / replace / remove, PIN) | + reads the code inside the picture (`scanFromURLAsync`, setting `qr_gcash_text` / `qr_maya_text`), Read the QR code button, Test box → Modal with `QRCode` (react-native-qrcode-svg) holding the amount
+| `src/qrph.ts` | QR Ph text (GCash / Maya): `readQrPh(text)` → `QrPhResult` (union: ok + pieces, or reason; checksum must match), `withAmount(text, amount)` → new text with piece 54 + `01`=`12` + new CRC-16 checksum, or null |
 | `src/app/essentials.tsx` | `/essentials`: starter catalog (SectionList by category), tap → Add form prefilled |
 | `src/app/closings.tsx` | `/closings` closed days newest first, short/over each + totals |
 | `src/app/removed.tsx` | `/removed` archived products with a Bring back button |
@@ -101,7 +103,7 @@ Plus v2: `customers`, `utang_entries` (+ `from_sale`), `utang_payments`. Plus v4
 - `npx tsc --noEmit` shows errors in the leftover `example/` folder. Ignore them (git ignores the folder too). Filter with `| grep -v "^example/"`.
 - No linter set up. Don't run `npx expo lint` (it installs ESLint by itself).
 - **Changing a table that already exists on the phone:** add a migration in `setUpDatabase` (check `PRAGMA table_info`, then `ALTER TABLE`). Then do a full reload (shake → Reload)
-- Installed libraries: `expo-sqlite`, `expo-sharing`, `expo-camera`, `expo-file-system`, `expo-document-picker`, `expo-image-picker`, `@expo/vector-icons`, `expo-build-properties`, (v9) `i18next`, `react-i18next`, `expo-localization`, `expo-local-authentication`, `expo-secure-store`, `expo-crypto`, `@expo-google-fonts/plus-jakarta-sans`, `@expo-google-fonts/inter`, `expo-linear-gradient`
+- Installed libraries: `expo-sqlite`, `expo-sharing`, `expo-camera`, `expo-file-system`, `expo-document-picker`, `expo-image-picker`, `@expo/vector-icons`, `expo-build-properties`, (v9) `i18next`, `react-i18next`, `expo-localization`, `expo-local-authentication`, `expo-secure-store`, `expo-crypto`, `@expo-google-fonts/plus-jakarta-sans`, `@expo-google-fonts/inter`, `expo-linear-gradient`, `react-native-qrcode-svg`
 - `npx tsc` says a new route like `"/scan"` isn't allowed → the route list in `.expo/types` is made by the running dev server. Start the server and check again
 - Don't put `alignItems: "center"` on a box whose child should fill it (the camera went 0 px wide) → [[Camera is a black box but still scans]]
 - Stop the Expo server before installing libraries (Windows file locks → `EPERM`).
