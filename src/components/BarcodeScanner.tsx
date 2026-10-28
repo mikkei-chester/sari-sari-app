@@ -133,24 +133,30 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
           <View style={[styles.corner, styles.bottomRight, { borderColor: frameColor }]} />
         </View>
         <Text style={styles.aimText}>
-          {found ? t("scanner.found") : props.onSnap !== undefined ? t("scanner.aimOrSnap") : t("scanner.aim")}
+          {found ? t("scanner.found") : props.onSnap !== undefined ? "" : t("scanner.aim")}
         </Text>
       </View>
 
       {/* Snap: a small white pill in the bottom-left corner, for items with
           no barcode (the middle stays clear for the item and the hint) */}
       {props.onSnap !== undefined ? (
-        <Pressable
-          style={({ pressed }) => [styles.snapPill, pressed || snapping ? styles.snapPressed : null]}
-          onPress={handleSnap}
-          disabled={snapping || found}
-          hitSlop={10} // a bigger tap area than it looks
-          accessibilityRole="button"
-          accessibilityLabel={t("scanner.snapLabel")}
-        >
-          <Ionicons name="camera" size={font(16)} color={colors.black} />
-          <Text style={styles.snapText}>{t("scanner.snap")}</Text>
-        </Pressable>
+        <View style={styles.snapRow} pointerEvents="box-none">
+          <Pressable
+            style={({ pressed }) => [styles.snapPill, pressed || snapping ? styles.snapPressed : null]}
+            onPress={handleSnap}
+            disabled={snapping || found}
+            hitSlop={10} // a bigger tap area than it looks
+            accessibilityRole="button"
+            accessibilityLabel={t("scanner.snapLabel")}
+          >
+            <Ionicons name="camera" size={font(16)} color={colors.black} />
+            <Text style={styles.snapText}>{t("scanner.snap")}</Text>
+          </Pressable>
+          {/* The hint next to the pill, so they never overlap (short cameras too) */}
+          <Text style={styles.snapHint} numberOfLines={2} pointerEvents="none">
+            {t("scanner.aimOrSnap")}
+          </Text>
+        </View>
       ) : null}
 
       {/* Round buttons on the camera: zoom and flashlight */}
@@ -250,10 +256,24 @@ function makeStyles({ colors, font }: Theme) {
       textShadowColor: "rgba(0, 0, 0, 0.6)", // readable on any background
       textShadowRadius: 4,
     },
-    snapPill: {
+    snapRow: {
       position: "absolute",
       left: 12,
+      right: 12,
       bottom: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    snapHint: {
+      flex: 1,
+      color: colors.white,
+      fontSize: font(12),
+      fontWeight: "bold",
+      textShadowColor: "rgba(0, 0, 0, 0.6)", // readable on any background
+      textShadowRadius: 4,
+    },
+    snapPill: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
