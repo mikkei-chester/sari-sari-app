@@ -39,5 +39,9 @@ Where the ~0.5–1 s goes today: a full-size camera picture → resized twice �
 - Maya test of the amount QR.
 - Report: Sarry's line says "today" on the 7 / 30 days view.
 
+## Mikkei's picks (2026-10-28)
+- Snap: Phase 1 + **learns from every sale** + **habit tie-breaker** + **auto-sell when very sure** (Settings, off by default) + **research live Snap** (Phase 2).
+- Extras: **error log for testers**, **amount QR in chat**, **Report "today" fix**. (Not now: amount chips in Snap.)
+
 ## Order (proposal)
 1 → 2 (measure) → 3 Phase 1 → 4 (review) → 3 Phase 2 only if needed.
