@@ -95,6 +95,8 @@ export default function SellScreen() {
   // it stays the same object while the screen is open).
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(new HandsFreeSnap());
+  // Sarry Dev only: what hands-free Snap saw last (to tune its numbers)
+  const [snapReadout, setSnapReadout] = useState("");
 
   // When the screen opens: get Snap ready (model + numbers in memory) so the
   // first snap is quick, and read the auto-sell choice. No await: the screen
@@ -120,6 +122,9 @@ export default function SellScreen() {
     }
     try {
       const look = await handsFreeRef.current.look(db, uri, size);
+      if (__DEV__) {
+        setSnapReadout(look.note);
+      }
       if (look.kind === "nothing") {
         return;
       }
@@ -471,6 +476,8 @@ export default function SellScreen() {
         )}
       </View>
 
+      {/* Sarry Dev only (__DEV__ is false in the real app): the live readout */}
+      {__DEV__ && handsFree && snapReadout !== "" ? <Text style={styles.snapReadout}>{snapReadout}</Text> : null}
       {/* After a Snap: 3 big choices right here. Otherwise: what happened
           with the last scan, as a colored pill */}
       {snapResult !== null ? (
@@ -656,6 +663,12 @@ export default function SellScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    snapReadout: {
+      fontSize: font(11),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 4,
+    },
     modeRow: {
       flexDirection: "row",
       gap: 6,

@@ -90,6 +90,8 @@ export default function CounterMode() {
   // Settings → "Hands-free Snap" (on unless turned off), and its watcher
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(new HandsFreeSnap());
+  // Sarry Dev only: what hands-free Snap saw last (to tune its numbers)
+  const [snapReadout, setSnapReadout] = useState("");
 
   // When Counter Mode starts: get Snap ready (model + numbers in memory) so
   // the first snap is quick, and read the auto-sell choice. No await.
@@ -114,6 +116,9 @@ export default function CounterMode() {
     }
     try {
       const look = await handsFreeRef.current.look(db, uri, size);
+      if (__DEV__) {
+        setSnapReadout(look.note);
+      }
       if (look.kind === "nothing") {
         return;
       }
@@ -410,6 +415,8 @@ export default function CounterMode() {
           </Pressable>
         )}
       </View>
+      {/* Sarry Dev only (__DEV__ is false in the real app): the live readout */}
+      {__DEV__ && handsFree && snapReadout !== "" ? <Text style={styles.snapReadout}>{snapReadout}</Text> : null}
       {/* After a Snap: 3 big choices right here. Otherwise the message. */}
       {snapResult !== null ? (
         <SnapChoices result={snapResult} onPick={handleSnapPicked} onNone={closeSnap} />
@@ -552,6 +559,12 @@ export default function CounterMode() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    snapReadout: {
+      fontSize: font(11),
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 4,
+    },
     screen: {
       flex: 1,
       paddingHorizontal: 16,

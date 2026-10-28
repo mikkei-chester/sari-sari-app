@@ -21,7 +21,7 @@ type BarcodeScannerProps = {
   // with THIS camera (for items without a barcode) and gives its file uri
   // and size. Leave it out where Snap can't run (Expo Go).
   onSnap?: (uri: string, size: { width: number; height: number }) => void;
-  // If given: hands-free Snap. About every second (while no barcode is in
+  // If given: hands-free Snap. About every 2 seconds (while no barcode is in
   // view) a small picture is taken by itself and handed over; the screen
   // decides what's in it (HandsFreeSnap in src/snap.ts).
   onAutoPicture?: (uri: string, size: { width: number; height: number }) => Promise<void>;
@@ -29,7 +29,7 @@ type BarcodeScannerProps = {
 
 // Hands-free Snap: how often a picture is taken, and how long a barcode
 // "counts" after it was last seen (a barcode in view = no pictures)
-const AUTO_EVERY_MS = 1000;
+const AUTO_EVERY_MS = 2000; // each picture makes some phones' preview stutter for a moment
 const BARCODE_QUIET_MS = 1500;
 
 // How long the frame stays green before the result is handed over (ms),

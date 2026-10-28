@@ -27,6 +27,13 @@ type ProductResult = {
   closestOtherName: string;
 };
 
+// The accuracy test's result
+type Accuracy = {
+  tested: number; // photos that could be tested (their product has 2+ photos)
+  right: number; // ... where the right product came out first
+  mistakes: string[]; // e.g. "Egg photo 2 → Bread (0.31)"
+};
+
 // A guess for "Try a snap"
 type Guess = {
   name: string;
@@ -46,6 +53,7 @@ export default function SnapTestScreen() {
   const [timing, setTiming] = useState<string | null>(null);
   const [embedded, setEmbedded] = useState<Embedded[]>([]);
   const [results, setResults] = useState<ProductResult[]>([]);
+  const [accuracy, setAccuracy] = useState<Accuracy | null>(null);
   const [guesses, setGuesses] = useState<Guess[]>([]);
 
   // Read every Snap photo with the model, then compare them all
@@ -69,6 +77,7 @@ export default function SnapTestScreen() {
 
       setEmbedded(list);
       setResults(compareAll(list));
+      setAccuracy(testAccuracy(list));
       setTiming(t("snapTest.timing", { load: loadMs, count: photos.length, each: perPhotoMs }));
     } catch (error) {
       sarryAlert(t("snapTest.failed"), String(error));
@@ -127,6 +136,26 @@ export default function SnapTestScreen() {
       />
       {timing !== null ? <Text style={styles.timing}>{timing}</Text> : null}
 
+      {/* The accuracy test: one honest number + what gets mixed up */}
+      {accuracy !== null && accuracy.tested > 0 ? (
+        <Card style={styles.card}>
+          <Text style={styles.title}>{t("snapTest.accuracyTitle")}</Text>
+          <Text style={styles.big}>
+            {t("snapTest.accuracy", {
+              right: accuracy.right,
+              tested: accuracy.tested,
+              percent: Math.round((accuracy.right / accuracy.tested) * 100),
+            })}
+          </Text>
+          <Text style={styles.small}>{t("snapTest.accuracyHint")}</Text>
+          {accuracy.mistakes.map((mistake) => (
+            <Text key={mistake} style={[styles.small, { color: colors.red }]}>
+              {mistake}
+            </Text>
+          ))}
+        </Card>
+      ) : null}
+
       {results.length > 0 ? (
         <Card style={styles.card}>
           <Text style={styles.title}>{t("snapTest.howAlike")}</Text>
@@ -166,6 +195,59 @@ export default function SnapTestScreen() {
       ) : null}
     </ScrollView>
   );
+}
+
+// "Leave one out": hide one photo, and see if the OTHER photos still pick
+// its product as number 1 (each product's score = its most alike photo,
+// like Snap does). Repeat for every photo. Only photos whose product has
+// another photo can be tested.
+function testAccuracy(list: Embedded[]): Accuracy {
+  let tested = 0;
+  let right = 0;
+  const mistakes: string[] = [];
+  // How many photos each product has, and a counter for "photo 2" labels
+  const photoCount: Record<number, number> = {};
+  for (const item of list) {
+    photoCount[item.productId] = (photoCount[item.productId] ?? 0) + 1;
+  }
+  const seen: Record<number, number> = {};
+
+  for (let i = 0; i < list.length; i++) {
+    const hidden = list[i];
+    seen[hidden.productId] = (seen[hidden.productId] ?? 0) + 1;
+    if (photoCount[hidden.productId] < 2) {
+      continue; // nothing left to compare it with
+    }
+    // Each product's best score against the hidden photo, without itself
+    const best: Record<number, { name: string; score: number }> = {};
+    for (let j = 0; j < list.length; j++) {
+      if (j === i) {
+        continue;
+      }
+      const score = similarity(hidden.embedding, list[j].embedding);
+      const current = best[list[j].productId];
+      if (current === undefined || score > current.score) {
+        best[list[j].productId] = { name: list[j].productName, score: score };
+      }
+    }
+    let winnerId = -1;
+    let winnerScore = -1;
+    for (const id of Object.keys(best)) {
+      if (best[Number(id)].score > winnerScore) {
+        winnerScore = best[Number(id)].score;
+        winnerId = Number(id);
+      }
+    }
+    tested = tested + 1;
+    if (winnerId === hidden.productId) {
+      right = right + 1;
+    } else {
+      mistakes.push(
+        `${hidden.productName} photo ${seen[hidden.productId]} → ${best[winnerId].name} (${winnerScore.toFixed(2)})`
+      );
+    }
+  }
+  return { tested: tested, right: right, mistakes: mistakes };
 }
 
 // For each product: the average likeness of its own photos (pair by pair),
@@ -235,6 +317,11 @@ function makeStyles({ colors, font }: Theme) {
     },
     card: {
       gap: 6,
+    },
+    big: {
+      fontSize: font(22),
+      fontWeight: "bold",
+      color: colors.green,
     },
     title: {
       fontSize: font(16),

@@ -30,6 +30,10 @@ import {
 import { deletePhotoFile, photoUri, savePhotoBytes } from "@/photos";
 
 const SIZE = 224; // the model's picture size
+// Camera pictures (Snap button + hands-free) keep only the middle part, about
+// where the aiming frame is, so the item fills the picture like in my Snap
+// photos (close-ups). 0.65 = the middle 65% of the picture's short side.
+export const CAMERA_ZOOM = 0.65;
 
 // True in Expo Go: the model library isn't inside it
 export function snapNeedsDevBuild(): boolean {
@@ -72,7 +76,8 @@ export type PictureSize = {
 // → run the model → make the length 1 (see `similarity` below).
 // `knownSize`: the picture's size if we already know it (the camera tells
 // us), which saves reading the whole picture once just to measure it.
-export async function embedImage(uri: string, knownSize?: PictureSize): Promise<EmbeddedImage> {
+// `zoom`: keep only the middle part of the square (1 = all of it).
+export async function embedImage(uri: string, knownSize?: PictureSize, zoom: number = 1): Promise<EmbeddedImage> {
   const model = await loadSnapModel();
 
   // 1. Cut out the middle square (a camera picture is taller than wide;
@@ -87,9 +92,9 @@ export async function embedImage(uri: string, knownSize?: PictureSize): Promise<
     width = original.width;
     height = original.height;
   }
-  const side = Math.min(width, height);
+  const side = Math.round(Math.min(width, height) * zoom);
   const context = ImageManipulator.manipulate(uri);
-  if (width !== height) {
+  if (width !== height || zoom < 1) {
     context.crop({
       originX: Math.floor((width - side) / 2),
       originY: Math.floor((height - side) / 2),
@@ -255,7 +260,7 @@ export async function findSnapMatches(
   uri: string,
   knownSize?: PictureSize
 ): Promise<{ matches: SnapMatch[]; snap: EmbeddedImage }> {
-  const snap = await embedImage(uri, knownSize);
+  const snap = await embedImage(uri, knownSize, knownSize !== undefined ? CAMERA_ZOOM : 1);
   return { matches: await scoreSnap(db, snap.embedding), snap: snap };
 }
 
@@ -379,16 +384,30 @@ export async function learnFromSnap(db: SQLiteDatabase, productId: number, snap:
 //   "nothing" → keep looking
 //   "sell"    → a clear match: register it right away (Undo is there)
 //   "choose"  → sure, but close to number 2: show the 3 choices
+// Every answer also has a `note`: why, in a few words (the live readout
+// under the camera in Sarry Dev, to tune the numbers with real use).
 export type HandsFreeLook =
-  | { kind: "nothing" }
-  | { kind: "sell"; result: SnapResult }
-  | { kind: "choose"; result: SnapResult };
+  | { kind: "nothing"; note: string }
+  | { kind: "sell"; result: SnapResult; note: string }
+  | { kind: "choose"; result: SnapResult; note: string };
 
 // Two pictures at least this alike = "the same scene" (held still / still
 // there). Below CHANGED = "something changed" (the item was taken away).
-// First guesses, to tune with real use.
+// Only a scene whose best match is below BACKGROUND_MAX counts as the empty
+// counter (so an item that scores low is never mistaken for it).
+// First guesses: the readout shows the real numbers to tune them.
 const STILL = 0.9;
 const CHANGED = 0.85;
+const BACKGROUND_MAX = 0.2;
+
+// "Egg 0.41 · Bread 0.22" for the readout
+function scoresNote(result: SnapResult): string {
+  const parts: string[] = [];
+  for (const choice of result.choices.slice(0, 2)) {
+    parts.push(choice.product.name + " " + choice.score.toFixed(2));
+  }
+  return parts.join(" · ");
+}
 
 // A class = a blueprint for an object that keeps its own values (here:
 // what the last pictures looked like) between calls. Each camera screen
@@ -399,7 +418,7 @@ export class HandsFreeSnap {
   private handled: Float32Array | null = null; // the item just registered
 
   async look(db: SQLiteDatabase, uri: string, size: PictureSize): Promise<HandsFreeLook> {
-    const snap = await embedImage(uri, size);
+    const snap = await embedImage(uri, size, CAMERA_ZOOM);
     const now = snap.embedding;
     const before = this.previous;
     this.previous = now;
@@ -407,28 +426,41 @@ export class HandsFreeSnap {
     // 3. Still the item we just handled? Wait until it's taken away.
     if (this.handled !== null) {
       if (similarity(now, this.handled) >= CHANGED) {
-        return { kind: "nothing" };
+        return { kind: "nothing", note: "done · take it away for the next one" };
       }
       this.handled = null;
     }
 
     // 1. Only a still picture (like the one before) is checked
-    if (before === null || similarity(now, before) < STILL) {
-      return { kind: "nothing" };
+    if (before === null) {
+      return { kind: "nothing", note: "looking..." };
+    }
+    const stillness = similarity(now, before);
+    if (stillness < STILL) {
+      return { kind: "nothing", note: "moving (" + stillness.toFixed(2) + ")" };
     }
 
     // 2. The empty counter again: nothing to do (and no database work)
     if (this.background !== null && similarity(now, this.background) >= STILL) {
-      return { kind: "nothing" };
+      return { kind: "nothing", note: "empty counter" };
     }
 
     const result = await resultFor(db, await scoreSnap(db, now), snap);
-    if (result.choices.length === 0 || !result.sure) {
-      this.background = now; // matches nothing: this is the empty counter
-      return { kind: "nothing" };
+    if (result.choices.length === 0) {
+      return { kind: "nothing", note: "no Snap photos yet" };
+    }
+    const best = result.choices[0].score;
+    if (best < BACKGROUND_MAX) {
+      this.background = now; // clearly nothing: remember the empty counter
+      return { kind: "nothing", note: "empty counter? " + scoresNote(result) };
+    }
+    if (!result.sure) {
+      return { kind: "nothing", note: "not sure: " + scoresNote(result) };
     }
     this.handled = now;
-    return result.clearWinner ? { kind: "sell", result: result } : { kind: "choose", result: result };
+    if (result.clearWinner) {
+      return { kind: "sell", result: result, note: "clear: " + scoresNote(result) };
+    }
+    return { kind: "choose", result: result, note: "close: " + scoresNote(result) };
   }
-
 }
