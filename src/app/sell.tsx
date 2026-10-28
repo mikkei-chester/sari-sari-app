@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,7 +15,7 @@ import ReceiptModal from "@/components/ReceiptModal";
 import ScreenTip from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
 import SnapChoices from "@/components/SnapChoices";
-import { findTopSnapProducts, learnFromSnap, prepareSnap, SnapResult, snapNeedsDevBuild } from "@/snap";
+import { findTopSnapProducts, HandsFreeSnap, learnFromSnap, prepareSnap, SnapResult, snapNeedsDevBuild } from "@/snap";
 import { categoryIcon } from "@/categoryIcon";
 import { packBreakdown } from "@/packs";
 
@@ -90,6 +90,11 @@ export default function SellScreen() {
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
   // Settings → "Snap sells by itself when sure" (off by default)
   const [snapAuto, setSnapAuto] = useState(false);
+  // Settings → "Hands-free Snap" (on unless turned off): recognize items
+  // without tapping Snap. The watcher remembers the last pictures (a ref:
+  // it stays the same object while the screen is open).
+  const [handsFree, setHandsFree] = useState(false);
+  const handsFreeRef = useRef(new HandsFreeSnap());
 
   // When the screen opens: get Snap ready (model + numbers in memory) so the
   // first snap is quick, and read the auto-sell choice. No await: the screen
@@ -102,7 +107,37 @@ export default function SellScreen() {
     getSetting(db, "snap_auto_sell")
       .then((saved) => setSnapAuto(saved === "1"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
+    getSetting(db, "snap_hands_free")
+      .then((saved) => setHandsFree(saved !== "0"))
+      .catch((error) => console.log("Couldn't load the Snap choice:", error));
   }, []);
+
+  // Hands-free Snap: the camera took a picture by itself. A clear match is
+  // registered right away (Undo is there); a close one shows the 3 choices.
+  async function handleAutoPicture(uri: string, size: { width: number; height: number }) {
+    if (snapResult !== null || snapLooking) {
+      return;
+    }
+    try {
+      const look = await handsFreeRef.current.look(db, uri, size);
+      if (look.kind === "nothing") {
+        return;
+      }
+      setScanning(false); // rest the camera, like after a barcode
+      if (look.kind === "choose") {
+        setSnapResult(look.result);
+      } else if (mode === "price") {
+        scanOk();
+        setChecked(look.result.choices[0].product);
+        setMessage(t("price.scanNext"));
+        setMessageIsError(false);
+      } else {
+        await sellOne(look.result.choices[0].product);
+      }
+    } catch (error) {
+      console.log("Couldn't check the hands-free picture:", error);
+    }
+  }
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   // The receipt popup after "Done", and the time printed on it
   const [receiptOpen, setReceiptOpen] = useState(false);
@@ -420,7 +455,11 @@ export default function SellScreen() {
       {/* Camera in a rounded frame. While it rests: a ✓ (sold) or ✕ (problem) */}
       <View style={[styles.cameraArea, { height: cameraHeight }]}>
         {scanning ? (
-          <BarcodeScanner onScanned={handleScanned} onSnap={snapNeedsDevBuild() ? undefined : handleSnap} />
+          <BarcodeScanner
+            onScanned={handleScanned}
+            onSnap={snapNeedsDevBuild() ? undefined : handleSnap}
+            onAutoPicture={!snapNeedsDevBuild() && handsFree ? handleAutoPicture : undefined}
+          />
         ) : (
           <View style={styles.pausedBox}>
             <Ionicons

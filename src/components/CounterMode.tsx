@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,7 +31,7 @@ import { cardShadow, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import SnapChoices from "@/components/SnapChoices";
-import { findTopSnapProducts, learnFromSnap, prepareSnap, SnapResult, snapNeedsDevBuild } from "@/snap";
+import { findTopSnapProducts, HandsFreeSnap, learnFromSnap, prepareSnap, SnapResult, snapNeedsDevBuild } from "@/snap";
 
 // One line of the current customer's list
 type CounterItem = {
@@ -87,6 +87,9 @@ export default function CounterMode() {
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
   // Settings → "Snap sells by itself when sure" (off by default)
   const [snapAuto, setSnapAuto] = useState(false);
+  // Settings → "Hands-free Snap" (on unless turned off), and its watcher
+  const [handsFree, setHandsFree] = useState(false);
+  const handsFreeRef = useRef(new HandsFreeSnap());
 
   // When Counter Mode starts: get Snap ready (model + numbers in memory) so
   // the first snap is quick, and read the auto-sell choice. No await.
@@ -98,7 +101,33 @@ export default function CounterMode() {
     getSetting(db, "snap_auto_sell")
       .then((saved) => setSnapAuto(saved === "1"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
+    getSetting(db, "snap_hands_free")
+      .then((saved) => setHandsFree(saved !== "0"))
+      .catch((error) => console.log("Couldn't load the Snap choice:", error));
   }, []);
+
+  // Hands-free Snap: the camera took a picture by itself. A clear match is
+  // added right away (Undo is there); a close one shows the 3 choices.
+  async function handleAutoPicture(uri: string, size: { width: number; height: number }) {
+    if (snapResult !== null || snapPaused) {
+      return;
+    }
+    try {
+      const look = await handsFreeRef.current.look(db, uri, size);
+      if (look.kind === "nothing") {
+        return;
+      }
+      setScanning(false); // rest the camera, like after a barcode
+      if (look.kind === "choose") {
+        setSnapPaused(true);
+        setSnapResult(look.result);
+      } else {
+        await sellSnapped(look.result.choices[0].product);
+      }
+    } catch (error) {
+      console.log("Couldn't check the hands-free picture:", error);
+    }
+  }
 
   // After a pause, turn the camera back on (same as Scan to sell)
   useEffect(() => {
@@ -362,6 +391,7 @@ export default function CounterMode() {
             facing={facing}
             onFlip={() => setFacing(facing === "back" ? "front" : "back")}
             onSnap={snapNeedsDevBuild() ? undefined : handleSnap}
+            onAutoPicture={!snapNeedsDevBuild() && handsFree ? handleAutoPicture : undefined}
           />
         ) : (
           // Resting 2 seconds after a scan. Tap to scan the next one right away.

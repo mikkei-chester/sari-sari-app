@@ -255,14 +255,19 @@ export async function findSnapMatches(
   uri: string,
   knownSize?: PictureSize
 ): Promise<{ matches: SnapMatch[]; snap: EmbeddedImage }> {
-  const photos = await getSnapPhotosForMatching(db);
   const snap = await embedImage(uri, knownSize);
+  return { matches: await scoreSnap(db, snap.embedding), snap: snap };
+}
+
+// A snap's numbers → every product's score, most alike first
+async function scoreSnap(db: SQLiteDatabase, snapEmbedding: Float32Array): Promise<SnapMatch[]> {
+  const photos = await getSnapPhotosForMatching(db);
 
   // Each product's best score: { 12: 0.61, 15: 0.2 }
   const best: Record<number, number> = {};
   for (const photo of photos) {
     const embedding = await photoEmbedding(db, photo);
-    const score = similarity(snap.embedding, embedding);
+    const score = similarity(snapEmbedding, embedding);
     const current = best[photo.productId];
     if (current === undefined || score > current) {
       best[photo.productId] = score;
@@ -287,7 +292,7 @@ export async function findSnapMatches(
     matches.push({ productId: productId, score: best[productId] + bonus });
   }
   matches.sort((a, b) => b.score - a.score);
-  return { matches: matches, snap: snap };
+  return matches;
 }
 
 // The Snap choices: the best 3 products, and how sure Sarry is
@@ -309,8 +314,13 @@ export async function findTopSnapProducts(
   knownSize?: PictureSize
 ): Promise<SnapResult> {
   const found = await findSnapMatches(db, uri, knownSize);
+  return await resultFor(db, found.matches, found.snap);
+}
+
+// Scores → the top 3 products and how sure Sarry is
+async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: EmbeddedImage): Promise<SnapResult> {
   const choices: SnapChoice[] = [];
-  for (const match of found.matches) {
+  for (const match of matches) {
     if (choices.length === 3) {
       break;
     }
@@ -325,7 +335,7 @@ export async function findTopSnapProducts(
     choices: choices,
     sure: choices.length > 0 && first >= SNAP_SURE,
     clearWinner: first >= SNAP_AUTO_SCORE && first - second >= SNAP_AUTO_LEAD,
-    snap: found.snap,
+    snap: snap,
   };
 }
 
@@ -353,4 +363,72 @@ export async function learnFromSnap(db: SQLiteDatabase, productId: number, snap:
   } catch (error) {
     console.log("Snap couldn't learn from this sale:", error);
   }
+}
+
+// ─── Hands-free Snap: recognize an item without tapping Snap ─────────
+//
+// The scanner takes a small picture about every second (when it sees no
+// barcode) and hands it to look(). look() decides, from picture to picture:
+//   1. "Changed, then still": only a picture that looks like the one before
+//      (someone holds the item still) is checked. Passing hands are ignored.
+//   2. The empty counter learns itself: a still picture that matches no
+//      product is remembered as the background and skipped quickly next time.
+//   3. One per item: after an item is registered (or its choices shown),
+//      nothing happens until the picture changes (the item is taken away).
+// What it gives back:
+//   "nothing" → keep looking
+//   "sell"    → a clear match: register it right away (Undo is there)
+//   "choose"  → sure, but close to number 2: show the 3 choices
+export type HandsFreeLook =
+  | { kind: "nothing" }
+  | { kind: "sell"; result: SnapResult }
+  | { kind: "choose"; result: SnapResult };
+
+// Two pictures at least this alike = "the same scene" (held still / still
+// there). Below CHANGED = "something changed" (the item was taken away).
+// First guesses, to tune with real use.
+const STILL = 0.9;
+const CHANGED = 0.85;
+
+// A class = a blueprint for an object that keeps its own values (here:
+// what the last pictures looked like) between calls. Each camera screen
+// makes ONE with `new HandsFreeSnap()` and keeps it in a ref.
+export class HandsFreeSnap {
+  private previous: Float32Array | null = null; // the picture before this one
+  private background: Float32Array | null = null; // the empty counter
+  private handled: Float32Array | null = null; // the item just registered
+
+  async look(db: SQLiteDatabase, uri: string, size: PictureSize): Promise<HandsFreeLook> {
+    const snap = await embedImage(uri, size);
+    const now = snap.embedding;
+    const before = this.previous;
+    this.previous = now;
+
+    // 3. Still the item we just handled? Wait until it's taken away.
+    if (this.handled !== null) {
+      if (similarity(now, this.handled) >= CHANGED) {
+        return { kind: "nothing" };
+      }
+      this.handled = null;
+    }
+
+    // 1. Only a still picture (like the one before) is checked
+    if (before === null || similarity(now, before) < STILL) {
+      return { kind: "nothing" };
+    }
+
+    // 2. The empty counter again: nothing to do (and no database work)
+    if (this.background !== null && similarity(now, this.background) >= STILL) {
+      return { kind: "nothing" };
+    }
+
+    const result = await resultFor(db, await scoreSnap(db, now), snap);
+    if (result.choices.length === 0 || !result.sure) {
+      this.background = now; // matches nothing: this is the empty counter
+      return { kind: "nothing" };
+    }
+    this.handled = now;
+    return result.clearWinner ? { kind: "sell", result: result } : { kind: "choose", result: result };
+  }
+
 }

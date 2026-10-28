@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { BarcodeScanningResult, CameraView, useCameraPermissions } from "expo-camera";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -21,7 +21,16 @@ type BarcodeScannerProps = {
   // with THIS camera (for items without a barcode) and gives its file uri
   // and size. Leave it out where Snap can't run (Expo Go).
   onSnap?: (uri: string, size: { width: number; height: number }) => void;
+  // If given: hands-free Snap. About every second (while no barcode is in
+  // view) a small picture is taken by itself and handed over; the screen
+  // decides what's in it (HandsFreeSnap in src/snap.ts).
+  onAutoPicture?: (uri: string, size: { width: number; height: number }) => Promise<void>;
 };
+
+// Hands-free Snap: how often a picture is taken, and how long a barcode
+// "counts" after it was last seen (a barcode in view = no pictures)
+const AUTO_EVERY_MS = 1000;
+const BARCODE_QUIET_MS = 1500;
 
 // How long the frame stays green before the result is handed over (ms),
 // so you can see the scanner "lock on" to the barcode
@@ -42,6 +51,55 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   // (Turning barcode reading off REBUILDS the camera on Android, and a
   // picture taken at that moment fails: "Failed to capture image".)
   const snappingRef = useRef(false);
+  // Hands-free Snap: is the camera ready, when was a barcode last seen, and
+  // the screen's newest callback (a ref: the loop below always calls the
+  // newest one without restarting)
+  const cameraReadyRef = useRef(false);
+  const lastBarcodeAtRef = useRef(0);
+  const autoPictureRef = useRef(props.onAutoPicture);
+  autoPictureRef.current = props.onAutoPicture;
+  const autoOn = props.onAutoPicture !== undefined;
+
+  // The hands-free loop: wait a second, take a small silent picture, let the
+  // screen look at it, repeat. It stops when the camera goes away (the
+  // `return` function runs then and sets stopped).
+  useEffect(() => {
+    if (!autoOn) {
+      return;
+    }
+    let stopped = false;
+    // `new Promise` + setTimeout = a pause we can `await`
+    const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+    async function loop() {
+      while (!stopped) {
+        await pause(AUTO_EVERY_MS);
+        const busy = snappingRef.current || !cameraReadyRef.current || cameraRef.current === null;
+        const barcodeInView = Date.now() - lastBarcodeAtRef.current < BARCODE_QUIET_MS;
+        if (stopped || busy || barcodeInView || autoPictureRef.current === undefined) {
+          continue;
+        }
+        // Same as a Snap: barcodes are ignored while the picture is taken,
+        // and NO camera setting changes (that would restart the camera)
+        snappingRef.current = true;
+        try {
+          const picture = await cameraRef.current!.takePictureAsync({ quality: 0.2, shutterSound: false });
+          snappingRef.current = false;
+          if (!stopped) {
+            await autoPictureRef.current(picture.uri, { width: picture.width, height: picture.height });
+          }
+        } catch (error) {
+          console.log("Hands-free Snap picture didn't work:", error);
+        }
+        snappingRef.current = false;
+      }
+    }
+
+    loop();
+    return () => {
+      stopped = true;
+    };
+  }, [autoOn]);
   // `permission` = has the user allowed the camera? (null while still checking)
   // `requestPermission` = shows the phone's "Allow camera?" popup
   const [permission, requestPermission] = useCameraPermissions();
@@ -62,6 +120,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
 
   // The camera calls this many times per second while a barcode is in view.
   function handleScanned(result: BarcodeScanningResult) {
+    lastBarcodeAtRef.current = Date.now(); // hands-free waits while a barcode is in view
     if (snappingRef.current) {
       return; // taking a Snap picture: ignore barcodes for now
     }
@@ -141,6 +200,9 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
         }}
         // undefined = stop scanning. So after the first code, it stops.
         onBarcodeScanned={found ? undefined : handleScanned}
+        onCameraReady={() => {
+          cameraReadyRef.current = true;
+        }}
       />
 
       {/* The aiming frame: 4 corner brackets in the middle.

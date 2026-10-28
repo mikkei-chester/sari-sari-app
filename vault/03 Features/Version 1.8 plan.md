@@ -53,6 +53,8 @@ Where the ~0.5–1 s goes today: a full-size camera picture → resized twice �
 - [x] Report: Sarry's line on 7 / 30 days no longer says "today".
 - [x] Pay online → Send QR in chat sends a PNG of the QR **with the amount** (hidden `QRCode` → `toDataURL` → cache file).
 - [x] **Error log** (`src/errorLog.ts`, More → Error log): crashes, console.error, every "Couldn't..." line → `error-log.json` (newest 200); Share as text, Clear.
+- [x] **Hands-free Snap** (Option A, Mikkei: "your call", 2026-10-28): the scanner takes a small silent picture every ~1 s when no barcode is in view (`onAutoPicture`); `HandsFreeSnap.look()` in snap.ts: changed-then-still (2 pictures ≥ 0.9 alike), the empty counter is learned as the background, one per item (waits until the picture changes, < 0.85). Clear match → added right away (Undo); sure but close → the 3 tiles; weak → ignored. Settings → Scanning → **Hands-free Snap** (on by default; the old switch is now "Snap button sells by itself when sure"). Thresholds are first guesses.
+- [x] Screenshots review (2026-10-28): Sarry grows with a tall bubble (`useSarrySize`, Home + tips); Catalogue tip gets side room; scanner frame fits the camera, buttons in a right column, hint moved under the camera.
 - [ ] 2. Measure on the APK, 500 test products, Home header split, speed log
 - [ ] 3 Phase 2 research (vision-camera live Snap)
 - [ ] 4. Visual review (needs screenshots)

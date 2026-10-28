@@ -95,6 +95,8 @@ export default function SettingsScreen() {
   const [soundOn, setSoundOn] = useState(true);
   // Snap: sell by itself when Sarry is very sure (off by default)
   const [snapAuto, setSnapAuto] = useState(false);
+  // Snap: recognize items without tapping Snap (on unless turned off)
+  const [handsFree, setHandsFree] = useState(true);
   // Reminders (phone notifications): which are on, and the closing hour
   const [remindLow, setRemindLow] = useState(false);
   const [remindClose, setRemindClose] = useState(false);
@@ -145,6 +147,9 @@ export default function SettingsScreen() {
     getSetting(db, "snap_auto_sell")
       .then((saved) => setSnapAuto(saved === "1"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
+    getSetting(db, "snap_hands_free")
+      .then((saved) => setHandsFree(saved !== "0"))
+      .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "scan_sound")
       .then((saved) => setSoundOn(saved !== "0"))
       .catch((error) => console.log("Couldn't load the scan sound:", error));
@@ -152,6 +157,13 @@ export default function SettingsScreen() {
       .then((saved) => setGoalText(saved ?? ""))
       .catch((error) => console.log("Couldn't load the goal:", error));
   }, []);
+
+  function toggleHandsFree(on: boolean) {
+    setHandsFree(on);
+    setSetting(db, "snap_hands_free", on ? "1" : "0").catch((error) =>
+      console.log("Couldn't save the Snap choice:", error)
+    );
+  }
 
   function toggleSnapAuto(on: boolean) {
     setSnapAuto(on);
@@ -490,7 +502,22 @@ export default function SettingsScreen() {
             accessibilityLabel={t("settings.scanSound")}
           />
         </View>
-        {/* Snap auto-sell: only where Snap can run (not Expo Go) */}
+        {/* Snap choices: only where Snap can run (not Expo Go) */}
+        {snapNeedsDevBuild() ? null : (
+          <View style={[styles.switchRow, styles.switchRowGap]}>
+            <View style={styles.switchText}>
+              <Text style={styles.switchTitle}>{t("settings.handsFree")}</Text>
+              <Text style={styles.note}>{t("settings.handsFreeHint")}</Text>
+            </View>
+            <Switch
+              value={handsFree}
+              onValueChange={toggleHandsFree}
+              trackColor={{ false: colors.border, true: colors.green }}
+              thumbColor={colors.white}
+              accessibilityLabel={t("settings.handsFree")}
+            />
+          </View>
+        )}
         {snapNeedsDevBuild() ? null : (
           <View style={[styles.switchRow, styles.switchRowGap]}>
             <View style={styles.switchText}>
