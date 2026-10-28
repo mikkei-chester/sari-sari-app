@@ -13,7 +13,7 @@ Set up 2026-10-28 when the EAS free builds ran out (they reset on the 1st of eac
 | Gradle cache | `D:\Android\gradle` |
 | Last build's log | `D:\Android\build-log.txt` |
 
-User environment variables (Windows → "Edit environment variables for your account"): `JAVA_HOME=D:\\Android\\jdk17`, `ANDROID_HOME` and `ANDROID_SDK_ROOT=D:\\Android\\Sdk`, `GRADLE_USER_HOME=D:\\Android\\gradle`, and `D:\\Android\\Sdk\\platform-tools` in Path. No Android Studio, no emulator (I test on my phone).
+User environment variables (Windows → "Edit environment variables for your account"): `JAVA_HOME=D:\Android\jdk17`, `ANDROID_HOME` and `ANDROID_SDK_ROOT=D:\Android\Sdk`, `GRADLE_USER_HOME=D:\Android\gradle`, and `D:\Android\Sdk\platform-tools` in Path. No Android Studio, no emulator (I test on my phone).
 
 ## Build Sarry Dev (development client)
 In PowerShell, in the project folder (stop the Expo server first):
