@@ -120,6 +120,9 @@ type TileProps = {
   count?: number; // shown as a bubble when above 0
   highlight?: boolean;
   advanced?: boolean; // money/report tools: hidden in Simple mode
+  // true = no fade-in (inside the More sheet: 12 tiles fading in one by one
+  // took about 0.6 s, so the sheet felt slow)
+  still?: boolean;
   onPress: () => void;
 };
 
@@ -139,7 +142,10 @@ function Tile(props: TileProps) {
   return (
     // The fade-in is on this wrapper; the press-shrink is on the tile inside
     // (Reanimated: two animations must not share one element's transform)
-    <Animated.View entering={FadeInDown.delay(props.index * 30).duration(260)} style={styles.tileOuter}>
+    <Animated.View
+      entering={props.still ? undefined : FadeInDown.delay(props.index * 30).duration(260)}
+      style={styles.tileOuter}
+    >
     <PressableScale
       // Every tile looks the same: the count bubble alone says "look here"
       // (a whole red tile looked like an error), and Fast Sell stands out by
@@ -1971,7 +1977,7 @@ export default function Index() {
       <Sheet visible={moreOpen} title={t("home.allOps")} onClose={() => setMoreOpen(false)}>
         <View style={styles.tileGrid}>
           {shownOps.map((op, index) => (
-            <Tile key={op.title} index={index} {...op} onPress={() => runFromSheet(op)} />
+            <Tile key={op.title} index={index} {...op} still onPress={() => runFromSheet(op)} />
           ))}
         </View>
       </Sheet>
