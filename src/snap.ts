@@ -22,18 +22,16 @@ import {
   getLearnedSnapPhotos,
   getProductById,
   getSalesAroundThisHour,
+  getSetting,
   getSnapPhotosForMatching,
   Product,
+  setSetting,
   setSnapEmbedding,
   SnapPhotoForMatching,
 } from "@/db";
 import { deletePhotoFile, photoUri, savePhotoBytes } from "@/photos";
 
 const SIZE = 224; // the model's picture size
-// Camera pictures (Snap button + hands-free) keep only the middle part, about
-// where the aiming frame is, so the item fills the picture like in my Snap
-// photos (close-ups). 0.65 = the middle 65% of the picture's short side.
-export const CAMERA_ZOOM = 0.65;
 
 // True in Expo Go: the model library isn't inside it
 export function snapNeedsDevBuild(): boolean {
@@ -58,11 +56,12 @@ export async function loadSnapModel(): Promise<TfliteModel> {
   return loadedModel as TfliteModel;
 }
 
-// What embedImage gives back: the 1024 numbers, and the small 224 × 224
-// copy of the picture it made (kept when Snap learns from a sale)
+// What embedImage gives back: the 1024 numbers, the small 224 × 224 copy of
+// the picture it made (kept when Snap learns from a sale), and how sharp it is
 export type EmbeddedImage = {
   embedding: Float32Array;
   smallUri: string;
+  sharpness: number; // bigger = sharper (see sharpnessOf)
 };
 
 // A picture's width and height, when we already know them
@@ -72,8 +71,8 @@ export type PictureSize = {
 };
 
 // Photo file (its full uri) → 1024 numbers.
-// Steps: shrink to 224 × 224 → read the JPEG's pixels → divide each by 255
-// → run the model → make the length 1 (see `similarity` below).
+// Steps: cut the middle square → shrink to 224 × 224 → read the JPEG's
+// pixels → divide each by 255 → run the model → make the length 1.
 // `knownSize`: the picture's size if we already know it (the camera tells
 // us), which saves reading the whole picture once just to measure it.
 // `zoom`: keep only the middle part of the square (1 = all of it).
@@ -119,7 +118,33 @@ export async function embedImage(uri: string, knownSize?: PictureSize, zoom: num
   }
 
   const embedding = await runModel(model, input);
-  return { embedding: embedding, smallUri: small.uri };
+  return { embedding: embedding, smallUri: small.uri, sharpness: sharpnessOf(pixels.data) };
+}
+
+// How sharp a 224 × 224 picture is. On a sharp edge, a pixel is very
+// different from its 4 neighbours; on a blurry one they fade into each other.
+// So: for every pixel, (4 × itself − the 4 neighbours), in grey; the spread
+// (variance) of those numbers is big for sharp pictures, small for blurry
+// ones. (Professionals call it "variance of the Laplacian".)
+function sharpnessOf(rgb: Uint8Array): number {
+  const grey = new Float32Array(SIZE * SIZE);
+  for (let i = 0; i < grey.length; i++) {
+    grey[i] = 0.299 * rgb[i * 3] + 0.587 * rgb[i * 3 + 1] + 0.114 * rgb[i * 3 + 2];
+  }
+  let sum = 0;
+  let sumOfSquares = 0;
+  let count = 0;
+  for (let y = 1; y < SIZE - 1; y++) {
+    for (let x = 1; x < SIZE - 1; x++) {
+      const i = y * SIZE + x;
+      const edge = 4 * grey[i] - grey[i - 1] - grey[i + 1] - grey[i - SIZE] - grey[i + SIZE];
+      sum = sum + edge;
+      sumOfSquares = sumOfSquares + edge * edge;
+      count = count + 1;
+    }
+  }
+  const mean = sum / count;
+  return sumOfSquares / count - mean * mean;
 }
 
 // The model part: pixel numbers in, 1024 numbers (length 1) out
@@ -132,20 +157,23 @@ async function runModel(model: TfliteModel, input: Float32Array): Promise<Float3
   // memory for every run, so without a copy, the next photo would overwrite
   // this one's numbers (every photo then looked 100% alike: all 1.00).
   const embedding = new Float32Array(outputs[0]).slice();
+  return normalize(embedding);
+}
 
-  // Make the list's "length" 1 (divide by its size). Then comparing two
-  // photos is just multiplying and adding (see similarity).
+// Make a list's "length" 1 (divide by its size). Then comparing two photos
+// is just multiplying and adding (see similarity).
+function normalize(list: Float32Array): Float32Array {
   let sumOfSquares = 0;
-  for (let i = 0; i < embedding.length; i++) {
-    sumOfSquares = sumOfSquares + embedding[i] * embedding[i];
+  for (let i = 0; i < list.length; i++) {
+    sumOfSquares = sumOfSquares + list[i] * list[i];
   }
   const size = Math.sqrt(sumOfSquares);
   if (size > 0) {
-    for (let i = 0; i < embedding.length; i++) {
-      embedding[i] = embedding[i] / size;
+    for (let i = 0; i < list.length; i++) {
+      list[i] = list[i] / size;
     }
   }
-  return embedding;
+  return list;
 }
 
 // Just the numbers (the Snap test and saving a new Snap photo use this)
@@ -165,21 +193,106 @@ export function similarity(a: Float32Array, b: Float32Array): number {
   return total;
 }
 
-// ─── Saving embeddings, and finding the best products for a snap ────
+// A product's "average look": all its photos' numbers added up, then made
+// length 1 again (professionals call it the "centroid" or "prototype")
+export function averageLook(embeddings: Float32Array[]): Float32Array {
+  const total = new Float32Array(embeddings[0].length);
+  for (const embedding of embeddings) {
+    for (let i = 0; i < total.length; i++) {
+      total[i] = total[i] + embedding[i];
+    }
+  }
+  return normalize(total);
+}
 
-// Below this, Sarry isn't sure (from the first phone test: right product
-// about 0.6, wrong ones 0.1 to 0.26). Check again with more products.
-export const SNAP_SURE = 0.35;
-// Auto-sell (Settings, off by default) only when the best is at least this
-// good AND this far ahead of number 2: a "clear winner"
-export const SNAP_AUTO_SCORE = 0.5;
-export const SNAP_AUTO_LEAD = 0.2;
+// ─── Camera pictures: 3 crops ────────────────────────────────────────
+
+// A camera picture is looked at 3 ways: the middle 50%, 65% and 80% of its
+// short side, so a small item (one candy) and a big one (a bag of rice) both
+// fill one of them. For each product the best of the 3 counts.
+export const CAMERA_CROPS = [0.5, 0.65, 0.8];
+
+export type CameraLook = {
+  crops: EmbeddedImage[]; // one per CAMERA_CROPS
+  main: EmbeddedImage; // the 65% crop: kept when Snap learns, used for "still?"
+};
+
+// Camera picture → its 3 crops. To keep it quick, the big picture is
+// shrunk ONCE (the 80% middle, at 448 × 448); the 3 crops come from that.
+export async function embedCamera(uri: string, size: PictureSize): Promise<CameraLook> {
+  const widest = CAMERA_CROPS[CAMERA_CROPS.length - 1];
+  const side = Math.round(Math.min(size.width, size.height) * widest);
+  const context = ImageManipulator.manipulate(uri);
+  context.crop({
+    originX: Math.floor((size.width - side) / 2),
+    originY: Math.floor((size.height - side) / 2),
+    width: side,
+    height: side,
+  });
+  context.resize({ width: SIZE * 2, height: SIZE * 2 });
+  const image = await context.renderAsync();
+  const base = await image.saveAsync({ compress: 0.95, format: SaveFormat.JPEG });
+  const baseSize = { width: SIZE * 2, height: SIZE * 2 };
+
+  const crops: EmbeddedImage[] = [];
+  for (const crop of CAMERA_CROPS) {
+    crops.push(await embedImage(base.uri, baseSize, crop / widest));
+  }
+  return { crops: crops, main: crops[1] };
+}
+
+// ─── The numbers Snap decides with (tunable) ─────────────────────────
+
+// These start as my first guesses; Snap test → Calibrate works out better
+// ones from the store's own photos and saves them in settings.
+//   sure:      below this, Sarry isn't sure (ignored / "Not sure")
+//   autoScore: a "clear winner" is at least this good ...
+//   autoLead:  ... and at least this far ahead of number 2
+//   mixAverage: also compare with each product's average look
+export type SnapTuning = {
+  sure: number;
+  autoScore: number;
+  autoLead: number;
+  mixAverage: boolean;
+};
+
+export const DEFAULT_TUNING: SnapTuning = { sure: 0.35, autoScore: 0.5, autoLead: 0.2, mixAverage: false };
+
+// The numbers in use right now (loaded from settings by prepareSnap)
+let tuning: SnapTuning = { ...DEFAULT_TUNING };
+
+export function currentTuning(): SnapTuning {
+  return tuning;
+}
+
+export async function loadSnapTuning(db: SQLiteDatabase) {
+  const saved = await getSetting(db, "snap_tuning");
+  if (saved !== null) {
+    try {
+      // { ...defaults, ...saved }: anything missing in the saved one keeps its default
+      tuning = { ...DEFAULT_TUNING, ...(JSON.parse(saved) as Partial<SnapTuning>) };
+    } catch {
+      tuning = { ...DEFAULT_TUNING };
+    }
+  }
+}
+
+export async function saveSnapTuning(db: SQLiteDatabase, next: SnapTuning | null) {
+  tuning = next === null ? { ...DEFAULT_TUNING } : next;
+  await setSetting(db, "snap_tuning", next === null ? null : JSON.stringify(next));
+}
+
 // Habit tie-breaker: at most this much is added to a product's score when
 // it's often sold around this hour (enough to break a near tie, never more)
 export const HABIT_BONUS = 0.04;
 // Snap learns from sales: at most this many learned photos per product
 // (the oldest goes when a new one comes). Photos you took yourself stay.
 export const LEARNED_MAX = 7;
+// Pictures less sharp than this are skipped by hands-free Snap (blurry or
+// moving). A first guess: the readout under the camera shows the real values.
+export const SHARP_MIN = 30;
+
+// ─── Saving embeddings, and finding the best products for a snap ────
 
 // Float32Array → bytes for SQLite. Each number is 4 bytes, so 1024 numbers
 // = 4096 bytes. A Uint8Array "view" reads the same memory byte by byte.
@@ -224,13 +337,15 @@ export async function saveSnapEmbedding(db: SQLiteDatabase, photoId: number, fil
 }
 
 // Get Snap ready while the camera screen opens, so the first snap is quick:
-// load the model, run it once on a blank picture (the first run is always
-// the slowest), and fill the memory cache. Call it WITHOUT await.
+// load the model and the tuned numbers, run the model once on a blank
+// picture (the first run is always the slowest), and fill the memory cache.
+// Call it WITHOUT await.
 let preparing: Promise<void> | null = null;
 
 export function prepareSnap(db: SQLiteDatabase): Promise<void> {
   if (preparing === null) {
     preparing = (async () => {
+      await loadSnapTuning(db);
       const model = await loadSnapModel();
       await runModel(model, new Float32Array(SIZE * SIZE * 3));
       const photos = await getSnapPhotosForMatching(db);
@@ -250,33 +365,50 @@ export function prepareSnap(db: SQLiteDatabase): Promise<void> {
 // One product's score for a snap
 export type SnapMatch = {
   productId: number;
-  score: number; // 0 to 1: its MOST alike Snap photo, + the habit bonus
+  score: number; // 0 to 1, + the habit bonus
 };
+
+// A product's score against one snap crop: its most alike photo, or (with
+// mixAverage) half that + half the likeness to its average look
+export function productScore(snap: Float32Array, photos: Float32Array[], average: Float32Array | null): number {
+  let best = -1;
+  for (const photo of photos) {
+    best = Math.max(best, similarity(snap, photo));
+  }
+  if (average === null) {
+    return best;
+  }
+  return 0.5 * best + 0.5 * similarity(snap, average);
+}
 
 // A new photo (uri) → products, most alike first, plus the snap's own
 // numbers and small picture (to learn from it after the sale).
+// With `knownSize` it's a camera picture: its 3 crops are checked.
 export async function findSnapMatches(
   db: SQLiteDatabase,
   uri: string,
   knownSize?: PictureSize
 ): Promise<{ matches: SnapMatch[]; snap: EmbeddedImage }> {
-  const snap = await embedImage(uri, knownSize, knownSize !== undefined ? CAMERA_ZOOM : 1);
-  return { matches: await scoreSnap(db, snap.embedding), snap: snap };
+  if (knownSize !== undefined) {
+    const look = await embedCamera(uri, knownSize);
+    return { matches: await scoreSnap(db, look.crops.map((crop) => crop.embedding)), snap: look.main };
+  }
+  const snap = await embedImage(uri);
+  return { matches: await scoreSnap(db, [snap.embedding]), snap: snap };
 }
 
-// A snap's numbers → every product's score, most alike first
-async function scoreSnap(db: SQLiteDatabase, snapEmbedding: Float32Array): Promise<SnapMatch[]> {
+// A snap's numbers (one per crop) → every product's score, most alike
+// first. Each product counts its best crop.
+async function scoreSnap(db: SQLiteDatabase, crops: Float32Array[]): Promise<SnapMatch[]> {
   const photos = await getSnapPhotosForMatching(db);
 
-  // Each product's best score: { 12: 0.61, 15: 0.2 }
-  const best: Record<number, number> = {};
+  // Each product's photos: { 12: [a, b, c], 15: [d] }
+  const byProduct: Record<number, Float32Array[]> = {};
   for (const photo of photos) {
-    const embedding = await photoEmbedding(db, photo);
-    const score = similarity(snapEmbedding, embedding);
-    const current = best[photo.productId];
-    if (current === undefined || score > current) {
-      best[photo.productId] = score;
+    if (byProduct[photo.productId] === undefined) {
+      byProduct[photo.productId] = [];
     }
+    byProduct[photo.productId].push(await photoEmbedding(db, photo));
   }
 
   // Habit tie-breaker: a small bonus for what's usually sold at this hour.
@@ -287,14 +419,19 @@ async function scoreSnap(db: SQLiteDatabase, snapEmbedding: Float32Array): Promi
     mostSold = Math.max(mostSold, habits[Number(id)]);
   }
 
-  // Turn { id: score } into a list and sort it, biggest score first.
-  // Object.keys gives the ids as TEXT, so Number(...) makes them numbers again.
+  // Object.keys gives the ids as TEXT, so Number(...) makes them numbers again
   const matches: SnapMatch[] = [];
-  for (const id of Object.keys(best)) {
+  for (const id of Object.keys(byProduct)) {
     const productId = Number(id);
+    const own = byProduct[productId];
+    const average = tuning.mixAverage ? averageLook(own) : null;
+    let best = -1;
+    for (const crop of crops) {
+      best = Math.max(best, productScore(crop, own, average));
+    }
     const sold = habits[productId] ?? 0;
     const bonus = mostSold > 0 ? HABIT_BONUS * (sold / mostSold) : 0;
-    matches.push({ productId: productId, score: best[productId] + bonus });
+    matches.push({ productId: productId, score: best + bonus });
   }
   matches.sort((a, b) => b.score - a.score);
   return matches;
@@ -308,8 +445,8 @@ export type SnapChoice = {
 
 export type SnapResult = {
   choices: SnapChoice[]; // empty = no Snap photos saved yet
-  sure: boolean; // false = even the best is below SNAP_SURE
-  clearWinner: boolean; // true = good enough to auto-sell (if that's on)
+  sure: boolean; // false = even the best is below tuning.sure
+  clearWinner: boolean; // true = good enough to auto-sell / add by itself
   snap: EmbeddedImage; // the snap itself, to learn from after a sale
 };
 
@@ -338,8 +475,8 @@ async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: Embedde
   const second = choices.length > 1 ? choices[1].score : 0;
   return {
     choices: choices,
-    sure: choices.length > 0 && first >= SNAP_SURE,
-    clearWinner: first >= SNAP_AUTO_SCORE && first - second >= SNAP_AUTO_LEAD,
+    sure: choices.length > 0 && first >= tuning.sure,
+    clearWinner: first >= tuning.autoScore && first - second >= tuning.autoLead,
     snap: snap,
   };
 }
@@ -372,13 +509,16 @@ export async function learnFromSnap(db: SQLiteDatabase, productId: number, snap:
 
 // ─── Hands-free Snap: recognize an item without tapping Snap ─────────
 //
-// The scanner takes a small picture about every second (when it sees no
+// The scanner takes a small picture every ~2 seconds (when it sees no
 // barcode) and hands it to look(). look() decides, from picture to picture:
+//   0. Sharp enough? Blurry or moving pictures are skipped.
 //   1. "Changed, then still": only a picture that looks like the one before
 //      (someone holds the item still) is checked. Passing hands are ignored.
-//   2. The empty counter learns itself: a still picture that matches no
-//      product is remembered as the background and skipped quickly next time.
-//   3. One per item: after an item is registered (or its choices shown),
+//   2. The empty counter learns itself: a still picture whose best match is
+//      clearly nothing is remembered as the background, skipped next time.
+//   3. Votes: the still pictures in a row (up to 3) are added up, so one
+//      unlucky picture can't decide alone.
+//   4. One per item: after an item is registered (or its choices shown),
 //      nothing happens until the picture changes (the item is taken away).
 // What it gives back:
 //   "nothing" → keep looking
@@ -399,6 +539,7 @@ export type HandsFreeLook =
 const STILL = 0.9;
 const CHANGED = 0.85;
 const BACKGROUND_MAX = 0.2;
+const VOTES_MAX = 3;
 
 // "Egg 0.41 · Bread 0.22" for the readout
 function scoresNote(result: SnapResult): string {
@@ -413,17 +554,18 @@ function scoresNote(result: SnapResult): string {
 // what the last pictures looked like) between calls. Each camera screen
 // makes ONE with `new HandsFreeSnap()` and keeps it in a ref.
 export class HandsFreeSnap {
-  private previous: Float32Array | null = null; // the picture before this one
+  private previous: CameraLook | null = null; // the picture before this one
   private background: Float32Array | null = null; // the empty counter
   private handled: Float32Array | null = null; // the item just registered
+  private votes: SnapMatch[][] = []; // the scores of the still pictures in a row
 
   async look(db: SQLiteDatabase, uri: string, size: PictureSize): Promise<HandsFreeLook> {
-    const snap = await embedImage(uri, size, CAMERA_ZOOM);
-    const now = snap.embedding;
+    const look = await embedCamera(uri, size);
+    const now = look.main.embedding;
     const before = this.previous;
-    this.previous = now;
+    this.previous = look;
 
-    // 3. Still the item we just handled? Wait until it's taken away.
+    // 4. Still the item we just handled? Wait until it's taken away.
     if (this.handled !== null) {
       if (similarity(now, this.handled) >= CHANGED) {
         return { kind: "nothing", note: "done · take it away for the next one" };
@@ -431,36 +573,72 @@ export class HandsFreeSnap {
       this.handled = null;
     }
 
+    // 0. Blurry or moving: skip it (and start the votes again)
+    const sharp = look.main.sharpness;
+    if (sharp < SHARP_MIN) {
+      this.votes = [];
+      return { kind: "nothing", note: "blurry (" + Math.round(sharp) + ")" };
+    }
+
     // 1. Only a still picture (like the one before) is checked
     if (before === null) {
       return { kind: "nothing", note: "looking..." };
     }
-    const stillness = similarity(now, before);
+    const stillness = similarity(now, before.main.embedding);
     if (stillness < STILL) {
+      this.votes = [];
       return { kind: "nothing", note: "moving (" + stillness.toFixed(2) + ")" };
     }
 
     // 2. The empty counter again: nothing to do (and no database work)
     if (this.background !== null && similarity(now, this.background) >= STILL) {
+      this.votes = [];
       return { kind: "nothing", note: "empty counter" };
     }
 
-    const result = await resultFor(db, await scoreSnap(db, now), snap);
+    // 3. Votes: the first still picture also counts the one before it
+    if (this.votes.length === 0) {
+      this.votes.push(await scoreSnap(db, before.crops.map((crop) => crop.embedding)));
+    }
+    this.votes.push(await scoreSnap(db, look.crops.map((crop) => crop.embedding)));
+    if (this.votes.length > VOTES_MAX) {
+      this.votes.shift(); // keep the newest ones
+    }
+    const result = await resultFor(db, averageVotes(this.votes), look.main);
+    const votesNote = " (" + this.votes.length + " pictures)";
+
     if (result.choices.length === 0) {
       return { kind: "nothing", note: "no Snap photos yet" };
     }
-    const best = result.choices[0].score;
-    if (best < BACKGROUND_MAX) {
+    if (result.choices[0].score < BACKGROUND_MAX) {
       this.background = now; // clearly nothing: remember the empty counter
+      this.votes = [];
       return { kind: "nothing", note: "empty counter? " + scoresNote(result) };
     }
     if (!result.sure) {
-      return { kind: "nothing", note: "not sure: " + scoresNote(result) };
+      return { kind: "nothing", note: "not sure: " + scoresNote(result) + votesNote };
     }
     this.handled = now;
+    this.votes = [];
     if (result.clearWinner) {
-      return { kind: "sell", result: result, note: "clear: " + scoresNote(result) };
+      return { kind: "sell", result: result, note: "clear: " + scoresNote(result) + votesNote };
     }
-    return { kind: "choose", result: result, note: "close: " + scoresNote(result) };
+    return { kind: "choose", result: result, note: "close: " + scoresNote(result) + votesNote };
   }
+}
+
+// Several pictures' scores → one list: each product's average score
+function averageVotes(votes: SnapMatch[][]): SnapMatch[] {
+  const total: Record<number, number> = {};
+  for (const vote of votes) {
+    for (const match of vote) {
+      total[match.productId] = (total[match.productId] ?? 0) + match.score;
+    }
+  }
+  const matches: SnapMatch[] = [];
+  for (const id of Object.keys(total)) {
+    matches.push({ productId: Number(id), score: total[Number(id)] / votes.length });
+  }
+  matches.sort((a, b) => b.score - a.score);
+  return matches;
 }

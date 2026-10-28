@@ -83,7 +83,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
         // and NO camera setting changes (that would restart the camera)
         snappingRef.current = true;
         try {
-          const picture = await cameraRef.current!.takePictureAsync({ quality: 0.2, shutterSound: false });
+          const picture = await cameraRef.current!.takePictureAsync({ quality: 0.5, shutterSound: false });
           snappingRef.current = false;
           if (!stopped) {
             await autoPictureRef.current(picture.uri, { width: picture.width, height: picture.height });
@@ -144,7 +144,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
     try {
       // Lower quality = a smaller file, ready sooner (Snap shrinks it to
       // 224 × 224 anyway). No shutter sound at a busy counter.
-      const picture = await cameraRef.current.takePictureAsync({ quality: 0.4, shutterSound: false });
+      const picture = await cameraRef.current.takePictureAsync({ quality: 0.6, shutterSound: false });
       props.onSnap(picture.uri, { width: picture.width, height: picture.height });
     } catch (error) {
       console.log("Couldn't take the Snap picture:", error);
