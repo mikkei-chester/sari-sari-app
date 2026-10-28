@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: 1.8.0
 ---
 # Version 1.8 plan
@@ -42,6 +42,20 @@ Where the ~0.5–1 s goes today: a full-size camera picture → resized twice �
 ## Mikkei's picks (2026-10-28)
 - Snap: Phase 1 + **learns from every sale** + **habit tie-breaker** + **auto-sell when very sure** (Settings, off by default) + **research live Snap** (Phase 2).
 - Extras: **error log for testers**, **amount QR in chat**, **Report "today" fix**. (Not now: amount chips in Snap.)
+
+## Built 2026-10-28 (Mikkei away, ⚠ NONE tested on the phone)
+- [x] 1. More sheet keeps its own open/closed state (`MoreOpsSheet` in Home) → Close redraws only the sheet. `Sheet`'s Close word from en.ts (`common.close`).
+- [x] 2 (part). Database **indexes** (sales sold_at + product_id, utang entries / payments customer_id, snap_photos product_id).
+- [x] 3 Phase 1. Picture: quality 0.4, no shutter sound, size passed from the camera (one resize, not two); `prepareSnap` (model warm-up + numbers in memory) when a camera screen opens; **3 big tiles under the camera** (`SnapChoices`) in Scan to sell + Counter Mode (the Scan screen keeps the Open sheet).
+- [x] **Learns from every sale**: tapping a choice saves the snap (224 px) as a learned photo (DB v17 `snap_photos.learned`), max 7 per product (oldest goes); not from auto-sells. Product screen: "Snap also learned from N sales".
+- [x] **Habit tie-breaker**: + up to 0.04 for products sold around this hour (±1 h, last 30 days; `getSalesAroundThisHour`).
+- [x] **Auto-sell when very sure**: Settings → Scanning → "Snap sells by itself when sure" (`snap_auto_sell`, off by default): best ≥ 0.5 and ≥ 0.2 ahead of number 2.
+- [x] Report: Sarry's line on 7 / 30 days no longer says "today".
+- [x] Pay online → Send QR in chat sends a PNG of the QR **with the amount** (hidden `QRCode` → `toDataURL` → cache file).
+- [x] **Error log** (`src/errorLog.ts`, More → Error log): crashes, console.error, every "Couldn't..." line → `error-log.json` (newest 200); Share as text, Clear.
+- [ ] 2. Measure on the APK, 500 test products, Home header split, speed log
+- [ ] 3 Phase 2 research (vision-camera live Snap)
+- [ ] 4. Visual review (needs screenshots)
 
 ## Order (proposal)
 1 → 2 (measure) → 3 Phase 1 → 4 (review) → 3 Phase 2 only if needed.

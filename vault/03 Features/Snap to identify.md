@@ -24,6 +24,9 @@ Loose / no-barcode items are the slowest to sell (search or scroll). Printable l
 - **App size impact: roughly +8 to +20 MB** (runtime for 2 CPU types + the model). Today the APK is about 100 MB.
 - Speed: one comparison should take well under a second on a budget phone; needs measuring.
 
+## 1.8 Phase 1 (2026-10-28, ⚠ NOT TESTED)
+See [[Version 1.8 plan]]: faster picture, warm-up + memory cache, 3 big tiles under the camera, learns from sales (v17 `learned`), habit tie-breaker, auto-sell switch.
+
 ## Learned from the test
 - Snap photos should look like a real snap (item in the hand / on the counter). Egg's 2 photos were very different (0.16 alike) but a hand snap still found Egg at 0.60.
 - A clear winner scored about 0.6; wrong products about 0.1–0.26. A "not sure" line around 0.35 looks reasonable (check with more products).
