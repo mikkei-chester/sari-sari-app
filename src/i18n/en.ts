@@ -49,6 +49,7 @@ export const en = {
     transactions: "Transactions",
     paymentQr: "GCash / Maya QR",
     snapTest: "Snap test",
+    errorLog: "Error log",
     essentials: "Essentials",
     backup: "Backup & Restore",
     settings: "Settings",
@@ -458,6 +459,14 @@ export const en = {
   },
 
   // The product screen (product/[id])
+  errorLog: {
+    intro: "When something goes wrong, Sarry writes it down here (newest first). Share sends the list as a text file.",
+    share: "Share",
+    clear: "Clear",
+    emptyTitle: "Nothing went wrong",
+    empty: "No problems written down yet.",
+    couldntShare: "Couldn't share the log",
+  },
   payQr: {
     amountInside: "The amount is already in this QR.",
   },
@@ -844,6 +853,8 @@ export const en = {
     receipts: "Receipts",
     receiptsDesc: "Each customer's basket",
     insightsDesc: "Forecast, busy hours, what to order",
+    errorLog: "Error log",
+    errorLogDesc: "Problems the app wrote down, to send",
     snapTest: "Snap test",
     snapTestDesc: "Check that Sarry can recognize items from photos",
     closingsDesc: "Short / over for each closed day",

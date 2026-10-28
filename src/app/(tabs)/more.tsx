@@ -211,7 +211,7 @@ export default function MoreScreen() {
       {/* Store tools: a 2-column grid of cards */}
       <View style={styles.sectionRow}>
         <Text style={styles.sectionCaps}>{t("more.tools")}</Text>
-        <Text style={styles.sectionHint}>{t("more.toolsCount", { count: simpleMode ? 6 : 9 })}</Text>
+        <Text style={styles.sectionHint}>{t("more.toolsCount", { count: simpleMode ? 7 : 10 })}</Text>
       </View>
       <View style={styles.toolGrid}>
         <Tool
@@ -223,6 +223,14 @@ export default function MoreScreen() {
           status={backupStatus}
           statusTone={backupOld ? "red" : "green"}
           onPress={() => router.push("/backup")}
+        />
+        {/* For testing in the store: problems the app wrote down */}
+        <Tool
+          icon="bug-report"
+          tone="red"
+          title={t("more.errorLog")}
+          description={t("more.errorLogDesc")}
+          onPress={() => router.push("/error-log")}
         />
         {simpleMode ? null : (
           <Tool

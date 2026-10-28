@@ -23,6 +23,7 @@ import UndoToast from "@/components/UndoToast";
 import { setUpDatabase } from "@/db";
 // Importing this file starts i18next (the translations) once, for the whole app
 import "@/i18n";
+import { installErrorLog } from "@/errorLog";
 import { fonts } from "@/theme";
 import { ThemeProvider, useTheme } from "@/useTheme";
 
@@ -80,6 +81,7 @@ function AppStack() {
         <Stack.Screen name="transactions" options={{ title: t("titles.transactions") }} />
         <Stack.Screen name="payment-qr" options={{ title: t("titles.paymentQr") }} />
         <Stack.Screen name="snap-test" options={{ title: t("titles.snapTest") }} />
+        <Stack.Screen name="error-log" options={{ title: t("titles.errorLog") }} />
         <Stack.Screen name="essentials" options={{ title: t("titles.essentials") }} />
         <Stack.Screen name="backup" options={{ title: t("titles.backup") }} />
         <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />
@@ -100,6 +102,9 @@ function AppStack() {
 // (Opening.tsx hides it), so there's no white flash while fonts load.
 // Called once, when this file loads.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Start writing problems down (More → Error log) before anything else runs
+installErrorLog();
 
 export default function RootLayout() {
   // Load the fonts (files inside the two @expo-google-fonts packages).
