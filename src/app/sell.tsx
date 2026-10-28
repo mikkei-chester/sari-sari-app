@@ -27,14 +27,9 @@ import {
   SnapResult,
   snapNeedsDevBuild,
 } from "@/snap";
+// The live camera, if this build has it (null = the older BarcodeScanner)
+import { LiveScanner } from "@/liveCamera";
 
-// The live camera (VisionCamera) only exists in Sarry Dev and real builds.
-// `require` here, not `import` at the top: in Expo Go the file is never
-// loaded (its native part isn't there), and BarcodeScanner is used instead.
-// `typeof import(...)` only borrows its TYPE for TypeScript.
-const LiveScanner: typeof import("@/components/LiveScanner").default | null = snapNeedsDevBuild()
-  ? null
-  : require("@/components/LiveScanner").default;
 import { categoryIcon } from "@/categoryIcon";
 import { packBreakdown } from "@/packs";
 
