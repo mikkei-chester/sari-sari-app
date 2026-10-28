@@ -2,6 +2,7 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
 import Mascot, { MascotPose } from "@/components/Mascot";
 import SpeechBubble, { BubbleKind } from "@/components/SpeechBubble";
+import { useSarrySize } from "@/components/useSarrySize";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -22,6 +23,8 @@ type SarrySaysProps = {
 export default function SarrySays(props: SarrySaysProps) {
   const { sarryOn } = useTheme();
   const styles = useStyles(makeStyles);
+  // She grows with a tall bubble (see useSarrySize)
+  const { size, onBubbleLayout } = useSarrySize(props.size ?? 64);
 
   if (!sarryOn) {
     return null;
@@ -29,13 +32,9 @@ export default function SarrySays(props: SarrySaysProps) {
 
   return (
     <View style={[styles.row, props.style]}>
-      <Mascot pose={props.pose} size={props.size ?? 64} />
-      <SpeechBubble
-        tail="left"
-        kind={props.kind}
-        color={props.color}
-        style={styles.bubble}
-      >
+      <Mascot pose={props.pose} size={size} />
+      <View style={styles.bubble} onLayout={onBubbleLayout}>
+      <SpeechBubble tail="left" kind={props.kind} color={props.color}>
         <View style={styles.inside}>
           <View style={styles.words}>
             {props.title !== undefined ? <Text style={styles.title}>{props.title}</Text> : null}
@@ -44,6 +43,7 @@ export default function SarrySays(props: SarrySaysProps) {
           {props.right}
         </View>
       </SpeechBubble>
+      </View>
     </View>
   );
 }

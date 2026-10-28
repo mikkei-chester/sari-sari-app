@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import Mascot, { MascotPose } from "@/components/Mascot";
 import PressableScale from "@/components/PressableScale";
 import SpeechBubble, { BubbleKind } from "@/components/SpeechBubble";
+import { useSarrySize } from "@/components/useSarrySize";
 import { keyTap } from "@/feedback";
 import { greetingKey, greetingLineKey, randomTipKey, SarryTipKey } from "@/sarry";
 import { fonts } from "@/theme";
@@ -62,6 +63,8 @@ export default function SarryGreeting(props: SarryGreetingProps) {
     setShown(next);
   }
 
+  // 88 to notice her; she grows with a tall bubble (see useSarrySize)
+  const { size, onBubbleLayout } = useSarrySize(88);
   const pose = shown !== null ? shown.pose : props.pose ?? "hello";
   const kind = shown !== null ? shown.kind : props.kind;
   const line = shown !== null ? shown.line : props.line ?? t(greetingLineKey());
@@ -69,14 +72,15 @@ export default function SarryGreeting(props: SarryGreetingProps) {
   return (
     <PressableScale style={styles.row} onPress={react} accessibilityLabel={t("sarry.greetingLabel")}>
       <Animated.View style={hopStyle}>
-        {/* 88: big enough to notice next to her bubble */}
-        <Mascot pose={pose} size={88} />
+        <Mascot pose={pose} size={size} />
       </Animated.View>
       {/* The speech bubble, with a little tail pointing at her */}
-      <SpeechBubble tail="left" kind={kind} style={styles.bubble}>
-        <Text style={styles.title}>{t(greetingKey())}</Text>
-        <Text style={styles.line}>{line}</Text>
-      </SpeechBubble>
+      <View style={styles.bubbleWrap} onLayout={onBubbleLayout}>
+        <SpeechBubble tail="left" kind={kind} style={styles.bubble}>
+          <Text style={styles.title}>{t(greetingKey())}</Text>
+          <Text style={styles.line}>{line}</Text>
+        </SpeechBubble>
+      </View>
     </PressableScale>
   );
 }
@@ -94,8 +98,10 @@ function makeStyles({ colors, font }: Theme) {
     // minHeight = room for the greeting + 2 lines (+ 16 for the outline's
     // own room): tapping her for a shorter or longer line doesn't make the
     // whole screen jump up and down.
-    bubble: {
+    bubbleWrap: {
       flex: 1,
+    },
+    bubble: {
       minHeight: font(88) + 16,
       justifyContent: "center", // short lines sit in the middle
     },

@@ -235,7 +235,10 @@ export default function CatalogueScreen() {
   return (
     <View style={styles.screen}>
       {/* Sarry's tip, the first time only */}
-      <ScreenTip id="catalogue" />
+      {/* (this screen has no side padding of its own, the list does) */}
+      <View style={styles.tipWrap}>
+        <ScreenTip id="catalogue" />
+      </View>
       <FlatList
         data={shown}
         keyExtractor={(item) => item.id.toString()}
@@ -258,6 +261,9 @@ function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
       flex: 1,
+    },
+    tipWrap: {
+      paddingHorizontal: 14, // the same side room as the list below
     },
     content: {
       paddingHorizontal: 14,
