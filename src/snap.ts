@@ -68,7 +68,10 @@ export async function embedPhoto(uri: string): Promise<Float32Array> {
   //    (this model has one input and one output). `await`: the work happens
   //    off the main thread, so the screen doesn't freeze.
   const outputs = await model.run([input.buffer as ArrayBuffer]);
-  const embedding = new Float32Array(outputs[0]);
+  // .slice() = make our OWN copy. The library reuses the same block of
+  // memory for every run, so without a copy, the next photo would overwrite
+  // this one's numbers (every photo then looked 100% alike: all 1.00).
+  const embedding = new Float32Array(outputs[0]).slice();
 
   // 5. Make the list's "length" 1 (divide by its size). Then comparing two
   //    photos is just multiplying and adding (see similarity).
