@@ -1,0 +1,398 @@
+// The live camera for selling (Scan to sell, Counter Mode), built on
+// VisionCamera. Unlike BarcodeScanner (expo-camera), it never takes photos:
+// it reads the camera's video frames directly, so hands-free Snap can look
+// a few times per second without the preview stuttering.
+//
+// It needs native code, so it only exists in the Sarry Dev build and real
+// builds. Screens load this file with `require` only there (Expo Go keeps
+// using BarcodeScanner).
+//
+// How a frame travels:
+//   camera → onFrame (a "worklet": a small function running on the camera's
+//   own thread) → the GPU resizer makes a 448 × 448 RGB square → copied and
+//   sent to the app's normal JavaScript (scheduleOnRN) → props.onFrame.
+// While the app is still busy with one frame, new ones are skipped (the
+// `busy` flag), so nothing piles up.
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useSQLiteContext } from "expo-sqlite";
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Camera, Frame, useCameraPermission, useFrameOutput } from "react-native-vision-camera";
+import { Barcode, TargetBarcodeFormat, useBarcodeScannerOutput } from "react-native-vision-camera-barcode-scanner";
+import { useResizer } from "react-native-vision-camera-resizer";
+import { createSynchronizable, scheduleOnRN } from "react-native-worklets";
+
+import Button from "@/components/Button";
+import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
+import { CameraOrientation, LIVE_SIZE, LiveFrame } from "@/snap";
+import { Theme, useStyles, useTheme } from "@/useTheme";
+
+type LiveScannerProps = {
+  // A barcode was read (once; the screen pauses the scanner after it)
+  onScanned: (code: string) => void;
+  // A frame for Snap: hands-free ones a few times per second (when
+  // `handsFree`), or one right after the Snap pill is tapped (manual: true)
+  onFrame: (frame: LiveFrame) => Promise<void>;
+  handsFree: boolean;
+  // true = the screen is resting (after a sale): the camera keeps running
+  // (so it's instant again afterwards) but nothing is read
+  paused: boolean;
+  // Shown on top of the camera (e.g. the screen's ✓ while paused)
+  overlay?: ReactNode;
+};
+
+// The barcode kinds on store products (and QR codes). Outside the component
+// so it's the same list every time (a new list would restart the scanner).
+const BARCODE_FORMATS: TargetBarcodeFormat[] = ["ean-13", "ean-8", "upc-a", "upc-e", "code-128", "code-39", "qr-code"];
+// Hands-free: at most one frame every this many ms (about 4 per second)
+const HANDS_FREE_EVERY_MS = 250;
+// A barcode in view = no hands-free frames for this long
+const BARCODE_QUIET_MS = 1500;
+// How long the frame stays green before the code is handed over (ms)
+const FOUND_DELAY_MS = 300;
+
+export default function LiveScanner(props: LiveScannerProps) {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const db = useSQLiteContext();
+  const permission = useCameraPermission();
+
+  const [facing, setFacing] = useState<Facing>(knownFacing() ?? "back");
+  const [zoomed, setZoomed] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [found, setFound] = useState(false); // a barcode was just read (green frame)
+
+  useEffect(() => {
+    if (knownFacing() === null) {
+      loadFacing(db)
+        .then(setFacing)
+        .catch((error) => console.log("Couldn't load the camera choice:", error));
+    }
+  }, []);
+
+  // Values shared with the camera's thread. A "synchronizable" is a box both
+  // threads can read and write (a normal variable can't cross threads).
+  // useMemo with [] = made once and kept.
+  const shared = useMemo(
+    () => ({
+      busy: createSynchronizable(false), // the app is still handling a frame
+      snapWanted: createSynchronizable(false), // the Snap pill was tapped
+      paused: createSynchronizable(props.paused),
+      handsFree: createSynchronizable(props.handsFree),
+      lastSentAt: createSynchronizable(0), // when the last hands-free frame went
+      lastBarcodeAt: createSynchronizable(0), // when a barcode was last seen
+    }),
+    []
+  );
+
+  // Keep the shared boxes up to date with the props
+  useEffect(() => {
+    shared.paused.setBlocking(props.paused);
+    if (!props.paused) {
+      setFound(false); // ready for the next barcode
+    }
+  }, [props.paused]);
+  useEffect(() => {
+    shared.handsFree.setBlocking(props.handsFree);
+  }, [props.handsFree]);
+
+  // The GPU resizer: any frame → the middle square, 448 × 448, RGB, 0–255
+  const { resizer } = useResizer({
+    width: LIVE_SIZE,
+    height: LIVE_SIZE,
+    channelOrder: "rgb",
+    dataType: "uint8",
+    scaleMode: "cover",
+    pixelLayout: "interleaved",
+  });
+
+  // Back on the app's normal thread: hand the frame to the screen, then
+  // let the camera thread send the next one
+  const onFrameRef = useRef(props.onFrame);
+  onFrameRef.current = props.onFrame;
+  const deliver = useCallback(async (buffer: ArrayBuffer, orientation: string, mirrored: boolean, manual: boolean) => {
+    try {
+      await onFrameRef.current({
+        pixels: new Uint8Array(buffer),
+        orientation: orientation as CameraOrientation,
+        mirrored: mirrored,
+        manual: manual,
+      });
+    } catch (error) {
+      console.log("Couldn't check the camera frame:", error);
+    }
+    shared.busy.setBlocking(false);
+  }, []);
+
+  // Runs on the camera's thread for EVERY frame (30 per second): decide
+  // quickly whether to send this one, and always give the frame back.
+  const onFrame = useCallback(
+    (frame: Frame) => {
+      "worklet";
+      try {
+        if (resizer == null || shared.busy.getDirty() || shared.paused.getDirty()) {
+          return;
+        }
+        const now = Date.now();
+        const manual = shared.snapWanted.getDirty();
+        const handsFreeDue =
+          shared.handsFree.getDirty() &&
+          now - shared.lastSentAt.getDirty() >= HANDS_FREE_EVERY_MS &&
+          now - shared.lastBarcodeAt.getDirty() >= BARCODE_QUIET_MS;
+        if (!manual && !handsFreeDue) {
+          return;
+        }
+        shared.busy.setBlocking(true);
+        shared.snapWanted.setBlocking(false);
+        shared.lastSentAt.setBlocking(now);
+        const resized = resizer.resize(frame);
+        // A COPY of the pixels: the resizer's memory is reused for the next frame
+        const pixels = resized.getPixelBuffer().slice(0);
+        resized.dispose();
+        scheduleOnRN(deliver, pixels, frame.orientation, frame.isMirrored, manual);
+      } finally {
+        frame.dispose(); // must always happen, or the camera stalls
+      }
+    },
+    [resizer]
+  );
+
+  const frameOutput = useFrameOutput({
+    pixelFormat: "yuv",
+    enablePreviewSizedOutputBuffers: true, // small frames: quicker
+    enablePhysicalBufferRotation: true, // upright frames, like my Snap photos
+    onFrame: onFrame,
+    // Skipped frames are on purpose (busy), so no warning for each one
+    onFrameDropped: () => {},
+  });
+
+  // Barcodes: VisionCamera's own scanner (ML Kit) in the same camera
+  const onScannedRef = useRef(props.onScanned);
+  onScannedRef.current = props.onScanned;
+  const foundRef = useRef(false);
+  foundRef.current = found;
+  const barcodeOutput = useBarcodeScannerOutput({
+    barcodeFormats: BARCODE_FORMATS,
+    onBarcodeScanned(barcodes: Barcode[]) {
+      shared.lastBarcodeAt.setBlocking(Date.now());
+      const code = barcodes.length > 0 ? barcodes[0].rawValue : undefined;
+      if (code === undefined || foundRef.current || shared.paused.getDirty()) {
+        return;
+      }
+      foundRef.current = true;
+      setFound(true);
+      setTimeout(() => onScannedRef.current(code), FOUND_DELAY_MS);
+    },
+    onError(error: Error) {
+      console.log("Couldn't scan barcodes:", error);
+    },
+  });
+
+  // useMemo: the same list as long as the outputs are the same
+  const outputs = useMemo(() => [frameOutput, barcodeOutput], [frameOutput, barcodeOutput]);
+
+  function flipCamera() {
+    const next: Facing = facing === "back" ? "front" : "back";
+    saveFacing(db, next);
+    setTorchOn(false); // the front camera has no flashlight
+    setFacing(next);
+  }
+
+  // Still asking the phone about permission, or not allowed yet
+  if (!permission.hasPermission) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.message}>{t("scanner.needCamera")}</Text>
+        <Button title={t("scanner.allowCamera")} icon="camera-outline" color="blue" onPress={permission.requestPermission} />
+      </View>
+    );
+  }
+
+  const frameColor = found ? colors.green : colors.white;
+
+  return (
+    <View style={styles.wrap}>
+      <Camera
+        style={StyleSheet.absoluteFill}
+        device={facing}
+        isActive={true}
+        outputs={outputs}
+        zoom={zoomed ? 2 : 1}
+        torchMode={torchOn && facing === "back" ? "on" : "off"}
+      />
+
+      {/* The aiming frame (corners only); taps go through it */}
+      <View style={styles.overlay} pointerEvents="none">
+        <View style={styles.frame}>
+          <View style={[styles.corner, styles.topLeft, { borderColor: frameColor }]} />
+          <View style={[styles.corner, styles.topRight, { borderColor: frameColor }]} />
+          <View style={[styles.corner, styles.bottomLeft, { borderColor: frameColor }]} />
+          <View style={[styles.corner, styles.bottomRight, { borderColor: frameColor }]} />
+        </View>
+        {found ? <Text style={styles.aimText}>{t("scanner.found")}</Text> : null}
+      </View>
+
+      {/* Snap: the next frame goes to Snap at once (no photo is taken) */}
+      <Pressable
+        style={({ pressed }) => [styles.snapPill, pressed ? styles.pressed : null]}
+        onPress={() => shared.snapWanted.setBlocking(true)}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={t("scanner.snapLabel")}
+      >
+        <Ionicons name="camera" size={font(16)} color={colors.black} />
+        <Text style={styles.snapText}>{t("scanner.snap")}</Text>
+      </Pressable>
+
+      {/* Zoom, flashlight, front / back: a column on the right */}
+      <View style={styles.controls}>
+        <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)} accessibilityRole="button">
+          <Text style={styles.controlText}>{zoomed ? "2×" : "1×"}</Text>
+        </Pressable>
+        {facing === "back" ? (
+          <Pressable
+            style={styles.control}
+            onPress={() => setTorchOn(!torchOn)}
+            accessibilityRole="button"
+            accessibilityLabel="Flashlight"
+          >
+            <Ionicons name={torchOn ? "flashlight" : "flashlight-outline"} size={20} color={colors.white} />
+          </Pressable>
+        ) : null}
+        <Pressable
+          style={styles.control}
+          onPress={flipCamera}
+          accessibilityRole="button"
+          accessibilityLabel={facing === "back" ? t("scanner.useFront") : t("scanner.useBack")}
+        >
+          <Ionicons name="camera-reverse" size={22} color={colors.white} />
+        </Pressable>
+      </View>
+
+      {/* The screen's own layer on top (e.g. the ✓ while resting) */}
+      {props.overlay !== undefined ? <View style={StyleSheet.absoluteFill}>{props.overlay}</View> : null}
+    </View>
+  );
+}
+
+const FRAME_WIDTH = 180;
+const FRAME_HEIGHT = 110;
+const CORNER_SIZE = 28;
+const CORNER_WIDTH = 4;
+
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    wrap: {
+      flex: 1,
+      backgroundColor: colors.black,
+    },
+    overlay: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    frame: {
+      width: FRAME_WIDTH,
+      height: FRAME_HEIGHT,
+    },
+    corner: {
+      position: "absolute",
+      width: CORNER_SIZE,
+      height: CORNER_SIZE,
+    },
+    topLeft: {
+      top: 0,
+      left: 0,
+      borderTopWidth: CORNER_WIDTH,
+      borderLeftWidth: CORNER_WIDTH,
+      borderTopLeftRadius: 12,
+    },
+    topRight: {
+      top: 0,
+      right: 0,
+      borderTopWidth: CORNER_WIDTH,
+      borderRightWidth: CORNER_WIDTH,
+      borderTopRightRadius: 12,
+    },
+    bottomLeft: {
+      bottom: 0,
+      left: 0,
+      borderBottomWidth: CORNER_WIDTH,
+      borderLeftWidth: CORNER_WIDTH,
+      borderBottomLeftRadius: 12,
+    },
+    bottomRight: {
+      bottom: 0,
+      right: 0,
+      borderBottomWidth: CORNER_WIDTH,
+      borderRightWidth: CORNER_WIDTH,
+      borderBottomRightRadius: 12,
+    },
+    aimText: {
+      marginTop: 10,
+      color: colors.white,
+      fontSize: font(13),
+      fontWeight: "bold",
+      textShadowColor: "rgba(0, 0, 0, 0.6)",
+      textShadowRadius: 4,
+    },
+    snapPill: {
+      position: "absolute",
+      left: 12,
+      bottom: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      minHeight: 36,
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      backgroundColor: colors.white,
+    },
+    pressed: {
+      opacity: 0.6,
+    },
+    snapText: {
+      color: colors.black,
+      fontSize: font(13),
+      fontWeight: "bold",
+    },
+    controls: {
+      position: "absolute",
+      right: 12,
+      top: 12,
+      gap: 8,
+    },
+    control: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: "rgba(0, 0, 0, 0.45)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    controlText: {
+      color: colors.white,
+      fontWeight: "bold",
+      fontSize: font(14),
+    },
+    center: {
+      flex: 1,
+      padding: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.card,
+    },
+    message: {
+      fontSize: font(16),
+      textAlign: "center",
+      marginBottom: 12,
+      color: colors.text,
+    },
+  });
+}

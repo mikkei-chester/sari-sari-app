@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
-import { getSetting, setSetting } from "@/db";
+import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 type BarcodeScannerProps = {
@@ -23,14 +23,7 @@ type BarcodeScannerProps = {
   onAutoPicture?: (uri: string, size: { width: number; height: number }) => Promise<void>;
 };
 
-// Front or back camera, the same choice on every scanner (Scan to sell,
-// Counter Mode, Scan, the product form) and remembered in settings
-// ("scanner_facing"). Kept here, outside the component, because a scanner is
-// removed and made again after every scan: a module variable lives on.
-// (Front camera: the phone can lie on the counter facing up, and the
-// customer holds the item over it.)
-type Facing = "back" | "front";
-let rememberedFacing: Facing | null = null; // null = not read from settings yet
+// Front or back camera: the same remembered choice on every scanner (src/cameraFacing.ts)
 
 // Snap pictures don't need the full 12 megapixels: the smallest size the
 // camera offers with at least SNAP_PICTURE_MIN pixels on its short side is
@@ -149,18 +142,15 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   const [snapping, setSnapping] = useState(false);
   // which camera: "back" (normal) or "front" (the selfie camera)
   const db = useSQLiteContext();
-  const [facing, setFacing] = useState<Facing>(rememberedFacing ?? "back");
+  const [facing, setFacing] = useState<Facing>(knownFacing() ?? "back");
 
   // The first scanner after the app starts reads the saved choice
   useEffect(() => {
-    if (rememberedFacing !== null) {
+    if (knownFacing() !== null) {
       return;
     }
-    getSetting(db, "scanner_facing")
-      .then((saved) => {
-        rememberedFacing = saved === "front" ? "front" : "back";
-        setFacing(rememberedFacing);
-      })
+    loadFacing(db)
+      .then(setFacing)
       .catch((error) => console.log("Couldn't load the camera choice:", error));
   }, []);
 
@@ -199,12 +189,11 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
       return; // a picture is being taken: switching now would make it fail
     }
     const next: Facing = facing === "back" ? "front" : "back";
-    rememberedFacing = next;
+    saveFacing(db, next);
     cameraReadyRef.current = false; // the camera restarts
     setPictureSize(smallPictureSize[next]);
     setFacing(next);
     setTorchOn(false); // the front camera has no flashlight
-    setSetting(db, "scanner_facing", next).catch((error) => console.log("Couldn't save the camera choice:", error));
   }
 
   // The camera calls this many times per second while a barcode is in view.

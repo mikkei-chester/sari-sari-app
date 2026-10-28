@@ -15,7 +15,26 @@ import ReceiptModal from "@/components/ReceiptModal";
 import ScreenTip from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
 import SnapChoices from "@/components/SnapChoices";
-import { findTopSnapProducts, HandsFreeSnap, learnFromSnap, prepareSnap, SnapResult, snapNeedsDevBuild } from "@/snap";
+import {
+  embedLiveFrame,
+  findTopForLook,
+  findTopSnapProducts,
+  HandsFreeLook,
+  HandsFreeSnap,
+  learnFromSnap,
+  LiveFrame,
+  prepareSnap,
+  SnapResult,
+  snapNeedsDevBuild,
+} from "@/snap";
+
+// The live camera (VisionCamera) only exists in Sarry Dev and real builds.
+// `require` here, not `import` at the top: in Expo Go the file is never
+// loaded (its native part isn't there), and BarcodeScanner is used instead.
+// `typeof import(...)` only borrows its TYPE for TypeScript.
+const LiveScanner: typeof import("@/components/LiveScanner").default | null = snapNeedsDevBuild()
+  ? null
+  : require("@/components/LiveScanner").default;
 import { categoryIcon } from "@/categoryIcon";
 import { packBreakdown } from "@/packs";
 
@@ -121,26 +140,54 @@ export default function SellScreen() {
       return;
     }
     try {
-      const look = await handsFreeRef.current.look(db, uri, size);
-      if (__DEV__) {
-        setSnapReadout(look.note);
-      }
-      if (look.kind === "nothing") {
-        return;
-      }
-      setScanning(false); // rest the camera, like after a barcode
-      if (look.kind === "choose") {
-        setSnapResult(look.result);
-      } else if (mode === "price") {
-        scanOk();
-        setChecked(look.result.choices[0].product);
-        setMessage(t("price.scanNext"));
-        setMessageIsError(false);
-      } else {
-        await sellOne(look.result.choices[0].product);
-      }
+      await applyHandsFreeLook(await handsFreeRef.current.look(db, uri, size));
     } catch (error) {
       console.log("Couldn't check the hands-free picture:", error);
+    }
+  }
+
+  // What hands-free Snap decided (from a photo or a live frame)
+  async function applyHandsFreeLook(look: HandsFreeLook) {
+    if (__DEV__) {
+      setSnapReadout(look.note);
+    }
+    if (look.kind === "nothing") {
+      return;
+    }
+    setScanning(false); // rest the camera, like after a barcode
+    if (look.kind === "choose") {
+      setSnapResult(look.result);
+    } else if (mode === "price") {
+      scanOk();
+      setChecked(look.result.choices[0].product);
+      setMessage(t("price.scanNext"));
+      setMessageIsError(false);
+    } else {
+      await sellOne(look.result.choices[0].product);
+    }
+  }
+
+  // The live camera sent a frame: hands-free (a few per second), or right
+  // after the Snap pill was tapped (manual)
+  async function handleLiveFrame(frame: LiveFrame) {
+    if (snapResult !== null || snapLooking || !scanning) {
+      return;
+    }
+    if (frame.manual) {
+      setSnapLooking(true);
+      setMessage(t("snapResults.looking"));
+      setMessageIsError(false);
+      try {
+        await showSnapResult(await findTopForLook(db, await embedLiveFrame(frame)));
+      } catch (error) {
+        setMessage(`${t("snapResults.failed")}: ${String(error)}`);
+        setMessageIsError(true);
+      }
+      setSnapLooking(false);
+      return;
+    }
+    if (handsFree) {
+      await applyHandsFreeLook(await handsFreeRef.current.lookAt(db, await embedLiveFrame(frame)));
     }
   }
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
@@ -171,22 +218,28 @@ export default function SellScreen() {
     setMessage(t("snapResults.looking"));
     setMessageIsError(false);
     try {
-      const result = await findTopSnapProducts(db, uri, size);
-      if (result.choices.length === 0) {
-        setMessage(t("snapResults.noPhotos"));
-        setMessageIsError(true);
-      } else if (snapAuto && mode === "sell" && result.clearWinner) {
-        // Very sure + auto-sell on: sell it right away, like a barcode
-        // (Undo is right there). Not learned from: nobody confirmed it.
-        await sellOne(result.choices[0].product);
-      } else {
-        setSnapResult(result);
-      }
+      await showSnapResult(await findTopSnapProducts(db, uri, size));
     } catch (error) {
       setMessage(`${t("snapResults.failed")}: ${String(error)}`);
       setMessageIsError(true);
     }
     setSnapLooking(false);
+  }
+
+  // After a Snap: no photos yet / sell a clear one (auto-sell) / 3 choices
+  async function showSnapResult(result: SnapResult) {
+    if (result.choices.length === 0) {
+      setMessage(t("snapResults.noPhotos"));
+      setMessageIsError(true);
+    } else if (snapAuto && mode === "sell" && result.clearWinner) {
+      // Very sure + auto-sell on: sell it right away, like a barcode
+      // (Undo is right there). Not learned from: nobody confirmed it.
+      setScanning(false); // rest the camera, like after a barcode
+      await sellOne(result.choices[0].product);
+    } else {
+      setScanning(false); // the camera rests while the choices show
+      setSnapResult(result);
+    }
   }
 
   // A product tapped in the Snap choices: sell it (or show its price), and
@@ -459,7 +512,27 @@ export default function SellScreen() {
 
       {/* Camera in a rounded frame. While it rests: a ✓ (sold) or ✕ (problem) */}
       <View style={[styles.cameraArea, { height: cameraHeight }]}>
-        {scanning ? (
+        {LiveScanner !== null ? (
+          // The live camera keeps running while it rests (paused), so the
+          // next scan is instant; the ✓ / ✕ shows on top of it
+          <LiveScanner
+            onScanned={handleScanned}
+            onFrame={handleLiveFrame}
+            handsFree={handsFree}
+            paused={!scanning}
+            overlay={
+              !scanning ? (
+                <View style={styles.pausedBox}>
+                  <Ionicons
+                    name={messageIsError ? "close-circle" : "checkmark-circle"}
+                    size={64}
+                    color={messageIsError ? colors.red : colors.green}
+                  />
+                </View>
+              ) : undefined
+            }
+          />
+        ) : scanning ? (
           <BarcodeScanner
             onScanned={handleScanned}
             onSnap={snapNeedsDevBuild() ? undefined : handleSnap}

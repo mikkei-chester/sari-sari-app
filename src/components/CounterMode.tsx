@@ -31,7 +31,25 @@ import { cardShadow, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import SnapChoices from "@/components/SnapChoices";
-import { findTopSnapProducts, HandsFreeSnap, learnFromSnap, prepareSnap, SnapResult, snapNeedsDevBuild } from "@/snap";
+import {
+  embedLiveFrame,
+  findTopForLook,
+  findTopSnapProducts,
+  HandsFreeLook,
+  HandsFreeSnap,
+  learnFromSnap,
+  LiveFrame,
+  prepareSnap,
+  SnapResult,
+  snapNeedsDevBuild,
+} from "@/snap";
+
+// The live camera (VisionCamera) only exists in Sarry Dev and real builds.
+// `require` here, not `import` at the top: in Expo Go the file is never
+// loaded, and BarcodeScanner is used instead.
+const LiveScanner: typeof import("@/components/LiveScanner").default | null = snapNeedsDevBuild()
+  ? null
+  : require("@/components/LiveScanner").default;
 
 // One line of the current customer's list
 type CounterItem = {
@@ -113,23 +131,74 @@ export default function CounterMode() {
       return;
     }
     try {
-      const look = await handsFreeRef.current.look(db, uri, size);
-      if (__DEV__) {
-        setSnapReadout(look.note);
-      }
-      if (look.kind === "nothing") {
-        return;
-      }
-      setScanning(false); // rest the camera, like after a barcode
-      if (look.kind === "choose") {
-        setSnapPaused(true);
-        setSnapResult(look.result);
-      } else {
-        await sellSnapped(look.result.choices[0].product);
-      }
+      await applyHandsFreeLook(await handsFreeRef.current.look(db, uri, size));
     } catch (error) {
       console.log("Couldn't check the hands-free picture:", error);
     }
+  }
+
+  // What hands-free Snap decided (from a photo or a live frame)
+  async function applyHandsFreeLook(look: HandsFreeLook) {
+    if (__DEV__) {
+      setSnapReadout(look.note);
+    }
+    if (look.kind === "nothing") {
+      return;
+    }
+    setScanning(false); // rest the camera, like after a barcode
+    if (look.kind === "choose") {
+      setSnapPaused(true);
+      setSnapResult(look.result);
+    } else {
+      await sellSnapped(look.result.choices[0].product);
+    }
+  }
+
+  // The live camera sent a frame: hands-free (a few per second), or right
+  // after the Snap pill was tapped (manual)
+  async function handleLiveFrame(frame: LiveFrame) {
+    if (snapResult !== null || snapPaused || !scanning || pickerOpen) {
+      return;
+    }
+    if (frame.manual) {
+      setSnapPaused(true);
+      setMessage(t("snapResults.looking"));
+      setMessageIsError(false);
+      let opened = false;
+      try {
+        opened = await showSnapResult(await findTopForLook(db, await embedLiveFrame(frame)));
+      } catch (error) {
+        setMessage(t("counter.couldntSell", { error: String(error) }));
+        setMessageIsError(true);
+      }
+      if (!opened) {
+        setSnapPaused(false); // nothing to choose: the camera comes back
+      }
+      return;
+    }
+    if (handsFree) {
+      await applyHandsFreeLook(await handsFreeRef.current.lookAt(db, await embedLiveFrame(frame)));
+    }
+  }
+
+  // After a Snap: no photos yet / add a clear one (auto-sell) / 3 choices.
+  // Gives back true if the 3 choices are showing.
+  async function showSnapResult(result: SnapResult): Promise<boolean> {
+    if (result.choices.length === 0) {
+      setMessage(t("snapResults.noPhotos"));
+      setMessageIsError(true);
+      return false;
+    }
+    if (snapAuto && result.clearWinner) {
+      // Very sure + auto-sell on: add it right away, like a barcode
+      // (Undo is right there). Not learned from: nobody confirmed it.
+      setScanning(false);
+      await sellSnapped(result.choices[0].product);
+      return false;
+    }
+    setScanning(false);
+    setSnapResult(result);
+    return true;
   }
 
   // After a pause, turn the camera back on (same as Scan to sell)
@@ -213,18 +282,7 @@ export default function CounterMode() {
     setMessageIsError(false);
     let sheetOpened = false;
     try {
-      const result = await findTopSnapProducts(db, uri, size);
-      if (result.choices.length === 0) {
-        setMessage(t("snapResults.noPhotos"));
-        setMessageIsError(true);
-      } else if (snapAuto && result.clearWinner) {
-        // Very sure + auto-sell on: add it right away, like a barcode
-        // (Undo is right there). Not learned from: nobody confirmed it.
-        await sellSnapped(result.choices[0].product);
-      } else {
-        setSnapResult(result);
-        sheetOpened = true;
-      }
+      sheetOpened = await showSnapResult(await findTopSnapProducts(db, uri, size));
     } catch (error) {
       setMessage(t("counter.couldntSell", { error: String(error) }));
       setMessageIsError(true);
@@ -388,7 +446,33 @@ export default function CounterMode() {
 
       {/* Camera (rests 2 seconds after each scan) */}
       <View style={[styles.cameraArea, { height: cameraHeight }]}>
-        {scanning && !pickerOpen && !snapPaused ? (
+        {LiveScanner !== null ? (
+          // The live camera keeps running while it rests (paused), so the
+          // next scan is instant; the ✓ / ✕ shows on top (tap = scan now)
+          <LiveScanner
+            onScanned={handleScanned}
+            onFrame={handleLiveFrame}
+            handsFree={handsFree}
+            paused={!scanning || pickerOpen || snapPaused}
+            overlay={
+              !scanning || snapPaused ? (
+                <Pressable
+                  style={styles.pausedBox}
+                  onPress={() => setScanning(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("counter.scanNow")}
+                >
+                  <Ionicons
+                    name={messageIsError ? "close-circle" : "checkmark-circle"}
+                    size={56}
+                    color={messageIsError ? colors.red : colors.green}
+                  />
+                  <Text style={styles.scanNow}>{t("counter.scanNow")}</Text>
+                </Pressable>
+              ) : undefined
+            }
+          />
+        ) : scanning && !pickerOpen && !snapPaused ? (
           <BarcodeScanner
             onScanned={handleScanned}
             onSnap={snapNeedsDevBuild() ? undefined : handleSnap}

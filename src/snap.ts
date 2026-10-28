@@ -11,7 +11,7 @@ import Constants, { ExecutionEnvironment } from "expo-constants";
 import { SQLiteDatabase } from "expo-sqlite";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-import { decode } from "jpeg-js";
+import { decode, encode } from "jpeg-js";
 // `import type` only brings in the TYPE (for TypeScript). It adds no code,
 // so it's safe even in Expo Go.
 import type { TfliteModel } from "react-native-fast-tflite";
@@ -60,8 +60,9 @@ export async function loadSnapModel(): Promise<TfliteModel> {
 // the picture it made (kept when Snap learns from a sale), and how sharp it is
 export type EmbeddedImage = {
   embedding: Float32Array;
-  smallUri: string;
+  smallUri: string; // "" for a live camera frame (no file; see `pixels`)
   sharpness: number; // bigger = sharper (see sharpnessOf)
+  pixels?: Uint8Array; // a live frame's 224 × 224 RGB pixels (to save it when learning)
 };
 
 // A picture's width and height, when we already know them
@@ -110,15 +111,20 @@ export async function embedImage(uri: string, knownSize?: PictureSize, zoom: num
   const jpegBytes = await new File(small.uri).bytes();
   const pixels = decode(jpegBytes, { useTArray: true, formatAsRGBA: false });
 
-  // 3. A Float32Array is a list of decimal numbers stored in a block of raw
-  //    bytes (an ArrayBuffer). The model reads that block directly.
+  const result = await embedPixels(pixels.data, model);
+  return { ...result, smallUri: small.uri, pixels: undefined };
+}
+
+// 224 × 224 RGB pixels (3 numbers per pixel, 0–255) → 1024 numbers
+async function embedPixels(rgb: Uint8Array, model: TfliteModel): Promise<EmbeddedImage> {
+  // A Float32Array is a list of decimal numbers stored in a block of raw
+  // bytes (an ArrayBuffer). The model reads that block directly.
   const input = new Float32Array(SIZE * SIZE * 3);
   for (let i = 0; i < input.length; i++) {
-    input[i] = pixels.data[i] / 255;
+    input[i] = rgb[i] / 255;
   }
-
   const embedding = await runModel(model, input);
-  return { embedding: embedding, smallUri: small.uri, sharpness: sharpnessOf(pixels.data) };
+  return { embedding: embedding, smallUri: "", sharpness: sharpnessOf(rgb), pixels: rgb };
 }
 
 // How sharp a 224 × 224 picture is. On a sharp edge, a pixel is very
@@ -239,6 +245,104 @@ export async function embedCamera(uri: string, size: PictureSize): Promise<Camer
     crops.push(await embedImage(base.uri, baseSize, crop / widest));
   }
   return { crops: crops, main: crops[1] };
+}
+
+// ─── Live camera frames (VisionCamera, src/components/LiveScanner.tsx) ──
+
+// The live camera hands over its frames as a LIVE_SIZE × LIVE_SIZE square of
+// RGB pixels: the middle of the picture, its full short side, already
+// shrunk on the phone's graphics chip.
+export const LIVE_SIZE = 448;
+
+export type CameraOrientation = "up" | "right" | "down" | "left";
+
+export type LiveFrame = {
+  pixels: Uint8Array; // LIVE_SIZE × LIVE_SIZE × 3 (red, green, blue)
+  orientation: CameraOrientation; // which way is up in the frame
+  mirrored: boolean; // the front camera's frames can be mirrored
+  manual: boolean; // true = the Snap pill was tapped (not hands-free)
+};
+
+// Turn a square of pixels upright (and un-mirror it), so it matches my Snap
+// photos. "right" = the top of the scene is on the frame's right side.
+// (The camera is asked to deliver upright frames already; this is in case
+// a phone doesn't.)
+function uprightSquare(src: Uint8Array, size: number, orientation: CameraOrientation, mirrored: boolean): Uint8Array {
+  if (orientation === "up" && !mirrored) {
+    return src;
+  }
+  const out = new Uint8Array(src.length);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      // Where in the frame is the upright picture's (x, y)?
+      let sx = x;
+      let sy = y;
+      if (orientation === "right") {
+        sx = size - 1 - y;
+        sy = x;
+      } else if (orientation === "down") {
+        sx = size - 1 - x;
+        sy = size - 1 - y;
+      } else if (orientation === "left") {
+        sx = y;
+        sy = size - 1 - x;
+      }
+      if (mirrored) {
+        sx = size - 1 - sx;
+      }
+      const to = (y * size + x) * 3;
+      const from = (sy * size + sx) * 3;
+      out[to] = src[from];
+      out[to + 1] = src[from + 1];
+      out[to + 2] = src[from + 2];
+    }
+  }
+  return out;
+}
+
+// The middle `fraction` of a square of pixels, shrunk (or kept) to 224 × 224.
+// Each new pixel is the average of the 4 nearest old ones, weighted by how
+// near they are ("bilinear"), so it stays smooth instead of blocky.
+function cropTo224(src: Uint8Array, size: number, fraction: number): Uint8Array {
+  const out = new Uint8Array(SIZE * SIZE * 3);
+  const cropSide = size * fraction;
+  const start = (size - cropSide) / 2;
+  const step = cropSide / SIZE;
+  for (let y = 0; y < SIZE; y++) {
+    const fy = start + (y + 0.5) * step - 0.5;
+    const y0 = Math.max(0, Math.min(size - 1, Math.floor(fy)));
+    const y1 = Math.min(size - 1, y0 + 1);
+    const wy = Math.max(0, Math.min(1, fy - y0));
+    for (let x = 0; x < SIZE; x++) {
+      const fx = start + (x + 0.5) * step - 0.5;
+      const x0 = Math.max(0, Math.min(size - 1, Math.floor(fx)));
+      const x1 = Math.min(size - 1, x0 + 1);
+      const wx = Math.max(0, Math.min(1, fx - x0));
+      for (let c = 0; c < 3; c++) {
+        const top = src[(y0 * size + x0) * 3 + c] * (1 - wx) + src[(y0 * size + x1) * 3 + c] * wx;
+        const bottom = src[(y1 * size + x0) * 3 + c] * (1 - wx) + src[(y1 * size + x1) * 3 + c] * wx;
+        out[(y * SIZE + x) * 3 + c] = Math.round(top * (1 - wy) + bottom * wy);
+      }
+    }
+  }
+  return out;
+}
+
+// A live frame → its 3 crops, like embedCamera does for a photo
+export async function embedLiveFrame(frame: LiveFrame): Promise<CameraLook> {
+  const model = await loadSnapModel();
+  const upright = uprightSquare(frame.pixels, LIVE_SIZE, frame.orientation, frame.mirrored);
+  const crops: EmbeddedImage[] = [];
+  for (const crop of CAMERA_CROPS) {
+    crops.push(await embedPixels(cropTo224(upright, LIVE_SIZE, crop), model));
+  }
+  return { crops: crops, main: crops[1] };
+}
+
+// The Snap pill on the live camera: the 3 choices for one frame
+export async function findTopForLook(db: SQLiteDatabase, look: CameraLook): Promise<SnapResult> {
+  const matches = await scoreSnap(db, look.crops.map((crop) => crop.embedding));
+  return await resultFor(db, matches, look.main);
 }
 
 // ─── The numbers Snap decides with (tunable) ─────────────────────────
@@ -481,13 +585,33 @@ async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: Embedde
   };
 }
 
+// 224 × 224 RGB pixels → JPEG bytes (a live frame has no file of its own).
+// jpeg-js wants 4 numbers per pixel (red, green, blue, see-through), and at
+// the end it calls Node's `Buffer.from`, which React Native doesn't have: a
+// tiny stand-in that just makes a normal byte list is put there first.
+function jpegFromPixels(rgb: Uint8Array): Uint8Array {
+  const rgba = new Uint8Array(SIZE * SIZE * 4);
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    rgba[i * 4] = rgb[i * 3];
+    rgba[i * 4 + 1] = rgb[i * 3 + 1];
+    rgba[i * 4 + 2] = rgb[i * 3 + 2];
+    rgba[i * 4 + 3] = 255; // not see-through
+  }
+  const global = globalThis as any;
+  if (global.Buffer === undefined) {
+    global.Buffer = { from: (list: number[]) => Uint8Array.from(list) };
+  }
+  const result = encode({ data: rgba, width: SIZE, height: SIZE }, 90);
+  return new Uint8Array(result.data as unknown as ArrayLike<number>);
+}
+
 // The right product was tapped after a snap: keep that snap as one more
 // reference photo ("learned"), so Snap gets better with every sale.
 // Keeps at most LEARNED_MAX learned photos per product (the oldest goes).
 // Never throws: learning is a bonus, and a sale must never fail because of it.
 export async function learnFromSnap(db: SQLiteDatabase, productId: number, snap: EmbeddedImage) {
   try {
-    const bytes = await new File(snap.smallUri).bytes();
+    const bytes = snap.smallUri !== "" ? await new File(snap.smallUri).bytes() : jpegFromPixels(snap.pixels!);
     const fileName = "snap-" + Date.now() + ".jpg";
     savePhotoBytes(fileName, bytes);
     const photoId = await addSnapPhoto(db, productId, fileName, true);
@@ -559,8 +683,13 @@ export class HandsFreeSnap {
   private handled: Float32Array | null = null; // the item just registered
   private votes: SnapMatch[][] = []; // the scores of the still pictures in a row
 
+  // A photo from expo-camera (the older scanner)
   async look(db: SQLiteDatabase, uri: string, size: PictureSize): Promise<HandsFreeLook> {
-    const look = await embedCamera(uri, size);
+    return await this.lookAt(db, await embedCamera(uri, size));
+  }
+
+  // Already read by the model: a photo's or a live frame's 3 crops
+  async lookAt(db: SQLiteDatabase, look: CameraLook): Promise<HandsFreeLook> {
     const now = look.main.embedding;
     const before = this.previous;
     this.previous = look;
