@@ -37,15 +37,17 @@ Loose / no-barcode items are the slowest to sell (search or scroll). Printable l
 2. **Sarry Dev build** — needs an OK (uses the EAS build quota).
 3. **Matching**, in 3 parts:
    - **3a. Model runs on the phone** — done, tested 2026-10-28 (after [[Snap test - every photo scores 1.00]]). `react-native-fast-tflite` 3.0.1 + `react-native-nitro-modules` 0.37.1 + `jpeg-js` 0.4.4; model `assets/models/snap-embedder.tflite` (MediaPipe image embedder, MobileNet V3 small, Apache 2.0, 4.1 MB, input 1×224×224×3 float 0–1, output 1024 numbers); `metro.config.js` adds `tflite` to assetExts. `src/snap.ts`: `snapNeedsDevBuild`, `loadSnapModel` (library loaded with `require` inside the function so Expo Go doesn't crash), `embedPhoto(uri)`, `similarity(a, b)`. More → **Snap test** (`/snap-test`): times the model, compares every Snap photo (own photos vs closest other product), Try a snap → top 3.
-   - **3b.** Save embeddings in `snap_photos` (no re-reading every time).
-   - **3c.** Snap button on Home / Counter Mode, top 3 + None of these.
+   - **3b. Save embeddings** — built 2026-10-28, ⚠ NOT TESTED. DB v16 `snap_photos.embedding` BLOB (1024 floats = 4096 bytes; `embeddingToBytes` / `bytesToEmbedding` in snap.ts). Read in the background when a photo is added (Sarry Dev); missing ones (Expo Go, Undo) are read the first time Snap runs. `findSnapMatches(db, uri)` → products sorted by their best photo's score. `SNAP_SURE` = 0.35.
+   - **3c. Snap button** — built 2026-10-28, ⚠ NOT TESTED. Home: **Snap** pill next to Scan in the search bar (hidden in Expo Go) → photo (cropped square, deleted after) → sheet "Is it one of these?" (or "Not sure..." under 0.35): top 3 with photo, price, Sell (loose: ₱5–₱50 chips too), None of these. Counter Mode: **Snap** button next to Pick; the scanner camera pauses until the sheet closes; tap a product = sell 1 + add to the list.
 
 ## Done when
 - [x] Step 1 built (⚠ NOT TESTED)
 - [ ] Phone: a no-barcode product → Add photo ×3 → the card says enough; tap one → removed → Undo brings it back; Home Loose chip: the pill is gone at 3; backup → restore keeps them
 - [ ] Step 2: Sarry Dev build installed
 - [x] 3a: Snap test runs in Sarry Dev (tested 2026-10-28: model 28–328 ms to load, ~500 ms per photo; Egg / Rice / Bread all green: Rice 0.67 vs 0.26, Bread 0.68 vs 0.26, Egg 0.16 vs 0.13; a new egg snap → Egg 0.60, Rice 0.20, Bread 0.10)
-- [ ] Step 3: snap shows the right product in the top 3
+- [x] 3b + 3c built (⚠ NOT TESTED)
+- [ ] Phone: Home Snap → the right product first → Sell → toast + Undo; Counter Mode Snap → added to the list, scanner comes back
+- [ ] Step 3: snap shows the right product in the top 3 with 10+ products
 
 ## Links
 [[Future Roadmap]] · [[Feedback 2026-10-24]]

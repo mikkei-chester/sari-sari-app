@@ -139,6 +139,7 @@ Prices change. Saving the price at the time of sale keeps old sales totals corre
 - `products.pack_name` TEXT (NULL = none), `products.pack_size` INTEGER: restock by the pack; stock stays in pieces.
 - v14: `products.other_names` TEXT ("yelo, ice tubig", lowercase, NULL = none): search finds the product by these words too.
 - v15: table `snap_photos` (id, product_id → products, file TEXT, created_at): 3–5 reference photos per no-barcode product for [[Snap to identify]]. Backups carry the files.
+- v16: `snap_photos.embedding` BLOB (the model's 1024 numbers as 4096 bytes, NULL = not read yet).
 
 ## v13: promise to pay
 - `customers.promise_date` TEXT (local date "2026-10-25", NULL = none), `customers.promise_note` TEXT ("sahod day").
