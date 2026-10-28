@@ -345,9 +345,14 @@ export default function TodayScreen() {
           pose="investigating"
           size={88}
           text={
-            totals.items === 0
-              ? t("sarrySays.reportNone")
-              : t("sarrySays.reportSome", { count: totals.items, tubo: formatPeso(totals.netProfit) })
+            // Today, or the 7 / 30 days view (then she doesn't say "today")
+            isToday
+              ? totals.items === 0
+                ? t("sarrySays.reportNone")
+                : t("sarrySays.reportSome", { count: totals.items, tubo: formatPeso(totals.netProfit) })
+              : totals.items === 0
+                ? t("sarrySays.reportNonePeriod", { days: days })
+                : t("sarrySays.reportSomePeriod", { days: days, count: totals.items, tubo: formatPeso(totals.netProfit) })
           }
         />
       ) : null}
