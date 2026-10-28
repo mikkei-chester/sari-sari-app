@@ -37,6 +37,11 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   // A ref = a direct handle on the camera, to call takePictureAsync on it
   // (like getElementById on a web page)
   const cameraRef = useRef<CameraView>(null);
+  // true while a Snap picture is being taken. A ref, not state: changing it
+  // doesn't redraw, so the camera's settings stay exactly the same.
+  // (Turning barcode reading off REBUILDS the camera on Android, and a
+  // picture taken at that moment fails: "Failed to capture image".)
+  const snappingRef = useRef(false);
   // `permission` = has the user allowed the camera? (null while still checking)
   // `requestPermission` = shows the phone's "Allow camera?" popup
   const [permission, requestPermission] = useCameraPermissions();
@@ -48,11 +53,16 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   const [zoomed, setZoomed] = useState(false);
   // the phone's flashlight, for a dark store
   const [torchOn, setTorchOn] = useState(false);
+  // The shutter looks pressed while a Snap picture is being taken
+  const [snapping, setSnapping] = useState(false);
   // which camera: "back" (normal) or "front" (the selfie camera)
   const facing = props.facing ?? "back";
 
   // The camera calls this many times per second while a barcode is in view.
   function handleScanned(result: BarcodeScanningResult) {
+    if (snappingRef.current) {
+      return; // taking a Snap picture: ignore barcodes for now
+    }
     setFound(true);
     // Wait a moment so the green frame is visible, then hand over the code
     setTimeout(() => {
@@ -65,14 +75,19 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
     if (cameraRef.current === null || props.onSnap === undefined) {
       return;
     }
-    setFound(true);
+    if (snappingRef.current) {
+      return; // already taking one
+    }
+    snappingRef.current = true;
+    setSnapping(true); // only greys the shutter; the camera's props don't change
     try {
       const picture = await cameraRef.current.takePictureAsync({ quality: 0.7 });
       props.onSnap(picture.uri);
     } catch (error) {
       console.log("Couldn't take the Snap picture:", error);
-      setFound(false); // try again
     }
+    snappingRef.current = false;
+    setSnapping(false);
   }
 
   // Still asking the phone about permission
@@ -126,9 +141,9 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
       {props.onSnap !== undefined ? (
         <View style={styles.snapArea} pointerEvents="box-none">
           <Pressable
-            style={({ pressed }) => [styles.snapButton, pressed || found ? styles.snapPressed : null]}
+            style={({ pressed }) => [styles.snapButton, pressed || snapping ? styles.snapPressed : null]}
             onPress={handleSnap}
-            disabled={found}
+            disabled={snapping || found}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={t("scanner.snapLabel")}
