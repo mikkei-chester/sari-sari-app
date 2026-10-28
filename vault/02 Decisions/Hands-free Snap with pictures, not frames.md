@@ -16,3 +16,6 @@ A first (Mikkei: "your call"). Rules in `HandsFreeSnap`: changed-then-still, the
 
 ## Why
 Try it today without a build. If the preview stutters or it's too slow on the store phone, B keeps the same rules.
+
+## Update 2026-10-28
+Mikkei found A too slow and stuttery for a queue of customers → B built: [[Worklets and threads]], `LiveScanner` (VisionCamera v5) on Scan to sell and Counter Mode. A stays for the Scan screen, the product form and Expo Go.
