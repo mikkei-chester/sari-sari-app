@@ -1,22 +1,18 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { BarcodeScanningResult, CameraView, useCameraPermissions } from "expo-camera";
+import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
+import { getSetting, setSetting } from "@/db";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 type BarcodeScannerProps = {
   // Called once with the code (as text) when a barcode is read.
   // The parent screen decides what to do with it.
   onScanned: (code: string) => void;
-  // Front or back camera (default back). The SCREEN keeps this choice,
-  // because the scanner is removed and made again after every scan.
-  facing?: "back" | "front";
-  // If given: a button to switch cameras (Counter Mode: the phone can lie on
-  // the counter facing up, and the customer holds the item over it)
-  onFlip?: () => void;
   // If given: a round Snap button on the camera. Tapping it takes a picture
   // with THIS camera (for items without a barcode) and gives its file uri
   // and size. Leave it out where Snap can't run (Expo Go).
@@ -26,6 +22,15 @@ type BarcodeScannerProps = {
   // decides what's in it (HandsFreeSnap in src/snap.ts).
   onAutoPicture?: (uri: string, size: { width: number; height: number }) => Promise<void>;
 };
+
+// Front or back camera, the same choice on every scanner (Scan to sell,
+// Counter Mode, Scan, the product form) and remembered in settings
+// ("scanner_facing"). Kept here, outside the component, because a scanner is
+// removed and made again after every scan: a module variable lives on.
+// (Front camera: the phone can lie on the counter facing up, and the
+// customer holds the item over it.)
+type Facing = "back" | "front";
+let rememberedFacing: Facing | null = null; // null = not read from settings yet
 
 // Hands-free Snap: how often a picture is taken, and how long a barcode
 // "counts" after it was last seen (a barcode in view = no pictures)
@@ -116,7 +121,33 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   // The shutter looks pressed while a Snap picture is being taken
   const [snapping, setSnapping] = useState(false);
   // which camera: "back" (normal) or "front" (the selfie camera)
-  const facing = props.facing ?? "back";
+  const db = useSQLiteContext();
+  const [facing, setFacing] = useState<Facing>(rememberedFacing ?? "back");
+
+  // The first scanner after the app starts reads the saved choice
+  useEffect(() => {
+    if (rememberedFacing !== null) {
+      return;
+    }
+    getSetting(db, "scanner_facing")
+      .then((saved) => {
+        rememberedFacing = saved === "front" ? "front" : "back";
+        setFacing(rememberedFacing);
+      })
+      .catch((error) => console.log("Couldn't load the camera choice:", error));
+  }, []);
+
+  // The flip button: switch, and remember it for every scanner
+  function flipCamera() {
+    if (snappingRef.current) {
+      return; // a picture is being taken: switching now would make it fail
+    }
+    const next: Facing = facing === "back" ? "front" : "back";
+    rememberedFacing = next;
+    setFacing(next);
+    setTorchOn(false); // the front camera has no flashlight
+    setSetting(db, "scanner_facing", next).catch((error) => console.log("Couldn't save the camera choice:", error));
+  }
 
   // The camera calls this many times per second while a barcode is in view.
   function handleScanned(result: BarcodeScanningResult) {
@@ -257,16 +288,15 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
             <Ionicons name={torchOn ? "flashlight" : "flashlight-outline"} size={20} color={colors.white} />
           </Pressable>
         ) : null}
-        {props.onFlip !== undefined ? (
-          <Pressable
-            style={styles.control}
-            onPress={props.onFlip}
-            accessibilityRole="button"
-            accessibilityLabel="Switch camera"
-          >
-            <Ionicons name="camera-reverse" size={22} color={colors.white} />
-          </Pressable>
-        ) : null}
+        {/* Front / back camera, on every scanner */}
+        <Pressable
+          style={styles.control}
+          onPress={flipCamera}
+          accessibilityRole="button"
+          accessibilityLabel={facing === "back" ? t("scanner.useFront") : t("scanner.useBack")}
+        >
+          <Ionicons name="camera-reverse" size={22} color={colors.white} />
+        </Pressable>
       </View>
     </View>
   );

@@ -473,6 +473,8 @@ export const en = {
   scanner: {
     aim: "Put the barcode inside the frame",
     found: "Found it!",
+    useFront: "Use the front camera",
+    useBack: "Use the back camera",
     snap: "Snap",
     snapLabel: "Snap: take a picture of an item without a barcode",
   },

@@ -77,8 +77,6 @@ export default function CounterMode() {
   const [receiptLines, setReceiptLines] = useState<ReceiptLine[]>([]);
   const [receiptTotal, setReceiptTotal] = useState(0);
   const [receiptMethod, setReceiptMethod] = useState<PaymentMethod>("cash");
-  // Which camera (kept here, because the scanner is made again after each scan)
-  const [facing, setFacing] = useState<"back" | "front">("back");
   // The last product sold, for "Again +1" (many of the same item: no rescanning)
   const [lastProduct, setLastProduct] = useState<Product | null>(null);
   // Snap (the shutter on the camera): the camera stays off from the Snap
@@ -393,8 +391,6 @@ export default function CounterMode() {
         {scanning && !pickerOpen && !snapPaused ? (
           <BarcodeScanner
             onScanned={handleScanned}
-            facing={facing}
-            onFlip={() => setFacing(facing === "back" ? "front" : "back")}
             onSnap={snapNeedsDevBuild() ? undefined : handleSnap}
             onAutoPicture={!snapNeedsDevBuild() && handsFree ? handleAutoPicture : undefined}
           />
