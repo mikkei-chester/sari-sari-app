@@ -1,10 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Linking, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import QRCode from "react-native-qrcode-svg";
 
 import {
   addPayment,
@@ -42,6 +44,7 @@ import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, payerBadge, smsLink } from "@/utang";
 import { sarryAlert } from "@/dialog";
+import { withAmount } from "@/qrph";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -104,6 +107,15 @@ export default function CustomerScreen() {
   // saved), and the amount to ask for
   const [onlineWallet, setOnlineWallet] = useState<"gcash" | "maya">("gcash");
   const [myQrs, setMyQrs] = useState<{ gcash: string | null; maya: string | null }>({ gcash: null, maya: null });
+  // The text inside each QR picture (null = Sarry couldn't read it), to send
+  // a QR WITH the amount in chat
+  const [myQrTexts, setMyQrTexts] = useState<{ gcash: string | null; maya: string | null }>({
+    gcash: null,
+    maya: null,
+  });
+  // A handle on the hidden QR drawing, to save it as a picture (the library
+  // gives it no exact type, so `any`: TypeScript doesn't check it)
+  const chatQrRef = useRef<any>(null);
   const [onlineAmountText, setOnlineAmountText] = useState("");
 
   async function loadAll() {
@@ -413,6 +425,10 @@ export default function CustomerScreen() {
       const gcash = await getSetting(db, "qr_gcash");
       const maya = await getSetting(db, "qr_maya");
       setMyQrs({ gcash: gcash, maya: maya });
+      setMyQrTexts({
+        gcash: await getSetting(db, "qr_gcash_text"),
+        maya: await getSetting(db, "qr_maya_text"),
+      });
       // Start with a wallet that has a QR
       setOnlineWallet(gcash === null && maya !== null ? "maya" : "gcash");
       setOnlineAmountText(balance.toFixed(2));
@@ -427,12 +443,43 @@ export default function CustomerScreen() {
   const onlineTyped = parseFloat(onlineAmountText);
   const onlineAmount = !isNaN(onlineTyped) && onlineTyped > 0 ? onlineTyped : balance;
 
-  // Send the QR picture to Messenger / Viber / SMS (the phone's share menu)
+  // The QR text with the amount inside (null = Sarry couldn't read my QR)
+  const onlineSavedText = onlineWallet === "maya" ? myQrTexts.maya : myQrTexts.gcash;
+  const onlineQrText = onlineSavedText !== null ? withAmount(onlineSavedText, onlineAmount) : null;
+
+  // The hidden QR drawing → a PNG file to share. toDataURL takes a callback
+  // (a function it calls when the picture is ready); wrapping it in a
+  // Promise lets us `await` it like the rest.
+  async function saveChatQrPicture(): Promise<string | null> {
+    if (chatQrRef.current === null) {
+      return null;
+    }
+    const base64 = await new Promise<string>((resolve) => {
+      chatQrRef.current.toDataURL((data: string) => resolve(data));
+    });
+    const file = new File(Paths.cache, "sarry-qr-" + onlineWallet + "-" + Math.round(onlineAmount * 100) + ".png");
+    if (file.exists) {
+      file.delete();
+    }
+    file.create();
+    file.write(base64, { encoding: "base64" });
+    return file.uri;
+  }
+
+  // Send the QR to Messenger / Viber / SMS (the phone's share menu): WITH the
+  // amount inside when Sarry can, else my plain QR picture
   async function sendQrInChat() {
     if (onlineQrFile === null) {
       return;
     }
     try {
+      if (onlineQrText !== null) {
+        const pictureUri = await saveChatQrPicture();
+        if (pictureUri !== null) {
+          await Sharing.shareAsync(pictureUri, { mimeType: "image/png", dialogTitle: t("customer.sendQr") });
+          return;
+        }
+      }
       await Sharing.shareAsync(photoUri(onlineQrFile), {
         mimeType: "image/jpeg",
         dialogTitle: t("customer.sendQr"),
@@ -877,6 +924,22 @@ export default function CustomerScreen() {
 
       {/* Pay online: my GCash / Maya QR, show it or send it in chat */}
       <Sheet visible={sheet === "online"} title={t("customer.payOnlineTitle")} onClose={() => setSheet(null)}>
+        {/* Hidden: the QR with the amount, big and with a white border, only
+            to be saved as a picture for Send QR in chat */}
+        {onlineQrText !== null ? (
+          <View style={styles.hiddenQr} pointerEvents="none">
+            <QRCode
+              value={onlineQrText}
+              size={600}
+              quietZone={40}
+              backgroundColor="#FFFFFF"
+              color="#000000"
+              getRef={(svg) => {
+                chatQrRef.current = svg;
+              }}
+            />
+          </View>
+        ) : null}
         {myQrs.gcash === null && myQrs.maya === null ? (
           <View style={styles.noQrBox}>
             <SarryIcon name="qr" size={font(44)} />
@@ -1087,6 +1150,11 @@ export default function CustomerScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    hiddenQr: {
+      position: "absolute", // drawn off the screen, never seen
+      left: -10000,
+      top: 0,
+    },
     promiseChips: {
       flexDirection: "row",
       flexWrap: "wrap",
