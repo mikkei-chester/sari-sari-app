@@ -1,0 +1,32 @@
+---
+status: todo
+---
+# Polish and launch plan
+
+Mikkei's idea (2026-10-29), to do after the Snap accuracy step. In this order:
+
+## 1. Snap accuracy (in progress)
+- [ ] Snap photos for 3–4 more loose items
+- [ ] Snap test → accuracy test + Calibrate → screenshot of the readout → tune
+
+## 2. Skills
+- [ ] Review the 2 skills already in the project (`.claude/skills/image-annotations`, `ux-laws-qol`): read them, keep or drop, commit
+- [ ] Mikkei finds more skills → Claude reads each one BEFORE installing (what it does, any scripts / data sent out) → Mikkei decides
+- New design skills add to [[sarry-design]], they don't replace it
+
+## 3. Improve the look
+- [ ] Mikkei sends screenshots: Home, Scan to sell, Counter Mode, product screen, receipt
+- [ ] Problem / fix table per screen, 2 directions where it matters → Mikkei picks → build
+- (This is step 4 "Visual review" of [[Version 1.8 plan]])
+
+## 4. Ready for the real world
+- [ ] Counter Mode asks before leaving, like Scan to sell
+- [ ] `/scan` (Home search Scan pill) on the live camera
+- [ ] Speed on the real APK + 500 test products (step 2 of [[Version 1.8 plan]])
+- [ ] Real build on both phones (EAS free builds back on Sun 2026-11-01) + backup habits
+
+## 5. Website + thumbnails
+- [ ] Decide: for customers / other store owners to download, or a portfolio?
+- [ ] One-page site: what Sarry does, screenshots, download / contact
+- [ ] Thumbnails: phone mockups from real screenshots (also for Facebook / Play Store)
+- After step 3, so the screenshots show the final look
