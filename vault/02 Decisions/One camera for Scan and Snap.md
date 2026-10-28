@@ -16,3 +16,6 @@ A (Mikkei, 2026-10-28). `BarcodeScanner` gets `onSnap` (a white shutter, picture
 
 ## Why
 One place to point the camera, whatever the item. No second camera fighting the scanner in Counter Mode, no crop screen (the picture is center-cropped in code), and the search bar is back to Search + Scan.
+
+## Update 2026-10-28
+The 60 px round shutter in the middle was too big (covered the egg and the hint). Mikkei picked a small white **Snap pill in the bottom-left corner** over a smaller round shutter.

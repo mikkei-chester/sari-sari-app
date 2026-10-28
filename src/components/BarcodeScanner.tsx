@@ -31,7 +31,7 @@ const FOUND_DELAY_MS = 300;
 // It reads ONE code, shows a green frame for a moment, calls onScanned, then pauses.
 // Extras: a square frame to aim with, 2× zoom for small barcodes, a flashlight.
 export default function BarcodeScanner(props: BarcodeScannerProps) {
-  const { colors } = useTheme();
+  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   // A ref = a direct handle on the camera, to call takePictureAsync on it
@@ -137,21 +137,20 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
         </Text>
       </View>
 
-      {/* Snap: a round shutter at the bottom middle, for items with no barcode */}
+      {/* Snap: a small white pill in the bottom-left corner, for items with
+          no barcode (the middle stays clear for the item and the hint) */}
       {props.onSnap !== undefined ? (
-        <View style={styles.snapArea} pointerEvents="box-none">
-          <Pressable
-            style={({ pressed }) => [styles.snapButton, pressed || snapping ? styles.snapPressed : null]}
-            onPress={handleSnap}
-            disabled={snapping || found}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t("scanner.snapLabel")}
-          >
-            <Ionicons name="camera" size={26} color={colors.black} />
-          </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.snapPill, pressed || snapping ? styles.snapPressed : null]}
+          onPress={handleSnap}
+          disabled={snapping || found}
+          hitSlop={10} // a bigger tap area than it looks
+          accessibilityRole="button"
+          accessibilityLabel={t("scanner.snapLabel")}
+        >
+          <Ionicons name="camera" size={font(16)} color={colors.black} />
           <Text style={styles.snapText}>{t("scanner.snap")}</Text>
-        </View>
+        </Pressable>
       ) : null}
 
       {/* Round buttons on the camera: zoom and flashlight */}
@@ -251,33 +250,25 @@ function makeStyles({ colors, font }: Theme) {
       textShadowColor: "rgba(0, 0, 0, 0.6)", // readable on any background
       textShadowRadius: 4,
     },
-    snapArea: {
+    snapPill: {
       position: "absolute",
-      left: 0,
-      right: 0,
-      bottom: 10,
+      left: 12,
+      bottom: 12,
+      flexDirection: "row",
       alignItems: "center",
-    },
-    snapButton: {
-      width: 60,
-      height: 60,
-      borderRadius: 30,
-      backgroundColor: colors.white, // a white shutter, like a phone camera
-      borderWidth: 4,
-      borderColor: "rgba(255, 255, 255, 0.5)",
-      alignItems: "center",
-      justifyContent: "center",
+      gap: 6,
+      minHeight: 36, // grows with Large / Extra large text
+      paddingHorizontal: 12,
+      borderRadius: 999,
+      backgroundColor: colors.white, // white on the camera, like a phone's buttons
     },
     snapPressed: {
       opacity: 0.6,
     },
     snapText: {
-      marginTop: 4,
-      color: colors.white,
-      fontSize: font(12),
+      color: colors.black, // on the white pill (stays dark in dark mode)
+      fontSize: font(13),
       fontWeight: "bold",
-      textShadowColor: "rgba(0, 0, 0, 0.6)",
-      textShadowRadius: 4,
     },
     controlsTop: {
       bottom: undefined,
