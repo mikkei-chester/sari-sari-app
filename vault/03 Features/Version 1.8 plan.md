@@ -1,0 +1,43 @@
+---
+status: todo
+version: 1.8.0
+---
+# Version 1.8 plan
+
+Mikkei's goals (2026-10-28), after [[Release 1.7.0]]: a faster More sheet, performance ready for real testing, Snap that feels like a barcode scanner, tidier visuals.
+
+## 1. More sheet closes at once
+- Cause (checked): `Sheet` has no closing animation; the wait is **Home redrawing everything** (money card, tiles, Sarry, product grid) because `moreOpen` lives in Home's 2,900-line component.
+- Fix: move the More sheet + its open/closed state into its own small component (`MoreOpsSheet`), so opening/closing redraws only the sheet. Same idea for the other Home sheets if needed.
+
+## 2. Performance for real testing
+- **Measure first, in a real build**: development mode (Expo Go / Sarry Dev) is several times slower than the APK. Numbers come from the installed 1.7.0.
+- Dev-only "Add 500 test products" button (Sarry Dev, a throwaway database copy) to test with a real-size store.
+- Home: split the big header into `memo` parts so a sale / sheet / toast doesn't redraw it all; check the product grid (`getItemLayout`, `windowSize`).
+- Database: indexes on `sales(sold_at)`, `sales(product_id)`, `utang_entries(customer_id)` if missing (reports + Home totals read them often).
+- A small **speed log** in Sarry Dev (how long Home load, a sale, a Snap took).
+
+## 3. Snap like a barcode scanner
+Where the ~0.5–1 s goes today: a full-size camera picture → resized twice → JPEG read in JavaScript → model (~4 ms) → database read of every Snap photo → compare.
+- **Phase 1, instant tap (no new build):** smaller, faster picture (`takePictureAsync` low quality, no processing); one resize instead of two; the model warmed up when the camera opens; Snap numbers kept in memory (no database read per snap). Top 3 as **big buttons right under the camera** (not a sheet): one tap sells. Goal: under ~0.3 s from tap to choices.
+- **Phase 2, live (if Phase 1 isn't enough):** the camera reads frames continuously (`react-native-vision-camera` + frame processor + fast-tflite), the 3 choices update while you point; when one product stays clearly first for ~0.5 s it locks like a barcode (green frame, beep). Needs a new native library + new dev build, replaces expo-camera on the selling screens. Research first.
+- **Ideas that make it better ("genius" list):**
+  - **Learns from every sale:** when you tap the right product, that snap is saved as another reference photo (up to ~10 per product, oldest replaced). The more you sell, the better it recognizes.
+  - **Only loose / no-barcode items compete** (fewer look-alikes).
+  - **Tie-breaker from habits:** if two items score close, the one sold more at this hour wins (pandesal in the morning).
+  - **A Snap spot:** always snap on the same counter mat / tray under the same light: much steadier scores.
+  - **Auto-sell when very sure** (with Undo), as an option in Settings, off by default.
+
+## 4. Tidier visuals
+- Design **review** of the busiest screens, screenshot by screenshot (sarry-design review mode): Home, Scan to sell, Counter Mode, product screen, receipt. One problem / fix table per screen, then polish after Mikkei's OK.
+- Known already: the Counter Mode camera's top buttons sit on the frame corners; long hint texts; English-only words like the sheet's "Close" button.
+
+## More ideas for 1.8 (Mikkei picks)
+- **Error log for testers** (offline): errors saved in the app, More → Send error log (share), so a problem during real testing isn't lost. See [[Crash reporting]].
+- Amount chips (₱5–₱50) in the Snap choices for loose items.
+- Send the QR **with the amount** in chat (Pay online).
+- Maya test of the amount QR.
+- Report: Sarry's line says "today" on the 7 / 30 days view.
+
+## Order (proposal)
+1 → 2 (measure) → 3 Phase 1 → 4 (review) → 3 Phase 2 only if needed.
