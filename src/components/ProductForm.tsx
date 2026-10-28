@@ -9,9 +9,11 @@ import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
+import SnapPhotosCard from "@/components/SnapPhotosCard";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
 import { scanOk } from "@/feedback";
+import { isStoreCode } from "@/labels";
 import { PACK_NAMES } from "@/packs";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
@@ -35,9 +37,12 @@ type ProductFormProps = {
   // Edit hides stock: stock only changes through Sell and Restock, so history stays right
   showStock: boolean;
   saveLabel: string;
+  // Edit passes the product's id, so Snap photos are saved right away
+  productId?: number;
   // The screen decides what saving means (insert or update).
-  // The form only calls it after every check passes.
-  onSave: (product: NewProduct) => Promise<void>;
+  // The form only calls it after every check passes. `snapFiles` = Snap
+  // photos taken in Add Product (no id yet), for the screen to save with it.
+  onSave: (product: NewProduct, snapFiles: string[]) => Promise<void>;
 };
 
 // One form used by both the Add and Edit screens, so the checks live in one place.
@@ -54,6 +59,8 @@ export default function ProductForm(props: ProductFormProps) {
   // Fill the boxes from `initial` if we got one, otherwise start empty.
   // TextInputs need text, so numbers become strings with String(...)
   const [name, setName] = useState(props.initial ? props.initial.name : props.startName ?? "");
+  // Add Product: Snap photos taken before the product exists (file names)
+  const [pendingSnap, setPendingSnap] = useState<string[]>([]);
   // Other names, as typed: "yelo, ice tubig" ("" = none)
   const [otherNames, setOtherNames] = useState(
     props.initial && props.initial.otherNames !== null ? props.initial.otherNames : ""
@@ -240,7 +247,7 @@ export default function ProductForm(props: ProductFormProps) {
         packName: savedPackName,
         packSize: savedPackSize,
         otherNames: cleanOtherNames(otherNames),
-      });
+      }, pendingSnap);
     } catch (error) {
       // `instanceof Error` checks it's a real Error object, so we can show
       // just its message ("This barcode is already on ...") without "Error:" in front
@@ -335,6 +342,16 @@ export default function ProductForm(props: ProductFormProps) {
           />
           <Text style={styles.otherNamesHint}>{t("form.otherNamesHint")}</Text>
         </View>
+
+        {/* ── No factory barcode: photos for Snap (recognized by the camera) ── */}
+        {barcode.trim() === "" || isStoreCode(barcode.trim()) ? (
+          <SnapPhotosCard
+            productId={props.productId ?? null}
+            pending={pendingSnap}
+            onPendingChange={setPendingSnap}
+            style={styles.snapCard}
+          />
+        ) : null}
 
         {/* ── Money: selling price, puhunan, the tubo line, the pack helper ── */}
         <View style={styles.card}>
@@ -668,6 +685,9 @@ function makeStyles({ colors, font }: Theme) {
     },
     labelGap: {
       marginTop: 8,
+    },
+    snapCard: {
+      marginBottom: 0, // the form's gap already spaces the cards
     },
     otherNamesHint: {
       fontSize: font(12),

@@ -71,6 +71,7 @@ export default function EditProductScreen() {
   return (
     <ProductForm
       initial={product}
+      productId={id}
       showStock={false}
       saveLabel={t("form.saveChanges")}
       onSave={handleSave}

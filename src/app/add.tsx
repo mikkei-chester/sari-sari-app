@@ -3,7 +3,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 
 import ProductForm from "@/components/ProductForm";
-import { addProduct, checkBarcodeIsFree, linkShoppingToProduct, NewProduct } from "@/db";
+import { addProduct, addSnapPhoto, checkBarcodeIsFree, linkShoppingToProduct, NewProduct } from "@/db";
+import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 
 // This file is the route "/add" (Expo Router: file name = screen address).
 // The form and its checks live in src/components/ProductForm.tsx.
@@ -27,10 +28,18 @@ export default function AddProductScreen() {
   }>();
 
   // The form calls this only after all its checks pass
-  async function handleSave(product: NewProduct) {
+  async function handleSave(product: NewProduct, snapFiles: string[]) {
     // If another product has this barcode, this throws and the form shows the message
     await checkBarcodeIsFree(db, product.barcode, null);
     const productId = await addProduct(db, product);
+    // The Snap photos taken in the form: saved now that the product has an
+    // id; read by the model in the background (Sarry Dev / real app)
+    for (const file of snapFiles) {
+      const photoId = await addSnapPhoto(db, productId, file);
+      if (!snapNeedsDevBuild()) {
+        saveSnapEmbedding(db, photoId, file).catch((error) => console.log("Couldn't read the Snap photo:", error));
+      }
+    }
     if (params.shoppingId !== undefined) {
       await linkShoppingToProduct(db, parseInt(params.shoppingId, 10), productId);
     }

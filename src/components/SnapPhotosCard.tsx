@@ -1,0 +1,188 @@
+import { useSQLiteContext } from "expo-sqlite";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Image, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+
+import Card from "@/components/Card";
+import SarryIcon from "@/components/SarryIcon";
+import {
+  addSnapPhoto,
+  countLearnedSnapPhotos,
+  deleteSnapPhoto,
+  getSnapPhotos,
+  SNAP_MAX,
+  SNAP_MIN,
+  SnapPhoto,
+} from "@/db";
+import { sarryAlert } from "@/dialog";
+import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
+import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
+import { fonts, radius } from "@/theme";
+import { showUndo } from "@/undo";
+import { Theme, useStyles, useTheme } from "@/useTheme";
+
+type SnapPhotosCardProps = {
+  // A saved product: photos are saved right away (product screen, Edit)
+  productId: number | null;
+  // A NEW product (Add): it has no id yet, so the photos wait here (file
+  // names) and the Add screen saves them together with the product
+  pending?: string[];
+  onPendingChange?: (files: string[]) => void;
+  style?: StyleProp<ViewStyle>;
+};
+
+// "Photos for Snap (2 of 5)": the reference photos Snap recognizes an item
+// by. Used on the product screen, in Edit Product and in Add Product.
+export default function SnapPhotosCard(props: SnapPhotosCardProps) {
+  const { font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const db = useSQLiteContext();
+  const productId = props.productId;
+  // A saved product's photos (from the database)
+  const [saved, setSaved] = useState<SnapPhoto[]>([]);
+  const [learnedCount, setLearnedCount] = useState(0);
+
+  async function load() {
+    if (productId === null) {
+      return;
+    }
+    try {
+      setSaved(await getSnapPhotos(db, productId));
+      setLearnedCount(await countLearnedSnapPhotos(db, productId));
+    } catch (error) {
+      console.log("Couldn't load the Snap photos:", error);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, [productId]);
+
+  // What the card shows: { key, file } for both kinds
+  const shown =
+    productId !== null
+      ? saved.map((photo) => ({ key: String(photo.id), file: photo.file }))
+      : (props.pending ?? []).map((file) => ({ key: file, file: file }));
+
+  // Open the camera; keep the picture as one more Snap photo
+  async function add() {
+    try {
+      const file = await takeProductPhoto();
+      if (file === null) {
+        return; // cancelled
+      }
+      if (productId === null) {
+        props.onPendingChange?.([...(props.pending ?? []), file]);
+        return;
+      }
+      const photoId = await addSnapPhoto(db, productId, file);
+      await load();
+      // Sarry Dev / real app: read the photo with the Snap model now, in the
+      // background (no await). In Expo Go it's read the first time Snap runs.
+      if (!snapNeedsDevBuild()) {
+        saveSnapEmbedding(db, photoId, file).catch((error) => {
+          console.log("Couldn't read the Snap photo:", error);
+        });
+      }
+    } catch (error) {
+      sarryAlert(t("snap.couldntSave"), String(error));
+    }
+  }
+
+  // Tap a photo: remove it (a saved one with Undo; a waiting one just goes)
+  async function remove(key: string, file: string) {
+    if (productId === null) {
+      props.onPendingChange?.((props.pending ?? []).filter((name) => name !== file));
+      deletePhotoFile(file);
+      return;
+    }
+    try {
+      await deleteSnapPhoto(db, Number(key));
+      await load();
+      showUndo(t("snap.removed"), async () => {
+        await addSnapPhoto(db, productId, file);
+        await load();
+      });
+    } catch (error) {
+      sarryAlert(t("snap.couldntSave"), String(error));
+    }
+  }
+
+  return (
+    <Card style={props.style}>
+      <Text style={styles.title}>{t("snap.title", { count: shown.length, max: SNAP_MAX })}</Text>
+      <Text style={styles.small}>{shown.length < SNAP_MIN ? t("snap.hintFew", { min: SNAP_MIN }) : t("snap.hintEnough")}</Text>
+      <View style={styles.row}>
+        {shown.map((photo) => (
+          <Pressable
+            key={photo.key}
+            onPress={() => remove(photo.key, photo.file)}
+            accessibilityRole="button"
+            accessibilityLabel={t("snap.remove")}
+          >
+            <Image source={{ uri: photoUri(photo.file) }} style={styles.thumb} />
+          </Pressable>
+        ))}
+        {shown.length < SNAP_MAX ? (
+          <Pressable
+            style={({ pressed }) => [styles.thumb, styles.addTile, pressed ? styles.pressed : null]}
+            onPress={add}
+            accessibilityRole="button"
+            accessibilityLabel={t("snap.add")}
+          >
+            <SarryIcon name="camera" size={font(24)} />
+            <Text style={styles.addText}>{t("snap.add")}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {shown.length > 0 ? <Text style={styles.small}>{t("snap.tapToRemove")}</Text> : null}
+      {learnedCount > 0 ? <Text style={styles.small}>{t("snap.learned", { count: learnedCount })}</Text> : null}
+    </Card>
+  );
+}
+
+function makeStyles({ colors, font }: Theme) {
+  return StyleSheet.create({
+    title: {
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.text,
+      marginBottom: 6,
+    },
+    small: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginTop: 4,
+    },
+    row: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      marginTop: 10,
+    },
+    thumb: {
+      width: 72,
+      height: 72,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
+    },
+    addTile: {
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderStyle: "dashed",
+      borderColor: colors.border,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    addText: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+      marginTop: 2,
+    },
+  });
+}
