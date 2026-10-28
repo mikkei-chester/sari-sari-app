@@ -509,7 +509,7 @@ export async function learnFromSnap(db: SQLiteDatabase, productId: number, snap:
 
 // ─── Hands-free Snap: recognize an item without tapping Snap ─────────
 //
-// The scanner takes a small picture every ~2 seconds (when it sees no
+// The scanner takes a small picture every ~1.5 seconds (when it sees no
 // barcode) and hands it to look(). look() decides, from picture to picture:
 //   0. Sharp enough? Blurry or moving pictures are skipped.
 //   1. "Changed, then still": only a picture that looks like the one before
@@ -580,24 +580,28 @@ export class HandsFreeSnap {
       return { kind: "nothing", note: "blurry (" + Math.round(sharp) + ")" };
     }
 
-    // 1. Only a still picture (like the one before) is checked
-    if (before === null) {
-      return { kind: "nothing", note: "looking..." };
-    }
-    const stillness = similarity(now, before.main.embedding);
-    if (stillness < STILL) {
-      this.votes = [];
-      return { kind: "nothing", note: "moving (" + stillness.toFixed(2) + ")" };
-    }
-
     // 2. The empty counter again: nothing to do (and no database work)
     if (this.background !== null && similarity(now, this.background) >= STILL) {
       this.votes = [];
       return { kind: "nothing", note: "empty counter" };
     }
 
+    // 1. Only a still picture (like the one before) is checked... unless
+    //    this one picture is already VERY clear: then register it now,
+    //    without waiting for a second picture (the quick case at a busy counter)
+    const stillness = before === null ? 0 : similarity(now, before.main.embedding);
+    if (stillness < STILL) {
+      this.votes = [];
+      const single = await resultFor(db, await scoreSnap(db, look.crops.map((crop) => crop.embedding)), look.main);
+      if (isVeryClear(single)) {
+        this.handled = now;
+        return { kind: "sell", result: single, note: "very clear at once: " + scoresNote(single) };
+      }
+      return { kind: "nothing", note: (before === null ? "looking" : "moving (" + stillness.toFixed(2) + ")") + " · " + scoresNote(single) };
+    }
+
     // 3. Votes: the first still picture also counts the one before it
-    if (this.votes.length === 0) {
+    if (this.votes.length === 0 && before !== null) {
       this.votes.push(await scoreSnap(db, before.crops.map((crop) => crop.embedding)));
     }
     this.votes.push(await scoreSnap(db, look.crops.map((crop) => crop.embedding)));
@@ -625,6 +629,19 @@ export class HandsFreeSnap {
     }
     return { kind: "choose", result: result, note: "close: " + scoresNote(result) + votesNote };
   }
+}
+
+// One picture is enough when it's well past the clear line AND far ahead
+// of number 2 (0.1 more than a normal clear winner needs, on both)
+const VERY_CLEAR_EXTRA = 0.1;
+
+function isVeryClear(result: SnapResult): boolean {
+  if (result.choices.length === 0) {
+    return false;
+  }
+  const first = result.choices[0].score;
+  const second = result.choices.length > 1 ? result.choices[1].score : 0;
+  return first >= tuning.autoScore + VERY_CLEAR_EXTRA && first - second >= tuning.autoLead + VERY_CLEAR_EXTRA;
 }
 
 // Several pictures' scores → one list: each product's average score

@@ -32,9 +32,36 @@ type BarcodeScannerProps = {
 type Facing = "back" | "front";
 let rememberedFacing: Facing | null = null; // null = not read from settings yet
 
+// Snap pictures don't need the full 12 megapixels: the smallest size the
+// camera offers with at least SNAP_PICTURE_MIN pixels on its short side is
+// several times quicker to take and to shrink. Found once per camera
+// (front / back) and kept here. undefined = not looked up yet, null = use
+// the camera's normal size.
+const SNAP_PICTURE_MIN = 720;
+const smallPictureSize: Record<Facing, string | null | undefined> = { back: undefined, front: undefined };
+
+// "1920x1080" sizes → the smallest one with a short side of at least `min`
+function pickSmallSize(sizes: string[], min: number): string | null {
+  let best: string | null = null;
+  let bestPixels = Infinity;
+  for (const size of sizes) {
+    const parts = size.split("x");
+    const w = parseInt(parts[0], 10);
+    const h = parseInt(parts[1], 10);
+    if (isNaN(w) || isNaN(h) || Math.min(w, h) < min) {
+      continue;
+    }
+    if (w * h < bestPixels) {
+      bestPixels = w * h;
+      best = size;
+    }
+  }
+  return best;
+}
+
 // Hands-free Snap: how often a picture is taken, and how long a barcode
 // "counts" after it was last seen (a barcode in view = no pictures)
-const AUTO_EVERY_MS = 2000; // each picture makes some phones' preview stutter for a moment
+const AUTO_EVERY_MS = 1500; // each picture makes some phones' preview stutter for a moment
 const BARCODE_QUIET_MS = 1500;
 
 // How long the frame stays green before the result is handed over (ms),
@@ -137,6 +164,35 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
       .catch((error) => console.log("Couldn't load the camera choice:", error));
   }, []);
 
+  // The small picture size for Snap (see smallPictureSize), once known
+  const [pictureSize, setPictureSize] = useState<string | null | undefined>(smallPictureSize[facing]);
+
+  // The camera is ready. With Snap, the first time for this camera: look up
+  // the small picture size. Setting it restarts the camera once (then this
+  // runs again, and now the size is known).
+  async function handleCameraReady() {
+    cameraReadyRef.current = true;
+    if (props.onSnap === undefined && props.onAutoPicture === undefined) {
+      return;
+    }
+    if (smallPictureSize[facing] !== undefined) {
+      if (pictureSize !== smallPictureSize[facing]) {
+        setPictureSize(smallPictureSize[facing]);
+      }
+      return;
+    }
+    try {
+      const sizes = await cameraRef.current!.getAvailablePictureSizesAsync();
+      smallPictureSize[facing] = pickSmallSize(sizes, SNAP_PICTURE_MIN);
+    } catch (error) {
+      smallPictureSize[facing] = null; // keep the normal size
+    }
+    if (smallPictureSize[facing] !== null) {
+      cameraReadyRef.current = false; // the camera restarts with the new size
+      setPictureSize(smallPictureSize[facing]);
+    }
+  }
+
   // The flip button: switch, and remember it for every scanner
   function flipCamera() {
     if (snappingRef.current) {
@@ -144,6 +200,8 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
     }
     const next: Facing = facing === "back" ? "front" : "back";
     rememberedFacing = next;
+    cameraReadyRef.current = false; // the camera restarts
+    setPictureSize(smallPictureSize[next]);
     setFacing(next);
     setTorchOn(false); // the front camera has no flashlight
     setSetting(db, "scanner_facing", next).catch((error) => console.log("Couldn't save the camera choice:", error));
@@ -231,9 +289,8 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
         }}
         // undefined = stop scanning. So after the first code, it stops.
         onBarcodeScanned={found ? undefined : handleScanned}
-        onCameraReady={() => {
-          cameraReadyRef.current = true;
-        }}
+        pictureSize={hasSnap ? pictureSize ?? undefined : undefined}
+        onCameraReady={handleCameraReady}
       />
 
       {/* The aiming frame: 4 corner brackets in the middle.
