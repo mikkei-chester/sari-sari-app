@@ -16,16 +16,16 @@ Mikkei (2026-10-27): customers type the amount by hand and sometimes get it wron
 - `src/qrph.ts`: `readQrPh(text)` checks it's a real payment QR (checksum must match), `withAmount(text, amount)` adds piece `54` (amount), switches `01` to `12` (dynamic QR) and makes a new checksum (CRC-16/CCITT).
 - The new QR is drawn with `react-native-qrcode-svg` (new, uses `react-native-svg`, works in Expo Go), in a white box even in dark mode.
 
-## Step 1 (built 2026-10-27, ⚠ NOT TESTED): test on the QR screen
+## Step 1 (built 2026-10-27, tested 2026-10-28: GCash fills in ₱10): test on the QR screen
 - Checked on the computer: the checksum gives the standard's test value (`29B1`), and a made-up QR with ₱87.50 added passes its own check and a second, separate one.
-- Unknown: whether GCash reads the amount from a **personal** QR (merchant QRs do). That's what the phone test is for.
+- Phone test 2026-10-28: GCash on another phone read the amount from the personal QR. Works.
 
 ## Step 2 (after step 1 works): use it at checkout
 "Show GCash QR for ₱total" on the receipt and in Counter Mode (and Bayad on the customer screen).
 
 ## Done when
 - [x] Step 1 built (⚠ NOT TESTED)
-- [ ] Phone: More → GCash / Maya QR → Replace (or Read the QR code) → "Test" box → ₱10 → Show QR → scan with GCash on another phone → ₱10 is already filled in
+- [x] (tested 2026-10-28: works) Phone: More → GCash / Maya QR → Replace (or Read the QR code) → "Test" box → ₱10 → Show QR → scan with GCash on another phone → ₱10 is already filled in
 - [ ] Same test with Maya
 - [ ] Step 2: checkout buttons
 
