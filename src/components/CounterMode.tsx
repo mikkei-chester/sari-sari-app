@@ -63,7 +63,7 @@ export default function CounterMode() {
   const { askPin, pinModal } = usePinGate();
 
   const [scanning, setScanning] = useState(true);
-  const [message, setMessage] = useState(t("counter.scanHint"));
+  const [message, setMessage] = useState(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
   const [messageIsError, setMessageIsError] = useState(false);
   const [items, setItems] = useState<CounterItem[]>([]);
   const [method, setMethod] = useState<PaymentMethod>("cash");

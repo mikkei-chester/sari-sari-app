@@ -53,6 +53,8 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   const [zoomed, setZoomed] = useState(false);
   // the phone's flashlight, for a dark store
   const [torchOn, setTorchOn] = useState(false);
+  // The camera box's size (from onLayout), so the aiming frame fits in it
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   // The shutter looks pressed while a Snap picture is being taken
   const [snapping, setSnapping] = useState(false);
   // which camera: "back" (normal) or "front" (the selfie camera)
@@ -108,9 +110,25 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   }
 
   const frameColor = found ? colors.green : colors.white;
+  const hasSnap = props.onSnap !== undefined;
+
+  // The aiming frame: 220 × 154 at most, smaller in a short or narrow camera
+  // (Counter Mode), leaving room for the round buttons on the right and the
+  // Snap pill at the bottom so nothing sits on the frame's corners.
+  let frameWidth = FRAME_SIZE;
+  let frameHeight = FRAME_SIZE * 0.7;
+  if (box !== null) {
+    const sideRoom = hasSnap ? 70 : 16; // the buttons' column on the right (both sides, to stay centered)
+    const bottomRoom = hasSnap ? 58 : 16; // the Snap pill (top too, to stay centered)
+    frameWidth = Math.max(100, Math.min(FRAME_SIZE, box.width - sideRoom * 2));
+    frameHeight = Math.max(60, Math.min(FRAME_SIZE * 0.7, box.height - bottomRoom * 2));
+  }
 
   return (
-    <View style={styles.wrap}>
+    <View
+      style={styles.wrap}
+      onLayout={(event) => setBox({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}
+    >
       <CameraView
         ref={cameraRef}
         style={StyleSheet.absoluteFill} // fill the whole box
@@ -128,15 +146,18 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
       {/* The aiming frame: 4 corner brackets in the middle.
           pointerEvents="none" = taps go through it to whatever is below */}
       <View style={styles.overlay} pointerEvents="none">
-        <View style={styles.frame}>
+        <View style={{ width: frameWidth, height: frameHeight }}>
           <View style={[styles.corner, styles.topLeft, { borderColor: frameColor }]} />
           <View style={[styles.corner, styles.topRight, { borderColor: frameColor }]} />
           <View style={[styles.corner, styles.bottomLeft, { borderColor: frameColor }]} />
           <View style={[styles.corner, styles.bottomRight, { borderColor: frameColor }]} />
         </View>
-        <Text style={styles.aimText}>
-          {found ? t("scanner.found") : props.onSnap !== undefined ? "" : t("scanner.aim")}
-        </Text>
+        {/* With Snap, the hint is under the camera (the screen's message) */}
+        {found ? (
+          <Text style={styles.aimText}>{t("scanner.found")}</Text>
+        ) : !hasSnap ? (
+          <Text style={styles.aimText}>{t("scanner.aim")}</Text>
+        ) : null}
       </View>
 
       {/* Snap: a small white pill in the bottom-left corner, for items with
@@ -154,16 +175,13 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
             <Ionicons name="camera" size={font(16)} color={colors.black} />
             <Text style={styles.snapText}>{t("scanner.snap")}</Text>
           </Pressable>
-          {/* The hint next to the pill, so they never overlap (short cameras too) */}
-          <Text style={styles.snapHint} numberOfLines={2} pointerEvents="none">
-            {t("scanner.aimOrSnap")}
-          </Text>
         </View>
       ) : null}
 
       {/* Round buttons on the camera: zoom and flashlight */}
-      {/* With Snap, the round buttons move to the top, away from the shutter */}
-      <View style={[styles.controls, props.onSnap !== undefined ? styles.controlsTop : null]}>
+      {/* With Snap, the round buttons stand in a column on the right, away
+          from the frame and the Snap pill */}
+      <View style={[styles.controls, hasSnap ? styles.controlsSide : null]}>
         <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)}>
           <Text style={styles.controlText}>{zoomed ? "2×" : "1×"}</Text>
         </Pressable>
@@ -211,10 +229,6 @@ function makeStyles({ colors, font }: Theme) {
       bottom: 0,
       alignItems: "center",
       justifyContent: "center",
-    },
-    frame: {
-      width: FRAME_SIZE,
-      height: FRAME_SIZE * 0.7, // a bit wider than tall, like a barcode
     },
     corner: {
       position: "absolute", // placed by top/left/right/bottom below
@@ -267,14 +281,6 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 10,
     },
-    snapHint: {
-      flex: 1,
-      color: colors.white,
-      fontSize: font(12),
-      fontWeight: "bold",
-      textShadowColor: "rgba(0, 0, 0, 0.6)", // readable on any background
-      textShadowRadius: 4,
-    },
     snapPill: {
       flexDirection: "row",
       alignItems: "center",
@@ -292,9 +298,10 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontWeight: "bold",
     },
-    controlsTop: {
+    controlsSide: {
       bottom: undefined,
       top: 12,
+      flexDirection: "column",
     },
     controls: {
       position: "absolute",

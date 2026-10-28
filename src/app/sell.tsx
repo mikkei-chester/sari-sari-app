@@ -74,7 +74,9 @@ export default function SellScreen() {
   // Is the camera looking for a code right now?
   const [scanning, setScanning] = useState(true);
   // What happened with the last scan (shown under the camera)
-  const [message, setMessage] = useState(params.mode === "price" ? t("price.scanHint") : "Scan an item to sell it.");
+  const [message, setMessage] = useState(
+    params.mode === "price" ? t("price.scanHint") : snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap")
+  );
   const [messageIsError, setMessageIsError] = useState(false);
   // An unknown code we can offer to add. null = none.
   const [unknownCode, setUnknownCode] = useState<string | null>(null);

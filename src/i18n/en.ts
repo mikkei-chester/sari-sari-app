@@ -472,7 +472,6 @@ export const en = {
   },
   scanner: {
     aim: "Put the barcode inside the frame",
-    aimOrSnap: "Barcode: put it in the frame. No barcode: tap Snap.",
     found: "Found it!",
     snap: "Snap",
     snapLabel: "Snap: take a picture of an item without a barcode",
@@ -1177,6 +1176,7 @@ export const en = {
   counter: {
     title: "Counter Mode",
     scanHint: "Scan an item to sell it.",
+    scanOrSnap: "Scan a barcode, or Snap an item without one.",
     sold: "Sold 1 × {{name}}",
     outOfStock: "{{name}} is out of stock. Not sold.",
     unknown: "Unknown barcode. Ask the owner to add it.",
