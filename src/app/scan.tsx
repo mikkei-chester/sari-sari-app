@@ -1,13 +1,17 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
+import SnapResults from "@/components/SnapResults";
 import { getActiveProductByBarcode, getProductByBarcode, Product } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { scanOk } from "@/feedback";
+import { findTopSnapProducts, SnapResult, snapNeedsDevBuild } from "@/snap";
+import { sarryAlert } from "@/dialog";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/scan".
@@ -22,6 +26,32 @@ export default function ScanScreen() {
   const [found, setFound] = useState<Product | null>(null);
   // The code belongs to a REMOVED product: its name, else ""
   const [removedName, setRemovedName] = useState("");
+  const { t } = useTranslation();
+  // Snap (the shutter on the camera): true while the model looks at the
+  // photo, then the best 3 products (null = sheet closed)
+  const [snapLooking, setSnapLooking] = useState(false);
+  const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
+
+  async function handleSnap(uri: string) {
+    setSnapLooking(true);
+    try {
+      const result = await findTopSnapProducts(db, uri);
+      if (result.choices.length === 0) {
+        sarryAlert(t("snapResults.failed"), t("snapResults.noPhotos"));
+      } else {
+        setSnapResult(result);
+      }
+    } catch (error) {
+      sarryAlert(t("snapResults.failed"), String(error));
+    }
+    setSnapLooking(false);
+  }
+
+  // A product chosen after a Snap: open it
+  function openSnapPick(product: Product) {
+    setSnapResult(null);
+    router.push({ pathname: "/product/[id]", params: { id: product.id } });
+  }
 
   function handleScanned(code: string) {
     scanOk();
@@ -64,6 +94,9 @@ export default function ScanScreen() {
 
   // What to show under the camera, depending on what we found
   function renderResult() {
+    if (snapLooking) {
+      return <Text style={styles.message}>{t("snapResults.looking")}</Text>;
+    }
     if (scannedCode === null) {
       return <Text style={styles.message}>Point the camera at a barcode…</Text>;
     }
@@ -128,10 +161,21 @@ export default function ScanScreen() {
       {/* The camera only shows while we're looking for a code.
           "Scan again" sets the code back to null, so a fresh camera appears. */}
       <View style={styles.cameraArea}>
-        {scannedCode === null ? <BarcodeScanner onScanned={handleScanned} /> : null}
+        {/* A new camera after a Snap too (closing the sheet brings it back) */}
+        {scannedCode === null && !snapLooking && snapResult === null ? (
+          <BarcodeScanner onScanned={handleScanned} onSnap={snapNeedsDevBuild() ? undefined : handleSnap} />
+        ) : null}
       </View>
 
       <View style={styles.result}>{renderResult()}</View>
+
+      <SnapResults
+        result={snapResult}
+        pickLabel={t("snapResults.pickOpen")}
+        allowSoldOut
+        onPick={openSnapPick}
+        onClose={() => setSnapResult(null)}
+      />
     </View>
   );
 }

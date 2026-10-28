@@ -14,6 +14,8 @@ import Money from "@/components/Money";
 import ReceiptModal from "@/components/ReceiptModal";
 import ScreenTip from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
+import SnapResults from "@/components/SnapResults";
+import { findTopSnapProducts, SnapResult, snapNeedsDevBuild } from "@/snap";
 import { categoryIcon } from "@/categoryIcon";
 import { packBreakdown } from "@/packs";
 
@@ -79,6 +81,10 @@ export default function SellScreen() {
   const [items, setItems] = useState<SoldItem[]>([]);
   // The "Put on utang" customer list: open or not, and who's on it
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Snap (the shutter on the camera): true while the model looks at the
+  // photo, then the best 3 products (null = sheet closed)
+  const [snapLooking, setSnapLooking] = useState(false);
+  const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   // The receipt popup after "Done", and the time printed on it
   const [receiptOpen, setReceiptOpen] = useState(false);
@@ -91,14 +97,48 @@ export default function SellScreen() {
   // meanwhile (the event loop runs it when the time is up).
   // The `return` function runs if the screen closes first, so the timer is cancelled.
   useEffect(() => {
-    if (scanning || unknownCode !== null || pickerOpen || receiptOpen) {
+    if (scanning || unknownCode !== null || pickerOpen || receiptOpen || snapLooking || snapResult !== null) {
       return; // camera already on, or waiting for the user to decide
     }
     const timer = setTimeout(() => {
       setScanning(true);
     }, PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [scanning, unknownCode, pickerOpen, receiptOpen]);
+  }, [scanning, unknownCode, pickerOpen, receiptOpen, snapLooking, snapResult]);
+
+  // Snap: the camera took a picture of an item with no barcode
+  async function handleSnap(uri: string) {
+    setScanning(false);
+    setSnapLooking(true);
+    setMessage(t("snapResults.looking"));
+    setMessageIsError(false);
+    try {
+      const result = await findTopSnapProducts(db, uri);
+      if (result.choices.length === 0) {
+        setMessage(t("snapResults.noPhotos"));
+        setMessageIsError(true);
+      } else {
+        setSnapResult(result);
+      }
+    } catch (error) {
+      setMessage(`${t("snapResults.failed")}: ${String(error)}`);
+      setMessageIsError(true);
+    }
+    setSnapLooking(false);
+  }
+
+  // A product chosen in the Snap sheet: sell it (or show its price)
+  function handleSnapPick(product: Product) {
+    setSnapResult(null);
+    if (mode === "price") {
+      scanOk();
+      setChecked(product);
+      setMessage(t("price.scanNext"));
+      setMessageIsError(false);
+    } else {
+      sellOne(product);
+    }
+  }
 
   async function handleScanned(code: string) {
     setScanning(false); // rest the camera (the effect above turns it back on)
@@ -354,7 +394,7 @@ export default function SellScreen() {
       {/* Camera in a rounded frame. While it rests: a ✓ (sold) or ✕ (problem) */}
       <View style={[styles.cameraArea, { height: cameraHeight }]}>
         {scanning ? (
-          <BarcodeScanner onScanned={handleScanned} />
+          <BarcodeScanner onScanned={handleScanned} onSnap={snapNeedsDevBuild() ? undefined : handleSnap} />
         ) : (
           <View style={styles.pausedBox}>
             <Ionicons
@@ -539,6 +579,13 @@ export default function SellScreen() {
           <Button title="Cancel" color="grey" size="big" onPress={() => setPickerOpen(false)} />
         </View>
       </Modal>
+
+      <SnapResults
+        result={snapResult}
+        pickLabel={mode === "price" ? t("snapResults.pickCheck") : t("snapResults.pickSell")}
+        onPick={handleSnapPick}
+        onClose={() => setSnapResult(null)}
+      />
     </View>
   );
 }

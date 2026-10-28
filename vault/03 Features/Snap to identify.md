@@ -46,7 +46,8 @@ Loose / no-barcode items are the slowest to sell (search or scroll). Printable l
 - [ ] Step 2: Sarry Dev build installed
 - [x] 3a: Snap test runs in Sarry Dev (tested 2026-10-28: model 28–328 ms to load, ~500 ms per photo; Egg / Rice / Bread all green: Rice 0.67 vs 0.26, Bread 0.68 vs 0.26, Egg 0.16 vs 0.13; a new egg snap → Egg 0.60, Rice 0.20, Bread 0.10)
 - [x] 3b + 3c built (⚠ NOT TESTED)
-- [ ] Phone: Home Snap → the right product first → Sell → toast + Undo; Counter Mode Snap → added to the list, scanner comes back
+- [x] 2026-10-28: moved into the camera ([[One camera for Scan and Snap]]): Home Snap pill + sheet removed; `BarcodeScanner` `onSnap` shutter; `SnapResults` sheet; Scan screen → Open, Scan to sell → Sell 1 / Price, Counter Mode → Add. Camera pictures are center-cropped to a square in `embedPhoto`. ⚠ NOT TESTED
+- [ ] Phone: Scan (Home pill) → Snap the egg → Egg first → Open; Scan to sell → Snap → Sell 1 → in the list; Counter Mode → Snap → Add → scanner comes back; Expo Go: no shutter
 - [ ] Step 3: snap shows the right product in the top 3 with 10+ products
 
 ## Links

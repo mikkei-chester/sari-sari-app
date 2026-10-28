@@ -16,7 +16,7 @@ import { decode } from "jpeg-js";
 // so it's safe even in Expo Go.
 import type { TfliteModel } from "react-native-fast-tflite";
 
-import { getSnapPhotosForMatching, setSnapEmbedding } from "@/db";
+import { getProductById, getSnapPhotosForMatching, Product, setSnapEmbedding } from "@/db";
 import { photoUri } from "@/photos";
 
 const SIZE = 224; // the model's picture size
@@ -50,8 +50,19 @@ export async function loadSnapModel(): Promise<TfliteModel> {
 export async function embedPhoto(uri: string): Promise<Float32Array> {
   const model = await loadSnapModel();
 
-  // 1. Shrink. Both width and height, so the picture is exactly 224 × 224.
+  // 1. Cut out the middle square (a camera picture is taller than wide;
+  //    Snap photos are already square), then shrink it to 224 × 224.
+  const original = await ImageManipulator.manipulate(uri).renderAsync();
+  const side = Math.min(original.width, original.height);
   const context = ImageManipulator.manipulate(uri);
+  if (original.width !== original.height) {
+    context.crop({
+      originX: Math.floor((original.width - side) / 2),
+      originY: Math.floor((original.height - side) / 2),
+      width: side,
+      height: side,
+    });
+  }
   context.resize({ width: SIZE, height: SIZE });
   const image = await context.renderAsync();
   const small = await image.saveAsync({ compress: 1, format: SaveFormat.JPEG });
@@ -165,4 +176,28 @@ export async function findSnapMatches(db: SQLiteDatabase, uri: string): Promise<
   }
   matches.sort((a, b) => b.score - a.score);
   return matches;
+}
+
+// The Snap sheet's list: the best 3 products, and whether Sarry is sure
+export type SnapChoice = {
+  product: Product;
+  score: number;
+};
+
+export type SnapResult = {
+  choices: SnapChoice[]; // empty = no Snap photos saved yet
+  sure: boolean; // false = even the best is below SNAP_SURE
+};
+
+export async function findTopSnapProducts(db: SQLiteDatabase, uri: string): Promise<SnapResult> {
+  const matches = await findSnapMatches(db, uri);
+  const choices: SnapChoice[] = [];
+  for (const match of matches.slice(0, 3)) {
+    const product = await getProductById(db, match.productId);
+    if (product !== null) {
+      choices.push({ product: product, score: match.score });
+    }
+  }
+  const sure = choices.length > 0 && choices[0].score >= SNAP_SURE;
+  return { choices: choices, sure: sure };
 }

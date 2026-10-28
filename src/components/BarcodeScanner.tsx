@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { BarcodeScanningResult, CameraView, useCameraPermissions } from "expo-camera";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
@@ -16,6 +17,10 @@ type BarcodeScannerProps = {
   // If given: a button to switch cameras (Counter Mode: the phone can lie on
   // the counter facing up, and the customer holds the item over it)
   onFlip?: () => void;
+  // If given: a round Snap button on the camera. Tapping it takes a picture
+  // with THIS camera (for items without a barcode) and gives its file uri.
+  // Leave it out where Snap can't run (Expo Go).
+  onSnap?: (uri: string) => void;
 };
 
 // How long the frame stays green before the result is handed over (ms),
@@ -28,6 +33,10 @@ const FOUND_DELAY_MS = 300;
 export default function BarcodeScanner(props: BarcodeScannerProps) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  // A ref = a direct handle on the camera, to call takePictureAsync on it
+  // (like getElementById on a web page)
+  const cameraRef = useRef<CameraView>(null);
   // `permission` = has the user allowed the camera? (null while still checking)
   // `requestPermission` = shows the phone's "Allow camera?" popup
   const [permission, requestPermission] = useCameraPermissions();
@@ -51,6 +60,21 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
     }, FOUND_DELAY_MS);
   }
 
+  // Snap: stop reading barcodes, take a picture, hand over its uri
+  async function handleSnap() {
+    if (cameraRef.current === null || props.onSnap === undefined) {
+      return;
+    }
+    setFound(true);
+    try {
+      const picture = await cameraRef.current.takePictureAsync({ quality: 0.7 });
+      props.onSnap(picture.uri);
+    } catch (error) {
+      console.log("Couldn't take the Snap picture:", error);
+      setFound(false); // try again
+    }
+  }
+
   // Still asking the phone about permission
   if (permission === null) {
     return null;
@@ -71,6 +95,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   return (
     <View style={styles.wrap}>
       <CameraView
+        ref={cameraRef}
         style={StyleSheet.absoluteFill} // fill the whole box
         facing={facing}
         zoom={zoomed ? 0.3 : 0} // 0 = normal … 1 = most zoom
@@ -92,11 +117,31 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
           <View style={[styles.corner, styles.bottomLeft, { borderColor: frameColor }]} />
           <View style={[styles.corner, styles.bottomRight, { borderColor: frameColor }]} />
         </View>
-        <Text style={styles.aimText}>{found ? "Found it!" : "Put the barcode inside the frame"}</Text>
+        <Text style={styles.aimText}>
+          {found ? t("scanner.found") : props.onSnap !== undefined ? t("scanner.aimOrSnap") : t("scanner.aim")}
+        </Text>
       </View>
 
+      {/* Snap: a round shutter at the bottom middle, for items with no barcode */}
+      {props.onSnap !== undefined ? (
+        <View style={styles.snapArea} pointerEvents="box-none">
+          <Pressable
+            style={({ pressed }) => [styles.snapButton, pressed || found ? styles.snapPressed : null]}
+            onPress={handleSnap}
+            disabled={found}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("scanner.snapLabel")}
+          >
+            <Ionicons name="camera" size={26} color={colors.black} />
+          </Pressable>
+          <Text style={styles.snapText}>{t("scanner.snap")}</Text>
+        </View>
+      ) : null}
+
       {/* Round buttons on the camera: zoom and flashlight */}
-      <View style={styles.controls}>
+      {/* With Snap, the round buttons move to the top, away from the shutter */}
+      <View style={[styles.controls, props.onSnap !== undefined ? styles.controlsTop : null]}>
         <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)}>
           <Text style={styles.controlText}>{zoomed ? "2×" : "1×"}</Text>
         </Pressable>
@@ -190,6 +235,38 @@ function makeStyles({ colors, font }: Theme) {
       fontWeight: "bold",
       textShadowColor: "rgba(0, 0, 0, 0.6)", // readable on any background
       textShadowRadius: 4,
+    },
+    snapArea: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 10,
+      alignItems: "center",
+    },
+    snapButton: {
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      backgroundColor: colors.white, // a white shutter, like a phone camera
+      borderWidth: 4,
+      borderColor: "rgba(255, 255, 255, 0.5)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    snapPressed: {
+      opacity: 0.6,
+    },
+    snapText: {
+      marginTop: 4,
+      color: colors.white,
+      fontSize: font(12),
+      fontWeight: "bold",
+      textShadowColor: "rgba(0, 0, 0, 0.6)",
+      textShadowRadius: 4,
+    },
+    controlsTop: {
+      bottom: undefined,
+      top: 12,
     },
     controls: {
       position: "absolute",

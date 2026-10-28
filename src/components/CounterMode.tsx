@@ -19,7 +19,6 @@ import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import { afterSale } from "@/celebrate";
 import {
   getActiveProductByBarcode,
-  getProductById,
   PAYMENT_METHODS,
   PaymentMethod,
   Product,
@@ -30,8 +29,8 @@ import {
 import { cardShadow, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
-import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { findSnapMatches, SNAP_SURE, snapNeedsDevBuild } from "@/snap";
+import SnapResults from "@/components/SnapResults";
+import { findTopSnapProducts, SnapResult, snapNeedsDevBuild } from "@/snap";
 
 // One line of the current customer's list
 type CounterItem = {
@@ -81,12 +80,10 @@ export default function CounterMode() {
   const [facing, setFacing] = useState<"back" | "front">("back");
   // The last product sold, for "Again +1" (many of the same item: no rescanning)
   const [lastProduct, setLastProduct] = useState<Product | null>(null);
-  // Snap to identify: the scanner's camera pauses from the Snap tap until
-  // the sheet closes (two cameras at once don't work). snapMatches = the
-  // best 3 products in the sheet (null = closed).
+  // Snap (the shutter on the camera): the camera stays off from the Snap
+  // until the sheet closes. snapResult = the best 3 products (null = closed).
   const [snapPaused, setSnapPaused] = useState(false);
-  const [snapMatches, setSnapMatches] = useState<{ product: Product; score: number }[] | null>(null);
-  const [snapSure, setSnapSure] = useState(true);
+  const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
 
   // After a pause, turn the camera back on (same as Scan to sell)
   useEffect(() => {
@@ -161,48 +158,33 @@ export default function CounterMode() {
     }
   }
 
-  // Snap: photo → the 3 most alike products in a sheet (the photo isn't kept)
-  async function handleSnap() {
+  // Snap: the camera took a picture of an item with no barcode
+  async function handleSnap(uri: string) {
     setSnapPaused(true);
     setScanning(false);
-    let file: string | null = null;
+    setMessage(t("snapResults.looking"));
+    setMessageIsError(false);
     let sheetOpened = false;
     try {
-      file = await takeProductPhoto();
-      if (file !== null) {
-        setMessage(t("counter.snapLooking"));
-        setMessageIsError(false);
-        const matches = await findSnapMatches(db, photoUri(file));
-        const top: { product: Product; score: number }[] = [];
-        for (const match of matches.slice(0, 3)) {
-          const product = await getProductById(db, match.productId);
-          if (product !== null) {
-            top.push({ product: product, score: match.score });
-          }
-        }
-        if (top.length === 0) {
-          setMessage(t("counter.snapNoPhotos"));
-          setMessageIsError(true);
-        } else {
-          setSnapSure(top[0].score >= SNAP_SURE);
-          setSnapMatches(top);
-          sheetOpened = true;
-        }
+      const result = await findTopSnapProducts(db, uri);
+      if (result.choices.length === 0) {
+        setMessage(t("snapResults.noPhotos"));
+        setMessageIsError(true);
+      } else {
+        setSnapResult(result);
+        sheetOpened = true;
       }
     } catch (error) {
       setMessage(t("counter.couldntSell", { error: String(error) }));
       setMessageIsError(true);
     }
-    if (file !== null) {
-      deletePhotoFile(file);
-    }
     if (!sheetOpened) {
-      setSnapPaused(false); // cancelled, nothing found or failed: scanner back on
+      setSnapPaused(false); // nothing to choose: the camera comes back
     }
   }
 
   function closeSnap() {
-    setSnapMatches(null);
+    setSnapResult(null);
     setSnapPaused(false);
   }
 
@@ -351,6 +333,7 @@ export default function CounterMode() {
             onScanned={handleScanned}
             facing={facing}
             onFlip={() => setFacing(facing === "back" ? "front" : "back")}
+            onSnap={snapNeedsDevBuild() ? undefined : handleSnap}
           />
         ) : (
           // Resting 2 seconds after a scan. Tap to scan the next one right away.
@@ -422,17 +405,6 @@ export default function CounterMode() {
           style={styles.flex1}
           onPress={() => setPickerOpen(true)}
         />
-        {snapNeedsDevBuild() ? null : (
-          <Button
-            title={t("counter.snap")}
-            icon="camera"
-            color="blue"
-            outline
-            size="small"
-            style={styles.flex1}
-            onPress={handleSnap}
-          />
-        )}
         <Button
           title={t("counter.again")}
           icon="add-circle"
@@ -476,26 +448,8 @@ export default function CounterMode() {
 
       <Button title={t("counter.next")} icon="checkmark-done" color="green" size="big" onPress={handleNext} />
 
-      {/* Snap: tap the right product to sell 1 */}
-      <Sheet
-        visible={snapMatches !== null}
-        title={snapSure ? t("counter.snapTitle") : t("counter.snapNotSure")}
-        onClose={closeSnap}
-      >
-        {snapMatches !== null
-          ? snapMatches.map((match) => (
-              <Button
-                key={match.product.id}
-                title={`${match.product.name} · ${formatPeso(match.product.price)}`}
-                color="green"
-                outline
-                style={styles.snapChoice}
-                onPress={() => handleSnapPicked(match.product)}
-              />
-            ))
-          : null}
-        <Button title={t("counter.snapNone")} color="grey" outline onPress={closeSnap} />
-      </Sheet>
+      {/* Snap: tap the right product to sell 1 and add it to the list */}
+      <SnapResults result={snapResult} pickLabel={t("snapResults.pickAdd")} onPick={handleSnapPicked} onClose={closeSnap} />
 
       <ProductPicker
         visible={pickerOpen}
@@ -648,9 +602,6 @@ function makeStyles({ colors, font }: Theme) {
     buttonRow: {
       flexDirection: "row",
       gap: 8,
-    },
-    snapChoice: {
-      marginBottom: 8,
     },
     paidBy: {
       fontSize: font(13),

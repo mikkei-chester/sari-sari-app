@@ -65,8 +65,7 @@ import {
   setSetting,
   undoSale,
 } from "@/db";
-import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { findSnapMatches, SNAP_SURE, snapNeedsDevBuild } from "@/snap";
+import { photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
@@ -426,11 +425,6 @@ export default function Index() {
   // The quantity sheet (long-press or ⋯ on a card): which product, how many
   const [qtyProduct, setQtyProduct] = useState<Product | null>(null);
   const [qtyCount, setQtyCount] = useState(1);
-  // Snap to identify: true while the model reads the photo, then the best
-  // 3 products for the sheet (null = sheet closed) and whether Sarry is sure
-  const [snapBusy, setSnapBusy] = useState(false);
-  const [snapMatches, setSnapMatches] = useState<{ product: Product; score: number }[] | null>(null);
-  const [snapSure, setSnapSure] = useState(true);
   // Snap reference photos per product id: { 12: 3 } (missing = 0)
   const [snapCounts, setSnapCounts] = useState<Record<number, number>>({});
   // The sheet's "Other amount" box for loose items, as typed
@@ -751,50 +745,6 @@ export default function Index() {
     const product = qtyProduct;
     setQtyProduct(null);
     handleSell(product, qtyCount);
-  }
-
-  // Snap button: take a photo, let the model find the 3 most alike products.
-  // The photo is only for this; it's deleted right after.
-  async function handleSnap() {
-    let file: string | null = null;
-    try {
-      file = await takeProductPhoto();
-      if (file === null) {
-        return; // cancelled
-      }
-      setSnapBusy(true);
-      const matches = await findSnapMatches(db, photoUri(file));
-      if (matches.length === 0) {
-        sarryAlert(t("home.snapNoPhotosTitle"), t("home.snapNoPhotos"));
-      } else {
-        // Product ids → the Product objects Home already has
-        const top: { product: Product; score: number }[] = [];
-        for (const match of matches) {
-          const product = products.find((p) => p.id === match.productId);
-          if (product !== undefined && top.length < 3) {
-            top.push({ product: product, score: match.score });
-          }
-        }
-        setSnapSure(top.length > 0 && top[0].score >= SNAP_SURE);
-        setSnapMatches(top);
-      }
-    } catch (error) {
-      sarryAlert(t("home.snapFailed"), String(error));
-    }
-    if (file !== null) {
-      deletePhotoFile(file);
-    }
-    setSnapBusy(false);
-  }
-
-  // A choice in the Snap sheet: close it, then sell like a card tap / chip
-  function sellFromSnap(product: Product, amount: number | null) {
-    setSnapMatches(null);
-    if (amount !== null) {
-      handleSellAmount(product, amount);
-    } else {
-      handleSell(product, 1);
-    }
   }
 
   // The sheet's "Other amount" box (loose items): check it, then sell
@@ -1261,19 +1211,6 @@ export default function Index() {
           <SarryIcon name="scan" size={font(18)} />
           <Text style={styles.scanPillText}>{t("home.scanPill")}</Text>
         </Pressable>
-        {/* Snap: find a no-barcode item from a photo (Sarry Dev / real app only) */}
-        {snapNeedsDevBuild() ? null : (
-          <Pressable
-            style={({ pressed }) => [styles.scanPill, pressed || snapBusy ? styles.pressed : null]}
-            onPress={handleSnap}
-            disabled={snapBusy}
-            accessibilityRole="button"
-            accessibilityLabel={t("home.snapLabel")}
-          >
-            <SarryIcon name="camera" size={font(18)} />
-            <Text style={styles.scanPillText}>{snapBusy ? "..." : t("home.snapPill")}</Text>
-          </Pressable>
-        )}
       </View>
 
       {/* While searching, the dashboard hides so the results sit right under
@@ -1791,59 +1728,6 @@ export default function Index() {
         ) : null}
       </Sheet>
 
-      {/* Snap: the 3 most alike products, each with Sell (and amounts for loose) */}
-      <Sheet
-        visible={snapMatches !== null}
-        title={snapSure ? t("home.snapTitle") : t("home.snapNotSure")}
-        onClose={() => setSnapMatches(null)}
-      >
-        {snapMatches !== null ? (
-          <View>
-            {snapMatches.map((match) => (
-              <View key={match.product.id} style={styles.snapRow}>
-                <Thumb photo={match.product.photo} name={match.product.name} category={match.product.category} size={56} />
-                <View style={styles.flex1}>
-                  <Text style={styles.snapName} numberOfLines={2}>
-                    {match.product.name}
-                  </Text>
-                  <Text style={styles.snapPrice}>{formatPeso(match.product.price)}</Text>
-                  {!match.product.trackStock ? (
-                    <View style={styles.snapChips}>
-                      {AMOUNT_CHIPS.map((amount) => (
-                        <Pressable
-                          key={amount}
-                          style={({ pressed }) => [styles.qtyChip, pressed ? styles.pressed : null]}
-                          onPress={() => sellFromSnap(match.product, amount)}
-                          accessibilityRole="button"
-                          accessibilityLabel={t("home.sellAmount", { amount: formatPeso(amount) })}
-                        >
-                          <Text style={styles.qtyChipText}>₱{amount}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  ) : null}
-                </View>
-                <Button
-                  title={t("product.sellShort")}
-                  color="green"
-                  size="small"
-                  disabled={match.product.trackStock && match.product.stock === 0}
-                  onPress={() => sellFromSnap(match.product, null)}
-                />
-              </View>
-            ))}
-            <Pressable
-              style={styles.openProduct}
-              onPress={() => setSnapMatches(null)}
-              hitSlop={8}
-              accessibilityRole="button"
-            >
-              <Text style={styles.openProductText}>{t("home.snapNone")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </Sheet>
-
       {/* Hold a card: the small menu by the finger */}
       <HoldMenu
         at={hold !== null ? { x: hold.x, y: hold.y } : null}
@@ -2180,31 +2064,6 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.green,
     },
-    snapRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.greyBg,
-    },
-    snapName: {
-      fontSize: font(15),
-      fontFamily: fonts.label,
-      color: colors.text,
-    },
-    snapPrice: {
-      fontSize: font(14),
-      color: colors.green,
-      marginTop: 2,
-    },
-    snapChips: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 6,
-      marginTop: 6,
-    },
-
     // Money card
     moneyCard: {
       padding: 16,
