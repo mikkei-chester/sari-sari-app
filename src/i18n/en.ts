@@ -14,6 +14,7 @@ export const en = {
     cancel: "Cancel",
     delete: "Delete",
     done: "Done",
+    close: "Close",
     today: "today",
     yesterday: "yesterday",
     daysCount: "{{count}} days",

@@ -182,6 +182,42 @@ function Tile(props: TileProps) {
   );
 }
 
+// The More tile's sheet: every fast operation as the same big tiles.
+// It holds its OWN open / closed state ("state colocation"): a state change
+// redraws only the component that owns it, so Close is instant instead of
+// waiting for all of Home to redraw.
+// `openRef`: Home calls openRef.current() to open it. (`?.()` = call it only
+// if it's set; it's set as soon as this sheet is on the screen.)
+type MoreOpsSheetProps = {
+  ops: FastOp[];
+  openRef: { current: (() => void) | null };
+};
+
+function MoreOpsSheet(props: MoreOpsSheetProps) {
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    props.openRef.current = () => setOpen(true);
+  }, []);
+
+  function run(op: FastOp) {
+    setOpen(false);
+    op.onPress();
+  }
+
+  return (
+    <Sheet visible={open} title={t("home.allOps")} onClose={() => setOpen(false)}>
+      <View style={styles.tileGrid}>
+        {props.ops.map((op, index) => (
+          <Tile key={op.title} index={index} {...op} still onPress={() => run(op)} />
+        ))}
+      </View>
+    </Sheet>
+  );
+}
+
 // A product's picture: the photo, or (no photo / the file is missing, e.g.
 // after a restore) its category's cartoon icon on a soft colored tile.
 // Products in the same category get the same color.
@@ -450,7 +486,9 @@ export default function Index() {
   // The sold-out product the red toast's RESTOCK button is for
   const [toastRestock, setToastRestock] = useState<Product | null>(null);
   // The "More" tile: a sheet with all 12 fast operations
-  const [moreOpen, setMoreOpen] = useState(false);
+  // Opens the More sheet. The sheet keeps its own open / closed state (see
+  // MoreOpsSheet), so opening or closing it doesn't redraw all of Home.
+  const openMoreRef = useRef<(() => void) | null>(null);
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
@@ -1073,10 +1111,6 @@ export default function Index() {
   const shownOps = simpleMode ? fastOps.filter((op) => op.advanced !== true) : fastOps;
 
   // A tile tapped inside the More sheet: close the sheet, then do its job
-  function runFromSheet(op: FastOp) {
-    setMoreOpen(false);
-    op.onPress();
-  }
 
   // What the list shows: first the chip, then the search text.
   // While searching, look in ALL products (ignore the chips), so nothing is missed.
@@ -1360,7 +1394,7 @@ export default function Index() {
                 title={t("home.moreTile")}
                 subtitle={t("home.moreSub")}
                 tone="grey"
-                onPress={() => setMoreOpen(true)}
+                onPress={() => openMoreRef.current?.()}
               />
             </View>
             </>
@@ -1858,13 +1892,7 @@ export default function Index() {
       </Sheet>
 
       {/* The More tile: every fast operation, same big tiles */}
-      <Sheet visible={moreOpen} title={t("home.allOps")} onClose={() => setMoreOpen(false)}>
-        <View style={styles.tileGrid}>
-          {shownOps.map((op, index) => (
-            <Tile key={op.title} index={index} {...op} still onPress={() => runFromSheet(op)} />
-          ))}
-        </View>
-      </Sheet>
+      <MoreOpsSheet ops={shownOps} openRef={openMoreRef} />
     </KeyboardSafe>
   );
 }

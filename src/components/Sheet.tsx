@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,6 +26,7 @@ type SheetProps = {
 
 export default function Sheet(props: SheetProps) {
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   // Room for the phone's own bottom bar (◁ ○ □), see the Safe area note
   const insets = useSafeAreaInsets();
 
@@ -44,7 +46,7 @@ export default function Sheet(props: SheetProps) {
             style={styles.flex1}
             onPress={props.onClose}
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={t("common.close")}
           />
           <Animated.View
             entering={SlideInDown.duration(250)}
@@ -55,7 +57,7 @@ export default function Sheet(props: SheetProps) {
               <Text style={styles.title} accessibilityRole="header">
                 {props.title}
               </Text>
-              <Button title="Close" color="grey" outline size="small" onPress={props.onClose} />
+              <Button title={t("common.close")} color="grey" outline size="small" onPress={props.onClose} />
             </View>
             {props.children}
           </Animated.View>
