@@ -454,6 +454,9 @@ export const en = {
   },
 
   // The product screen (product/[id])
+  payQr: {
+    amountInside: "The amount is already in this QR.",
+  },
   scanner: {
     aim: "Put the barcode inside the frame",
     aimOrSnap: "Barcode: put it in the frame. No barcode: tap Snap.",

@@ -32,6 +32,7 @@ import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Header from "@/components/Header";
 import Input from "@/components/Input";
+import PaymentQr from "@/components/PaymentQr";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
@@ -1059,7 +1060,13 @@ export default function CustomerScreen() {
           <Text style={styles.qrTitle}>{t("customer.scanToPay", { wallet: payMethod === "maya" ? "Maya" : "GCash" })}</Text>
           <Text style={styles.qrAmount}>{formatPeso(qrAmount)}</Text>
           {qrFile !== null ? (
-            <Image source={{ uri: photoUri(qrFile) }} style={styles.qrImage} resizeMode="contain" />
+            // With the amount inside the QR (or my plain QR picture)
+            <PaymentQr
+              wallet={payMethod === "maya" ? "maya" : "gcash"}
+              amount={qrAmount}
+              size={260}
+              emptyText={t("customer.noQr")}
+            />
           ) : null}
           <Text style={styles.qrHint}>{t("customer.qrHint")}</Text>
           <Button title={t("common.done")} color="green" size="big" style={styles.qrDone} onPress={() => setQrFile(null)} />
@@ -1421,14 +1428,6 @@ function makeStyles({ colors, font }: Theme) {
       fontWeight: "bold",
       color: colors.green,
       marginVertical: 8,
-    },
-    qrImage: {
-      // A square as wide as the screen, at most 380 high, and it may shrink
-      // (flexShrink) so Done always fits on short phones
-      width: "100%",
-      aspectRatio: 1,
-      maxHeight: 380,
-      flexShrink: 1,
     },
     qrHint: {
       fontSize: font(14),

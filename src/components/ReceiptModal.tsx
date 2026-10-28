@@ -2,14 +2,14 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 
 import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
 import Gradient from "@/components/Gradient";
-import { changeReceiptMethod, getSetting, PAYMENT_METHODS, PaymentMethod, receiptNumber } from "@/db";
-import { photoUri } from "@/photos";
+import PaymentQr from "@/components/PaymentQr";
+import { changeReceiptMethod, PAYMENT_METHODS, PaymentMethod, receiptNumber } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
@@ -43,28 +43,13 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const [method, setMethod] = useState<PaymentMethod>(props.startMethod);
-  // GCash / Maya: my QR picture's file name (null = none saved)
-  const [qr, setQr] = useState<string | null>(null);
 
   // Every new receipt starts with the method it was paid with
   useEffect(() => {
     if (props.visible) {
       setMethod(props.startMethod);
-      loadQr(props.startMethod);
     }
   }, [props.visible, props.receiptId]);
-
-  async function loadQr(chosen: PaymentMethod) {
-    if (chosen === "cash") {
-      setQr(null);
-      return;
-    }
-    try {
-      setQr(await getSetting(db, chosen === "maya" ? "qr_maya" : "qr_gcash"));
-    } catch (error) {
-      console.log("Couldn't load the QR:", error);
-    }
-  }
 
   // Tap Cash / GCash / Maya: save it on the receipt and its sales
   async function chooseMethod(chosen: PaymentMethod) {
@@ -74,7 +59,6 @@ export default function ReceiptModal(props: ReceiptModalProps) {
     try {
       await changeReceiptMethod(db, props.receiptId, chosen);
       setMethod(chosen);
-      await loadQr(chosen);
     } catch (error) {
       sarryAlert(t("receipt.couldntSaveMethod"), String(error));
     }
@@ -146,14 +130,16 @@ export default function ReceiptModal(props: ReceiptModalProps) {
             {method === "cash" ? <ChangeCalculator total={props.total} /> : null}
             {/* GCash / Maya: my QR right here, for a walk-in customer to scan */}
             {method !== "cash" ? (
-              qr !== null ? (
-                <View style={styles.receiptQrBox}>
-                  <Image source={{ uri: photoUri(qr) }} style={styles.receiptQr} resizeMode="contain" />
-                  <Text style={styles.receiptQrHint}>{t("receipt.scanToPay", { amount: formatPeso(props.total) })}</Text>
-                </View>
-              ) : (
-                <Text style={styles.receiptQrHint}>{t("receipt.noQr")}</Text>
-              )
+              <View style={styles.receiptQrBox}>
+                {/* With the total inside the QR (or my plain QR picture) */}
+                <PaymentQr
+                  wallet={method === "maya" ? "maya" : "gcash"}
+                  amount={props.total}
+                  size={180}
+                  emptyText={t("receipt.noQr")}
+                />
+                <Text style={styles.receiptQrHint}>{t("receipt.scanToPay", { amount: formatPeso(props.total) })}</Text>
+              </View>
             ) : null}
             <Text style={styles.receiptRef}>Ref. {receiptRef}</Text>
             {props.note !== undefined ? <Text style={styles.receiptQrHint}>{props.note}</Text> : null}
@@ -271,12 +257,6 @@ function makeStyles({ colors, font }: Theme) {
     receiptQrBox: {
       alignItems: "center",
       marginTop: 12,
-    },
-    receiptQr: {
-      width: 180,
-      height: 180,
-      borderRadius: radius.medium,
-      backgroundColor: colors.white, // QR codes need white to scan
     },
     receiptQrHint: {
       fontSize: font(12),

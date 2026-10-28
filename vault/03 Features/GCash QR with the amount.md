@@ -20,14 +20,17 @@ Mikkei (2026-10-27): customers type the amount by hand and sometimes get it wron
 - Checked on the computer: the checksum gives the standard's test value (`29B1`), and a made-up QR with ₱87.50 added passes its own check and a second, separate one.
 - Phone test 2026-10-28: GCash on another phone read the amount from the personal QR. Works.
 
-## Step 2 (after step 1 works): use it at checkout
-"Show GCash QR for ₱total" on the receipt and in Counter Mode (and Bayad on the customer screen).
+## Step 2 (built 2026-10-28, ⚠ NOT TESTED): use it at checkout
+- `src/components/PaymentQr.tsx` (`wallet`, `amount`, `size`, `emptyText`): loads `qr_*` + `qr_*_text`, draws the QR with the amount (`withAmount`) in a white box + "The amount is already in this QR."; no readable text → my QR picture; nothing saved → `emptyText`.
+- Used by the receipt (`ReceiptModal`: Scan to sell + Counter Mode, amount = receipt total) and the customer screen's full-screen QR (Bayad and Pay online's Show big, amount = the typed amount or the balance).
+- Not changed: Pay online's small preview and **Send QR in chat** still use the picture (no amount).
 
 ## Done when
 - [x] Step 1 built (⚠ NOT TESTED)
 - [x] (tested 2026-10-28: works) Phone: More → GCash / Maya QR → Replace (or Read the QR code) → "Test" box → ₱10 → Show QR → scan with GCash on another phone → ₱10 is already filled in
 - [ ] Same test with Maya
-- [ ] Step 2: checkout buttons
+- [x] Step 2 built (⚠ NOT TESTED)
+- [ ] Phone: ₱20 sale → receipt → GCash → other phone scans → ₱20 filled in; Bayad ₱50 → Show QR → ₱50 filled in
 
 ## Links
 [[Version 1.7 plan]] · [[Smaller buttons, motion, Pay online]]
