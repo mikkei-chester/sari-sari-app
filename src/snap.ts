@@ -8,12 +8,16 @@
 // The model needs native code (react-native-fast-tflite), so this only works
 // in the Sarry Dev build and real builds, NOT in Expo Go.
 import Constants, { ExecutionEnvironment } from "expo-constants";
+import { SQLiteDatabase } from "expo-sqlite";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { decode } from "jpeg-js";
 // `import type` only brings in the TYPE (for TypeScript). It adds no code,
 // so it's safe even in Expo Go.
 import type { TfliteModel } from "react-native-fast-tflite";
+
+import { getSnapPhotosForMatching, setSnapEmbedding } from "@/db";
+import { photoUri } from "@/photos";
 
 const SIZE = 224; // the model's picture size
 
@@ -97,4 +101,68 @@ export function similarity(a: Float32Array, b: Float32Array): number {
     total = total + a[i] * b[i];
   }
   return total;
+}
+
+// ─── Saving embeddings, and finding the best products for a snap ────
+
+// Below this, Sarry isn't sure (from the first phone test: right product
+// about 0.6, wrong ones 0.1 to 0.26). Check again with more products.
+export const SNAP_SURE = 0.35;
+
+// Float32Array → bytes for SQLite. Each number is 4 bytes, so 1024 numbers
+// = 4096 bytes. A Uint8Array "view" reads the same memory byte by byte.
+export function embeddingToBytes(embedding: Float32Array): Uint8Array {
+  return new Uint8Array(embedding.buffer, embedding.byteOffset, embedding.byteLength);
+}
+
+// Bytes from SQLite → Float32Array. .slice() first: a copy that starts at
+// the beginning of its own memory, which a Float32Array needs.
+export function bytesToEmbedding(bytes: Uint8Array): Float32Array {
+  return new Float32Array(bytes.slice().buffer);
+}
+
+// Read one saved Snap photo with the model and keep its numbers
+export async function saveSnapEmbedding(db: SQLiteDatabase, photoId: number, file: string) {
+  const embedding = await embedPhoto(photoUri(file));
+  await setSnapEmbedding(db, photoId, embeddingToBytes(embedding));
+}
+
+// One product's score for a snap
+export type SnapMatch = {
+  productId: number;
+  score: number; // 0 to 1, its MOST alike Snap photo
+};
+
+// A new photo (uri) → products, most alike first.
+// Photos that weren't read yet (added in Expo Go, or brought back with Undo)
+// are read now, once, and saved.
+export async function findSnapMatches(db: SQLiteDatabase, uri: string): Promise<SnapMatch[]> {
+  const photos = await getSnapPhotosForMatching(db);
+  const snap = await embedPhoto(uri);
+
+  // Each product's best score: { 12: 0.61, 15: 0.2 }
+  const best: Record<number, number> = {};
+  for (const photo of photos) {
+    let embedding: Float32Array;
+    if (photo.embedding !== null) {
+      embedding = bytesToEmbedding(photo.embedding);
+    } else {
+      embedding = await embedPhoto(photoUri(photo.file));
+      await setSnapEmbedding(db, photo.id, embeddingToBytes(embedding));
+    }
+    const score = similarity(snap, embedding);
+    const current = best[photo.productId];
+    if (current === undefined || score > current) {
+      best[photo.productId] = score;
+    }
+  }
+
+  // Turn { id: score } into a list and sort it, biggest score first.
+  // Object.keys gives the ids as TEXT, so Number(...) makes them numbers again.
+  const matches: SnapMatch[] = [];
+  for (const id of Object.keys(best)) {
+    matches.push({ productId: Number(id), score: best[Number(id)] });
+  }
+  matches.sort((a, b) => b.score - a.score);
+  return matches;
 }

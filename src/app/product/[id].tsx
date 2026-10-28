@@ -37,6 +37,7 @@ import { categoryIcon } from "@/categoryIcon";
 import { keyTap } from "@/feedback";
 import { packBreakdown, RestockPreset, suggestRestock } from "@/packs";
 import { photoUri, takeProductPhoto } from "@/photos";
+import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
@@ -100,8 +101,16 @@ export default function ProductDetailScreen() {
       if (file === null) {
         return; // cancelled
       }
-      await addSnapPhoto(db, id, file);
+      const photoId = await addSnapPhoto(db, id, file);
       setSnapPhotos(await getSnapPhotos(db, id));
+      // Sarry Dev: read the photo with the Snap model now, in the background
+      // (no await: the screen doesn't wait). In Expo Go it's read later,
+      // the first time Snap is used.
+      if (!snapNeedsDevBuild()) {
+        saveSnapEmbedding(db, photoId, file).catch((error) => {
+          console.log("Couldn't read the Snap photo:", error);
+        });
+      }
     } catch (error) {
       sarryAlert(t("snap.couldntSave"), String(error));
     }

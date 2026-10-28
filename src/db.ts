@@ -330,6 +330,13 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     await db.execAsync("ALTER TABLE products ADD COLUMN other_names TEXT");
   }
 
+  // v16: snap_photos.embedding = the photo's 1024 numbers from the Snap model
+  // (src/snap.ts), saved as raw bytes (BLOB). NULL = not read yet.
+  const snapCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(snap_photos)");
+  if (!snapCols.some((column) => column.name === "embedding")) {
+    await db.execAsync("ALTER TABLE snap_photos ADD COLUMN embedding BLOB");
+  }
+
   // A new install starts with NO products (no sample ones): the store adds
   // its own (Add, Scan, or Essentials). Phones that already have products
   // keep them, nothing is deleted here.
@@ -2262,8 +2269,34 @@ export async function getSnapPhotos(db: SQLiteDatabase, productId: number): Prom
   );
 }
 
-export async function addSnapPhoto(db: SQLiteDatabase, productId: number, file: string) {
-  await db.runAsync("INSERT INTO snap_photos (product_id, file) VALUES (?, ?)", productId, file);
+// Gives back the new photo's id (to save its embedding right after)
+export async function addSnapPhoto(db: SQLiteDatabase, productId: number, file: string): Promise<number> {
+  const result = await db.runAsync("INSERT INTO snap_photos (product_id, file) VALUES (?, ?)", productId, file);
+  return result.lastInsertRowId;
+}
+
+// Save a photo's embedding (bytes from embeddingToBytes in src/snap.ts)
+export async function setSnapEmbedding(db: SQLiteDatabase, id: number, bytes: Uint8Array) {
+  await db.runAsync("UPDATE snap_photos SET embedding = ? WHERE id = ?", bytes, id);
+}
+
+// Every Snap photo of products still in use, with its saved embedding
+// (null = not read by the model yet). For the Snap button.
+export type SnapPhotoForMatching = {
+  id: number;
+  productId: number;
+  file: string;
+  embedding: Uint8Array | null; // SQLite gives a BLOB back as bytes
+};
+
+export async function getSnapPhotosForMatching(db: SQLiteDatabase): Promise<SnapPhotoForMatching[]> {
+  return await db.getAllAsync<SnapPhotoForMatching>(
+    `SELECT snap_photos.id AS id, snap_photos.product_id AS productId,
+            snap_photos.file AS file, snap_photos.embedding AS embedding
+     FROM snap_photos
+     JOIN products ON products.id = snap_photos.product_id
+     WHERE products.archived = 0`
+  );
 }
 
 // Removes the row only. The file stays, so Undo can put the row back.
