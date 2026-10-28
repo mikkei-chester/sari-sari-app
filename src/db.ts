@@ -2283,3 +2283,21 @@ export async function getSnapPhotoCounts(db: SQLiteDatabase): Promise<Record<num
   }
   return counts;
 }
+
+// Every Snap photo of products still in use, with the product's name
+// (Snap test screen, and later the Snap button)
+export type SnapPhotoWithProduct = {
+  productId: number;
+  productName: string;
+  file: string;
+};
+
+export async function getAllSnapPhotos(db: SQLiteDatabase): Promise<SnapPhotoWithProduct[]> {
+  return await db.getAllAsync<SnapPhotoWithProduct>(
+    `SELECT snap_photos.product_id AS productId, products.name AS productName, snap_photos.file AS file
+     FROM snap_photos
+     JOIN products ON products.id = snap_photos.product_id
+     WHERE products.archived = 0
+     ORDER BY products.name, snap_photos.id`
+  );
+}

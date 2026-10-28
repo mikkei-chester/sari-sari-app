@@ -31,12 +31,16 @@ Loose / no-barcode items are the slowest to sell (search or scroll). Printable l
 ## Steps
 1. **Reference photos** (works in Expo Go) — built 2026-10-28, ⚠ NOT TESTED. DB v15 table `snap_photos` (id, product_id, file, created_at); `SNAP_MIN` 3 / `SNAP_MAX` 5, `getSnapPhotos`, `addSnapPhoto`, `deleteSnapPhoto` (row only, file kept for Undo), `getSnapPhotoCounts` in db.ts. Product screen: **Photos for Snap (N of 5)** card on products without a factory barcode (same rule as the label button): Add photo (camera, 600 px), tap a photo = remove with Undo. Home big photo cards: "Snap photos N/3" pill until 3. Backups carry the photos.
 2. **Sarry Dev build** — needs an OK (uses the EAS build quota).
-3. **Matching**: model + Snap button on Home / Counter Mode, top 3 + None of these.
+3. **Matching**, in 3 parts:
+   - **3a. Model runs on the phone** — built 2026-10-28, ⚠ NOT TESTED (needs a new Sarry Dev build). `react-native-fast-tflite` 3.0.1 + `react-native-nitro-modules` 0.37.1 + `jpeg-js` 0.4.4; model `assets/models/snap-embedder.tflite` (MediaPipe image embedder, MobileNet V3 small, Apache 2.0, 4.1 MB, input 1×224×224×3 float 0–1, output 1024 numbers); `metro.config.js` adds `tflite` to assetExts. `src/snap.ts`: `snapNeedsDevBuild`, `loadSnapModel` (library loaded with `require` inside the function so Expo Go doesn't crash), `embedPhoto(uri)`, `similarity(a, b)`. More → **Snap test** (`/snap-test`): times the model, compares every Snap photo (own photos vs closest other product), Try a snap → top 3.
+   - **3b.** Save embeddings in `snap_photos` (no re-reading every time).
+   - **3c.** Snap button on Home / Counter Mode, top 3 + None of these.
 
 ## Done when
 - [x] Step 1 built (⚠ NOT TESTED)
 - [ ] Phone: a no-barcode product → Add photo ×3 → the card says enough; tap one → removed → Undo brings it back; Home Loose chip: the pill is gone at 3; backup → restore keeps them
 - [ ] Step 2: Sarry Dev build installed
+- [ ] 3a: Snap test runs in Sarry Dev (model loads, times shown, own photos greener than others)
 - [ ] Step 3: snap shows the right product in the top 3
 
 ## Links

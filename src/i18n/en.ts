@@ -47,6 +47,7 @@ export const en = {
     insights: "Insights",
     transactions: "Transactions",
     paymentQr: "GCash / Maya QR",
+    snapTest: "Snap test",
     essentials: "Essentials",
     backup: "Backup & Restore",
     settings: "Settings",
@@ -453,6 +454,20 @@ export const en = {
   },
 
   // The product screen (product/[id])
+  snapTest: {
+    needsDevBuild: "Snap needs the Sarry Dev app. Open this project in Sarry Dev instead of Expo Go.",
+    intro: "Reads every Snap photo with the model, then shows how alike they are. Take at least 2 photos of 2 or more products first (on the product screen).",
+    run: "Run the test",
+    working: "Working...",
+    timing: "Model loaded in {{load}} ms · {{count}} photos, {{each}} ms each",
+    failed: "The test didn't work",
+    howAlike: "How alike (0 to 1)",
+    howAlikeHint: "Green = its own photos are more alike than any other product's. That's what Snap needs.",
+    rowScores: "own photos {{same}} · closest other {{other}} ({{otherName}})",
+    tryTitle: "Try a snap",
+    tryHint: "Take a new photo of one of these items. The right product should be number 1. The photo isn't kept.",
+    try: "Take a test photo",
+  },
   snap: {
     title: "Photos for Snap ({{count}} of {{max}})",
     hintFew: "Take at least {{min}} photos in the store, from different sides. Later, Sarry will recognize this item from the camera.",
@@ -797,6 +812,8 @@ export const en = {
     receipts: "Receipts",
     receiptsDesc: "Each customer's basket",
     insightsDesc: "Forecast, busy hours, what to order",
+    snapTest: "Snap test",
+    snapTestDesc: "Check that Sarry can recognize items from photos",
     closingsDesc: "Short / over for each closed day",
     essentialsDesc: "Common sari-sari products",
     removedDesc: "Bring back a removed product",

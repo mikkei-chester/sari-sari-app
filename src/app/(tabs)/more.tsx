@@ -263,6 +263,15 @@ export default function MoreScreen() {
             onPress={() => router.push("/closings")}
           />
         )}
+        {simpleMode ? null : (
+          <Tool
+            icon="photo-camera"
+            tone="blue"
+            title={t("more.snapTest")}
+            description={t("more.snapTestDesc")}
+            onPress={() => router.push("/snap-test")}
+          />
+        )}
         <Tool
           icon="shopping-basket"
           cartoon="essentials"
