@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-29
-last_commit: (see git log), branch feature/1.8
+last_commit: 86af625 (vault: wrap 2026-10-29), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
