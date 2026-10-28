@@ -19,6 +19,7 @@ import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import { afterSale } from "@/celebrate";
 import {
   getActiveProductByBarcode,
+  getSetting,
   PAYMENT_METHODS,
   PaymentMethod,
   Product,
@@ -29,8 +30,8 @@ import {
 import { cardShadow, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
-import SnapResults from "@/components/SnapResults";
-import { findTopSnapProducts, SnapResult, snapNeedsDevBuild } from "@/snap";
+import SnapChoices from "@/components/SnapChoices";
+import { findTopSnapProducts, learnFromSnap, prepareSnap, SnapResult, snapNeedsDevBuild } from "@/snap";
 
 // One line of the current customer's list
 type CounterItem = {
@@ -84,6 +85,20 @@ export default function CounterMode() {
   // until the sheet closes. snapResult = the best 3 products (null = closed).
   const [snapPaused, setSnapPaused] = useState(false);
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
+  // Settings → "Snap sells by itself when sure" (off by default)
+  const [snapAuto, setSnapAuto] = useState(false);
+
+  // When Counter Mode starts: get Snap ready (model + numbers in memory) so
+  // the first snap is quick, and read the auto-sell choice. No await.
+  useEffect(() => {
+    if (snapNeedsDevBuild()) {
+      return;
+    }
+    prepareSnap(db).catch(() => {});
+    getSetting(db, "snap_auto_sell")
+      .then((saved) => setSnapAuto(saved === "1"))
+      .catch((error) => console.log("Couldn't load the Snap choice:", error));
+  }, []);
 
   // After a pause, turn the camera back on (same as Scan to sell)
   useEffect(() => {
@@ -159,17 +174,21 @@ export default function CounterMode() {
   }
 
   // Snap: the camera took a picture of an item with no barcode
-  async function handleSnap(uri: string) {
+  async function handleSnap(uri: string, size: { width: number; height: number }) {
     setSnapPaused(true);
     setScanning(false);
     setMessage(t("snapResults.looking"));
     setMessageIsError(false);
     let sheetOpened = false;
     try {
-      const result = await findTopSnapProducts(db, uri);
+      const result = await findTopSnapProducts(db, uri, size);
       if (result.choices.length === 0) {
         setMessage(t("snapResults.noPhotos"));
         setMessageIsError(true);
+      } else if (snapAuto && result.clearWinner) {
+        // Very sure + auto-sell on: add it right away, like a barcode
+        // (Undo is right there). Not learned from: nobody confirmed it.
+        await sellSnapped(result.choices[0].product);
       } else {
         setSnapResult(result);
         sheetOpened = true;
@@ -188,9 +207,18 @@ export default function CounterMode() {
     setSnapPaused(false);
   }
 
-  // A product chosen in the Snap sheet: sell 1 and add it to the list
-  async function handleSnapPicked(product: Product) {
+  // A product tapped in the Snap choices: Snap learns from this snap (no
+  // await), then sell 1 and add it to the list
+  function handleSnapPicked(product: Product) {
+    if (snapResult !== null) {
+      learnFromSnap(db, product.id, snapResult.snap);
+    }
     closeSnap();
+    sellSnapped(product);
+  }
+
+  // Sell 1 of a snapped product and add it to the list
+  async function sellSnapped(product: Product) {
     try {
       const newList = await sellAndAdd(product, 1, items);
       if (newList === null) {
@@ -352,9 +380,14 @@ export default function CounterMode() {
           </Pressable>
         )}
       </View>
-      <Text style={[styles.message, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={2}>
-        {message}
-      </Text>
+      {/* After a Snap: 3 big choices right here. Otherwise the message. */}
+      {snapResult !== null ? (
+        <SnapChoices result={snapResult} onPick={handleSnapPicked} onNone={closeSnap} />
+      ) : (
+        <Text style={[styles.message, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={2}>
+          {message}
+        </Text>
+      )}
 
       {/* The big total */}
       <Gradient tone="green" style={styles.totalCard}>
@@ -448,8 +481,6 @@ export default function CounterMode() {
 
       <Button title={t("counter.next")} icon="checkmark-done" color="green" size="big" onPress={handleNext} />
 
-      {/* Snap: tap the right product to sell 1 and add it to the list */}
-      <SnapResults result={snapResult} pickLabel={t("snapResults.pickAdd")} onPick={handleSnapPicked} onClose={closeSnap} />
 
       <ProductPicker
         visible={pickerOpen}

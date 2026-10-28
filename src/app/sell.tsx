@@ -14,8 +14,8 @@ import Money from "@/components/Money";
 import ReceiptModal from "@/components/ReceiptModal";
 import ScreenTip from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
-import SnapResults from "@/components/SnapResults";
-import { findTopSnapProducts, SnapResult, snapNeedsDevBuild } from "@/snap";
+import SnapChoices from "@/components/SnapChoices";
+import { findTopSnapProducts, learnFromSnap, prepareSnap, SnapResult, snapNeedsDevBuild } from "@/snap";
 import { categoryIcon } from "@/categoryIcon";
 import { packBreakdown } from "@/packs";
 
@@ -27,6 +27,7 @@ import {
   addUtangEntry,
   CustomerWithBalance,
   getActiveProductByBarcode,
+  getSetting,
   getCustomersWithBalance,
   saveReceipt,
   sell,
@@ -85,6 +86,21 @@ export default function SellScreen() {
   // photo, then the best 3 products (null = sheet closed)
   const [snapLooking, setSnapLooking] = useState(false);
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
+  // Settings → "Snap sells by itself when sure" (off by default)
+  const [snapAuto, setSnapAuto] = useState(false);
+
+  // When the screen opens: get Snap ready (model + numbers in memory) so the
+  // first snap is quick, and read the auto-sell choice. No await: the screen
+  // doesn't wait for it.
+  useEffect(() => {
+    if (snapNeedsDevBuild()) {
+      return;
+    }
+    prepareSnap(db).catch(() => {});
+    getSetting(db, "snap_auto_sell")
+      .then((saved) => setSnapAuto(saved === "1"))
+      .catch((error) => console.log("Couldn't load the Snap choice:", error));
+  }, []);
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   // The receipt popup after "Done", and the time printed on it
   const [receiptOpen, setReceiptOpen] = useState(false);
@@ -107,16 +123,20 @@ export default function SellScreen() {
   }, [scanning, unknownCode, pickerOpen, receiptOpen, snapLooking, snapResult]);
 
   // Snap: the camera took a picture of an item with no barcode
-  async function handleSnap(uri: string) {
+  async function handleSnap(uri: string, size: { width: number; height: number }) {
     setScanning(false);
     setSnapLooking(true);
     setMessage(t("snapResults.looking"));
     setMessageIsError(false);
     try {
-      const result = await findTopSnapProducts(db, uri);
+      const result = await findTopSnapProducts(db, uri, size);
       if (result.choices.length === 0) {
         setMessage(t("snapResults.noPhotos"));
         setMessageIsError(true);
+      } else if (snapAuto && mode === "sell" && result.clearWinner) {
+        // Very sure + auto-sell on: sell it right away, like a barcode
+        // (Undo is right there). Not learned from: nobody confirmed it.
+        await sellOne(result.choices[0].product);
       } else {
         setSnapResult(result);
       }
@@ -127,8 +147,12 @@ export default function SellScreen() {
     setSnapLooking(false);
   }
 
-  // A product chosen in the Snap sheet: sell it (or show its price)
+  // A product tapped in the Snap choices: sell it (or show its price), and
+  // let Snap learn from this snap (no await: the sale doesn't wait for it)
   function handleSnapPick(product: Product) {
+    if (snapResult !== null) {
+      learnFromSnap(db, product.id, snapResult.snap);
+    }
     setSnapResult(null);
     if (mode === "price") {
       scanOk();
@@ -406,12 +430,17 @@ export default function SellScreen() {
         )}
       </View>
 
-      {/* What happened with the last scan, as a colored pill */}
-      <View style={[styles.messagePill, messageIsError ? styles.messageError : styles.messageOk]}>
-        <Text style={[styles.messageText, { color: messageIsError ? colors.red : colors.green }]}>
-          {message}
-        </Text>
-      </View>
+      {/* After a Snap: 3 big choices right here. Otherwise: what happened
+          with the last scan, as a colored pill */}
+      {snapResult !== null ? (
+        <SnapChoices result={snapResult} onPick={handleSnapPick} onNone={() => setSnapResult(null)} />
+      ) : (
+        <View style={[styles.messagePill, messageIsError ? styles.messageError : styles.messageOk]}>
+          <Text style={[styles.messageText, { color: messageIsError ? colors.red : colors.green }]}>
+            {message}
+          </Text>
+        </View>
+      )}
 
       {/* Unknown code: offer to add it (selling stops until a choice is made) */}
       {unknownCode !== null ? (
@@ -580,12 +609,6 @@ export default function SellScreen() {
         </View>
       </Modal>
 
-      <SnapResults
-        result={snapResult}
-        pickLabel={mode === "price" ? t("snapResults.pickCheck") : t("snapResults.pickSell")}
-        onPick={handleSnapPick}
-        onClose={() => setSnapResult(null)}
-      />
     </View>
   );
 }

@@ -28,6 +28,7 @@ import { scanOk, setScanSoundOn } from "@/feedback";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
 import { fonts, TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
+import { snapNeedsDevBuild } from "@/snap";
 
 // The choices, as lists, so the screen can draw one row per choice.
 // The words are translation KEYS (the screen turns them into words with t()).
@@ -92,6 +93,8 @@ export default function SettingsScreen() {
   const [goalText, setGoalText] = useState("");
   // Beep on a good scan (the vibration is always on)
   const [soundOn, setSoundOn] = useState(true);
+  // Snap: sell by itself when Sarry is very sure (off by default)
+  const [snapAuto, setSnapAuto] = useState(false);
   // Reminders (phone notifications): which are on, and the closing hour
   const [remindLow, setRemindLow] = useState(false);
   const [remindClose, setRemindClose] = useState(false);
@@ -139,6 +142,9 @@ export default function SettingsScreen() {
     getSetting(db, "auto_backup_at")
       .then(setAutoBackupAt)
       .catch((error) => console.log("Couldn't load the backup time:", error));
+    getSetting(db, "snap_auto_sell")
+      .then((saved) => setSnapAuto(saved === "1"))
+      .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "scan_sound")
       .then((saved) => setSoundOn(saved !== "0"))
       .catch((error) => console.log("Couldn't load the scan sound:", error));
@@ -146,6 +152,13 @@ export default function SettingsScreen() {
       .then((saved) => setGoalText(saved ?? ""))
       .catch((error) => console.log("Couldn't load the goal:", error));
   }, []);
+
+  function toggleSnapAuto(on: boolean) {
+    setSnapAuto(on);
+    setSetting(db, "snap_auto_sell", on ? "1" : "0").catch((error) =>
+      console.log("Couldn't save the Snap choice:", error)
+    );
+  }
 
   function toggleSound(on: boolean) {
     setSoundOn(on);
@@ -477,6 +490,22 @@ export default function SettingsScreen() {
             accessibilityLabel={t("settings.scanSound")}
           />
         </View>
+        {/* Snap auto-sell: only where Snap can run (not Expo Go) */}
+        {snapNeedsDevBuild() ? null : (
+          <View style={[styles.switchRow, styles.switchRowGap]}>
+            <View style={styles.switchText}>
+              <Text style={styles.switchTitle}>{t("settings.snapAuto")}</Text>
+              <Text style={styles.note}>{t("settings.snapAutoHint")}</Text>
+            </View>
+            <Switch
+              value={snapAuto}
+              onValueChange={toggleSnapAuto}
+              trackColor={{ false: colors.border, true: colors.green }}
+              thumbColor={colors.white}
+              accessibilityLabel={t("settings.snapAuto")}
+            />
+          </View>
+        )}
       </Card>
 
       <Header title={t("settings.theme")} />
@@ -632,6 +661,9 @@ function makeStyles({ colors, font }: Theme) {
     },
     hourTextOn: {
       color: colors.white,
+    },
+    switchRowGap: {
+      marginTop: 14,
     },
     switchRow: {
       flexDirection: "row",

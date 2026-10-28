@@ -16,8 +16,18 @@ import { decode } from "jpeg-js";
 // so it's safe even in Expo Go.
 import type { TfliteModel } from "react-native-fast-tflite";
 
-import { getProductById, getSnapPhotosForMatching, Product, setSnapEmbedding } from "@/db";
-import { photoUri } from "@/photos";
+import {
+  addSnapPhoto,
+  deleteSnapPhoto,
+  getLearnedSnapPhotos,
+  getProductById,
+  getSalesAroundThisHour,
+  getSnapPhotosForMatching,
+  Product,
+  setSnapEmbedding,
+  SnapPhotoForMatching,
+} from "@/db";
+import { deletePhotoFile, photoUri, savePhotoBytes } from "@/photos";
 
 const SIZE = 224; // the model's picture size
 
@@ -44,21 +54,45 @@ export async function loadSnapModel(): Promise<TfliteModel> {
   return loadedModel as TfliteModel;
 }
 
+// What embedImage gives back: the 1024 numbers, and the small 224 × 224
+// copy of the picture it made (kept when Snap learns from a sale)
+export type EmbeddedImage = {
+  embedding: Float32Array;
+  smallUri: string;
+};
+
+// A picture's width and height, when we already know them
+export type PictureSize = {
+  width: number;
+  height: number;
+};
+
 // Photo file (its full uri) → 1024 numbers.
 // Steps: shrink to 224 × 224 → read the JPEG's pixels → divide each by 255
 // → run the model → make the length 1 (see `similarity` below).
-export async function embedPhoto(uri: string): Promise<Float32Array> {
+// `knownSize`: the picture's size if we already know it (the camera tells
+// us), which saves reading the whole picture once just to measure it.
+export async function embedImage(uri: string, knownSize?: PictureSize): Promise<EmbeddedImage> {
   const model = await loadSnapModel();
 
   // 1. Cut out the middle square (a camera picture is taller than wide;
   //    Snap photos are already square), then shrink it to 224 × 224.
-  const original = await ImageManipulator.manipulate(uri).renderAsync();
-  const side = Math.min(original.width, original.height);
+  let width: number;
+  let height: number;
+  if (knownSize !== undefined) {
+    width = knownSize.width;
+    height = knownSize.height;
+  } else {
+    const original = await ImageManipulator.manipulate(uri).renderAsync();
+    width = original.width;
+    height = original.height;
+  }
+  const side = Math.min(width, height);
   const context = ImageManipulator.manipulate(uri);
-  if (original.width !== original.height) {
+  if (width !== height) {
     context.crop({
-      originX: Math.floor((original.width - side) / 2),
-      originY: Math.floor((original.height - side) / 2),
+      originX: Math.floor((width - side) / 2),
+      originY: Math.floor((height - side) / 2),
       width: side,
       height: side,
     });
@@ -79,17 +113,23 @@ export async function embedPhoto(uri: string): Promise<Float32Array> {
     input[i] = pixels.data[i] / 255;
   }
 
-  // 4. Run the model. It takes a list of byte blocks and gives back a list
-  //    (this model has one input and one output). `await`: the work happens
-  //    off the main thread, so the screen doesn't freeze.
+  const embedding = await runModel(model, input);
+  return { embedding: embedding, smallUri: small.uri };
+}
+
+// The model part: pixel numbers in, 1024 numbers (length 1) out
+async function runModel(model: TfliteModel, input: Float32Array): Promise<Float32Array> {
+  // It takes a list of byte blocks and gives back a list (this model has one
+  // input and one output). `await`: the work happens off the main thread,
+  // so the screen doesn't freeze.
   const outputs = await model.run([input.buffer as ArrayBuffer]);
   // .slice() = make our OWN copy. The library reuses the same block of
   // memory for every run, so without a copy, the next photo would overwrite
   // this one's numbers (every photo then looked 100% alike: all 1.00).
   const embedding = new Float32Array(outputs[0]).slice();
 
-  // 5. Make the list's "length" 1 (divide by its size). Then comparing two
-  //    photos is just multiplying and adding (see similarity).
+  // Make the list's "length" 1 (divide by its size). Then comparing two
+  // photos is just multiplying and adding (see similarity).
   let sumOfSquares = 0;
   for (let i = 0; i < embedding.length; i++) {
     sumOfSquares = sumOfSquares + embedding[i] * embedding[i];
@@ -101,6 +141,12 @@ export async function embedPhoto(uri: string): Promise<Float32Array> {
     }
   }
   return embedding;
+}
+
+// Just the numbers (the Snap test and saving a new Snap photo use this)
+export async function embedPhoto(uri: string): Promise<Float32Array> {
+  const result = await embedImage(uri);
+  return result.embedding;
 }
 
 // How alike two photos look: 1 = the same, around 0 = nothing alike.
@@ -119,6 +165,16 @@ export function similarity(a: Float32Array, b: Float32Array): number {
 // Below this, Sarry isn't sure (from the first phone test: right product
 // about 0.6, wrong ones 0.1 to 0.26). Check again with more products.
 export const SNAP_SURE = 0.35;
+// Auto-sell (Settings, off by default) only when the best is at least this
+// good AND this far ahead of number 2: a "clear winner"
+export const SNAP_AUTO_SCORE = 0.5;
+export const SNAP_AUTO_LEAD = 0.2;
+// Habit tie-breaker: at most this much is added to a product's score when
+// it's often sold around this hour (enough to break a near tie, never more)
+export const HABIT_BONUS = 0.04;
+// Snap learns from sales: at most this many learned photos per product
+// (the oldest goes when a new one comes). Photos you took yourself stay.
+export const LEARNED_MAX = 7;
 
 // Float32Array → bytes for SQLite. Each number is 4 bytes, so 1024 numbers
 // = 4096 bytes. A Uint8Array "view" reads the same memory byte by byte.
@@ -132,53 +188,109 @@ export function bytesToEmbedding(bytes: Uint8Array): Float32Array {
   return new Float32Array(bytes.slice().buffer);
 }
 
+// Every Snap photo's numbers, kept in memory by photo id, so a snap doesn't
+// read and convert them from the database each time. (A Map is like an
+// object, but its keys can be numbers and looking things up is quick.)
+const embeddingCache = new Map<number, Float32Array>();
+
+// The numbers for one saved photo: from memory, else from the database,
+// else read the photo with the model now (once) and save them
+async function photoEmbedding(db: SQLiteDatabase, photo: SnapPhotoForMatching): Promise<Float32Array> {
+  const cached = embeddingCache.get(photo.id);
+  if (cached !== undefined) {
+    return cached;
+  }
+  let embedding: Float32Array;
+  if (photo.embedding !== null) {
+    embedding = bytesToEmbedding(photo.embedding);
+  } else {
+    embedding = await embedPhoto(photoUri(photo.file));
+    await setSnapEmbedding(db, photo.id, embeddingToBytes(embedding));
+  }
+  embeddingCache.set(photo.id, embedding);
+  return embedding;
+}
+
 // Read one saved Snap photo with the model and keep its numbers
 export async function saveSnapEmbedding(db: SQLiteDatabase, photoId: number, file: string) {
   const embedding = await embedPhoto(photoUri(file));
   await setSnapEmbedding(db, photoId, embeddingToBytes(embedding));
+  embeddingCache.set(photoId, embedding);
+}
+
+// Get Snap ready while the camera screen opens, so the first snap is quick:
+// load the model, run it once on a blank picture (the first run is always
+// the slowest), and fill the memory cache. Call it WITHOUT await.
+let preparing: Promise<void> | null = null;
+
+export function prepareSnap(db: SQLiteDatabase): Promise<void> {
+  if (preparing === null) {
+    preparing = (async () => {
+      const model = await loadSnapModel();
+      await runModel(model, new Float32Array(SIZE * SIZE * 3));
+      const photos = await getSnapPhotosForMatching(db);
+      for (const photo of photos) {
+        await photoEmbedding(db, photo);
+      }
+    })();
+    // If it failed, the next call tries again
+    preparing.catch((error) => {
+      console.log("Couldn't get Snap ready:", error);
+      preparing = null;
+    });
+  }
+  return preparing;
 }
 
 // One product's score for a snap
 export type SnapMatch = {
   productId: number;
-  score: number; // 0 to 1, its MOST alike Snap photo
+  score: number; // 0 to 1: its MOST alike Snap photo, + the habit bonus
 };
 
-// A new photo (uri) → products, most alike first.
-// Photos that weren't read yet (added in Expo Go, or brought back with Undo)
-// are read now, once, and saved.
-export async function findSnapMatches(db: SQLiteDatabase, uri: string): Promise<SnapMatch[]> {
+// A new photo (uri) → products, most alike first, plus the snap's own
+// numbers and small picture (to learn from it after the sale).
+export async function findSnapMatches(
+  db: SQLiteDatabase,
+  uri: string,
+  knownSize?: PictureSize
+): Promise<{ matches: SnapMatch[]; snap: EmbeddedImage }> {
   const photos = await getSnapPhotosForMatching(db);
-  const snap = await embedPhoto(uri);
+  const snap = await embedImage(uri, knownSize);
 
   // Each product's best score: { 12: 0.61, 15: 0.2 }
   const best: Record<number, number> = {};
   for (const photo of photos) {
-    let embedding: Float32Array;
-    if (photo.embedding !== null) {
-      embedding = bytesToEmbedding(photo.embedding);
-    } else {
-      embedding = await embedPhoto(photoUri(photo.file));
-      await setSnapEmbedding(db, photo.id, embeddingToBytes(embedding));
-    }
-    const score = similarity(snap, embedding);
+    const embedding = await photoEmbedding(db, photo);
+    const score = similarity(snap.embedding, embedding);
     const current = best[photo.productId];
     if (current === undefined || score > current) {
       best[photo.productId] = score;
     }
   }
 
+  // Habit tie-breaker: a small bonus for what's usually sold at this hour.
+  // { 12: 30, 15: 4 } = how many were sold around this hour lately
+  const habits = await getSalesAroundThisHour(db);
+  let mostSold = 0;
+  for (const id of Object.keys(habits)) {
+    mostSold = Math.max(mostSold, habits[Number(id)]);
+  }
+
   // Turn { id: score } into a list and sort it, biggest score first.
   // Object.keys gives the ids as TEXT, so Number(...) makes them numbers again.
   const matches: SnapMatch[] = [];
   for (const id of Object.keys(best)) {
-    matches.push({ productId: Number(id), score: best[Number(id)] });
+    const productId = Number(id);
+    const sold = habits[productId] ?? 0;
+    const bonus = mostSold > 0 ? HABIT_BONUS * (sold / mostSold) : 0;
+    matches.push({ productId: productId, score: best[productId] + bonus });
   }
   matches.sort((a, b) => b.score - a.score);
-  return matches;
+  return { matches: matches, snap: snap };
 }
 
-// The Snap sheet's list: the best 3 products, and whether Sarry is sure
+// The Snap choices: the best 3 products, and how sure Sarry is
 export type SnapChoice = {
   product: Product;
   score: number;
@@ -187,17 +299,58 @@ export type SnapChoice = {
 export type SnapResult = {
   choices: SnapChoice[]; // empty = no Snap photos saved yet
   sure: boolean; // false = even the best is below SNAP_SURE
+  clearWinner: boolean; // true = good enough to auto-sell (if that's on)
+  snap: EmbeddedImage; // the snap itself, to learn from after a sale
 };
 
-export async function findTopSnapProducts(db: SQLiteDatabase, uri: string): Promise<SnapResult> {
-  const matches = await findSnapMatches(db, uri);
+export async function findTopSnapProducts(
+  db: SQLiteDatabase,
+  uri: string,
+  knownSize?: PictureSize
+): Promise<SnapResult> {
+  const found = await findSnapMatches(db, uri, knownSize);
   const choices: SnapChoice[] = [];
-  for (const match of matches.slice(0, 3)) {
+  for (const match of found.matches) {
+    if (choices.length === 3) {
+      break;
+    }
     const product = await getProductById(db, match.productId);
     if (product !== null) {
       choices.push({ product: product, score: match.score });
     }
   }
-  const sure = choices.length > 0 && choices[0].score >= SNAP_SURE;
-  return { choices: choices, sure: sure };
+  const first = choices.length > 0 ? choices[0].score : 0;
+  const second = choices.length > 1 ? choices[1].score : 0;
+  return {
+    choices: choices,
+    sure: choices.length > 0 && first >= SNAP_SURE,
+    clearWinner: first >= SNAP_AUTO_SCORE && first - second >= SNAP_AUTO_LEAD,
+    snap: found.snap,
+  };
+}
+
+// The right product was tapped after a snap: keep that snap as one more
+// reference photo ("learned"), so Snap gets better with every sale.
+// Keeps at most LEARNED_MAX learned photos per product (the oldest goes).
+// Never throws: learning is a bonus, and a sale must never fail because of it.
+export async function learnFromSnap(db: SQLiteDatabase, productId: number, snap: EmbeddedImage) {
+  try {
+    const bytes = await new File(snap.smallUri).bytes();
+    const fileName = "snap-" + Date.now() + ".jpg";
+    savePhotoBytes(fileName, bytes);
+    const photoId = await addSnapPhoto(db, productId, fileName, true);
+    await setSnapEmbedding(db, photoId, embeddingToBytes(snap.embedding));
+    embeddingCache.set(photoId, snap.embedding);
+
+    // Too many learned photos: remove the oldest ones (row + file)
+    const learned = await getLearnedSnapPhotos(db, productId);
+    const extra = learned.length - LEARNED_MAX;
+    for (let i = 0; i < extra; i++) {
+      await deleteSnapPhoto(db, learned[i].id);
+      deletePhotoFile(learned[i].file);
+      embeddingCache.delete(learned[i].id);
+    }
+  } catch (error) {
+    console.log("Snap couldn't learn from this sale:", error);
+  }
 }

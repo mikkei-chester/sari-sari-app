@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -10,7 +10,7 @@ import SnapResults from "@/components/SnapResults";
 import { getActiveProductByBarcode, getProductByBarcode, Product } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { scanOk } from "@/feedback";
-import { findTopSnapProducts, SnapResult, snapNeedsDevBuild } from "@/snap";
+import { findTopSnapProducts, prepareSnap, SnapResult, snapNeedsDevBuild } from "@/snap";
 import { sarryAlert } from "@/dialog";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -32,10 +32,17 @@ export default function ScanScreen() {
   const [snapLooking, setSnapLooking] = useState(false);
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
 
-  async function handleSnap(uri: string) {
+  // Get Snap ready while the camera opens (no await)
+  useEffect(() => {
+    if (!snapNeedsDevBuild()) {
+      prepareSnap(db).catch(() => {});
+    }
+  }, []);
+
+  async function handleSnap(uri: string, size: { width: number; height: number }) {
     setSnapLooking(true);
     try {
-      const result = await findTopSnapProducts(db, uri);
+      const result = await findTopSnapProducts(db, uri, size);
       if (result.choices.length === 0) {
         sarryAlert(t("snapResults.failed"), t("snapResults.noPhotos"));
       } else {

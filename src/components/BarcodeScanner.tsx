@@ -18,9 +18,9 @@ type BarcodeScannerProps = {
   // the counter facing up, and the customer holds the item over it)
   onFlip?: () => void;
   // If given: a round Snap button on the camera. Tapping it takes a picture
-  // with THIS camera (for items without a barcode) and gives its file uri.
-  // Leave it out where Snap can't run (Expo Go).
-  onSnap?: (uri: string) => void;
+  // with THIS camera (for items without a barcode) and gives its file uri
+  // and size. Leave it out where Snap can't run (Expo Go).
+  onSnap?: (uri: string, size: { width: number; height: number }) => void;
 };
 
 // How long the frame stays green before the result is handed over (ms),
@@ -81,8 +81,10 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
     snappingRef.current = true;
     setSnapping(true); // only greys the shutter; the camera's props don't change
     try {
-      const picture = await cameraRef.current.takePictureAsync({ quality: 0.7 });
-      props.onSnap(picture.uri);
+      // Lower quality = a smaller file, ready sooner (Snap shrinks it to
+      // 224 × 224 anyway). No shutter sound at a busy counter.
+      const picture = await cameraRef.current.takePictureAsync({ quality: 0.4, shutterSound: false });
+      props.onSnap(picture.uri, { width: picture.width, height: picture.height });
     } catch (error) {
       console.log("Couldn't take the Snap picture:", error);
     }

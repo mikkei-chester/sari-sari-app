@@ -6,6 +6,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 
 import {
   addSnapPhoto,
+  countLearnedSnapPhotos,
   archiveProduct,
   countStock,
   deleteSnapPhoto,
@@ -74,6 +75,8 @@ export default function ProductDetailScreen() {
   const [restockPreset, setRestockPreset] = useState<RestockPreset[] | null>(null);
   // Reference photos for Snap to identify (loose / no-barcode items)
   const [snapPhotos, setSnapPhotos] = useState<SnapPhoto[]>([]);
+  // How many photos Snap kept from sales of this product (learnFromSnap)
+  const [learnedCount, setLearnedCount] = useState(0);
 
   async function loadProduct() {
     try {
@@ -82,6 +85,7 @@ export default function ProductDetailScreen() {
       const count = await getLastCount(db, id);
       setLastCount(count);
       setSnapPhotos(await getSnapPhotos(db, id));
+      setLearnedCount(await countLearnedSnapPhotos(db, id));
     } catch (error) {
       console.log("Couldn't load product:", error);
     }
@@ -502,6 +506,7 @@ export default function ProductDetailScreen() {
               ) : null}
             </View>
             {snapPhotos.length > 0 ? <Text style={styles.small}>{t("snap.tapToRemove")}</Text> : null}
+            {learnedCount > 0 ? <Text style={styles.small}>{t("snap.learned", { count: learnedCount })}</Text> : null}
           </Card>
         ) : null}
 

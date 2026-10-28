@@ -336,6 +336,23 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!snapCols.some((column) => column.name === "embedding")) {
     await db.execAsync("ALTER TABLE snap_photos ADD COLUMN embedding BLOB");
   }
+  // v17: snap_photos.learned = 1 for photos Snap kept after a sale
+  // (learnFromSnap in src/snap.ts), 0 for the ones I took myself
+  if (!snapCols.some((column) => column.name === "learned")) {
+    await db.execAsync("ALTER TABLE snap_photos ADD COLUMN learned INTEGER NOT NULL DEFAULT 0");
+  }
+
+  // Indexes: like the index at the back of a book, SQLite finds rows by
+  // these columns without reading the whole table (Home totals, reports,
+  // utang balances and Snap read them all the time). IF NOT EXISTS = only
+  // made once; they update by themselves.
+  await db.execAsync(`
+    CREATE INDEX IF NOT EXISTS idx_sales_sold_at ON sales (sold_at);
+    CREATE INDEX IF NOT EXISTS idx_sales_product ON sales (product_id);
+    CREATE INDEX IF NOT EXISTS idx_utang_entries_customer ON utang_entries (customer_id);
+    CREATE INDEX IF NOT EXISTS idx_utang_payments_customer ON utang_payments (customer_id);
+    CREATE INDEX IF NOT EXISTS idx_snap_photos_product ON snap_photos (product_id);
+  `);
 
   // A new install starts with NO products (no sample ones): the store adds
   // its own (Add, Scan, or Essentials). Phones that already have products
@@ -2261,18 +2278,66 @@ export type SnapPhoto = {
   file: string; // file name in the photo folder (src/photos.ts)
 };
 
-// One product's reference photos, oldest first
+// One product's reference photos that I took myself, oldest first
+// (learned ones are counted separately: countLearnedSnapPhotos)
 export async function getSnapPhotos(db: SQLiteDatabase, productId: number): Promise<SnapPhoto[]> {
   return await db.getAllAsync<SnapPhoto>(
-    "SELECT id, file FROM snap_photos WHERE product_id = ? ORDER BY id",
+    "SELECT id, file FROM snap_photos WHERE product_id = ? AND learned = 0 ORDER BY id",
     productId
   );
 }
 
-// Gives back the new photo's id (to save its embedding right after)
-export async function addSnapPhoto(db: SQLiteDatabase, productId: number, file: string): Promise<number> {
-  const result = await db.runAsync("INSERT INTO snap_photos (product_id, file) VALUES (?, ?)", productId, file);
+// The photos Snap kept after sales of this product, oldest first
+export async function getLearnedSnapPhotos(db: SQLiteDatabase, productId: number): Promise<SnapPhoto[]> {
+  return await db.getAllAsync<SnapPhoto>(
+    "SELECT id, file FROM snap_photos WHERE product_id = ? AND learned = 1 ORDER BY id",
+    productId
+  );
+}
+
+export async function countLearnedSnapPhotos(db: SQLiteDatabase, productId: number): Promise<number> {
+  const row = await db.getFirstAsync<{ count: number }>(
+    "SELECT COUNT(*) AS count FROM snap_photos WHERE product_id = ? AND learned = 1",
+    productId
+  );
+  return row !== null ? row.count : 0;
+}
+
+// Gives back the new photo's id (to save its embedding right after).
+// learned = true: Snap kept it after a sale (not taken by me).
+export async function addSnapPhoto(
+  db: SQLiteDatabase,
+  productId: number,
+  file: string,
+  learned: boolean = false
+): Promise<number> {
+  const result = await db.runAsync(
+    "INSERT INTO snap_photos (product_id, file, learned) VALUES (?, ?, ?)",
+    productId,
+    file,
+    learned ? 1 : 0
+  );
   return result.lastInsertRowId;
+}
+
+// Snap's habit tie-breaker: how many of each product were sold around this
+// hour (this hour, the one before and the one after) in the last 30 days.
+// { 12: 30, 15: 4 }. Products with none are not in it.
+export async function getSalesAroundThisHour(db: SQLiteDatabase): Promise<Record<number, number>> {
+  const hour = new Date().getHours(); // 0-23, phone time
+  const rows = await db.getAllAsync<{ product_id: number; count: number }>(
+    `SELECT product_id, SUM(quantity) AS count FROM sales
+     WHERE sold_at >= datetime('now', '-30 days')
+       AND CAST(strftime('%H', sold_at, 'localtime') AS INTEGER) BETWEEN ? AND ?
+     GROUP BY product_id`,
+    hour - 1,
+    hour + 1
+  );
+  const counts: Record<number, number> = {};
+  for (const row of rows) {
+    counts[row.product_id] = row.count;
+  }
+  return counts;
 }
 
 // Save a photo's embedding (bytes from embeddingToBytes in src/snap.ts)
