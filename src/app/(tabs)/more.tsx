@@ -14,6 +14,7 @@ import { daysSince, localDateText } from "@/dates";
 import { hasPin, isLockEnabled } from "@/lock";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { snapNeedsDevBuild } from "@/snap";
 
 // The soft color pairs for the icon tiles
 type Tone = "green" | "blue" | "purple" | "yellow" | "red" | "grey";
@@ -263,7 +264,10 @@ export default function MoreScreen() {
             onPress={() => router.push("/closings")}
           />
         )}
-        {simpleMode ? null : (
+        {/* A developer tool: only in the Sarry Dev build. __DEV__ is true in
+            development builds and false in the real APK; Expo Go can't run
+            Snap, so it's hidden there too. */}
+        {!__DEV__ || snapNeedsDevBuild() ? null : (
           <Tool
             icon="photo-camera"
             tone="blue"
