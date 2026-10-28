@@ -94,7 +94,7 @@ export default function SettingsScreen() {
   // Beep on a good scan (the vibration is always on)
   const [soundOn, setSoundOn] = useState(true);
   // Snap: sell by itself when Sarry is very sure (off by default)
-  const [snapAuto, setSnapAuto] = useState(false);
+  const [snapAuto, setSnapAuto] = useState(true);
   // Snap: recognize items without tapping Snap (on unless turned off)
   const [handsFree, setHandsFree] = useState(true);
   // Reminders (phone notifications): which are on, and the closing hour
@@ -145,7 +145,7 @@ export default function SettingsScreen() {
       .then(setAutoBackupAt)
       .catch((error) => console.log("Couldn't load the backup time:", error));
     getSetting(db, "snap_auto_sell")
-      .then((saved) => setSnapAuto(saved === "1"))
+      .then((saved) => setSnapAuto(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))

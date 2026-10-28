@@ -35,11 +35,13 @@ import {
   embedLiveFrame,
   findTopForLook,
   findTopSnapProducts,
+  frameInfo,
   HandsFreeLook,
   HandsFreeSnap,
   learnFromSnap,
   LiveFrame,
   prepareSnap,
+  scoresNote,
   SnapResult,
   snapNeedsDevBuild,
 } from "@/snap";
@@ -97,11 +99,17 @@ export default function CounterMode() {
   // until the sheet closes. snapResult = the best 3 products (null = closed).
   const [snapPaused, setSnapPaused] = useState(false);
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
-  // Settings → "Snap sells by itself when sure" (off by default)
-  const [snapAuto, setSnapAuto] = useState(false);
+  // Settings → "Snap sells by itself when sure" (on unless turned off)
+  const [snapAuto, setSnapAuto] = useState(true);
   // Settings → "Hands-free Snap" (on unless turned off), and its watcher
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(new HandsFreeSnap());
+  // A tap on Snap is being checked / how many taps so far (so a hands-free
+  // answer that started before the tap is thrown away, not added twice)
+  const tapRunningRef = useRef(false);
+  const tapCountRef = useRef(0);
+  // The sale hands-free Snap made last (its id), so Undo can tell it "wrong"
+  const handsFreeSaleRef = useRef<number | null>(null);
   // Sarry Dev only: what hands-free Snap saw last (to tune its numbers)
   const [snapReadout, setSnapReadout] = useState("");
 
@@ -113,7 +121,7 @@ export default function CounterMode() {
     }
     prepareSnap(db).catch(() => {});
     getSetting(db, "snap_auto_sell")
-      .then((saved) => setSnapAuto(saved === "1"))
+      .then((saved) => setSnapAuto(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
@@ -134,9 +142,10 @@ export default function CounterMode() {
   }
 
   // What hands-free Snap decided (from a photo or a live frame)
-  async function applyHandsFreeLook(look: HandsFreeLook) {
+  // `frameNote` (Sarry Dev): what the live frame looked like (frameInfo)
+  async function applyHandsFreeLook(look: HandsFreeLook, frameNote = "") {
     if (__DEV__) {
-      setSnapReadout(look.note);
+      setSnapReadout(frameNote === "" ? look.note : frameNote + " · " + look.note);
     }
     if (look.kind === "nothing") {
       return;
@@ -146,7 +155,7 @@ export default function CounterMode() {
       setSnapPaused(true);
       setSnapResult(look.result);
     } else {
-      await sellSnapped(look.result.choices[0].product);
+      handsFreeSaleRef.current = await sellSnapped(look.result.choices[0].product);
     }
   }
 
@@ -157,23 +166,40 @@ export default function CounterMode() {
       return;
     }
     if (frame.manual) {
+      // Refs, not state: the hands-free check below reads them while it runs
+      tapCountRef.current = tapCountRef.current + 1;
+      tapRunningRef.current = true;
       setSnapPaused(true);
       setMessage(t("snapResults.looking"));
       setMessageIsError(false);
+      const startedAt = Date.now();
       let opened = false;
       try {
-        opened = await showSnapResult(await findTopForLook(db, await embedLiveFrame(frame)));
+        const look = await embedLiveFrame(frame);
+        const result = await findTopForLook(db, look);
+        if (__DEV__) {
+          setSnapReadout(`tap: ${Date.now() - startedAt} ms · ${frameInfo(look)} · ${scoresNote(result)}`);
+        }
+        opened = await showSnapResult(result);
       } catch (error) {
         setMessage(t("counter.couldntSell", { error: String(error) }));
         setMessageIsError(true);
       }
+      tapRunningRef.current = false;
       if (!opened) {
         setSnapPaused(false); // nothing to choose: the camera comes back
       }
       return;
     }
-    if (handsFree) {
-      await applyHandsFreeLook(await handsFreeRef.current.lookAt(db, await embedLiveFrame(frame)));
+    if (handsFree && !tapRunningRef.current) {
+      const tapsBefore = tapCountRef.current;
+      const cameraLook = await embedLiveFrame(frame);
+      const look = await handsFreeRef.current.lookAt(db, cameraLook);
+      // Snap was tapped meanwhile: the tap decides, not this older frame
+      if (tapCountRef.current !== tapsBefore) {
+        return;
+      }
+      await applyHandsFreeLook(look, frameInfo(cameraLook));
     }
   }
 
@@ -185,8 +211,8 @@ export default function CounterMode() {
       setMessageIsError(true);
       return false;
     }
-    if (snapAuto && result.clearWinner) {
-      // Very sure + auto-sell on: add it right away, like a barcode
+    if (snapAuto && result.tapWinner) {
+      // Sure + auto-sell on: add it right away, like a barcode
       // (Undo is right there). Not learned from: nobody confirmed it.
       setScanning(false);
       await sellSnapped(result.choices[0].product);
@@ -304,22 +330,25 @@ export default function CounterMode() {
   }
 
   // Sell 1 of a snapped product and add it to the list
-  async function sellSnapped(product: Product) {
+  // Gives back the new sale's id (null = not sold)
+  async function sellSnapped(product: Product): Promise<number | null> {
     try {
       const newList = await sellAndAdd(product, 1, items);
       if (newList === null) {
         setMessage(t("counter.outOfStock", { name: product.name }));
         setMessageIsError(true);
-        return;
+        return null;
       }
       setItems(newList);
       scanOk();
       setLastProduct(product);
       setMessage(t("counter.sold", { name: product.name }));
       setMessageIsError(false);
+      return newList[newList.length - 1].saleId;
     } catch (error) {
       setMessage(t("counter.couldntSell", { error: String(error) }));
       setMessageIsError(true);
+      return null;
     }
   }
 
@@ -357,6 +386,11 @@ export default function CounterMode() {
         quantity: last.quantity,
       });
       setItems(items.slice(0, -1)); // a new list without the last line
+      if (last.saleId === handsFreeSaleRef.current) {
+        // Hands-free got it wrong: that view now counts as "nothing here"
+        handsFreeRef.current.wasWrong();
+        handsFreeSaleRef.current = null;
+      }
       setMessage(t("counter.undone", { name: last.name }));
       setMessageIsError(false);
     } catch (error) {

@@ -14,10 +14,11 @@
 // While the app is still busy with one frame, new ones are skipped (the
 // `busy` flag), so nothing piles up.
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useIsFocused } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { Camera, Frame, useCameraPermission, useFrameOutput } from "react-native-vision-camera";
 import { Barcode, TargetBarcodeFormat, useBarcodeScannerOutput } from "react-native-vision-camera-barcode-scanner";
 import { useResizer } from "react-native-vision-camera-resizer";
@@ -63,6 +64,19 @@ export default function LiveScanner(props: LiveScannerProps) {
   const [zoomed, setZoomed] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
   const [found, setFound] = useState(false); // a barcode was just read (green frame)
+
+  // Android blocks the camera for apps that aren't on screen ("Camera is
+  // disabled"), so the camera only runs while this screen is showing AND
+  // the app is in front (not behind another app / screen off).
+  const screenShowing = useIsFocused();
+  const [appInFront, setAppInFront] = useState(AppState.currentState === "active");
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      setAppInFront(state === "active");
+    });
+    return () => subscription.remove();
+  }, []);
+  const cameraOn = screenShowing && appInFront;
 
   useEffect(() => {
     if (knownFacing() === null) {
@@ -132,11 +146,16 @@ export default function LiveScanner(props: LiveScannerProps) {
     (frame: Frame) => {
       "worklet";
       try {
-        if (resizer == null || shared.busy.getDirty() || shared.paused.getDirty()) {
+        if (resizer == null || shared.paused.getDirty()) {
           return;
         }
         const now = Date.now();
         const manual = shared.snapWanted.getDirty();
+        // Busy with a hands-free frame: skip, unless Snap was tapped (a tap
+        // never waits in line; the screen drops the hands-free answer)
+        if (shared.busy.getDirty() && !manual) {
+          return;
+        }
         const handsFreeDue =
           shared.handsFree.getDirty() &&
           now - shared.lastSentAt.getDirty() >= HANDS_FREE_EVERY_MS &&
@@ -176,8 +195,14 @@ export default function LiveScanner(props: LiveScannerProps) {
   const barcodeOutput = useBarcodeScannerOutput({
     barcodeFormats: BARCODE_FORMATS,
     onBarcodeScanned(barcodes: Barcode[]) {
+      // This runs for every frame the scanner checks, often with an EMPTY
+      // list. Only a real barcode pauses hands-free Snap (before, an empty
+      // list did too, so hands-free never looked again after the first frame).
+      if (barcodes.length === 0) {
+        return;
+      }
       shared.lastBarcodeAt.setBlocking(Date.now());
-      const code = barcodes.length > 0 ? barcodes[0].rawValue : undefined;
+      const code = barcodes[0].rawValue;
       if (code === undefined || foundRef.current || shared.paused.getDirty()) {
         return;
       }
@@ -192,6 +217,17 @@ export default function LiveScanner(props: LiveScannerProps) {
 
   // useMemo: the same list as long as the outputs are the same
   const outputs = useMemo(() => [frameOutput, barcodeOutput], [frameOutput, barcodeOutput]);
+
+  // Camera problems. Without this, VisionCamera uses console.error (a red
+  // error in the dev build) for everything. "Camera is not active" is
+  // harmless: zoom / flashlight was set while the camera was still starting
+  // (or flipping), Android cancelled it, and the camera opens anyway.
+  function onCameraError(error: Error) {
+    if (String(error).includes("Camera is not active")) {
+      return;
+    }
+    console.log("Camera problem:", error);
+  }
 
   function flipCamera() {
     const next: Facing = facing === "back" ? "front" : "back";
@@ -217,10 +253,11 @@ export default function LiveScanner(props: LiveScannerProps) {
       <Camera
         style={StyleSheet.absoluteFill}
         device={facing}
-        isActive={true}
+        isActive={cameraOn}
         outputs={outputs}
         zoom={zoomed ? 2 : 1}
         torchMode={torchOn && facing === "back" ? "on" : "off"}
+        onError={onCameraError}
       />
 
       {/* The aiming frame (corners only); taps go through it */}

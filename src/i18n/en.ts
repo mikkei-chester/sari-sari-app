@@ -211,6 +211,15 @@ export const en = {
     tileSub: "Magkano?",
   },
 
+  // Leaving Scan to sell before tapping Done
+  leaveSale: {
+    title: "Not finished yet",
+    message: "{{count}} item(s), {{total}}, aren't paid yet. Sell them?",
+    stay: "Stay",
+    dontSell: "Don't sell",
+    sold: "Sold (cash)",
+  },
+
   // The Bawas Utang receipt after a Bayad
   bayadReceipt: {
     title: "Bayad received",
@@ -826,7 +835,7 @@ export const en = {
     handsFree: "Hands-free Snap",
     handsFreeHint: "Hold an item without a barcode still in front of the camera: Sarry recognizes it without tapping Snap. A clear match is added right away (Undo is there). Uses a bit more battery.",
     snapAuto: "Snap button sells by itself when sure",
-    snapAutoHint: "After tapping Snap: a clear match is sold at once (Undo is still there). Otherwise you choose from 3.",
+    snapAutoHint: "After tapping Snap: a sure match is sold at once (Undo is still there). Otherwise you choose from 3.",
     backup: "Backup",
     lastAutoBackup: "Last automatic backup: {{when}}",
     noAutoBackup: "No automatic backup yet: open Backup",

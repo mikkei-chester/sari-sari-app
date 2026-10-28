@@ -116,7 +116,9 @@ export async function embedImage(uri: string, knownSize?: PictureSize, zoom: num
 }
 
 // 224 × 224 RGB pixels (3 numbers per pixel, 0–255) → 1024 numbers
-async function embedPixels(rgb: Uint8Array, model: TfliteModel): Promise<EmbeddedImage> {
+// measureSharpness = false skips the sharpness check (only the main crop of
+// a live frame needs it; the check is a lot of work in JavaScript)
+async function embedPixels(rgb: Uint8Array, model: TfliteModel, measureSharpness = true): Promise<EmbeddedImage> {
   // A Float32Array is a list of decimal numbers stored in a block of raw
   // bytes (an ArrayBuffer). The model reads that block directly.
   const input = new Float32Array(SIZE * SIZE * 3);
@@ -124,7 +126,8 @@ async function embedPixels(rgb: Uint8Array, model: TfliteModel): Promise<Embedde
     input[i] = rgb[i] / 255;
   }
   const embedding = await runModel(model, input);
-  return { embedding: embedding, smallUri: "", sharpness: sharpnessOf(rgb), pixels: rgb };
+  const sharpness = measureSharpness ? sharpnessOf(rgb) : 0;
+  return { embedding: embedding, smallUri: "", sharpness: sharpness, pixels: rgb };
 }
 
 // How sharp a 224 × 224 picture is. On a sharp edge, a pixel is very
@@ -308,20 +311,32 @@ function cropTo224(src: Uint8Array, size: number, fraction: number): Uint8Array 
   const cropSide = size * fraction;
   const start = (size - cropSide) / 2;
   const step = cropSide / SIZE;
+  // Every row uses the same columns, so work them out once (not per row):
+  // where each new column's 2 old pixels start (x0, x1) and the weight
+  const startX0 = new Int32Array(SIZE);
+  const startX1 = new Int32Array(SIZE);
+  const weightX = new Float64Array(SIZE); // 64: exactly like a normal number
+  for (let x = 0; x < SIZE; x++) {
+    const fx = start + (x + 0.5) * step - 0.5;
+    const x0 = Math.max(0, Math.min(size - 1, Math.floor(fx)));
+    startX0[x] = x0 * 3;
+    startX1[x] = Math.min(size - 1, x0 + 1) * 3;
+    weightX[x] = Math.max(0, Math.min(1, fx - x0));
+  }
+  let to = 0;
   for (let y = 0; y < SIZE; y++) {
     const fy = start + (y + 0.5) * step - 0.5;
     const y0 = Math.max(0, Math.min(size - 1, Math.floor(fy)));
-    const y1 = Math.min(size - 1, y0 + 1);
+    const row0 = y0 * size * 3;
+    const row1 = Math.min(size - 1, y0 + 1) * size * 3;
     const wy = Math.max(0, Math.min(1, fy - y0));
     for (let x = 0; x < SIZE; x++) {
-      const fx = start + (x + 0.5) * step - 0.5;
-      const x0 = Math.max(0, Math.min(size - 1, Math.floor(fx)));
-      const x1 = Math.min(size - 1, x0 + 1);
-      const wx = Math.max(0, Math.min(1, fx - x0));
+      const wx = weightX[x];
       for (let c = 0; c < 3; c++) {
-        const top = src[(y0 * size + x0) * 3 + c] * (1 - wx) + src[(y0 * size + x1) * 3 + c] * wx;
-        const bottom = src[(y1 * size + x0) * 3 + c] * (1 - wx) + src[(y1 * size + x1) * 3 + c] * wx;
-        out[(y * SIZE + x) * 3 + c] = Math.round(top * (1 - wy) + bottom * wy);
+        const top = src[row0 + startX0[x] + c] * (1 - wx) + src[row0 + startX1[x] + c] * wx;
+        const bottom = src[row1 + startX0[x] + c] * (1 - wx) + src[row1 + startX1[x] + c] * wx;
+        out[to] = Math.round(top * (1 - wy) + bottom * wy);
+        to = to + 1;
       }
     }
   }
@@ -333,10 +348,35 @@ export async function embedLiveFrame(frame: LiveFrame): Promise<CameraLook> {
   const model = await loadSnapModel();
   const upright = uprightSquare(frame.pixels, LIVE_SIZE, frame.orientation, frame.mirrored);
   const crops: EmbeddedImage[] = [];
-  for (const crop of CAMERA_CROPS) {
-    crops.push(await embedPixels(cropTo224(upright, LIVE_SIZE, crop), model));
+  for (let i = 0; i < CAMERA_CROPS.length; i++) {
+    const isMain = i === 1; // the 65% crop
+    crops.push(await embedPixels(cropTo224(upright, LIVE_SIZE, CAMERA_CROPS[i]), model, isMain));
   }
   return { crops: crops, main: crops[1] };
+}
+
+// Sarry Dev readout: what the frame Snap got looks like, to see that the
+// camera really sends new pictures. light = average brightness (0–255),
+// spread = how different the pixels are (about 0 = a blank, one-color frame).
+// Both should change when the camera points somewhere else.
+export function frameInfo(look: CameraLook): string {
+  const pixels = look.main.pixels;
+  if (pixels === undefined) {
+    return "photo";
+  }
+  let sum = 0;
+  let sumOfSquares = 0;
+  let count = 0;
+  // Every 16th pixel is plenty for a rough number
+  for (let i = 0; i < pixels.length; i = i + 48) {
+    const grey = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+    sum = sum + grey;
+    sumOfSquares = sumOfSquares + grey * grey;
+    count = count + 1;
+  }
+  const mean = sum / count;
+  const spread = Math.sqrt(Math.max(0, sumOfSquares / count - mean * mean));
+  return "light " + Math.round(mean) + " · spread " + Math.round(spread);
 }
 
 // The Snap pill on the live camera: the 3 choices for one frame
@@ -408,6 +448,20 @@ export function embeddingToBytes(embedding: Float32Array): Uint8Array {
 // the beginning of its own memory, which a Float32Array needs.
 export function bytesToEmbedding(bytes: Uint8Array): Float32Array {
   return new Float32Array(bytes.slice().buffer);
+}
+
+// The habit numbers (getSalesAroundThisHour), kept in memory for a minute:
+// hands-free Snap looks several times a second, and they barely change
+let habitsCache: Record<number, number> = {};
+let habitsReadAt = 0;
+const HABITS_KEEP_MS = 60 * 1000;
+
+async function habitsNow(db: SQLiteDatabase): Promise<Record<number, number>> {
+  if (Date.now() - habitsReadAt > HABITS_KEEP_MS) {
+    habitsCache = await getSalesAroundThisHour(db);
+    habitsReadAt = Date.now();
+  }
+  return habitsCache;
 }
 
 // Every Snap photo's numbers, kept in memory by photo id, so a snap doesn't
@@ -517,7 +571,7 @@ async function scoreSnap(db: SQLiteDatabase, crops: Float32Array[]): Promise<Sna
 
   // Habit tie-breaker: a small bonus for what's usually sold at this hour.
   // { 12: 30, 15: 4 } = how many were sold around this hour lately
-  const habits = await getSalesAroundThisHour(db);
+  const habits = await habitsNow(db);
   let mostSold = 0;
   for (const id of Object.keys(habits)) {
     mostSold = Math.max(mostSold, habits[Number(id)]);
@@ -551,8 +605,13 @@ export type SnapResult = {
   choices: SnapChoice[]; // empty = no Snap photos saved yet
   sure: boolean; // false = even the best is below tuning.sure
   clearWinner: boolean; // true = good enough to auto-sell / add by itself
+  tapWinner: boolean; // true = good enough to sell when Snap was TAPPED
   snap: EmbeddedImage; // the snap itself, to learn from after a sale
 };
+
+// After a tap on Snap, number 1 is sold when Sarry is sure and it's at least
+// this far ahead of number 2 (less strict than hands-free: you aimed on purpose)
+export const TAP_LEAD = 0.05;
 
 export async function findTopSnapProducts(
   db: SQLiteDatabase,
@@ -576,11 +635,15 @@ async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: Embedde
     }
   }
   const first = choices.length > 0 ? choices[0].score : 0;
-  const second = choices.length > 1 ? choices[1].score : 0;
+  // No number 2 (only one product has Snap photos): its lead is measured
+  // from the "sure" line, not from 0. Otherwise ANY view, even the empty
+  // counter, looked far ahead and was registered.
+  const second = choices.length > 1 ? choices[1].score : tuning.sure;
   return {
     choices: choices,
     sure: choices.length > 0 && first >= tuning.sure,
     clearWinner: first >= tuning.autoScore && first - second >= tuning.autoLead,
+    tapWinner: first >= tuning.sure && first - second >= TAP_LEAD,
     snap: snap,
   };
 }
@@ -664,9 +727,11 @@ const STILL = 0.9;
 const CHANGED = 0.85;
 const BACKGROUND_MAX = 0.2;
 const VOTES_MAX = 3;
+// How many "nothing here" views are remembered (light changes over the day)
+const BACKGROUNDS_MAX = 5;
 
 // "Egg 0.41 · Bread 0.22" for the readout
-function scoresNote(result: SnapResult): string {
+export function scoresNote(result: SnapResult): string {
   const parts: string[] = [];
   for (const choice of result.choices.slice(0, 2)) {
     parts.push(choice.product.name + " " + choice.score.toFixed(2));
@@ -679,9 +744,37 @@ function scoresNote(result: SnapResult): string {
 // makes ONE with `new HandsFreeSnap()` and keeps it in a ref.
 export class HandsFreeSnap {
   private previous: CameraLook | null = null; // the picture before this one
-  private background: Float32Array | null = null; // the empty counter
+  private backgrounds: Float32Array[] = []; // views with nothing to sell (empty counter)
   private handled: Float32Array | null = null; // the item just registered
   private votes: SnapMatch[][] = []; // the scores of the still pictures in a row
+
+  // Remember a view as "nothing here" (the newest few)
+  private addBackground(view: Float32Array) {
+    this.backgrounds.push(view);
+    if (this.backgrounds.length > BACKGROUNDS_MAX) {
+      this.backgrounds.shift(); // forget the oldest
+    }
+  }
+
+  // Is this view like one of the "nothing here" views?
+  private isBackground(view: Float32Array): boolean {
+    for (const background of this.backgrounds) {
+      if (similarity(view, background) >= STILL) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Undo was tapped on what hands-free just registered: it was wrong, so
+  // that view now counts as "nothing here". `handled` stays, so it also
+  // waits until the view changes before registering anything again.
+  wasWrong() {
+    if (this.handled !== null) {
+      this.addBackground(this.handled);
+    }
+    this.votes = [];
+  }
 
   // A photo from expo-camera (the older scanner)
   async look(db: SQLiteDatabase, uri: string, size: PictureSize): Promise<HandsFreeLook> {
@@ -710,7 +803,7 @@ export class HandsFreeSnap {
     }
 
     // 2. The empty counter again: nothing to do (and no database work)
-    if (this.background !== null && similarity(now, this.background) >= STILL) {
+    if (this.isBackground(now)) {
       this.votes = [];
       return { kind: "nothing", note: "empty counter" };
     }
@@ -744,7 +837,7 @@ export class HandsFreeSnap {
       return { kind: "nothing", note: "no Snap photos yet" };
     }
     if (result.choices[0].score < BACKGROUND_MAX) {
-      this.background = now; // clearly nothing: remember the empty counter
+      this.addBackground(now); // clearly nothing: remember the empty counter
       this.votes = [];
       return { kind: "nothing", note: "empty counter? " + scoresNote(result) };
     }
@@ -769,7 +862,7 @@ function isVeryClear(result: SnapResult): boolean {
     return false;
   }
   const first = result.choices[0].score;
-  const second = result.choices.length > 1 ? result.choices[1].score : 0;
+  const second = result.choices.length > 1 ? result.choices[1].score : tuning.sure; // see resultFor
   return first >= tuning.autoScore + VERY_CLEAR_EXTRA && first - second >= tuning.autoLead + VERY_CLEAR_EXTRA;
 }
 

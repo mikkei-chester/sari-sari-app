@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { NavigationAction, usePreventRemove } from "expo-router/react-navigation";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,11 +20,13 @@ import {
   embedLiveFrame,
   findTopForLook,
   findTopSnapProducts,
+  frameInfo,
   HandsFreeLook,
   HandsFreeSnap,
   learnFromSnap,
   LiveFrame,
   prepareSnap,
+  scoresNote,
   SnapResult,
   snapNeedsDevBuild,
 } from "@/snap";
@@ -102,13 +105,19 @@ export default function SellScreen() {
   // photo, then the best 3 products (null = sheet closed)
   const [snapLooking, setSnapLooking] = useState(false);
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
-  // Settings → "Snap sells by itself when sure" (off by default)
-  const [snapAuto, setSnapAuto] = useState(false);
+  // Settings → "Snap sells by itself when sure" (on unless turned off)
+  const [snapAuto, setSnapAuto] = useState(true);
   // Settings → "Hands-free Snap" (on unless turned off): recognize items
   // without tapping Snap. The watcher remembers the last pictures (a ref:
   // it stays the same object while the screen is open).
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(new HandsFreeSnap());
+  // A tap on Snap is being checked / how many taps so far (so a hands-free
+  // answer that started before the tap is thrown away, not sold twice)
+  const tapRunningRef = useRef(false);
+  const tapCountRef = useRef(0);
+  // The sale hands-free Snap made last (its id), so Undo can tell it "wrong"
+  const handsFreeSaleRef = useRef<number | null>(null);
   // Sarry Dev only: what hands-free Snap saw last (to tune its numbers)
   const [snapReadout, setSnapReadout] = useState("");
 
@@ -121,7 +130,7 @@ export default function SellScreen() {
     }
     prepareSnap(db).catch(() => {});
     getSetting(db, "snap_auto_sell")
-      .then((saved) => setSnapAuto(saved === "1"))
+      .then((saved) => setSnapAuto(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
@@ -142,9 +151,10 @@ export default function SellScreen() {
   }
 
   // What hands-free Snap decided (from a photo or a live frame)
-  async function applyHandsFreeLook(look: HandsFreeLook) {
+  // `frameNote` (Sarry Dev): what the live frame looked like (frameInfo)
+  async function applyHandsFreeLook(look: HandsFreeLook, frameNote = "") {
     if (__DEV__) {
-      setSnapReadout(look.note);
+      setSnapReadout(frameNote === "" ? look.note : frameNote + " · " + look.note);
     }
     if (look.kind === "nothing") {
       return;
@@ -158,7 +168,7 @@ export default function SellScreen() {
       setMessage(t("price.scanNext"));
       setMessageIsError(false);
     } else {
-      await sellOne(look.result.choices[0].product);
+      handsFreeSaleRef.current = await sellOne(look.result.choices[0].product);
     }
   }
 
@@ -169,20 +179,37 @@ export default function SellScreen() {
       return;
     }
     if (frame.manual) {
+      // Refs, not state: the hands-free check below reads them while it runs
+      tapCountRef.current = tapCountRef.current + 1;
+      tapRunningRef.current = true;
       setSnapLooking(true);
       setMessage(t("snapResults.looking"));
       setMessageIsError(false);
+      const startedAt = Date.now();
       try {
-        await showSnapResult(await findTopForLook(db, await embedLiveFrame(frame)));
+        const look = await embedLiveFrame(frame);
+        const result = await findTopForLook(db, look);
+        if (__DEV__) {
+          setSnapReadout(`tap: ${Date.now() - startedAt} ms · ${frameInfo(look)} · ${scoresNote(result)}`);
+        }
+        await showSnapResult(result);
       } catch (error) {
         setMessage(`${t("snapResults.failed")}: ${String(error)}`);
         setMessageIsError(true);
       }
+      tapRunningRef.current = false;
       setSnapLooking(false);
       return;
     }
-    if (handsFree) {
-      await applyHandsFreeLook(await handsFreeRef.current.lookAt(db, await embedLiveFrame(frame)));
+    if (handsFree && !tapRunningRef.current) {
+      const tapsBefore = tapCountRef.current;
+      const cameraLook = await embedLiveFrame(frame);
+      const look = await handsFreeRef.current.lookAt(db, cameraLook);
+      // Snap was tapped meanwhile: the tap decides, not this older frame
+      if (tapCountRef.current !== tapsBefore) {
+        return;
+      }
+      await applyHandsFreeLook(look, frameInfo(cameraLook));
     }
   }
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
@@ -226,8 +253,8 @@ export default function SellScreen() {
     if (result.choices.length === 0) {
       setMessage(t("snapResults.noPhotos"));
       setMessageIsError(true);
-    } else if (snapAuto && mode === "sell" && result.clearWinner) {
-      // Very sure + auto-sell on: sell it right away, like a barcode
+    } else if (snapAuto && mode === "sell" && result.tapWinner) {
+      // Sure + auto-sell on: sell it right away, like a barcode
       // (Undo is right there). Not learned from: nobody confirmed it.
       setScanning(false); // rest the camera, like after a barcode
       await sellOne(result.choices[0].product);
@@ -285,14 +312,15 @@ export default function SellScreen() {
 
   // Sell 1 of a product and add it to this customer's list.
   // (A scan in Sell mode, or "Sell 1" on the price check card.)
-  async function sellOne(product: Product) {
+  // Gives back the new sale's id (null = not sold).
+  async function sellOne(product: Product): Promise<number | null> {
     try {
       const saleId = await sell(db, product, 1);
       if (saleId === null) {
         scanError();
         setMessage(`${product.name} is OUT of stock in the app. Not sold.`);
         setMessageIsError(true);
-        return;
+        return null;
       }
 
       // Add to this customer's list: a NEW array with the new item at the end
@@ -311,9 +339,11 @@ export default function SellScreen() {
         setMessage(`Sold 1 × ${product.name}`);
       }
       setMessageIsError(false);
+      return saleId;
     } catch (error) {
       setMessage(`Couldn't sell: ${String(error)}`);
       setMessageIsError(true);
+      return null;
     }
   }
 
@@ -351,6 +381,11 @@ export default function SellScreen() {
       });
       // .slice(0, -1) = a new array without the last item
       setItems(items.slice(0, -1));
+      if (last.saleId === handsFreeSaleRef.current) {
+        // Hands-free got it wrong: that view now counts as "nothing here"
+        handsFreeRef.current.wasWrong();
+        handsFreeSaleRef.current = null;
+      }
       setMessage(`Undone: ${last.name}`);
       setMessageIsError(false);
     } catch (error) {
@@ -463,6 +498,55 @@ export default function SellScreen() {
     } catch (error) {
       sarryAlert("Couldn't save the utang", String(error));
     }
+  }
+
+  // Leaving this screen (back button, swipe, ←) while the list has items
+  // that weren't finished with Done / Put on utang: ask first, so the cash
+  // doesn't grow by itself. usePreventRemove(condition, callback) stops the
+  // screen from closing while the condition is true and calls the callback.
+  const navigation = useNavigation();
+  // Where the user was going; after the list is emptied, we go there
+  const [leaveAction, setLeaveAction] = useState<NavigationAction | null>(null);
+  usePreventRemove(items.length > 0 && leaveAction === null, ({ data }) => {
+    sarryAlert(t("leaveSale.title"), t("leaveSale.message", { count: items.length, total: formatPeso(total) }), [
+      { text: t("leaveSale.stay"), style: "cancel" },
+      { text: t("leaveSale.dontSell"), style: "destructive", onPress: () => cancelAndLeave(data.action) },
+      { text: t("leaveSale.sold"), onPress: () => keepAndLeave(data.action) },
+    ]);
+  });
+
+  // The list is empty now → really leave. (Not right after setItems: the
+  // screen must redraw first, or usePreventRemove would stop us again.)
+  useEffect(() => {
+    if (leaveAction !== null && items.length === 0) {
+      navigation.dispatch(leaveAction);
+    }
+  }, [leaveAction, items]);
+
+  // "Don't sell": undo every sale on the list (stock back, cash back)
+  async function cancelAndLeave(action: NavigationAction) {
+    try {
+      for (const item of items) {
+        await undoSale(db, { id: item.saleId, productId: item.productId, productName: item.name, quantity: 1 });
+      }
+    } catch (error) {
+      sarryAlert("Couldn't undo", String(error));
+      return;
+    }
+    setItems([]);
+    setLeaveAction(action);
+  }
+
+  // "Sold (cash)": keep them, saved as a cash receipt like Done
+  async function keepAndLeave(action: NavigationAction) {
+    try {
+      await saveReceipt(db, items.map((item) => item.saleId), "cash");
+    } catch (error) {
+      sarryAlert("Couldn't save the receipt", String(error));
+      return;
+    }
+    setItems([]);
+    setLeaveAction(action);
   }
 
   function skipUnknown() {
