@@ -49,3 +49,5 @@ vault/.trash/
 graphify-out/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+# Website: raw phone screenshots (may show real photos / data, never commit)
+website/screens-raw/

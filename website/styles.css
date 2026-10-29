@@ -22,11 +22,21 @@
   --border: #e8e5dd;
   --divider: #ece9e2;
   --on-green: #ffffff;
-  --on-green-soft: #e3f4ea;
+  --on-green-soft: #f0faf4;
   --phone-edge: transparent;
 
+  /* The store front at the top of the page */
+  --store-green: #1b7f4b;
+  --wood: #8a5a2b;
+  --window: #fff8ea;
+  --grille: rgba(107, 68, 32, 0.5);
+  --awning-light: #fffaf0;
+  /* Filled buttons keep this green in dark mode too, so white text stays readable */
+  --button-green: #1b7f4b;
+  --button-green-hover: #0f5c35;
+
   --shadow: 0 3px 12px rgba(25, 28, 27, 0.07);
-  --shadow-big: 0 18px 40px rgba(15, 92, 53, 0.18);
+  --shadow-big: 0 18px 40px rgba(25, 28, 27, 0.2);
 
   --radius-small: 8px;
   --radius-medium: 12px;
@@ -64,6 +74,11 @@
     --shadow-big: 0 18px 40px rgba(0, 0, 0, 0.45);
     /* The black phone needs a light edge to show on a dark page */
     --phone-edge: #4a514d;
+    --store-green: #145a37;
+    --wood: #6b4420;
+    --window: #2f2b24;
+    --grille: rgba(0, 0, 0, 0.45);
+    --awning-light: #e9e2d0;
 
     color-scheme: dark;
   }
@@ -170,12 +185,12 @@ a {
 }
 
 .button-filled {
-  background: var(--green);
-  color: var(--on-green);
+  background: var(--button-green);
+  color: #ffffff;
 }
 
 .button-filled:hover {
-  background: var(--green-deep);
+  background: var(--button-green-hover);
 }
 
 .button-outline {
@@ -185,9 +200,34 @@ a {
 
 .button-outline:hover {
   background: var(--green-bg);
+  color: var(--text);
 }
 
-/* ---------- Top bar ---------- */
+/* The two buttons on the green store front */
+.button-yellow {
+  background: #f6b93b;
+  color: #191c1b;
+}
+
+.button-yellow:hover {
+  background: #f8c863;
+}
+
+.button-light {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.button-light:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- Store front: sign board, awning, window, counter ---------- */
+
+.store {
+  background: var(--store-green);
+  color: #ffffff;
+}
 
 .topbar {
   display: flex;
@@ -212,107 +252,215 @@ a {
 }
 
 .topbar nav a {
-  color: var(--text-soft);
+  color: #ffffff;
   text-decoration: none;
 }
 
 .topbar nav a:hover {
-  color: var(--green);
+  color: #f8c863;
 }
 
-/* On small phones only the Download link stays */
+/* On small phones only the Get Sarry link stays */
 @media (max-width: 560px) {
   .topbar nav .optional {
     display: none;
   }
 }
 
-/* ---------- Hero ---------- */
+/* The striped awning with a scalloped edge: a stripe band on top,
+   and a half circle under each stripe in the same color */
+.awning {
+  height: 34px;
+  background:
+    radial-gradient(circle at 24px 10px, #f6b93b 23px, transparent 24px) 0 0 / 96px 34px repeat-x,
+    radial-gradient(circle at 72px 10px, var(--awning-light) 23px, transparent 24px) 0 0 / 96px 34px repeat-x,
+    linear-gradient(90deg, #f6b93b 0 48px, var(--awning-light) 48px 96px) 0 0 / 96px 10px repeat-x;
+}
 
 .hero {
   display: grid;
-  gap: 40px;
-  align-items: center;
-  padding-top: 32px;
-  padding-bottom: 72px;
+  gap: 32px;
+  padding-top: 28px;
 }
 
 @media (min-width: 880px) {
   .hero {
-    grid-template-columns: 1.15fr 1fr;
-    padding-top: 56px;
-    padding-bottom: 96px;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: end;
+    padding-top: 40px;
+  }
+
+  .hero-copy {
+    padding-bottom: 64px;
   }
 }
 
 .hero h1 {
-  font-size: clamp(38px, 7vw, 64px);
+  font-size: clamp(38px, 6.5vw, 62px);
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
 .hero h1 .highlight {
-  color: var(--green);
+  color: #f8c863;
 }
 
 .hero .lead {
-  margin-top: 20px;
+  margin-top: 18px;
   font-size: 19px;
-  color: var(--text-soft);
-  max-width: 34em;
+  color: #f0faf4;
+  max-width: 32em;
 }
 
 .hero .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 28px;
+  margin-top: 26px;
 }
 
+/* Small white pills with a cartoon icon */
 .hero .facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 24px 0 0;
+  gap: 10px;
+  margin: 26px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 15px;
-  color: var(--text-soft);
 }
 
 .hero .facts li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #191c1b;
+  font-size: 14px;
+  font-weight: 500;
 }
 
-.hero .facts li::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green);
+.hero .facts img {
+  width: 22px;
+  height: 22px;
 }
 
-/* The phone with Sarry next to it */
-.hero-picture {
+/* The store window: wooden frame, grille bars, sachets hanging at the top.
+   The phone stands behind the counter, so its bottom is hidden. */
+.window {
   position: relative;
-  display: flex;
-  justify-content: center;
-}
-
-.hero-picture .mascot {
-  position: absolute;
-  width: 38%;
-  max-width: 170px;
-  left: 0;
-  bottom: -12px;
+  height: 400px;
+  overflow: hidden;
+  border: 10px solid var(--wood);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background-color: var(--window);
+  background-image: repeating-linear-gradient(90deg, transparent 0 46px, var(--grille) 46px 50px);
 }
 
 @media (min-width: 880px) {
-  .hero-picture .mascot {
-    left: -24px;
+  .window {
+    height: 470px;
   }
+}
+
+.sachets {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+}
+
+/* One sachet strip: colored packs with a thin white seam between them */
+.sachets i {
+  width: 20px;
+  height: 66px;
+  border-radius: 0 0 4px 4px;
+  background: repeating-linear-gradient(180deg, var(--sachet) 0 20px, #ffffff 20px 22px);
+}
+
+.window .tindera {
+  position: absolute;
+  left: 2px;
+  bottom: 0;
+  width: 31%;
+  max-width: 130px;
+  z-index: 1;
+}
+
+.window .phone {
+  position: absolute;
+  left: 50%;
+  bottom: -60px;
+  transform: translateX(-50%);
+  width: 62%;
+  max-width: 250px;
+}
+
+/* The wooden counter the window sits on */
+.counter {
+  height: 22px;
+  background: var(--wood);
+}
+
+/* ---------- The 4 main things (strip under the store front) ---------- */
+
+.strip {
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--card);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+@media (min-width: 820px) {
+  .strip {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Thin lines between the 4 items (left and top edges) */
+.strip li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px;
+  box-shadow: -1px 0 0 var(--divider), 0 -1px 0 var(--divider);
+}
+
+/* On phones: icon on top, words under it, so the words don't squeeze */
+@media (max-width: 819px) {
+  .strip li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+.strip picture,
+.strip img {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.strip strong {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 17px;
+}
+
+.strip span {
+  font-size: 14px;
+  color: var(--text-soft);
 }
 
 /* ---------- Phone frame (screenshots go inside) ---------- */
@@ -342,42 +490,12 @@ a {
   object-position: top;
 }
 
-/* Until the real screenshots are in: a labelled empty screen */
-.phone .placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 100%;
-  padding: 24px;
-  text-align: center;
-  font-size: 14px;
-  color: var(--text-muted);
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--background),
-    var(--background) 10px,
-    var(--card) 10px,
-    var(--card) 20px
-  );
-}
-
-.phone .placeholder strong {
-  font-family: var(--font-title);
-  font-size: 17px;
-  color: var(--text-soft);
-}
-
 .phone-small {
   max-width: 240px;
 }
 
 /* On phones the frames are smaller, so the page doesn't get too long */
 @media (max-width: 819px) {
-  .hero-picture .phone {
-    max-width: 230px;
-  }
 
   .phone-small {
     max-width: 190px;
@@ -502,6 +620,76 @@ a {
   font-size: 12px;
   font-weight: 700;
   vertical-align: 2px;
+}
+
+/* The listahan notebook: ruled lines and a red margin, like a real one */
+.notebook {
+  margin-top: 20px;
+  max-width: 440px;
+  padding: 14px 20px 10px 56px;
+  border-radius: 6px;
+  background-color: #fffdf7;
+  background-image:
+    linear-gradient(90deg, transparent 40px, #e5534b 40px 42px, transparent 42px),
+    repeating-linear-gradient(180deg, transparent 0 39px, #cfe0f0 39px 40px);
+  box-shadow: var(--shadow);
+  color: #191c1b;
+}
+
+.notebook-title {
+  height: 40px;
+  line-height: 40px;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.notebook ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notebook li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  font-weight: 500;
+}
+
+.notebook strong {
+  font-family: var(--font-title);
+  color: #7b3fb8;
+  font-variant-numeric: tabular-nums;
+}
+
+.notebook .overdue {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fdebeb;
+  color: #b42a2a;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notebook .paid span {
+  text-decoration: line-through;
+  color: #6e7471;
+}
+
+.notebook .paid strong {
+  color: #1b7f4b;
+}
+
+.notebook-note {
+  margin-top: 14px;
+  font-size: 15px;
+  color: var(--text-soft);
+  max-width: 34em;
 }
 
 /* ---------- Your data stays with you (green band) ---------- */
@@ -757,7 +945,7 @@ a {
 
 .reading {
   max-width: 680px;
-  padding-top: 24px;
+  padding-top: 40px;
   padding-bottom: 64px;
 }
 
@@ -786,18 +974,19 @@ a {
 /* ---------- One short entrance for the hero, nothing else moves ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero-picture .phone {
+  .window .phone {
     animation: rise 240ms ease-out both;
   }
 }
 
+/* The phone keeps its translateX(-50%) (centered) while it rises */
 @keyframes rise {
   from {
-    transform: translateY(16px);
+    transform: translate(-50%, 16px);
     opacity: 0.4;
   }
   to {
-    transform: none;
+    transform: translate(-50%, 0);
     opacity: 1;
   }
 }

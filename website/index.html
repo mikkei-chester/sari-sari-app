@@ -17,52 +17,74 @@
   <!-- Icons: each <picture> shows the light icon, and the -dark one in dark mode.
        They are the app's own cartoon icons (made by scripts/make-icons.mjs). -->
 
-  <header class="wrap topbar">
-    <a href="index.html" aria-label="Sarry home">
-      <picture>
-        <source srcset="images/sarry-logo-dark.png" media="(prefers-color-scheme: dark)">
-        <img class="logo" src="images/sarry-logo-light.png" alt="Sarry" width="134" height="44">
-      </picture>
-    </a>
-    <nav aria-label="Main">
-      <a class="optional" href="#day">What it does</a>
-      <a class="optional" href="#questions">Questions</a>
-      <a href="#get">Get Sarry</a>
-    </nav>
-  </header>
+  <!-- The store front: green sign board (top bar), striped awning, and a
+       counter window with Sarry and the app inside. -->
+  <div class="store store-top">
+    <header class="wrap topbar">
+      <a href="index.html" aria-label="Sarry home">
+        <img class="logo" src="icons/logo/sarry-logo-white.png" alt="Sarry" width="134" height="44">
+      </a>
+      <nav aria-label="Main">
+        <a class="optional" href="#day">What it does</a>
+        <a class="optional" href="#questions">Questions</a>
+        <a href="#get">Get Sarry</a>
+      </nav>
+    </header>
+
+    <div class="awning" aria-hidden="true"></div>
+  </div>
 
   <main>
-
-    <!-- Hero: what Sarry is, in one look -->
+  <div class="store">
     <section class="wrap hero">
-      <div>
+      <div class="hero-copy">
         <h1>Your sari-sari store, <span class="highlight">counted for you.</span></h1>
         <p class="lead">
           Sarry is an Android app for sari-sari stores. Sell with one tap, keep your utang list in one place,
           and see what's running low before it runs out.
         </p>
         <div class="actions">
-          <a class="button button-filled" href="#get">Get Sarry for Android</a>
-          <a class="button button-outline" href="#day">See what it does</a>
+          <a class="button button-yellow" href="#get">Get Sarry for Android</a>
+          <a class="button button-light" href="#day">See what it does</a>
         </div>
         <ul class="facts">
-          <li>Works without internet</li>
-          <li>No account needed</li>
-          <li>Made in a real store</li>
+          <li><img src="icons/phone.svg" alt="">Works without internet</li>
+          <li><img src="icons/pin-lock.svg" alt="">No account needed</li>
+          <li><img src="icons/home.svg" alt="">Made in a real store</li>
         </ul>
+        <!-- When the download link is ready: a QR for people on a computer (like GCash's site).
+        <div class="qr-card">
+          <img src="images/download-qr.png" alt="QR code to download Sarry">
+          <p><strong>On a computer?</strong> Scan with your phone to get Sarry.</p>
+        </div>
+        -->
       </div>
 
-      <div class="hero-picture">
+      <div class="window">
+        <div class="sachets" aria-hidden="true">
+          <i style="--sachet: #e5534b"></i><i style="--sachet: #1e6fd9"></i><i style="--sachet: #f6b93b"></i>
+          <i style="--sachet: #7b3fb8"></i><i style="--sachet: #1f8a50"></i><i style="--sachet: #e8710a"></i>
+        </div>
+        <img class="tindera" src="images/sarry-hello.png" alt="" width="130" height="130">
         <div class="phone">
           <div class="screen">
-            <!-- Swap for the real screenshot: <img src="screens/home.png" alt="Sarry's Home screen"> -->
-            <div class="placeholder"><strong>Home screen</strong>Screenshot coming</div>
+            <img src="screens/home.png" alt="Sarry's Home screen: today's cash in the drawer, sales, utang balance and quick actions" width="720" height="1600">
           </div>
         </div>
-        <img class="mascot" src="images/sarry-hello.png" alt="" width="170" height="170">
       </div>
     </section>
+  </div>
+  <div class="counter" aria-hidden="true"></div>
 
+  <!-- The 4 main things, right under the store front -->
+  <div class="wrap">
+    <ul class="strip">
+      <li><picture><source srcset="icons/sell-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/sell.svg" alt=""></picture><div><strong>Sell</strong><span>One tap or scan</span></div></li>
+      <li><picture><source srcset="icons/utang-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/utang.svg" alt=""></picture><div><strong>Utang</strong><span>Who owes what</span></div></li>
+      <li><picture><source srcset="icons/low-stock-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/low-stock.svg" alt=""></picture><div><strong>Low stock</strong><span>Know what to buy</span></div></li>
+      <li><picture><source srcset="icons/insights-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/insights.svg" alt=""></picture><div><strong>Report</strong><span>Sales and tubo</span></div></li>
+    </ul>
+  </div>
     <!-- The main story: one day at the store -->
     <section class="wrap section" id="day">
       <h2 class="section-title">One day at the store, from opening to closing</h2>
@@ -90,7 +112,7 @@
             </ul>
           </div>
           <div class="phone phone-small">
-            <div class="screen"><div class="placeholder"><strong>Shopping list</strong>Screenshot coming</div></div>
+            <div class="screen"><img src="screens/shopping-list.png" alt="Shopping list with the total to spend, eggs and sugar to buy" width="720" height="1600" loading="lazy"></div>
           </div>
         </article>
 
@@ -119,7 +141,7 @@
             </ul>
           </div>
           <div class="phone phone-small">
-            <div class="screen"><div class="placeholder"><strong>Scan to sell</strong>Screenshot coming</div></div>
+            <div class="screen"><img src="screens/scan-to-sell.png" alt="Scan to sell: the camera with a Snap button, and the customer's total below" width="720" height="1600" loading="lazy"></div>
           </div>
         </article>
 
@@ -128,19 +150,19 @@
             <p class="time">2:00 PM</p>
             <h3>Utang without the lost notebook</h3>
             <p>Every suki's balance is one tap away, with what they took and when.</p>
-            <ul class="can-do">
-              <li>
-                <picture><source srcset="icons/utang-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/utang.svg" alt=""></picture>
-                <div><strong>Who owes what</strong><span>Add to someone's utang while selling. Set a limit so it doesn't grow too big.</span></div>
-              </li>
-              <li>
-                <picture><source srcset="icons/remind-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/remind.svg" alt=""></picture>
-                <div><strong>Reminders and partial payments</strong><span>See who is overdue, send a polite reminder, and accept a little at a time.</span></div>
-              </li>
-            </ul>
+            <!-- The listahan notebook every store has, the way Sarry keeps it (sample names) -->
+            <div class="notebook">
+              <p class="notebook-title">Listahan</p>
+              <ul>
+                <li><span>Aling Rosa</span><strong>₱45.00</strong></li>
+                <li><span>Mang Ben <em class="overdue">30+ days</em></span><strong>₱120.00</strong></li>
+                <li class="paid"><span>Ate Joy</span><strong>Paid</strong></li>
+              </ul>
+            </div>
+            <p class="notebook-note">Set a limit for each person, see who is overdue, send a polite reminder, and accept a little at a time.</p>
           </div>
           <div class="phone phone-small">
-            <div class="screen"><div class="placeholder"><strong>Utang</strong>Screenshot coming</div></div>
+            <div class="screen"><img src="screens/utang.png" alt="Utang screen: the total owed and each person's balance" width="720" height="1600" loading="lazy"></div>
           </div>
         </article>
 
@@ -161,7 +183,7 @@
             </ul>
           </div>
           <div class="phone phone-small">
-            <div class="screen"><div class="placeholder"><strong>Sales report</strong>Screenshot coming</div></div>
+            <div class="screen"><img src="screens/sales-report.png" alt="Sales report: net tubo, total sales, cash in drawer and how customers paid" width="720" height="1600" loading="lazy"></div>
           </div>
         </article>
 
@@ -237,7 +259,7 @@
         </div>
         <ol class="steps">
           <li><div><strong>Download the Sarry APK</strong><span>Open this page on your Android phone and tap the download link.</span></div></li>
-          <li><div><strong>Allow the install</strong><span>Android asks to allow apps from this source. Tap Settings, turn it on, then go back.</span></div></li>
+          <li><div><strong>Allow the install</strong><span>Android asks to allow apps from this source. Tap Settings, turn it on, then go back. If Play Protect warns about an unknown app, tap More details, then Install anyway.</span></div></li>
           <li><div><strong>Open Sarry and add your products</strong><span>Type your store's name, then add products by scanning their barcodes or taking photos.</span></div></li>
         </ol>
       </div>

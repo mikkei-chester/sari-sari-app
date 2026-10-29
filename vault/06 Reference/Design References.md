@@ -32,3 +32,14 @@ updated: 2026-10-20
 - Weights: 400 body, 600 labels / buttons / chips, 700 only titles + money. Cards radius 16–18 + 1px border + shadow `0 2 8 rgba(25,28,27,.04)`. Icon tiles 48–56px, radius 12–16. Touch ≥ 48px.
 
 - 2026-10-29 · Mikkei · screenshots of Edit Product (Egg + 5 Snap photos), Counter Mode (resting ✓ + live camera), Scan to sell (Tissue, Egg) · asked to fix icon inconsistencies and spacing → [[Scan screens polish 2026-10-29]]
+
+## Website references (2026-10-29, screenshots in `design/references/website/`, look only)
+Desktop (1280) + phone (390) full-page screenshots, taken with Playwright for [[Website]]. Never copy their text, logos or pictures.
+| Site | Worth borrowing |
+|---|---|
+| Loyverse (`loyverse-*`) | Feature rows that alternate picture / text, each with a short ✓ list and one "Explore" link; hero on a soft green block with the product beside the headline |
+| Utak POS (`utak-*`) | Filipino trust row right under the hero button (BIR accredited, after-sales support, price); Taglish one-liners |
+| GCash (`gcash-*`) | "Scan to download" QR next to the hero on desktop: a laptop visitor installs on the phone in one step; big-number proof tiles |
+| Maya (`maya-*`) | 4 icon + one-word features in a row right after the hero; a closing "Get the app" band at the bottom |
+| GrowSari (`growsari-*`) | Closest audience (sari-sari owners): the cartoon tindera is the brand, "Super Tindera" pride, store-owner testimonials. Too busy and orange-heavy to copy |
+| Square POS (`square-pos-*`) | Calm: big headline, lots of white space, rows divided by thin lines with "Learn more +" |
