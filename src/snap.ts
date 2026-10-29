@@ -163,6 +163,7 @@ function sharpnessOf(rgb: Uint8Array): number {
 
 // The model part: pixel numbers in, 1024 numbers (length 1) out
 async function runModel(model: TfliteModel, input: Float32Array): Promise<Float32Array> {
+  const startedAt = Date.now();
   // It takes a list of byte blocks and gives back a list (this model has one
   // input and one output). `await`: the work happens off the main thread,
   // so the screen doesn't freeze.
@@ -171,7 +172,23 @@ async function runModel(model: TfliteModel, input: Float32Array): Promise<Float3
   // memory for every run, so without a copy, the next photo would overwrite
   // this one's numbers (every photo then looked 100% alike: all 1.00).
   const embedding = new Float32Array(outputs[0]).slice();
+  times.model = Date.now() - startedAt;
   return normalize(embedding);
+}
+
+// ─── Speed numbers (Sarry Dev readout) ───────────────────────────────
+// How long the last live frame took, step by step, in ms:
+//   handOff: camera thread → the app's JavaScript
+//   prepare: turn upright, cut out the box, sharpness (in JavaScript)
+//   model:   the Snap model itself
+//   compare: scoring against every product's photos
+const times = { handOff: 0, prepare: 0, model: 0, compare: 0 };
+
+// "hand-off 12 · prep 9 · model 31 · compare 2 ms"
+export function timesNote(): string {
+  return (
+    "hand-off " + times.handOff + " · prep " + times.prepare + " · model " + times.model + " · compare " + times.compare + " ms"
+  );
 }
 
 // Make a list's "length" 1 (divide by its size). Then comparing two photos
@@ -269,7 +286,14 @@ export type LiveFrame = {
   orientation: CameraOrientation; // which way is up in the frame
   mirrored: boolean; // the front camera's frames can be mirrored
   manual: boolean; // true = the Snap pill was tapped (not hands-free)
+  sentAt: number; // when the camera thread sent it (Date.now(), for the speed numbers)
 };
+
+// The "hold it here" box on the live camera: the middle SNAP_BOX of the
+// frame's short side. Snap only looks inside it (LiveScanner draws it).
+// Before (until 2026-10-29) it looked at 3 sizes (50 / 65 / 80%): 3 model
+// runs per frame, with more counter and hands in the picture.
+export const SNAP_BOX = 0.65;
 
 // Turn a square of pixels upright (and un-mirror it), so it matches my Snap
 // photos. "right" = the top of the scene is on the frame's right side.
@@ -348,17 +372,60 @@ function cropTo224(src: Uint8Array, size: number, fraction: number): Uint8Array 
   return out;
 }
 
-// A live frame → its 3 crops, like embedCamera does for a photo
-export async function embedLiveFrame(frame: LiveFrame): Promise<CameraLook> {
-  const model = await loadSnapModel();
-  const upright = uprightSquare(frame.pixels, LIVE_SIZE, frame.orientation, frame.mirrored);
-  const crops: EmbeddedImage[] = [];
-  for (let i = 0; i < CAMERA_CROPS.length; i++) {
-    const isMain = i === 1; // the 65% crop
-    crops.push(await embedPixels(cropTo224(upright, LIVE_SIZE, CAMERA_CROPS[i]), model, isMain));
-  }
-  return { crops: crops, main: crops[1] };
+// A live frame, turned upright (and the hand-off time noted)
+function uprightFrame(frame: LiveFrame): Uint8Array {
+  times.handOff = Math.max(0, Date.now() - frame.sentAt);
+  return uprightSquare(frame.pixels, LIVE_SIZE, frame.orientation, frame.mirrored);
 }
+
+// An upright frame → the box, read by the model (one crop)
+async function embedBox(upright: Uint8Array): Promise<CameraLook> {
+  const model = await loadSnapModel();
+  const startedAt = Date.now();
+  const box = await embedPixels(cropTo224(upright, LIVE_SIZE, SNAP_BOX), model);
+  times.prepare = Date.now() - startedAt - times.model;
+  return { crops: [box], main: box };
+}
+
+// A live frame → what's in the box (the Snap pill uses this)
+export async function embedLiveFrame(frame: LiveFrame): Promise<CameraLook> {
+  return await embedBox(uprightFrame(frame));
+}
+
+// "Is it still?" without the model: the box as a tiny 16 × 16 grey picture.
+// Two of these are compared pixel by pixel (thumbChange). Very cheap, so a
+// moving hand costs almost nothing; the model only runs on still pictures.
+const THUMB = 16;
+
+function thumbOf(upright: Uint8Array): Float32Array {
+  const thumb = new Float32Array(THUMB * THUMB);
+  const boxSide = LIVE_SIZE * SNAP_BOX;
+  const start = (LIVE_SIZE - boxSide) / 2;
+  const cell = boxSide / THUMB;
+  for (let ty = 0; ty < THUMB; ty++) {
+    for (let tx = 0; tx < THUMB; tx++) {
+      // The middle pixel of each cell, in grey
+      const x = Math.floor(start + (tx + 0.5) * cell);
+      const y = Math.floor(start + (ty + 0.5) * cell);
+      const i = (y * LIVE_SIZE + x) * 3;
+      thumb[ty * THUMB + tx] = (upright[i] + upright[i + 1] + upright[i + 2]) / 3;
+    }
+  }
+  return thumb;
+}
+
+// How much two thumbnails differ: the average grey change per pixel (0–255)
+function thumbChange(a: Float32Array, b: Float32Array): number {
+  let total = 0;
+  for (let i = 0; i < a.length; i++) {
+    total = total + Math.abs(a[i] - b[i]);
+  }
+  return total / a.length;
+}
+
+// Below this average change the box counts as still (camera noise is ~2–4).
+// A first guess: the readout shows "moving (N)" to tune it.
+const THUMB_STILL = 8;
 
 // Sarry Dev readout: what the frame Snap got looks like, to see that the
 // camera really sends new pictures. light = average brightness (0–255),
@@ -405,7 +472,8 @@ export type SnapTuning = {
   mixAverage: boolean;
 };
 
-export const DEFAULT_TUNING: SnapTuning = { sure: 0.35, autoScore: 0.5, autoLead: 0.2, mixAverage: false };
+// mixAverage on: Mikkei's accuracy test got 26 of 30 with it, 25 without
+export const DEFAULT_TUNING: SnapTuning = { sure: 0.35, autoScore: 0.5, autoLead: 0.2, mixAverage: true };
 
 // The numbers in use right now (loaded from settings by prepareSnap)
 let tuning: SnapTuning = { ...DEFAULT_TUNING };
@@ -602,6 +670,7 @@ export async function findSnapMatches(
 // A snap's numbers (one per crop) → every product's score, most alike
 // first. Each product counts its best crop.
 async function scoreSnap(db: SQLiteDatabase, crops: Float32Array[]): Promise<SnapMatch[]> {
+  const startedAt = Date.now();
   const photos = await getSnapPhotosForMatching(db);
 
   // Each product's photos: { 12: [a, b, c], 15: [d] }
@@ -647,6 +716,7 @@ async function scoreSnap(db: SQLiteDatabase, crops: Float32Array[]): Promise<Sna
     matches.push({ productId: NOTHING_ID, score: best });
   }
   matches.sort((a, b) => b.score - a.score);
+  times.compare = Date.now() - startedAt;
   return matches;
 }
 
@@ -929,6 +999,7 @@ export class HandsFreeSnap {
   private backgrounds: Float32Array[] = []; // views with nothing to sell (empty counter)
   private handled: Float32Array | null = null; // the item just registered
   private votes: SnapMatch[][] = []; // the scores of the still pictures in a row
+  private previousThumb: Float32Array | null = null; // the live frame before (tiny, grey)
 
   // Remember a view as "nothing here" (the newest few)
   private addBackground(view: Float32Array) {
@@ -963,8 +1034,28 @@ export class HandsFreeSnap {
     return await this.lookAt(db, await embedCamera(uri, size));
   }
 
-  // Already read by the model: a photo's or a live frame's 3 crops
-  async lookAt(db: SQLiteDatabase, look: CameraLook): Promise<HandsFreeLook> {
+  // A live frame: first the cheap "is it still?" check on a tiny picture;
+  // only a still box is read by the model. `info` = the frame + speed
+  // numbers for the Sarry Dev readout.
+  async lookAtFrame(db: SQLiteDatabase, frame: LiveFrame): Promise<{ look: HandsFreeLook; info: string }> {
+    const upright = uprightFrame(frame);
+    const thumb = thumbOf(upright);
+    const before = this.previousThumb;
+    this.previousThumb = thumb;
+    const change = before === null ? 255 : thumbChange(thumb, before);
+    if (change >= THUMB_STILL) {
+      this.votes = [];
+      const note = before === null ? "looking" : "moving (" + change.toFixed(1) + ")";
+      return { look: { kind: "nothing", note: note }, info: "hand-off " + times.handOff + " ms" };
+    }
+    const cameraLook = await embedBox(upright);
+    const look = await this.lookAt(db, cameraLook, true);
+    return { look: look, info: frameInfo(cameraLook) + " · " + timesNote() };
+  }
+
+  // Already read by the model: a photo's 3 crops or a live frame's box.
+  // alreadyStill = true: the live frame path checked stillness itself.
+  async lookAt(db: SQLiteDatabase, look: CameraLook, alreadyStill: boolean = false): Promise<HandsFreeLook> {
     const now = look.main.embedding;
     const before = this.previous;
     this.previous = look;
@@ -993,14 +1084,15 @@ export class HandsFreeSnap {
     // 1. Only a still picture (like the one before) is checked. One picture
     //    alone never decides: it sold a face as Salt (2026-10-29).
     const stillness = before === null ? 0 : similarity(now, before.main.embedding);
-    if (stillness < STILL) {
+    if (!alreadyStill && stillness < STILL) {
       this.votes = [];
       const single = await resultFor(db, await scoreSnap(db, look.crops.map((crop) => crop.embedding)), look.main);
       return { kind: "nothing", note: (before === null ? "looking" : "moving (" + stillness.toFixed(2) + ")") + " · " + scoresNote(single) };
     }
 
     // 3. Votes: the first still picture also counts the one before it
-    if (this.votes.length === 0 && before !== null) {
+    //    (a photo's; a live frame before was skipped by the model)
+    if (this.votes.length === 0 && before !== null && !alreadyStill) {
       this.votes.push(await scoreSnap(db, before.crops.map((crop) => crop.embedding)));
     }
     this.votes.push(await scoreSnap(db, look.crops.map((crop) => crop.embedding)));
@@ -1012,6 +1104,10 @@ export class HandsFreeSnap {
 
     if (result.choices.length === 0) {
       return { kind: "nothing", note: "no Snap photos yet" };
+    }
+    // Never decide on one picture alone: wait for a second still one
+    if (this.votes.length < 2) {
+      return { kind: "nothing", note: "steady: " + scoresNote(result) + votesNote };
     }
     if (result.nothing) {
       this.addBackground(now); // a "Not an item" view: skip it next time too

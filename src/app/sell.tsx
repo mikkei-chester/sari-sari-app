@@ -28,6 +28,7 @@ import {
   recordSnapPick,
   snapKnows,
   snapWasWrong,
+  timesNote,
   LiveFrame,
   prepareSnap,
   scoresNote,
@@ -210,7 +211,7 @@ export default function SellScreen() {
         const look = await embedLiveFrame(frame);
         const result = await findTopForLook(db, look);
         if (__DEV__) {
-          setSnapReadout(`tap: ${Date.now() - startedAt} ms · ${frameInfo(look)} · ${scoresNote(result)}`);
+          setSnapReadout(`tap: ${Date.now() - startedAt} ms (${timesNote()}) · ${frameInfo(look)} · ${scoresNote(result)}`);
         }
         await showSnapResult(result);
       } catch (error) {
@@ -223,13 +224,13 @@ export default function SellScreen() {
     }
     if (handsFree && !tapRunningRef.current) {
       const tapsBefore = tapCountRef.current;
-      const cameraLook = await embedLiveFrame(frame);
-      const look = await handsFreeRef.current.lookAt(db, cameraLook);
+      // The cheap "still?" check first; the model only runs on a still box
+      const checked = await handsFreeRef.current.lookAtFrame(db, frame);
       // Snap was tapped meanwhile: the tap decides, not this older frame
       if (tapCountRef.current !== tapsBefore) {
         return;
       }
-      await applyHandsFreeLook(look, frameInfo(cameraLook));
+      await applyHandsFreeLook(checked.look, checked.info);
     }
   }
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);

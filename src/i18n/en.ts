@@ -482,6 +482,7 @@ export const en = {
   },
   scanner: {
     aim: "Put the barcode inside the frame",
+    holdHere: "Hold the item inside the box",
     found: "Found it!",
     useFront: "Use the front camera",
     needCamera: "The camera is needed to scan barcodes and items.",

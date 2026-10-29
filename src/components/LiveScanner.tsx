@@ -26,7 +26,7 @@ import { createSynchronizable, scheduleOnRN } from "react-native-worklets";
 
 import Button from "@/components/Button";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
-import { CameraOrientation, LIVE_SIZE, LiveFrame } from "@/snap";
+import { CameraOrientation, LIVE_SIZE, LiveFrame, SNAP_BOX } from "@/snap";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 type LiveScannerProps = {
@@ -64,6 +64,8 @@ export default function LiveScanner(props: LiveScannerProps) {
   const [zoomed, setZoomed] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
   const [found, setFound] = useState(false); // a barcode was just read (green frame)
+  // The camera area's size on screen, to draw the "hold it here" box
+  const [area, setArea] = useState({ width: 0, height: 0 });
 
   // Android blocks the camera for apps that aren't on screen ("Camera is
   // disabled"), so the camera only runs while this screen is showing AND
@@ -126,19 +128,23 @@ export default function LiveScanner(props: LiveScannerProps) {
   // let the camera thread send the next one
   const onFrameRef = useRef(props.onFrame);
   onFrameRef.current = props.onFrame;
-  const deliver = useCallback(async (buffer: ArrayBuffer, orientation: string, mirrored: boolean, manual: boolean) => {
-    try {
-      await onFrameRef.current({
-        pixels: new Uint8Array(buffer),
-        orientation: orientation as CameraOrientation,
-        mirrored: mirrored,
-        manual: manual,
-      });
-    } catch (error) {
-      console.log("Couldn't check the camera frame:", error);
-    }
-    shared.busy.setBlocking(false);
-  }, []);
+  const deliver = useCallback(
+    async (buffer: ArrayBuffer, orientation: string, mirrored: boolean, manual: boolean, sentAt: number) => {
+      try {
+        await onFrameRef.current({
+          pixels: new Uint8Array(buffer),
+          orientation: orientation as CameraOrientation,
+          mirrored: mirrored,
+          manual: manual,
+          sentAt: sentAt,
+        });
+      } catch (error) {
+        console.log("Couldn't check the camera frame:", error);
+      }
+      shared.busy.setBlocking(false);
+    },
+    []
+  );
 
   // Runs on the camera's thread for EVERY frame (30 per second): decide
   // quickly whether to send this one, and always give the frame back.
@@ -170,7 +176,7 @@ export default function LiveScanner(props: LiveScannerProps) {
         // A COPY of the pixels: the resizer's memory is reused for the next frame
         const pixels = resized.getPixelBuffer().slice(0);
         resized.dispose();
-        scheduleOnRN(deliver, pixels, frame.orientation, frame.isMirrored, manual);
+        scheduleOnRN(deliver, pixels, frame.orientation, frame.isMirrored, manual, Date.now());
       } finally {
         frame.dispose(); // must always happen, or the camera stalls
       }
@@ -247,9 +253,16 @@ export default function LiveScanner(props: LiveScannerProps) {
   }
 
   const frameColor = found ? colors.green : colors.white;
+  // The box: SNAP_BOX of the frame's short side. The frame is the middle
+  // square of the camera picture, and the preview fills the area's width,
+  // so that square is as wide as the area. (Never taller than the area.)
+  const boxSide = Math.min(area.width * SNAP_BOX, area.height * 0.95);
 
   return (
-    <View style={styles.wrap}>
+    <View
+      style={styles.wrap}
+      onLayout={(event) => setArea({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}
+    >
       <Camera
         style={StyleSheet.absoluteFill}
         device={facing}
@@ -260,15 +273,16 @@ export default function LiveScanner(props: LiveScannerProps) {
         onError={onCameraError}
       />
 
-      {/* The aiming frame (corners only); taps go through it */}
+      {/* The "hold it here" box (corners only): Snap looks only inside it,
+          barcodes are read anywhere. Taps go through it. */}
       <View style={styles.overlay} pointerEvents="none">
-        <View style={styles.frame}>
+        <View style={{ width: boxSide, height: boxSide }}>
           <View style={[styles.corner, styles.topLeft, { borderColor: frameColor }]} />
           <View style={[styles.corner, styles.topRight, { borderColor: frameColor }]} />
           <View style={[styles.corner, styles.bottomLeft, { borderColor: frameColor }]} />
           <View style={[styles.corner, styles.bottomRight, { borderColor: frameColor }]} />
         </View>
-        {found ? <Text style={styles.aimText}>{t("scanner.found")}</Text> : null}
+        <Text style={styles.aimText}>{found ? t("scanner.found") : t("scanner.holdHere")}</Text>
       </View>
 
       {/* Snap: the next frame goes to Snap at once (no photo is taken) */}
@@ -314,8 +328,6 @@ export default function LiveScanner(props: LiveScannerProps) {
   );
 }
 
-const FRAME_WIDTH = 180;
-const FRAME_HEIGHT = 110;
 const CORNER_SIZE = 28;
 const CORNER_WIDTH = 4;
 
@@ -333,10 +345,6 @@ function makeStyles({ colors, font }: Theme) {
       bottom: 0,
       alignItems: "center",
       justifyContent: "center",
-    },
-    frame: {
-      width: FRAME_WIDTH,
-      height: FRAME_HEIGHT,
     },
     corner: {
       position: "absolute",
