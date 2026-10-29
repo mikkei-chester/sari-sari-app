@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -427,11 +427,10 @@ export default function ShoppingListScreen() {
           <EmptyState mascot="shopping" icon="cart-outline" title={t("shopping.empty")} message={t("shopping.emptyMessage")} />
         }
         renderItem={({ item, index }) => (
-          // LinearTransition: when a row moves (ticked items go down), it slides
-          <Animated.View
-            entering={FadeInDown.delay(Math.min(index, 8) * 30).duration(240)}
-            layout={LinearTransition.duration(220)}
-          >
+          // (No `layout` slide any more: inside a FlatList it left rows on
+          // top of each other after ticking / swiping, Mikkei 2026-10-29.)
+          // The gap between rows is on this wrapper, outside the swipe area.
+          <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 30).duration(240)} style={styles.rowGap}>
             {/* Swipe right = tick (or untick), left = delete */}
             <SwipeRow
               left={{
@@ -782,10 +781,12 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 10,
       padding: 10,
-      marginBottom: 8,
       borderRadius: radius.medium,
       backgroundColor: colors.card,
       ...cardShadow, // a soft shadow instead of a border
+    },
+    rowGap: {
+      marginBottom: 8,
     },
     rowChecked: {
       backgroundColor: colors.greyBg,

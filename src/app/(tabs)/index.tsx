@@ -1731,20 +1731,19 @@ export default function Index() {
                 )}
               </View>
 
-              {/* Today's sales | the utang outside: one slim line of two
-                  halves (they were two boxed cards, ~40 px taller). Same
-                  numbers; the "39 items sold" line sits next to the amount. */}
+              {/* Today's sales | the utang outside: two halves, each a small
+                  label, the amount, and a short note UNDER it ("39 items
+                  sold"). Beside the amount the note got cut with "…"
+                  (Mikkei, 2026-10-29). */}
               <View style={styles.miniRow}>
                 <View style={styles.miniHalf}>
                   <Text style={styles.miniLabel} numberOfLines={1}>
                     {t("home.totalSalesToday")}
                   </Text>
-                  <View style={styles.miniValueRow}>
-                    <Money value={today.pesos} size={15} color={colors.white} hidden={hideMoney} />
-                    <Text style={styles.miniSub} numberOfLines={1}>
-                      · {t("home.itemsSoldCount", { count: today.items })}
-                    </Text>
-                  </View>
+                  <Money value={today.pesos} size={15} color={colors.white} hidden={hideMoney} />
+                  <Text style={styles.miniSub} numberOfLines={1}>
+                    {t("home.itemsSoldCount", { count: today.items })}
+                  </Text>
                 </View>
                 <View style={styles.miniDivider} />
                 <Pressable
@@ -1762,17 +1761,14 @@ export default function Index() {
                     ) : null}
                     <Icon name="chevron-right" size={font(14)} color={colors.white} />
                   </View>
-                  <View style={styles.miniValueRow}>
-                    <Money value={utangTotal} size={15} color={colors.white} hidden={hideMoney} />
-                    <Text style={styles.miniSub} numberOfLines={1}>
-                      ·{" "}
-                      {today.paymentsReceived > 0
-                        ? t("home.paidToday", { amount: formatPeso(today.paymentsReceived) })
-                        : peopleOwing === 0
-                          ? t("home.nobodyOwes")
-                          : t("utang.peopleOweMany", { count: peopleOwing })}
-                    </Text>
-                  </View>
+                  <Money value={utangTotal} size={15} color={colors.white} hidden={hideMoney} />
+                  <Text style={styles.miniSub} numberOfLines={1}>
+                    {today.paymentsReceived > 0
+                      ? t("home.paidToday", { amount: formatPeso(today.paymentsReceived) })
+                      : peopleOwing === 0
+                        ? t("home.nobodyOwes")
+                        : t("home.peopleOwe", { count: peopleOwing })}
+                  </Text>
                 </Pressable>
               </View>
 
@@ -2666,11 +2662,6 @@ function makeStyles({ colors, font }: Theme) {
       width: 1,
       backgroundColor: "rgba(255, 255, 255, 0.18)",
     },
-    miniValueRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-    },
     miniLabelRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -2706,7 +2697,6 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.white,
     },
     miniSub: {
-      flexShrink: 1, // the note gets cut with … before the amount does
       fontSize: font(11),
       fontFamily: fonts.body,
       color: colors.white,

@@ -46,6 +46,7 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Packs: Edit a product with a pack (e.g. 20 pcs) → Sell a whole pack for ₱150 → hold it on Home → Sell 1 pack → stock −20, toast UNDO → stock back; product screen button; Report shows ₱150
 - [ ] Icons (round 3): Shopping list (bayong card, category icons on items, box / checklist buttons), product screen (Sell, Restock, Count the shelf, Make a label), Low stock, hold menu, More → Error log (ladybug) + Speed test (gauge), Add product scan button; light + dark: nothing looks out of place
 - [ ] Sarry marks (round 4): search glass, Hide eye, ⋯ on cards, A–Z, ＋ / −, Share, Undo, ✕, arrows all look hand-drawn like the cartoons; white on green buttons, light + dark; nothing shows a blank square
+- [ ] Shopping list: swipe a row right / left → the button is as tall as the row and the row above stays whole; Home money card: "items sold" / "person owes" under the amounts
 - [ ] Father: can he sell with Snap without being told how? (what he hesitates on)
 
 ## Sunday checklist
