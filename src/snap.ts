@@ -1324,3 +1324,75 @@ export async function addCapturedPhoto(db: SQLiteDatabase, productId: number, ph
   await setSnapEmbedding(db, photoId, embeddingToBytes(photo.embedding));
   embeddingCache.set(photoId, photo.embedding);
 }
+
+// ─── Photo coach (Snap step 3) ───────────────────────────────────────
+// After the Snap photos of an item change, the product's Snap card says
+// whether they're good, or what to fix. Each photo is hidden in turn and
+// compared like a real snap (the same scoring as Snap itself):
+// - "likeNothing": a photo is closer to the "Not an item" photos (empty
+//   counter, hand) than to the item's other photos: a bad photo.
+// - "looksLike": a photo is about as close to ANOTHER item as to its own
+//   photos (Egg ↔ Salt): Snap will mix them up, more sides help.
+export type PhotoAdvice = { kind: "good" } | { kind: "looksLike"; productId: number } | { kind: "likeNothing" };
+
+// Another item this close (or closer) to a photo counts as a look-alike
+const COACH_LEAD = 0.05;
+
+// null = fewer than 2 photos (the card already says "take more")
+export async function adviseSnapPhotos(db: SQLiteDatabase, productId: number): Promise<PhotoAdvice | null> {
+  const photos = await getSnapPhotosForMatching(db);
+  const byProduct: Record<number, Float32Array[]> = {};
+  for (const photo of photos) {
+    if (byProduct[photo.productId] === undefined) {
+      byProduct[photo.productId] = [];
+    }
+    byProduct[photo.productId].push(await photoEmbedding(db, photo));
+  }
+  const own = byProduct[productId] ?? [];
+  if (own.length < 2) {
+    return null;
+  }
+  // Every other item's average look, worked out once
+  const averages: Record<number, Float32Array | null> = {};
+  for (const id of Object.keys(byProduct)) {
+    averages[Number(id)] = tuning.mixAverage ? averageLook(byProduct[Number(id)]) : null;
+  }
+  const nothing = await nothingEmbeddings(db);
+
+  let likeNothing = false;
+  // { 15: 2 } = 2 of this item's photos are close to item 15
+  const closeCount: Record<number, number> = {};
+  for (let i = 0; i < own.length; i++) {
+    const hidden = own[i];
+    const rest = own.filter((_, j) => j !== i); // its other photos
+    const ownScore = productScore(hidden, rest, tuning.mixAverage ? averageLook(rest) : null);
+    if (nothing.length > 0 && productScore(hidden, nothing, null) + NOTHING_LEAD > ownScore) {
+      likeNothing = true;
+    }
+    for (const id of Object.keys(byProduct)) {
+      const otherId = Number(id);
+      if (otherId === productId) {
+        continue;
+      }
+      const score = productScore(hidden, byProduct[otherId], averages[otherId]);
+      if (score + COACH_LEAD > ownScore) {
+        closeCount[otherId] = (closeCount[otherId] ?? 0) + 1;
+      }
+    }
+  }
+
+  if (likeNothing) {
+    return { kind: "likeNothing" }; // the worst problem first
+  }
+  // The item it's mixed up with most
+  let worstId = -1;
+  for (const id of Object.keys(closeCount)) {
+    if (worstId === -1 || closeCount[Number(id)] > closeCount[worstId]) {
+      worstId = Number(id);
+    }
+  }
+  if (worstId !== -1) {
+    return { kind: "looksLike", productId: worstId };
+  }
+  return { kind: "good" };
+}

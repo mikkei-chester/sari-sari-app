@@ -5,12 +5,14 @@ import { Image, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "
 
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import SnapCapture from "@/components/SnapCapture";
 import {
   addSnapPhoto,
   deleteSnapPhoto,
   getLearnedSnapPhotos,
+  getProductById,
   getSnapPhotos,
   getSnapTrust,
   SNAP_MAX,
@@ -22,9 +24,11 @@ import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { LiveScanner } from "@/liveCamera";
 import {
   addCapturedPhoto,
+  adviseSnapPhotos,
   CapturedPhoto,
   EARN_PICKS,
   forgetLearnedPhotos,
+  PhotoAdvice,
   saveSnapEmbedding,
   snapNeedsDevBuild,
 } from "@/snap";
@@ -45,7 +49,7 @@ type SnapPhotosCardProps = {
 // "Photos for Snap (2 of 5)": the reference photos Snap recognizes an item
 // by. Used on the product screen, in Edit Product and in Add Product.
 export default function SnapPhotosCard(props: SnapPhotosCardProps) {
-  const { font } = useTheme();
+  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
@@ -58,6 +62,9 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
   const learnedCount = learned.length;
   // Right picks in a row (EARN_PICKS = Snap sells it by itself)
   const [rightPicks, setRightPicks] = useState(0);
+  // The photo coach: are the photos good, or what to fix (null = nothing to say)
+  const [advice, setAdvice] = useState<PhotoAdvice | null>(null);
+  const [lookAlikeName, setLookAlikeName] = useState("");
 
   async function load() {
     if (productId === null) {
@@ -70,7 +77,36 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
     } catch (error) {
       console.log("Couldn't load the Snap photos:", error);
     }
+    checkPhotos(productId); // no await: the card shows first, the advice after
   }
+
+  // The photo coach (src/snap.ts). Needs the Snap model, so not in Expo Go.
+  async function checkPhotos(id: number) {
+    if (snapNeedsDevBuild()) {
+      return;
+    }
+    try {
+      const next = await adviseSnapPhotos(db, id);
+      if (next !== null && next.kind === "looksLike") {
+        const other = await getProductById(db, next.productId);
+        setLookAlikeName(other !== null ? other.name : "");
+      }
+      setAdvice(next);
+    } catch (error) {
+      console.log("Couldn't check the Snap photos:", error);
+    }
+  }
+
+  // The coach's sentence (empty = nothing to say)
+  let adviceText = "";
+  if (advice !== null && advice.kind === "good" && saved.length >= SNAP_MIN) {
+    adviceText = t("snap.coachGood");
+  } else if (advice !== null && advice.kind === "looksLike") {
+    adviceText = t("snap.coachLooksLike", { name: lookAlikeName });
+  } else if (advice !== null && advice.kind === "likeNothing") {
+    adviceText = t("snap.coachNothing");
+  }
+  const adviceGood = advice !== null && advice.kind === "good";
 
   useEffect(() => {
     load();
@@ -226,6 +262,17 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
         ) : null}
       </View>
       {shown.length > 0 ? <Text style={styles.small}>{t("snap.tapToRemove")}</Text> : null}
+      {/* The photo coach: good, or what to fix */}
+      {productId !== null && adviceText !== "" ? (
+        <View style={[styles.coach, adviceGood ? styles.coachGood : styles.coachFix]}>
+          <Icon
+            name={adviceGood ? "check-circle" : "lightbulb"}
+            size={font(18)}
+            color={adviceGood ? colors.green : colors.text}
+          />
+          <Text style={styles.coachText}>{adviceText}</Text>
+        </View>
+      ) : null}
       {productId !== null && shown.length > 0 ? (
         <Text style={styles.small}>
           {rightPicks >= EARN_PICKS ? t("snap.knows") : t("snap.asks", { count: rightPicks, needed: EARN_PICKS })}
@@ -263,6 +310,26 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    coach: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 8,
+      marginTop: 10,
+      padding: 10,
+      borderRadius: radius.medium,
+    },
+    coachGood: {
+      backgroundColor: colors.greenBg,
+    },
+    coachFix: {
+      backgroundColor: colors.yellowBg,
+    },
+    coachText: {
+      flex: 1,
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.text,
+    },
     title: {
       fontSize: font(15),
       fontFamily: fonts.label,

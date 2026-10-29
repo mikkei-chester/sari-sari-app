@@ -159,7 +159,14 @@ export default function ScanScreen() {
               style={styles.flex1}
               onPress={() => router.push({ pathname: "/product/[id]", params: { id: found.id } })}
             />
-            <Button title={t("find.scanAgain")} icon="scan-outline" color="grey" outline style={styles.flex1} onPress={scanAgain} />
+            <Button
+              title={t("find.scanAgain")}
+              icon="scan-outline"
+              color="grey"
+              outline
+              style={styles.flex1}
+              onPress={scanAgain}
+            />
           </View>
         </>
       );
@@ -187,7 +194,14 @@ export default function ScanScreen() {
             style={styles.flex1}
             onPress={() => router.push({ pathname: "/add", params: { barcode: scannedCode } })}
           />
-          <Button title={t("find.scanAgain")} icon="scan-outline" color="grey" outline style={styles.flex1} onPress={scanAgain} />
+          <Button
+            title={t("find.scanAgain")}
+            icon="scan-outline"
+            color="grey"
+            outline
+            style={styles.flex1}
+            onPress={scanAgain}
+          />
         </View>
       </>
     );

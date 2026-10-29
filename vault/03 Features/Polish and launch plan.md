@@ -8,7 +8,7 @@ Mikkei's idea (2026-10-29), to do after the Snap accuracy step. In this order:
 ## 1. Snap accuracy (in progress)
 - [ ] Snap photos for 3–4 more loose items
 - [x] Snap test → accuracy test + Calibrate → screenshot of the readout (25/30, 83%)
-- [ ] [[Snap that calibrates itself]]: step 1 built (⚠ not tested), steps 2–4 next
+- [ ] [[Snap that calibrates itself]]: steps 1, 1b, 2, 3 (photo coach) built; auto-calibrate after 1.8
 
 ## 2. Skills
 - [ ] Review the 2 skills already in the project (`.claude/skills/image-annotations`, `ux-laws-qol`): read them, keep or drop, commit

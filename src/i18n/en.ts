@@ -621,6 +621,9 @@ export const en = {
     forgetTitle: "Forget learned photos?",
     forgetMessage: "Remove the {{count}} photos Snap learned from sales? Your own photos stay.",
     forgetMessage_one: "Remove the 1 photo Snap learned from sales? Your own photos stay.",
+    coachGood: "Good photos: Snap can tell this item apart from your other items.",
+    coachLooksLike: "Snap may mix this up with {{name}}. Add 1 more photo from another side, or with its label showing.",
+    coachNothing: "A photo looks like the empty counter or a hand. Take a closer one where the item fills the box, then remove that photo.",
   },
   product: {
     favorite: "Add to Quick sell on Home",
