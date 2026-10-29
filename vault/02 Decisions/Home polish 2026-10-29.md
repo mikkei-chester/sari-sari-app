@@ -33,6 +33,8 @@ Polish (Mikkei, 2026-10-29: "go ahead", incl. the moves below).
 
 - **Step 6 (after the step 4 screenshot: still no product on the first screen):** "Finish setting up Sarry" = one slim line + a 4 px bar, no second Sarry (she greets just above). Home tiles (`compact`) put the icon BESIDE the name (32 px icon, name up to 2 lines, ~52 px rows instead of ~85; the count bubble moves to the tile's outer corner); the More sheet keeps the tall tiles with subtitles (long names wouldn't fit beside an icon). Mikkei: "go ahead, if I don't like it I might revert it" → code is its own commit (see the dev log) so `git revert` undoes just this.
 
+- **Step 7 (after the step 6 screenshot: "Inventory" only just above the tab bar):** money card's two boxed mini cards → one slim line of two halves ("Total sales today / ₱249 · 39 items sold │ Utang balance › / ₱0 · Nobody owes"), same numbers, ~40 px less; no "FAST OPERATIONS" heading (~30 px); no "Total: N items" (the All (N) chip says it). Own commit, revertable. Also fixed: [[Sarry's tip covers the Report]]; shorter Snap test text in More.
+
 ## Why
 Selling is the 80 % job: the products must come sooner and never move under the finger (error prevention, Fitts). Photos are found faster than names (recognition over recall). Moves were approved first ([[Keep all fast operations on Home]]).
 
