@@ -9,8 +9,11 @@
 //
 // How a frame travels:
 //   camera → onFrame (a "worklet": a small function running on the camera's
-//   own thread) → the GPU resizer makes a 448 × 448 RGB square → copied and
-//   sent to the app's normal JavaScript (scheduleOnRN) → props.onFrame.
+//   own thread) → the GPU resizer shrinks the middle square → the box is cut
+//   out and the Snap MODEL RUNS RIGHT THERE (runSync) → only its 1024 numbers
+//   + the small box picture go to the app's normal JavaScript (scheduleOnRN)
+//   → props.onFrame. If that ever fails, it falls back to the older way:
+//   the whole 448 × 448 square is sent and the model runs in the app.
 // While the app is still busy with one frame, new ones are skipped (the
 // `busy` flag), so nothing piles up.
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -23,10 +26,12 @@ import { Camera, Frame, useCameraPermission, useFrameOutput } from "react-native
 import { Barcode, TargetBarcodeFormat, useBarcodeScannerOutput } from "react-native-vision-camera-barcode-scanner";
 import { useResizer } from "react-native-vision-camera-resizer";
 import { createSynchronizable, scheduleOnRN } from "react-native-worklets";
+// `import type`: only the type, no code (the model itself comes from loadSnapModel)
+import type { TfliteModel } from "react-native-fast-tflite";
 
 import Button from "@/components/Button";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
-import { CameraOrientation, LIVE_SIZE, LiveFrame, SNAP_BOX } from "@/snap";
+import { BOX_RESIZE, CameraOrientation, LIVE_SIZE, LiveFrame, loadSnapModel, MODEL_SIZE, SNAP_BOX } from "@/snap";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 type LiveScannerProps = {
@@ -46,8 +51,9 @@ type LiveScannerProps = {
 // The barcode kinds on store products (and QR codes). Outside the component
 // so it's the same list every time (a new list would restart the scanner).
 const BARCODE_FORMATS: TargetBarcodeFormat[] = ["ean-13", "ean-8", "upc-a", "upc-e", "code-128", "code-39", "qr-code"];
-// Hands-free: at most one frame every this many ms (about 4 per second)
-const HANDS_FREE_EVERY_MS = 250;
+// Hands-free: at most one frame every this many ms (about 12 per second;
+// the `busy` flag skips frames while the app still works on one)
+const HANDS_FREE_EVERY_MS = 80;
 // A barcode in view = no hands-free frames for this long
 const BARCODE_QUIET_MS = 1500;
 // How long the frame stays green before the code is handed over (ms)
@@ -66,6 +72,13 @@ export default function LiveScanner(props: LiveScannerProps) {
   const [found, setFound] = useState(false); // a barcode was just read (green frame)
   // The camera area's size on screen, to draw the "hold it here" box
   const [area, setArea] = useState({ width: 0, height: 0 });
+  // The Snap model, for the camera's thread (null = not loaded yet)
+  const [model, setModel] = useState<TfliteModel | null>(null);
+  useEffect(() => {
+    loadSnapModel()
+      .then((loaded) => setModel(loaded))
+      .catch((error) => console.log("Couldn't load the Snap model for the camera:", error));
+  }, []);
 
   // Android blocks the camera for apps that aren't on screen ("Camera is
   // disabled"), so the camera only runs while this screen is showing AND
@@ -99,6 +112,7 @@ export default function LiveScanner(props: LiveScannerProps) {
       handsFree: createSynchronizable(props.handsFree),
       lastSentAt: createSynchronizable(0), // when the last hands-free frame went
       lastBarcodeAt: createSynchronizable(0), // when a barcode was last seen
+      modelFailed: createSynchronizable(false), // the camera-thread model broke: use the older way
     }),
     []
   );
@@ -124,6 +138,16 @@ export default function LiveScanner(props: LiveScannerProps) {
     pixelLayout: "interleaved",
   });
 
+  // The same, but cut to 345 × 345: its middle 224 × 224 is exactly the box
+  const boxResizer = useResizer({
+    width: BOX_RESIZE,
+    height: BOX_RESIZE,
+    channelOrder: "rgb",
+    dataType: "uint8",
+    scaleMode: "cover",
+    pixelLayout: "interleaved",
+  }).resizer;
+
   // Back on the app's normal thread: hand the frame to the screen, then
   // let the camera thread send the next one
   const onFrameRef = useRef(props.onFrame);
@@ -133,8 +157,31 @@ export default function LiveScanner(props: LiveScannerProps) {
       try {
         await onFrameRef.current({
           pixels: new Uint8Array(buffer),
+          embedding: null,
+          modelMs: 0,
           orientation: orientation as CameraOrientation,
           mirrored: mirrored,
+          manual: manual,
+          sentAt: sentAt,
+        });
+      } catch (error) {
+        console.log("Couldn't check the camera frame:", error);
+      }
+      shared.busy.setBlocking(false);
+    },
+    []
+  );
+
+  // The same, when the model already ran on the camera's thread
+  const deliverEmbedded = useCallback(
+    async (embedding: ArrayBuffer, box: ArrayBuffer, manual: boolean, sentAt: number, modelMs: number) => {
+      try {
+        await onFrameRef.current({
+          pixels: new Uint8Array(box),
+          embedding: new Float32Array(embedding),
+          modelMs: modelMs,
+          orientation: "up",
+          mirrored: false,
           manual: manual,
           sentAt: sentAt,
         });
@@ -172,6 +219,45 @@ export default function LiveScanner(props: LiveScannerProps) {
         shared.busy.setBlocking(true);
         shared.snapWanted.setBlocking(false);
         shared.lastSentAt.setBlocking(now);
+
+        // The quick way: run the model here, on the camera's thread. Only for
+        // upright, not mirrored frames (the box can't be turned here).
+        const upright = frame.orientation === "up" && !frame.isMirrored;
+        if (model != null && boxResizer != null && upright && !shared.modelFailed.getDirty()) {
+          try {
+            const shrunk = boxResizer.resize(frame);
+            const all = new Uint8Array(shrunk.getPixelBuffer());
+            // Cut out the middle MODEL_SIZE square (the box), row by row.
+            // `box` keeps the 0–255 pixels (sharpness, learning); `input`
+            // is the same divided by 255, the way the model wants it.
+            const box = new Uint8Array(MODEL_SIZE * MODEL_SIZE * 3);
+            const input = new Float32Array(MODEL_SIZE * MODEL_SIZE * 3);
+            const offset = Math.floor((BOX_RESIZE - MODEL_SIZE) / 2);
+            const rowLength = MODEL_SIZE * 3;
+            let k = 0;
+            for (let y = 0; y < MODEL_SIZE; y++) {
+              const from = ((y + offset) * BOX_RESIZE + offset) * 3;
+              for (let i = 0; i < rowLength; i++) {
+                const value = all[from + i];
+                box[k] = value;
+                input[k] = value / 255;
+                k = k + 1;
+              }
+            }
+            shrunk.dispose();
+            const modelStart = Date.now();
+            const outputs = model.runSync([input.buffer as ArrayBuffer]);
+            const modelMs = Date.now() - modelStart;
+            // A COPY: the model reuses its output memory for the next run
+            const embedding = outputs[0].slice(0);
+            scheduleOnRN(deliverEmbedded, embedding, box.buffer as ArrayBuffer, manual, now, modelMs);
+            return;
+          } catch (error) {
+            // Use the older way from now on (and keep going with it below)
+            shared.modelFailed.setBlocking(true);
+          }
+        }
+
         const resized = resizer.resize(frame);
         // A COPY of the pixels: the resizer's memory is reused for the next frame
         const pixels = resized.getPixelBuffer().slice(0);
@@ -181,7 +267,7 @@ export default function LiveScanner(props: LiveScannerProps) {
         frame.dispose(); // must always happen, or the camera stalls
       }
     },
-    [resizer]
+    [resizer, boxResizer, model]
   );
 
   const frameOutput = useFrameOutput({

@@ -182,12 +182,17 @@ async function runModel(model: TfliteModel, input: Float32Array): Promise<Float3
 //   prepare: turn upright, cut out the box, sharpness (in JavaScript)
 //   model:   the Snap model itself
 //   compare: scoring against every product's photos
-const times = { handOff: 0, prepare: 0, model: 0, compare: 0 };
+//   onThread: true = the model ran on the camera's thread (LiveScanner)
+const times = { handOff: 0, prepare: 0, model: 0, compare: 0, onThread: false };
 
-// "hand-off 12 · prep 9 · model 31 · compare 2 ms"
+// "camera thread · hand-off 12 · prep 9 · model 31 · compare 2 ms"
 export function timesNote(): string {
   return (
-    "hand-off " + times.handOff + " · prep " + times.prepare + " · model " + times.model + " · compare " + times.compare + " ms"
+    (times.onThread ? "camera thread" : "app thread") +
+    " · hand-off " + times.handOff +
+    " · prep " + times.prepare +
+    " · model " + times.model +
+    " · compare " + times.compare + " ms"
   );
 }
 
@@ -281,19 +286,32 @@ export const LIVE_SIZE = 448;
 
 export type CameraOrientation = "up" | "right" | "down" | "left";
 
+// Two ways a frame arrives:
+//   - the model already ran on the camera's thread: `embedding` is set and
+//     `pixels` is just the box (MODEL_SIZE × MODEL_SIZE × 3, upright)
+//   - the older way (embedding null): `pixels` is the whole LIVE_SIZE ×
+//     LIVE_SIZE square, and the model runs here
 export type LiveFrame = {
-  pixels: Uint8Array; // LIVE_SIZE × LIVE_SIZE × 3 (red, green, blue)
+  pixels: Uint8Array; // red, green, blue for each pixel (see above for the size)
+  embedding: Float32Array | null; // the model's 1024 numbers, if it already ran
+  modelMs: number; // how long the model took on the camera thread
   orientation: CameraOrientation; // which way is up in the frame
   mirrored: boolean; // the front camera's frames can be mirrored
   manual: boolean; // true = the Snap pill was tapped (not hands-free)
   sentAt: number; // when the camera thread sent it (Date.now(), for the speed numbers)
 };
 
+// The model's picture size, and the size the camera thread shrinks the
+// frame's middle square to, so that its middle MODEL_SIZE square is exactly
+// the box (224 / 0.65 = about 345)
+export const MODEL_SIZE = SIZE;
+
 // The "hold it here" box on the live camera: the middle SNAP_BOX of the
 // frame's short side. Snap only looks inside it (LiveScanner draws it).
 // Before (until 2026-10-29) it looked at 3 sizes (50 / 65 / 80%): 3 model
 // runs per frame, with more counter and hands in the picture.
 export const SNAP_BOX = 0.65;
+export const BOX_RESIZE = Math.round(SIZE / SNAP_BOX);
 
 // Turn a square of pixels upright (and un-mirror it), so it matches my Snap
 // photos. "right" = the top of the scene is on the frame's right side.
@@ -372,9 +390,8 @@ function cropTo224(src: Uint8Array, size: number, fraction: number): Uint8Array 
   return out;
 }
 
-// A live frame, turned upright (and the hand-off time noted)
+// A live frame (the older way), turned upright
 function uprightFrame(frame: LiveFrame): Uint8Array {
-  times.handOff = Math.max(0, Date.now() - frame.sentAt);
   return uprightSquare(frame.pixels, LIVE_SIZE, frame.orientation, frame.mirrored);
 }
 
@@ -387,45 +404,36 @@ async function embedBox(upright: Uint8Array): Promise<CameraLook> {
   return { crops: [box], main: box };
 }
 
-// A live frame → what's in the box (the Snap pill uses this)
+// A live frame → what's in the box (the Snap pill and hands-free use this)
 export async function embedLiveFrame(frame: LiveFrame): Promise<CameraLook> {
-  return await embedBox(uprightFrame(frame));
-}
-
-// "Is it still?" without the model: the box as a tiny 16 × 16 grey picture.
-// Two of these are compared pixel by pixel (thumbChange). Very cheap, so a
-// moving hand costs almost nothing; the model only runs on still pictures.
-const THUMB = 16;
-
-function thumbOf(upright: Uint8Array): Float32Array {
-  const thumb = new Float32Array(THUMB * THUMB);
-  const boxSide = LIVE_SIZE * SNAP_BOX;
-  const start = (LIVE_SIZE - boxSide) / 2;
-  const cell = boxSide / THUMB;
-  for (let ty = 0; ty < THUMB; ty++) {
-    for (let tx = 0; tx < THUMB; tx++) {
-      // The middle pixel of each cell, in grey
-      const x = Math.floor(start + (tx + 0.5) * cell);
-      const y = Math.floor(start + (ty + 0.5) * cell);
-      const i = (y * LIVE_SIZE + x) * 3;
-      thumb[ty * THUMB + tx] = (upright[i] + upright[i + 1] + upright[i + 2]) / 3;
-    }
+  times.handOff = Math.max(0, Date.now() - frame.sentAt);
+  if (frame.embedding === null) {
+    times.onThread = false;
+    return await embedBox(uprightFrame(frame));
   }
-  return thumb;
+  // The model already ran on the camera's thread: only the sharpness is left
+  times.onThread = true;
+  times.model = frame.modelMs;
+  const startedAt = Date.now();
+  const box: EmbeddedImage = {
+    embedding: normalize(frame.embedding), // our own copy, so changing it is fine
+    smallUri: "",
+    sharpness: sharpnessOf(frame.pixels),
+    pixels: frame.pixels,
+  };
+  times.prepare = Date.now() - startedAt;
+  return { crops: [box], main: box };
 }
 
-// How much two thumbnails differ: the average grey change per pixel (0–255)
-function thumbChange(a: Float32Array, b: Float32Array): number {
-  let total = 0;
-  for (let i = 0; i < a.length; i++) {
-    total = total + Math.abs(a[i] - b[i]);
-  }
-  return total / a.length;
-}
-
-// Below this average change the box counts as still (camera noise is ~2–4).
-// A first guess: the readout shows "moving (N)" to tune it.
-const THUMB_STILL = 8;
+// Hands-free on the live camera doesn't wait for the item to be still: it
+// decides when AGREE of the last WINDOW sharp frames show the same item
+// (blurry frames are skipped, they don't count either way).
+const WINDOW = 4;
+const AGREE = 3;
+// After an item is registered, it can't be registered again until this many
+// frames in a row showed something else (taken away). Selling 2 of the same:
+// take it out of the box and back in.
+const AWAY_TO_REARM = 3;
 
 // Sarry Dev readout: what the frame Snap got looks like, to see that the
 // camera really sends new pictures. light = average brightness (0–255),
@@ -999,7 +1007,10 @@ export class HandsFreeSnap {
   private backgrounds: Float32Array[] = []; // views with nothing to sell (empty counter)
   private handled: Float32Array | null = null; // the item just registered
   private votes: SnapMatch[][] = []; // the scores of the still pictures in a row
-  private previousThumb: Float32Array | null = null; // the live frame before (tiny, grey)
+  // Live frames: the last sharp, sure frames (their number 1 and scores)
+  private recent: { top: number; matches: SnapMatch[] }[] = [];
+  private handledProduct: number | null = null; // the item just registered (live)
+  private awayFrames = 0; // frames in a row without that item
 
   // Remember a view as "nothing here" (the newest few)
   private addBackground(view: Float32Array) {
@@ -1027,6 +1038,7 @@ export class HandsFreeSnap {
       this.addBackground(this.handled);
     }
     this.votes = [];
+    this.recent = [];
   }
 
   // A photo from expo-camera (the older scanner)
@@ -1034,28 +1046,78 @@ export class HandsFreeSnap {
     return await this.lookAt(db, await embedCamera(uri, size));
   }
 
-  // A live frame: first the cheap "is it still?" check on a tiny picture;
-  // only a still box is read by the model. `info` = the frame + speed
+  // A live frame (the hand may be moving). `info` = the frame + speed
   // numbers for the Sarry Dev readout.
   async lookAtFrame(db: SQLiteDatabase, frame: LiveFrame): Promise<{ look: HandsFreeLook; info: string }> {
-    const upright = uprightFrame(frame);
-    const thumb = thumbOf(upright);
-    const before = this.previousThumb;
-    this.previousThumb = thumb;
-    const change = before === null ? 255 : thumbChange(thumb, before);
-    if (change >= THUMB_STILL) {
-      this.votes = [];
-      const note = before === null ? "looking" : "moving (" + change.toFixed(1) + ")";
-      return { look: { kind: "nothing", note: note }, info: "hand-off " + times.handOff + " ms" };
-    }
-    const cameraLook = await embedBox(upright);
-    const look = await this.lookAt(db, cameraLook, true);
+    const cameraLook = await embedLiveFrame(frame);
+    const look = await this.decideLive(db, cameraLook);
     return { look: look, info: frameInfo(cameraLook) + " · " + timesNote() };
   }
 
-  // Already read by the model: a photo's 3 crops or a live frame's box.
-  // alreadyStill = true: the live frame path checked stillness itself.
-  async lookAt(db: SQLiteDatabase, look: CameraLook, alreadyStill: boolean = false): Promise<HandsFreeLook> {
+  private async decideLive(db: SQLiteDatabase, look: CameraLook): Promise<HandsFreeLook> {
+    // Blurry (moving too fast): skip this frame, keep the others
+    const sharp = look.main.sharpness;
+    if (sharp < SHARP_MIN) {
+      return { kind: "nothing", note: "blurry (" + Math.round(sharp) + "), skipped" };
+    }
+    const matches = await scoreSnap(db, [look.main.embedding]);
+    const single = await resultFor(db, matches, look.main);
+    if (single.choices.length === 0) {
+      return { kind: "nothing", note: "no Snap photos yet" };
+    }
+    const top = single.choices[0].product.id;
+    const empty = single.nothing || single.choices[0].score < BACKGROUND_MAX;
+
+    // Something other than the item just registered: count it as "away"
+    if (empty || !single.sure || top !== this.handledProduct) {
+      this.awayFrames = this.awayFrames + 1;
+      if (this.awayFrames >= AWAY_TO_REARM) {
+        this.handledProduct = null; // it was taken away: ready for the next one
+      }
+    } else {
+      this.awayFrames = 0;
+      return { kind: "nothing", note: "done · take it away for the next one" };
+    }
+
+    // The empty counter, a hand, a face: start over
+    if (empty) {
+      this.recent = [];
+      return { kind: "nothing", note: "empty: " + scoresNote(single) };
+    }
+    if (!single.sure) {
+      return { kind: "nothing", note: "not sure: " + scoresNote(single) };
+    }
+
+    // Votes: do enough of the last frames agree on this item?
+    this.recent.push({ top: top, matches: matches });
+    if (this.recent.length > WINDOW) {
+      this.recent.shift(); // keep the newest ones
+    }
+    const agreeing: SnapMatch[][] = [];
+    for (const frame of this.recent) {
+      if (frame.top === top) {
+        agreeing.push(frame.matches);
+      }
+    }
+    if (agreeing.length < AGREE) {
+      return { kind: "nothing", note: agreeing.length + " of " + AGREE + ": " + scoresNote(single) };
+    }
+    const result = await resultFor(db, averageVotes(agreeing), look.main);
+    this.recent = [];
+    if (!result.sure || result.nothing) {
+      return { kind: "nothing", note: "not sure: " + scoresNote(result) };
+    }
+    this.handledProduct = top;
+    this.awayFrames = 0;
+    const votesNote = " (" + agreeing.length + " frames)";
+    if (result.clearWinner) {
+      return { kind: "sell", result: result, note: "clear: " + scoresNote(result) + votesNote };
+    }
+    return { kind: "choose", result: result, note: "close: " + scoresNote(result) + votesNote };
+  }
+
+  // A photo's 3 crops, already read by the model (the older scanner)
+  async lookAt(db: SQLiteDatabase, look: CameraLook): Promise<HandsFreeLook> {
     const now = look.main.embedding;
     const before = this.previous;
     this.previous = look;
@@ -1084,15 +1146,14 @@ export class HandsFreeSnap {
     // 1. Only a still picture (like the one before) is checked. One picture
     //    alone never decides: it sold a face as Salt (2026-10-29).
     const stillness = before === null ? 0 : similarity(now, before.main.embedding);
-    if (!alreadyStill && stillness < STILL) {
+    if (stillness < STILL) {
       this.votes = [];
       const single = await resultFor(db, await scoreSnap(db, look.crops.map((crop) => crop.embedding)), look.main);
       return { kind: "nothing", note: (before === null ? "looking" : "moving (" + stillness.toFixed(2) + ")") + " · " + scoresNote(single) };
     }
 
     // 3. Votes: the first still picture also counts the one before it
-    //    (a photo's; a live frame before was skipped by the model)
-    if (this.votes.length === 0 && before !== null && !alreadyStill) {
+    if (this.votes.length === 0 && before !== null) {
       this.votes.push(await scoreSnap(db, before.crops.map((crop) => crop.embedding)));
     }
     this.votes.push(await scoreSnap(db, look.crops.map((crop) => crop.embedding)));
