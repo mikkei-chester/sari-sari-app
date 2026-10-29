@@ -344,7 +344,7 @@ export default function SellScreen() {
       if (product === null) {
         scanError();
         setUnknownCode(code);
-        setMessage(`Unknown barcode: ${code}`);
+        setMessage(t("scanSell.unknownCode", { code: code }));
         setMessageIsError(true);
         return;
       }
@@ -360,7 +360,7 @@ export default function SellScreen() {
 
       await sellOne(product);
     } catch (error) {
-      setMessage(`Couldn't sell: ${String(error)}`);
+      setMessage(t("counter.couldntSell", { error: String(error) }));
       setMessageIsError(true);
     }
   }
@@ -373,7 +373,7 @@ export default function SellScreen() {
       const saleId = await sell(db, product, 1);
       if (saleId === null) {
         scanError();
-        setMessage(`${product.name} is OUT of stock in the app. Not sold.`);
+        setMessage(t("scanSell.outOfStock", { name: product.name }));
         setMessageIsError(true);
         return null;
       }
@@ -389,14 +389,14 @@ export default function SellScreen() {
       afterSale(db); // Sarry: first sale / milestone / goal? (no await)
       scanOk();
       if (product.trackStock) {
-        setMessage(`Sold 1 × ${product.name} · ${product.stock - 1} left`);
+        setMessage(t("scanSell.soldLeft", { name: product.name, count: product.stock - 1 }));
       } else {
-        setMessage(`Sold 1 × ${product.name}`);
+        setMessage(t("counter.sold", { name: product.name }));
       }
       setMessageIsError(false);
       return saleId;
     } catch (error) {
-      setMessage(`Couldn't sell: ${String(error)}`);
+      setMessage(t("counter.couldntSell", { error: String(error) }));
       setMessageIsError(true);
       return null;
     }
@@ -454,16 +454,16 @@ export default function SellScreen() {
           }
         });
       }
-      setMessage(`Undone: ${last.name}`);
+      setMessage(t("counter.undone", { name: last.name }));
       setMessageIsError(false);
     } catch (error) {
-      sarryAlert("Couldn't undo", String(error));
+      sarryAlert(t("scanSell.couldntUndo"), String(error));
     }
   }
 
   function newCustomer() {
     setItems([]);
-    setMessage("Scan an item to sell it.");
+    setMessage(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
     setMessageIsError(false);
   }
 
@@ -503,7 +503,7 @@ export default function SellScreen() {
       setScanning(false);
       setPickerOpen(true);
     } catch (error) {
-      sarryAlert("Couldn't load customers", String(error));
+      sarryAlert(t("scanSell.couldntLoadCustomers"), String(error));
     }
   }
 
@@ -559,12 +559,12 @@ export default function SellScreen() {
       await addUtangEntry(db, customer.id, describeItems(), total, true, receiptId); // from a sale
       setPickerOpen(false);
       sarryAlert(
-        "Put on utang",
-        `${formatPeso(total)} added to ${customer.name}'s utang.`
+        t("scanSell.putOnUtangTitle"),
+        t("scanSell.putOnUtangDone", { total: formatPeso(total), name: customer.name })
       );
       newCustomer();
     } catch (error) {
-      sarryAlert("Couldn't save the utang", String(error));
+      sarryAlert(t("scanSell.couldntSaveUtang"), String(error));
     }
   }
 
@@ -598,7 +598,7 @@ export default function SellScreen() {
         await undoSale(db, { id: item.saleId, productId: item.productId, productName: item.name, quantity: 1 });
       }
     } catch (error) {
-      sarryAlert("Couldn't undo", String(error));
+      sarryAlert(t("scanSell.couldntUndo"), String(error));
       return;
     }
     setItems([]);
@@ -619,7 +619,7 @@ export default function SellScreen() {
 
   function skipUnknown() {
     setUnknownCode(null); // the effect turns the camera back on after the pause
-    setMessage("Scan an item to sell it.");
+    setMessage(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
     setMessageIsError(false);
   }
 
@@ -719,7 +719,7 @@ export default function SellScreen() {
       {unknownCode !== null ? (
         <View style={styles.buttons}>
           <Button
-            title="Add product"
+            title={t("scanSell.addProduct")}
             icon="add-circle-outline"
             color="green"
             style={styles.flex1}
@@ -729,7 +729,7 @@ export default function SellScreen() {
               router.push({ pathname: "/add", params: { barcode: code } });
             }}
           />
-          <Button title="Skip" color="grey" outline style={styles.flex1} onPress={skipUnknown} />
+          <Button title={t("scanSell.skip")} color="grey" outline style={styles.flex1} onPress={skipUnknown} />
         </View>
       ) : null}
 
@@ -782,9 +782,9 @@ export default function SellScreen() {
       <View style={[styles.sheet, mode === "price" ? styles.sheetQuiet : null]}>
         <View style={styles.sheetTop}>
           <View>
-            <Text style={styles.sheetLabel}>This customer</Text>
+            <Text style={styles.sheetLabel}>{t("scanSell.thisCustomer")}</Text>
             <Text style={styles.sheetCount}>
-              {items.length} item{items.length === 1 ? "" : "s"}
+              {t("scanSell.items", { count: items.length })}
             </Text>
           </View>
           <Text style={styles.total}>{formatPeso(total)}</Text>
@@ -795,7 +795,7 @@ export default function SellScreen() {
           // Newest on top: a reversed COPY (.reverse() alone would change `items`)
           data={[...items].reverse()}
           keyExtractor={(item) => item.saleId.toString()}
-          ListEmptyComponent={<Text style={styles.empty}>Scan the first item.</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>{t("counter.empty")}</Text>}
           renderItem={({ item }) => (
             <View style={styles.row}>
               <Text style={styles.itemName} numberOfLines={1}>
@@ -808,7 +808,7 @@ export default function SellScreen() {
 
         <View style={styles.buttons}>
           <Button
-            title="Undo"
+            title={t("scanSell.undo")}
             icon="arrow-undo-outline"
             color="grey"
             outline
@@ -818,7 +818,7 @@ export default function SellScreen() {
             onPress={handleUndo}
           />
           <Button
-            title="Utang"
+            title={t("scanSell.utang")}
             icon="people-outline"
             color="purple"
             size="small"
@@ -827,7 +827,7 @@ export default function SellScreen() {
             onPress={openPicker}
           />
           <Button
-            title="Done"
+            title={t("scanSell.done")}
             icon="receipt-outline"
             color="green"
             size="small"
@@ -856,29 +856,30 @@ export default function SellScreen() {
         onRequestClose={() => setPickerOpen(false)}
       >
         <View style={[styles.picker, { paddingBottom: 16 + insets.bottom }]}>
-          <Text style={styles.pickerTitle}>Put {formatPeso(total)} on whose utang?</Text>
+          <Text style={styles.pickerTitle}>{t("scanSell.whoseUtang", { total: formatPeso(total) })}</Text>
           <FlatList
             data={customers}
             keyExtractor={(customer) => customer.id.toString()}
             ListEmptyComponent={
-              <Text style={styles.empty}>No customers yet. Add them on the Utang screen first.</Text>
+              <Text style={styles.empty}>{t("scanSell.noCustomers")}</Text>
             }
             renderItem={({ item }) => (
               <Pressable
                 style={({ pressed }) => [styles.pickerRow, pressed ? styles.pressed : null]}
                 onPress={() => putOnUtang(item)}
+                accessibilityRole="button"
               >
                 <View style={styles.avatar}>
                   <Text style={styles.avatarLetter}>{item.name.charAt(0).toUpperCase()}</Text>
                 </View>
                 <Text style={styles.pickerName}>{item.name}</Text>
                 {item.balance > 0 ? (
-                  <Text style={styles.pickerOwes}>owes {formatPeso(item.balance)}</Text>
+                  <Text style={styles.pickerOwes}>{t("scanSell.owes", { amount: formatPeso(item.balance) })}</Text>
                 ) : null}
               </Pressable>
             )}
           />
-          <Button title="Cancel" color="grey" size="big" onPress={() => setPickerOpen(false)} />
+          <Button title={t("scanSell.cancel")} color="grey" size="big" onPress={() => setPickerOpen(false)} />
         </View>
       </Modal>
 
