@@ -894,7 +894,7 @@ export const en = {
     errorLog: "Error log",
     errorLogDesc: "Problems the app wrote down, to send",
     snapTest: "Snap test",
-    snapTestDesc: "Check that Sarry can recognize items from photos",
+    snapTestDesc: "Check that Sarry knows items by photo",
     closingsDesc: "Short / over for each closed day",
     essentialsDesc: "Common sari-sari products",
     removedDesc: "Bring back a removed product",
