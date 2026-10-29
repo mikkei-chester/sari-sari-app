@@ -310,6 +310,9 @@ export default function ShoppingListScreen() {
 
   const header = (
     <View>
+      {/* Sarry's tip, the first time only. Inside the list, so it scrolls
+          away with the page (above the list it stayed put and covered it) */}
+      <ScreenTip id="shopping" />
       {/* The top card: how much is left to buy, about how much it costs */}
       <Gradient tone="green" style={styles.topCard}>
         <View style={styles.topRow}>
@@ -420,8 +423,6 @@ export default function ShoppingListScreen() {
           ),
         }}
       />
-      {/* Sarry's tip, the first time only */}
-      <ScreenTip id="shopping" />
       <FlatList
         data={items}
         keyExtractor={(item) => item.id.toString()}

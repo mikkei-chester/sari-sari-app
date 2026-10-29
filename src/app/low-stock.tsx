@@ -91,14 +91,8 @@ export default function LowStockScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* Sarry's tip, the first time only */}
-      <ScreenTip id="lowStock" />
-      {/* One Sarry at a time: her line waits until the first-time tip is closed */}
-      {products.length > 0 && tipShowing === false ? (
-        <SarrySays pose="counting" size={52} text={t("sarrySays.lowCounted", { count: products.length })} />
-      ) : null}
-
-      {/* Only when there's something to buy */}
+      {/* Only when there's something to buy. These stay put at the top (the
+          screen's main job); Sarry's tip + line scroll with the list below. */}
       {products.length > 0 ? (
         <View style={styles.topButtons}>
           <Button
@@ -121,6 +115,17 @@ export default function LowStockScreen() {
       <FlatList
         data={products}
         keyExtractor={(item) => item.id.toString()}
+        // Sarry's tip (first time only) and her line, inside the list so
+        // they scroll away (above the list they stayed put and covered it)
+        ListHeaderComponent={
+          <View>
+            <ScreenTip id="lowStock" />
+            {/* One Sarry at a time: her line waits until the first-time tip is closed */}
+            {products.length > 0 && tipShowing === false ? (
+              <SarrySays pose="counting" size={52} text={t("sarrySays.lowCounted", { count: products.length })} />
+            ) : null}
+          </View>
+        }
         // Shown instead of the list when there are no items
         ListEmptyComponent={<EmptyState icon="checkmark-circle-outline" title={t("lowStock.allGood")} />}
         renderItem={({ item }) => (

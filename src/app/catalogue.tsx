@@ -204,6 +204,9 @@ export default function CatalogueScreen() {
 
   const header = (
     <View>
+      {/* Sarry's tip, the first time only. Inside the list (which has the
+          side padding), so it scrolls away with the page */}
+      <ScreenTip id="catalogue" />
       <View style={styles.searchBar}>
         <Icon name="search" size={font(20)} color={colors.textMuted} />
         <TextInput
@@ -234,11 +237,6 @@ export default function CatalogueScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* Sarry's tip, the first time only */}
-      {/* (this screen has no side padding of its own, the list does) */}
-      <View style={styles.tipWrap}>
-        <ScreenTip id="catalogue" />
-      </View>
       <FlatList
         data={shown}
         keyExtractor={(item) => item.id.toString()}
@@ -261,9 +259,6 @@ function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
       flex: 1,
-    },
-    tipWrap: {
-      paddingHorizontal: 14, // the same side room as the list below
     },
     content: {
       paddingHorizontal: 14,
