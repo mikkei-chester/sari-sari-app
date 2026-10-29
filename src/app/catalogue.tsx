@@ -72,6 +72,7 @@ function ProductCard(props: CardProps) {
               source={{ uri: photoUri(product.photo) }}
               style={styles.photo}
               resizeMode="cover"
+              fadeDuration={120} // Android's own 300 ms made photos arrive slowly while scrolling
               onError={() => setBroken(true)}
             />
           ) : (

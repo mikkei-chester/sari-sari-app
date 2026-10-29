@@ -90,6 +90,7 @@ export default function TodayScreen() {
   const [week, setWeek] = useState<Bar[]>([]);
 
   async function loadReport() {
+    const started = Date.now(); // load time → the Expo terminal
     try {
       // All at once (Promise.all), then shown together = one redraw. Before,
       // the totals showed first and the charts / best-sellers popped in after
@@ -106,6 +107,7 @@ export default function TodayScreen() {
       setWeek(loadedWeek);
       setHours(loadedHours);
       setClosing(loadedClosing);
+      console.log(`Report (${days} days) loaded in ${Date.now() - started} ms`);
     } catch (error) {
       console.log("Couldn't load the report:", error);
     }

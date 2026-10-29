@@ -326,12 +326,23 @@ function Thumb(props: { photo: string | null; name: string; category: string | n
   const [broken, setBroken] = useState(false); // true after the picture failed to load
   const height = props.height ?? props.size;
   const box = { width: props.size, height: height };
+  const tone = toneColors(colors, toneForName(props.category ?? props.name));
   if (props.photo !== null && !broken) {
     return (
-      <Image source={{ uri: photoUri(props.photo) }} style={[styles.thumb, box]} onError={() => setBroken(true)} />
+      // The category's soft color sits UNDER the photo, so while the file is
+      // being read the card shows a calm colored tile, never an empty box.
+      // fadeDuration 120: Android's own is 300 ms per picture, which made
+      // photos "arrive" slowly on every card while scrolling.
+      <View style={[styles.thumb, box, { backgroundColor: tone.background, overflow: "hidden" }]}>
+        <Image
+          source={{ uri: photoUri(props.photo) }}
+          style={box}
+          fadeDuration={120}
+          onError={() => setBroken(true)}
+        />
+      </View>
     );
   }
-  const tone = toneColors(colors, toneForName(props.category ?? props.name));
   return (
     <View style={[styles.thumb, box, { backgroundColor: tone.background }]}>
       <SarryIcon name={categoryIcon(props.category)} size={Math.round(Math.min(props.size, height) * 0.62)} />
@@ -725,6 +736,9 @@ export default function Index() {
   //   The set...() calls after it all run in one go, and React draws ONCE
   //   for them (it groups state changes that happen together: "batching").
   async function loadAll() {
+    // How long Home took to load, in the Expo terminal (to find slow screens
+    // on a slow phone before adding any loading screens)
+    const started = Date.now();
     try {
       const [
         allProducts,
@@ -793,6 +807,7 @@ export default function Index() {
       setSortBest(sortText === "best");
       setSetupHidden(setupText === "1");
       setLoaded(true);
+      console.log(`Home loaded in ${Date.now() - started} ms`);
       planReminders(db); // phone reminders with today's numbers (no await)
     } catch (error) {
       console.log("Couldn't load the home screen:", error);

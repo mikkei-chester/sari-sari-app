@@ -63,6 +63,7 @@ export default function InsightsScreen() {
   const [bestWeekday, setBestWeekday] = useState(-1);
 
   async function loadInsights() {
+    const started = Date.now(); // load time → the Expo terminal
     try {
       // How much history there is (forecasts need about a week)
       const first = await getFirstSaleDate(db);
@@ -137,6 +138,7 @@ export default function InsightsScreen() {
 
       // ── Most tubo: what actually makes money, not just what sells ──
       setTopTubo(await getTopTubo(db, 30, 5));
+      console.log(`Insights loaded in ${Date.now() - started} ms`);
     } catch (error) {
       console.log("Couldn't load insights:", error);
     }

@@ -143,6 +143,7 @@ export default function MoreScreen() {
   // set it together = one redraw. Before, it showed ₱0.00 and "Never backed
   // up" first and then flipped, and the Snap test card popped in late.
   async function load() {
+    const started = Date.now(); // load time → the Expo terminal
     try {
       const [today, customers, products, backupAt, pin, lock, store, snap] = await Promise.all([
         getSalesTotals(db, 1),
@@ -170,6 +171,7 @@ export default function MoreScreen() {
       setStoreName(store);
       setSnapDetails(snap === "1");
       setLoaded(true);
+      console.log(`More loaded in ${Date.now() - started} ms`);
     } catch (error) {
       console.log("Couldn't load the More screen:", error);
       setLoaded(true); // show the screen anyway (the tools still work)
