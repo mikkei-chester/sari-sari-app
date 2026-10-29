@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { AccessibilityRole, GestureResponderEvent, Insets, Pressable, StyleProp, ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 // Something you can press that shrinks a tiny bit while your finger is on it
 // (the "press feedback" from the Design Brief). Button, ListRow and Card use it.
@@ -28,8 +28,15 @@ type PressableScaleProps = {
 // A Pressable that Reanimated can animate (made once, outside the component)
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+// How long a hold takes, in ms. React Native's default is 500, which felt
+// slow (Mikkei: "sometimes doesn't respond quickly at all"), and the longer
+// the wait, the more likely the finger drifts and the list takes it as a
+// scroll (that cancels the hold without a word). Android's own is ~400.
+const HOLD_MS = 350;
+
 export default function PressableScale(props: PressableScaleProps) {
   const scale = useSharedValue(1);
+  const canHold = props.onLongPress !== undefined;
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -41,10 +48,21 @@ export default function PressableScale(props: PressableScaleProps) {
       style={[props.style, animatedStyle]}
       onPress={props.onPress}
       onLongPress={props.onLongPress}
+      delayLongPress={HOLD_MS}
       disabled={props.disabled}
       hitSlop={props.hitSlop ?? 6}
       onPressIn={() => {
-        scale.value = withTiming(0.97, { duration: 80 });
+        if (canHold) {
+          // Holdable: the normal quick shrink, then it keeps shrinking slowly
+          // until the hold fires, so you SEE the hold working ("keep holding").
+          // A quick tap lets go long before the slow part shows.
+          scale.value = withSequence(
+            withTiming(0.97, { duration: 80 }),
+            withTiming(0.92, { duration: HOLD_MS - 80 })
+          );
+        } else {
+          scale.value = withTiming(0.97, { duration: 80 });
+        }
       }}
       onPressOut={() => {
         scale.value = withTiming(1, { duration: 120 });

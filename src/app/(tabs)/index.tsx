@@ -218,6 +218,80 @@ function MoreOpsSheet(props: MoreOpsSheetProps) {
   );
 }
 
+// The menu that pops up when you HOLD a product card. Like MoreOpsSheet it
+// keeps its OWN state (which product, where the finger was): holding used to
+// redraw all of Home before the menu could show, which made it feel slow.
+// Home opens it with openRef.current(product, x, y). The actions live in Home
+// (they need the database, the toast…), so Home hands them over in actionsRef,
+// refreshed on every redraw so they're never out of date.
+type HoldActions = {
+  sell: (product: Product, count: number) => void;
+  sellAmount: (product: Product, amount: number) => void;
+  restock: (product: Product) => void;
+  favorite: (product: Product) => void;
+  edit: (product: Product) => void;
+  other: (product: Product) => void; // the ⋯ sheet
+};
+
+type CardHoldMenuProps = {
+  openRef: { current: ((product: Product, x: number, y: number) => void) | null };
+  actionsRef: { current: HoldActions | null };
+};
+
+function CardHoldMenu(props: CardHoldMenuProps) {
+  const { t } = useTranslation();
+  // The held product and where the finger was (null = closed)
+  const [hold, setHold] = useState<{ product: Product; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    props.openRef.current = (product, x, y) => setHold({ product: product, x: x, y: y });
+  }, []);
+
+  const actions = props.actionsRef.current;
+  // Closed: HoldMenu still stays on the screen (it draws nothing), so it
+  // remembers its height and the next hold shows it without a measuring frame
+  if (hold === null || actions === null) {
+    return <HoldMenu at={null} title="" quick={[]} items={[]} onClose={() => setHold(null)} />;
+  }
+  const product = hold.product;
+
+  return (
+    <HoldMenu
+      at={{ x: hold.x, y: hold.y }}
+      title={`${product.name} · ${formatPeso(product.price)}`}
+      onClose={() => setHold(null)}
+      quick={
+        !product.trackStock
+          ? // Loose items (ice, kakanin): sell by peso amount, one tap each
+            AMOUNT_CHIPS.map((amount) => ({
+              icon: "shopping-cart" as const,
+              label: "₱" + amount,
+              onPress: () => actions.sellAmount(product, amount),
+            }))
+          : [1, 5, 10].map((count) => ({
+              icon: "shopping-cart" as const, // "as const" = exactly this icon name, not any text
+              label: t("hold.sell", { count: count }),
+              // Not more than the shelf has
+              disabled: product.stock < count,
+              onPress: () => actions.sell(product, count),
+            }))
+      }
+      items={[
+        ...(product.trackStock
+          ? [{ icon: "inventory" as const, label: t("hold.restock"), onPress: () => actions.restock(product) }]
+          : []),
+        {
+          icon: product.favorite ? ("star" as const) : ("star-border" as const),
+          label: product.favorite ? t("hold.unfavorite") : t("hold.favorite"),
+          onPress: () => actions.favorite(product),
+        },
+        { icon: "edit" as const, label: t("hold.edit"), onPress: () => actions.edit(product) },
+        { icon: "more-horiz" as const, label: t("hold.other"), onPress: () => actions.other(product) },
+      ]}
+    />
+  );
+}
+
 // A product's picture: the photo, or (no photo / the file is missing, e.g.
 // after a restore) its category's cartoon icon on a soft colored tile.
 // Products in the same category get the same color.
@@ -467,8 +541,9 @@ export default function Index() {
   const [snapCounts, setSnapCounts] = useState<Record<number, number>>({});
   // The sheet's "Other amount" box for loose items, as typed
   const [amountText, setAmountText] = useState("");
-  // The hold menu: which product, and where the finger was (null = closed)
-  const [hold, setHold] = useState<{ product: Product; x: number; y: number } | null>(null);
+  // The hold menu (CardHoldMenu): how to open it, and what its buttons do
+  const openHoldRef = useRef<((product: Product, x: number, y: number) => void) | null>(null);
+  const holdActionsRef = useRef<HoldActions | null>(null);
   // Owner PIN before Edit (if one is set)
   const { askPin, pinModal } = usePinGate();
   // The "✓ Sold 2 × Coke" message at the top (null = hidden)
@@ -773,10 +848,19 @@ export default function Index() {
   const takePhotoRef = useRef(takePhotoFor);
   takePhotoRef.current = takePhotoFor;
   const onTakePhotoCard = useCallback((product: Product) => takePhotoRef.current(product), []);
-  // setHold never changes, so this one needs no ref
+  // What the hold menu's buttons do: the newest versions, every redraw
+  holdActionsRef.current = {
+    sell: (product, count) => handleSell(product, count),
+    sellAmount: (product, amount) => handleSellAmount(product, amount),
+    restock: (product) => openRestockFor(product),
+    favorite: (product) => toggleFavorite(product),
+    edit: (product) => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } })),
+    other: (product) => openQuantity(product),
+  };
+  // Hold a card → the hold menu opens by itself, without redrawing Home
   const onHoldCard = useCallback((product: Product, x: number, y: number) => {
     keyTap();
-    setHold({ product: product, x: x, y: y });
+    openHoldRef.current?.(product, x, y);
   }, []);
 
   // The 📷 on a big photo card: camera → save the photo on that product.
@@ -1912,50 +1996,8 @@ export default function Index() {
         ) : null}
       </Sheet>
 
-      {/* Hold a card: the small menu by the finger */}
-      <HoldMenu
-        at={hold !== null ? { x: hold.x, y: hold.y } : null}
-        title={hold !== null ? `${hold.product.name} · ${formatPeso(hold.product.price)}` : ""}
-        onClose={() => setHold(null)}
-        quick={
-          hold !== null && !hold.product.trackStock
-            ? // Loose items (ice, kakanin): sell by peso amount, one tap each
-              AMOUNT_CHIPS.map((amount) => ({
-                icon: "shopping-cart" as const,
-                label: "₱" + amount,
-                onPress: () => handleSellAmount(hold.product, amount),
-              }))
-            : hold !== null
-            ? [1, 5, 10].map((count) => ({
-                icon: "shopping-cart" as const, // "as const" = exactly this icon name, not any text
-                label: t("hold.sell", { count: count }),
-                // Not more than the shelf has (loose items have no count)
-                disabled: hold.product.trackStock && hold.product.stock < count,
-                onPress: () => handleSell(hold.product, count),
-              }))
-            : []
-        }
-        items={
-          hold !== null
-            ? [
-                ...(hold.product.trackStock
-                  ? [{ icon: "inventory" as const, label: t("hold.restock"), onPress: () => openRestockFor(hold.product) }]
-                  : []),
-                {
-                  icon: hold.product.favorite ? ("star" as const) : ("star-border" as const),
-                  label: hold.product.favorite ? t("hold.unfavorite") : t("hold.favorite"),
-                  onPress: () => toggleFavorite(hold.product),
-                },
-                {
-                  icon: "edit" as const,
-                  label: t("hold.edit"),
-                  onPress: () => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: hold.product.id } })),
-                },
-                { icon: "more-horiz" as const, label: t("hold.other"), onPress: () => openQuantity(hold.product) },
-              ]
-            : []
-        }
-      />
+      {/* Hold a card: the small menu by the finger (keeps its own state) */}
+      <CardHoldMenu openRef={openHoldRef} actionsRef={holdActionsRef} />
       {pinModal}
 
       {/* "✓ Sold 2 × Coke · ₱40.00" slides in at the top */}

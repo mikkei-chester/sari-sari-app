@@ -155,6 +155,7 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 Reanimated only.
 - Feedback 150–250 ms; sheets up to 350 ms; ease-out in, ease-in out; springs for press and the receipt ✓ pop (`ZoomIn.springify().damping(9)`).
 - Only `transform` and `opacity`.
+- **Hold** (long-press) fires after 350 ms (`HOLD_MS` in `PressableScale`); while held the item keeps shrinking slowly (0.97 → 0.92) so the hold shows it's working.
 - Lists fade in the first screen only (≤ 12 items, 25–40 ms stagger), nothing while scrolling.
 - Money counts up when it changes (`Money countUp`, 500 ms).
 - Delight only at peaks (sale done ✓ + haptic, goal reached).
