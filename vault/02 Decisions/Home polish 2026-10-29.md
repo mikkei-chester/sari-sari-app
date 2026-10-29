@@ -1,0 +1,37 @@
+---
+date: 2026-10-29
+status: doing
+---
+# Home polish 2026-10-29
+
+## Question
+Mikkei: make Home look app-store quality and make selling as fast as possible, without removing anything (keep the green look, logo, photos, long-press on cards; light + dark, Extra large text, hundreds of products, no heavy libraries).
+
+## Audit (what was wrong)
+1. After a sale the "Last sale · UNDO" bar appeared in the scrolling header and pushed every card down ~44 px → the next quick tap could hit the wrong product.
+2. Search and chips scroll away; deep in the list you scroll all the way back up.
+3. The products start far below the fold (greeting, search, money card, 2 tile rows, staples first).
+4. Product photos are tiny (36 px in the corner).
+5. Every chip tap replayed the cards' fade-in (~0.6 s): filtering felt slow.
+6. Sarry's greeting takes ~100 px at the top of the selling screen.
+7. Tile subtitles are 10 px: hard to read, and they add height.
+8. Extra large text squeezes 3 columns.
+9. Chips were 30 px tall (tap rule: 48).
+10. No feedback on the tapped card itself (the toast is far from the thumb).
+
+## Options
+- Leave as is.
+- Polish in 5 small steps (nothing removed), a screenshot after each.
+
+## Decision
+Polish (Mikkei, 2026-10-29: "go ahead", incl. the moves below).
+- **Step 1 (built):** last-sale bar → a pill docked above the tab bar (bottom 34 = clears the raised Scan button), with UNDO (still asks first) and × (hides it until the next sale); hidden while typing a search. UNDO is **blue** now: orange on white was ~3:1 contrast. Cards fade in only the first time Home shows products. Chips 36 px + hitSlop up/down.
+- Step 2: a sticky search + chips bar after scrolling past the dashboard.
+- Step 3: photo-first product card (photo / category icon fills the card width, 4:3), 2 columns at Large / Extra large text, a short ✓ flash on the sold card.
+- Step 4: compact top: smaller Sarry greeting (one-line bubble), Home tiles without subtitles (the More sheet keeps them), tighter money card.
+- Step 5: "Best sellers first" sort for the grid.
+
+## Why
+Selling is the 80 % job: the products must come sooner and never move under the finger (error prevention, Fitts). Photos are found faster than names (recognition over recall). Moves were approved first ([[Keep all fast operations on Home]]).
+
+Links: [[Compact product cards - 3 per row]] · [[Calmer Home tiles and Catalogue cards]] · [[Design References]]

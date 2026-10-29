@@ -3,7 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -249,6 +249,7 @@ type ProductCardProps = {
   cardRef?: RefObject<View | null>; // only the first card: a feature-tour stop
   item: Product;
   index: number;
+  fadeIn: boolean; // true only for the very first cards Home shows
   onSell: (product: Product) => void;
   onMore: (product: Product) => void;
   onHold: (product: Product, x: number, y: number) => void; // x, y = the finger
@@ -276,12 +277,12 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
   }
 
   return (
-    // Only the first 12 cards fade in (the first screen). Cards that appear
-    // while scrolling just show: animating hundreds of them made it slow.
+    // Only the first 12 cards fade in (the first screen), and only the first
+    // time. Cards that appear while scrolling or after a chip just show.
     <Animated.View
       ref={props.cardRef}
       collapsable={false}
-      entering={props.index < 12 ? FadeInDown.delay(props.index * 25).duration(260) : undefined}
+      entering={props.fadeIn && props.index < 12 ? FadeInDown.delay(props.index * 25).duration(260) : undefined}
       style={styles.gridCard}
     >
       {/* Tap = sell 1. Hold = the small menu by the finger (Sell 5 / 10,
@@ -417,6 +418,7 @@ function Chip(props: ChipProps) {
     <Pressable
       style={[styles.chip, { backgroundColor: background, borderColor: props.active ? strong : colors.border }]}
       onPress={props.onPress}
+      hitSlop={{ top: 6, bottom: 6 }} // up / down only: sideways it would overlap the next chip
       accessibilityRole="button"
       accessibilityState={{ selected: props.active }}
     >
@@ -477,6 +479,12 @@ export default function Index() {
   const [toastTone, setToastTone] = useState<"success" | "error">("success");
   // The sale that toast is about, for its UNDO button (null = no button)
   const [toastSale, setToastSale] = useState<RecentSale | null>(null);
+  // The last-sale pill's × : the sale it was closed for (a newer sale shows it again)
+  const [closedUndoId, setClosedUndoId] = useState<number | null>(null);
+  // Cards fade in only the first time Home shows products. After that (a chip,
+  // a search) they just appear: replaying the fade on every chip felt slow.
+  // A ref, not state: changing it must not redraw the screen.
+  const cardsFadedIn = useRef(false);
   // Today's sales goal from Settings (null = no goal, the bar is hidden)
   const [dailyGoal, setDailyGoal] = useState<number | null>(null);
   // The Restock tile: pick several products and how many arrived
@@ -576,6 +584,14 @@ export default function Index() {
       loadAll();
     }, [])
   );
+
+  // Runs after the screen is drawn: once the first cards are on the screen
+  // (and their fade has started), later cards don't fade
+  useEffect(() => {
+    if (products.length > 0) {
+      cardsFadedIn.current = true;
+    }
+  }, [products]);
 
   useEffect(() => {
     setTourTarget("search", searchRef);
@@ -1340,24 +1356,6 @@ export default function Index() {
             </View>
           ) : null}
 
-          {/* Only shown when there's a sale from the last 5 minutes */}
-          {recentSale !== null ? (
-            <View style={styles.undoBar}>
-              <SarryIcon name="history" size={font(22)} />
-              <Text style={styles.undoText} numberOfLines={1}>
-                {t("home.lastSale", { quantity: recentSale.quantity, name: recentSale.productName })}
-              </Text>
-              <Pressable
-                style={styles.undoButton}
-                onPress={() => confirmUndo(recentSale)}
-                hitSlop={8}
-                accessibilityRole="button"
-              >
-                <Text style={styles.undoButtonText}>{t("home.undo")}</Text>
-              </Pressable>
-            </View>
-          ) : null}
-
           {/* "Finish setting up Sarry · 3 of 7": until every step is done (or hidden) */}
           {!setupHidden && setupSteps.length > 0 && setupDone < setupSteps.length ? (
             <PressableScale
@@ -1506,6 +1504,12 @@ export default function Index() {
     </View>
   );
 
+  // The last-sale pill (a sale from the last 5 minutes): docked above the tab
+  // bar, NOT in the list. In the list it pushed every card down ~44 px right
+  // after a sale, so the next quick tap could land on the wrong product.
+  // Hidden while typing a search (the keyboard would lift it over the results).
+  const showUndoPill = recentSale !== null && recentSale.id !== closedUndoId && search === "";
+
   // Under the list: the person who owes the most, as a gentle reminder
   const footer =
     !isSearching && biggest !== null ? (
@@ -1593,7 +1597,9 @@ export default function Index() {
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         refreshControl={pull.control}
-        contentContainerStyle={styles.content}
+        // With the pill showing, extra room at the end so the last cards can
+        // scroll out from under it (this only grows the end: nothing moves)
+        contentContainerStyle={[styles.content, showUndoPill ? styles.contentWithPill : null]}
         // Lets you tap Sell / − / + while the keyboard is open
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
@@ -1631,6 +1637,7 @@ export default function Index() {
             <ProductCard
               item={item}
               index={index}
+              fadeIn={!cardsFadedIn.current}
               onSell={onSellCard}
               onMore={onMoreCard}
               onHold={onHoldCard}
@@ -1645,6 +1652,40 @@ export default function Index() {
         windowSize={7}
         removeClippedSubviews
       />
+
+      {/* "Last sale: 1 × Coke · UNDO · ×" floating above the tab bar */}
+      {showUndoPill && recentSale !== null ? (
+        <Animated.View
+          entering={FadeInDown.duration(200)}
+          exiting={FadeOut.duration(150)}
+          style={styles.undoDock}
+          pointerEvents="box-none"
+        >
+          <View style={styles.undoPill}>
+            <SarryIcon name="history" size={font(22)} />
+            <Text style={styles.undoText} numberOfLines={1}>
+              {t("home.lastSale", { quantity: recentSale.quantity, name: recentSale.productName })}
+            </Text>
+            <Pressable
+              style={({ pressed }) => [styles.undoButton, pressed ? styles.pressed : null]}
+              onPress={() => confirmUndo(recentSale)}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Text style={styles.undoButtonText}>{t("home.undo")}</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.undoClose, pressed ? styles.pressed : null]}
+              onPress={() => setClosedUndoId(recentSale.id)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
+            >
+              <Icon name="close" size={font(18)} color={colors.textMuted} />
+            </Pressable>
+          </View>
+        </Animated.View>
+      ) : null}
 
       {/* Long-press / ⋯ on a card: how many, then Sell (or open the product) */}
       <Sheet visible={qtyProduct !== null} title={qtyProduct !== null ? qtyProduct.name : ""} onClose={() => setQtyProduct(null)}>
@@ -2229,26 +2270,44 @@ function makeStyles({ colors, font }: Theme) {
       overflow: "hidden",
     },
 
-    // Undo bar
-    undoBar: {
+    // The last-sale pill, docked above the tab bar.
+    // bottom 34 = the raised Scan button sticks out 26 px above the bar, + 8
+    undoDock: {
+      position: "absolute",
+      left: 14,
+      right: 14,
+      bottom: 34,
+    },
+    undoPill: {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      paddingVertical: 2,
+      minHeight: 44, // grows with Large / Extra large text
       paddingLeft: 12,
-      paddingRight: 2,
-      borderRadius: radius.medium,
-      backgroundColor: colors.yellowBg,
-      marginBottom: 12,
+      paddingRight: 4,
+      borderRadius: 999,
+      backgroundColor: colors.card,
+      // It floats over the cards, so a bit more shadow than a card
+      ...cardShadow,
+      shadowOpacity: 0.16,
+      elevation: 6,
     },
     undoButton: {
-      paddingHorizontal: 12,
+      paddingHorizontal: 10,
       paddingVertical: 8,
     },
     undoButtonText: {
       fontSize: font(13),
       fontFamily: fonts.label,
-      color: colors.orange,
+      // Blue (a normal action): orange on white was too faint to read (3:1)
+      color: colors.blue,
+    },
+    undoClose: {
+      padding: 6,
+    },
+    // Room for the pill (44) + its gap, on top of the usual tab bar room
+    contentWithPill: {
+      paddingBottom: tabBarClearance + 56,
     },
     undoText: {
       flex: 1,
@@ -2411,7 +2470,7 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
-      minHeight: 30, // grows with Large / Extra large text
+      minHeight: 36, // grows with Large / Extra large text (+ hitSlop: a 48 px tap)
       paddingHorizontal: 11,
       borderRadius: 999, // a pill
       borderWidth: 1,

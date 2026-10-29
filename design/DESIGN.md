@@ -28,7 +28,7 @@ Every color comes from the theme (`useTheme().colors`); screens never write hex 
 | Danger / low stock | `red` | `#D93636` | `#E55B5B` | Low / out of stock, short, remove |
 | Expenses | `darkRed` | `#C0392B` | `#E2675A` | Money going out |
 | Utang (credit) | `purple` | `#7B3FB8` | `#A86CE4` | Everything utang |
-| Cash drawer | `orange` | `#E8710A` | `#F39243` | Drawer, closing the day, undo bar |
+| Cash drawer | `orange` | `#E8710A` | `#F39243` | Drawer, closing the day (not small text on white: ~3:1) |
 | Warm accent | `yellow` | `#F6B93B` | `#F8C863` | Highlights, daily goal bar |
 
 ### Soft tints (icon tiles, badges, chips)
