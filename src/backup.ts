@@ -49,6 +49,8 @@ async function makeBackupBytes(db: SQLiteDatabase): Promise<Uint8Array> {
        UNION
        SELECT file AS photo FROM snap_photos
        UNION
+       SELECT file AS photo FROM snap_nothing
+       UNION
        SELECT value AS photo FROM settings
        WHERE key IN ('qr_gcash', 'qr_maya') AND value IS NOT NULL`
     );

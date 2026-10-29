@@ -504,6 +504,10 @@ export const en = {
     pickOpen: "Open",
     pickAdd: "Add",
   },
+  snapNothing: {
+    title: "Not an item ({{count}} of {{max}})",
+    hint: "Photos of what Snap should ignore: your empty counter, your hand, your face. Take them where you sell, in the usual light. Snap never sells what looks like these.",
+  },
   snapTest: {
     needsDevBuild: "Snap needs the Sarry Dev app. Open this project in Sarry Dev instead of Expo Go.",
     intro: "Reads every Snap photo with the model, then shows how alike they are. Take at least 2 photos of 2 or more products first (on the product screen).",
@@ -540,6 +544,10 @@ export const en = {
     learned_one: "Snap also learned from 1 sale of this item.",
     removed: "Photo removed",
     couldntSave: "Couldn't save the photo",
+    forget: "Forget learned photos",
+    forgetTitle: "Forget learned photos?",
+    forgetMessage: "Snap forgets the {{count}} photos it kept from sales of this item. Your own photos stay.",
+    forgetMessage_one: "Snap forgets the 1 photo it kept from sales of this item. Your own photos stay.",
   },
   product: {
     favorite: "Add to Quick sell on Home",

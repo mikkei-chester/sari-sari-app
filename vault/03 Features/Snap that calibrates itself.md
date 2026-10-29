@@ -1,0 +1,30 @@
+---
+status: doing
+---
+# Snap that calibrates itself
+
+Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as products. And other stores won't open Snap test to calibrate: Snap has to tune itself and start careful.
+
+## Why it happened
+- Snap only asked "which product is this most like?" A face is always most like *something*; above the sure line (0.35) it got sold.
+- The empty counter was only learned under 0.2; hands and faces score 0.3–0.5. Undo's "wrong" was kept in memory only.
+- Tapping a tile after a wrong snap saved that picture (a face) as a learned photo of the product.
+
+## Steps
+1. **"Not an item" photos + Undo forgets the learned photo + Forget learned photos** (built 2026-10-29, ⚠ not tested)
+   - DB v18 `snap_nothing` (id, file, embedding). Snap test → "Not an item" card (`NothingPhotosCard`, up to 8).
+   - `scoreSnap` scores them as one more "product" (`NOTHING_ID` 0); `resultFor`: the best product must beat it by `NOTHING_LEAD` 0.05, else `nothing` = true (no sure / auto-sell / tap-sell). Hands-free: "not an item" → remembered as background. Readout shows "nothing 0.xx".
+   - `learnFromSnap` gives back the photo id; Undo on that sale → `forgetLearnedPhoto` (sell.tsx + CounterMode: `learnedSaleRef`).
+   - Product screen: "Forget learned photos" (`forgetLearnedPhotos`, asks first).
+   - Not done on purpose: Undo does NOT add a "Not an item" photo by itself. Undo also means "it was Salt, not Egg"; saving Salt as "nothing" would block Salt.
+2. **Auto-sell earned per product** (ask mode first, ~10 right picks with no Undo unlocks it, one Undo locks it; look-alikes always ask) + **score against "nothing"** instead of fixed numbers.
+3. **Auto-calibrate** in the background when Snap photos change + **photo coach** (blurry / looks like the counter / "add 1 more from another side").
+4. **Guided Snap setup** (empty counter → hand → items), reuses `NothingPhotosCard`.
+5. Later: learn the numbers from real taps / Undos.
+
+## Done when
+- [x] Step 1 built
+- [ ] Step 1 tested: face, hand, empty counter are never sold
+- [ ] Steps 2–4
+
+Links: [[Snap to identify]], [[Version 1.8 plan]], [[Polish and launch plan]]

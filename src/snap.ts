@@ -20,11 +20,14 @@ import {
   addSnapPhoto,
   deleteSnapPhoto,
   getLearnedSnapPhotos,
+  getNothingPhotos,
   getProductById,
   getSalesAroundThisHour,
   getSetting,
   getSnapPhotosForMatching,
   Product,
+  NothingPhoto,
+  setNothingEmbedding,
   setSetting,
   setSnapEmbedding,
   SnapPhotoForMatching,
@@ -494,6 +497,43 @@ export async function saveSnapEmbedding(db: SQLiteDatabase, photoId: number, fil
   embeddingCache.set(photoId, embedding);
 }
 
+// The same for the "Not an item" photos (their own table, so their own
+// Map: a nothing photo and a product photo can have the same id)
+const nothingCache = new Map<number, Float32Array>();
+
+async function nothingEmbedding(db: SQLiteDatabase, photo: NothingPhoto): Promise<Float32Array> {
+  const cached = nothingCache.get(photo.id);
+  if (cached !== undefined) {
+    return cached;
+  }
+  let embedding: Float32Array;
+  if (photo.embedding !== null) {
+    embedding = bytesToEmbedding(photo.embedding);
+  } else {
+    embedding = await embedPhoto(photoUri(photo.file));
+    await setNothingEmbedding(db, photo.id, embeddingToBytes(embedding));
+  }
+  nothingCache.set(photo.id, embedding);
+  return embedding;
+}
+
+// Every "Not an item" photo's numbers (an empty list = none taken yet)
+async function nothingEmbeddings(db: SQLiteDatabase): Promise<Float32Array[]> {
+  const photos = await getNothingPhotos(db);
+  const list: Float32Array[] = [];
+  for (const photo of photos) {
+    list.push(await nothingEmbedding(db, photo));
+  }
+  return list;
+}
+
+// Read one new "Not an item" photo with the model now
+export async function saveNothingEmbedding(db: SQLiteDatabase, photoId: number, file: string) {
+  const embedding = await embedPhoto(photoUri(file));
+  await setNothingEmbedding(db, photoId, embeddingToBytes(embedding));
+  nothingCache.set(photoId, embedding);
+}
+
 // Get Snap ready while the camera screen opens, so the first snap is quick:
 // load the model and the tuned numbers, run the model once on a blank
 // picture (the first run is always the slowest), and fill the memory cache.
@@ -510,6 +550,7 @@ export function prepareSnap(db: SQLiteDatabase): Promise<void> {
       for (const photo of photos) {
         await photoEmbedding(db, photo);
       }
+      await nothingEmbeddings(db);
     })();
     // If it failed, the next call tries again
     preparing.catch((error) => {
@@ -591,9 +632,26 @@ async function scoreSnap(db: SQLiteDatabase, crops: Float32Array[]): Promise<Sna
     const bonus = mostSold > 0 ? HABIT_BONUS * (sold / mostSold) : 0;
     matches.push({ productId: productId, score: best + bonus });
   }
+
+  // "Not an item" counts like one more product, with the id NOTHING_ID
+  // (no habit bonus). resultFor takes it out of the choices again.
+  const nothing = await nothingEmbeddings(db);
+  if (nothing.length > 0) {
+    let best = -1;
+    for (const crop of crops) {
+      best = Math.max(best, productScore(crop, nothing, null));
+    }
+    matches.push({ productId: NOTHING_ID, score: best });
+  }
   matches.sort((a, b) => b.score - a.score);
   return matches;
 }
+
+// The id "Not an item" gets in the scores. Real products start at 1.
+const NOTHING_ID = 0;
+// A product must beat "Not an item" by at least this much to count.
+// A first guess: the Sarry Dev readout shows both scores to tune it.
+export const NOTHING_LEAD = 0.05;
 
 // The Snap choices: the best 3 products, and how sure Sarry is
 export type SnapChoice = {
@@ -606,6 +664,8 @@ export type SnapResult = {
   sure: boolean; // false = even the best is below tuning.sure
   clearWinner: boolean; // true = good enough to auto-sell / add by itself
   tapWinner: boolean; // true = good enough to sell when Snap was TAPPED
+  nothing: boolean; // true = looks more like a "Not an item" photo: ignore it
+  nothingScore: number | null; // how alike to "Not an item" (null = no such photos)
   snap: EmbeddedImage; // the snap itself, to learn from after a sale
 };
 
@@ -625,9 +685,14 @@ export async function findTopSnapProducts(
 // Scores → the top 3 products and how sure Sarry is
 async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: EmbeddedImage): Promise<SnapResult> {
   const choices: SnapChoice[] = [];
+  let nothingScore: number | null = null;
   for (const match of matches) {
+    if (match.productId === NOTHING_ID) {
+      nothingScore = match.score;
+      continue; // not a choice
+    }
     if (choices.length === 3) {
-      break;
+      continue; // keep going: "Not an item" may come later in the list
     }
     const product = await getProductById(db, match.productId);
     if (product !== null) {
@@ -639,11 +704,16 @@ async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: Embedde
   // from the "sure" line, not from 0. Otherwise ANY view, even the empty
   // counter, looked far ahead and was registered.
   const second = choices.length > 1 ? choices[1].score : tuning.sure;
+  // Looks as much like the empty counter / a hand / a face as like the best
+  // product: it's nothing to sell, so no "sure", no auto-sell
+  const nothing = nothingScore !== null && first < nothingScore + NOTHING_LEAD;
   return {
     choices: choices,
-    sure: choices.length > 0 && first >= tuning.sure,
-    clearWinner: first >= tuning.autoScore && first - second >= tuning.autoLead,
-    tapWinner: first >= tuning.sure && first - second >= TAP_LEAD,
+    sure: !nothing && choices.length > 0 && first >= tuning.sure,
+    clearWinner: !nothing && first >= tuning.autoScore && first - second >= tuning.autoLead,
+    tapWinner: !nothing && first >= tuning.sure && first - second >= TAP_LEAD,
+    nothing: nothing,
+    nothingScore: nothingScore,
     snap: snap,
   };
 }
@@ -672,7 +742,8 @@ function jpegFromPixels(rgb: Uint8Array): Uint8Array {
 // reference photo ("learned"), so Snap gets better with every sale.
 // Keeps at most LEARNED_MAX learned photos per product (the oldest goes).
 // Never throws: learning is a bonus, and a sale must never fail because of it.
-export async function learnFromSnap(db: SQLiteDatabase, productId: number, snap: EmbeddedImage) {
+// Gives back the new photo's id (so Undo can forget it), or null.
+export async function learnFromSnap(db: SQLiteDatabase, productId: number, snap: EmbeddedImage): Promise<number | null> {
   try {
     const bytes = snap.smallUri !== "" ? await new File(snap.smallUri).bytes() : jpegFromPixels(snap.pixels!);
     const fileName = "snap-" + Date.now() + ".jpg";
@@ -689,8 +760,40 @@ export async function learnFromSnap(db: SQLiteDatabase, productId: number, snap:
       deletePhotoFile(learned[i].file);
       embeddingCache.delete(learned[i].id);
     }
+    return photoId;
   } catch (error) {
     console.log("Snap couldn't learn from this sale:", error);
+    return null;
+  }
+}
+
+// Undo on a sale Snap learned from: that snap may show the wrong item, so
+// forget it (row + file). Never throws, like learnFromSnap.
+export async function forgetLearnedPhoto(db: SQLiteDatabase, photoId: number) {
+  try {
+    const row = await db.getFirstAsync<{ file: string }>(
+      "SELECT file FROM snap_photos WHERE id = ? AND learned = 1",
+      photoId
+    );
+    if (row === null) {
+      return; // already gone (pushed out by newer ones)
+    }
+    await deleteSnapPhoto(db, photoId);
+    deletePhotoFile(row.file);
+    embeddingCache.delete(photoId);
+  } catch (error) {
+    console.log("Snap couldn't forget the photo:", error);
+  }
+}
+
+// "Forget learned photos" on the product screen: every photo Snap kept
+// after sales of this product goes. The photos I took myself stay.
+export async function forgetLearnedPhotos(db: SQLiteDatabase, productId: number) {
+  const learned = await getLearnedSnapPhotos(db, productId);
+  for (const photo of learned) {
+    await deleteSnapPhoto(db, photo.id);
+    deletePhotoFile(photo.file);
+    embeddingCache.delete(photo.id);
   }
 }
 
@@ -735,6 +838,9 @@ export function scoresNote(result: SnapResult): string {
   const parts: string[] = [];
   for (const choice of result.choices.slice(0, 2)) {
     parts.push(choice.product.name + " " + choice.score.toFixed(2));
+  }
+  if (result.nothingScore !== null) {
+    parts.push("nothing " + result.nothingScore.toFixed(2));
   }
   return parts.join(" · ");
 }
@@ -836,6 +942,11 @@ export class HandsFreeSnap {
     if (result.choices.length === 0) {
       return { kind: "nothing", note: "no Snap photos yet" };
     }
+    if (result.nothing) {
+      this.addBackground(now); // a "Not an item" view: skip it next time too
+      this.votes = [];
+      return { kind: "nothing", note: "not an item: " + scoresNote(result) };
+    }
     if (result.choices[0].score < BACKGROUND_MAX) {
       this.addBackground(now); // clearly nothing: remember the empty counter
       this.votes = [];
@@ -858,7 +969,7 @@ export class HandsFreeSnap {
 const VERY_CLEAR_EXTRA = 0.1;
 
 function isVeryClear(result: SnapResult): boolean {
-  if (result.choices.length === 0) {
+  if (result.choices.length === 0 || result.nothing) {
     return false;
   }
   const first = result.choices[0].score;

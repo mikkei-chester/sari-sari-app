@@ -354,6 +354,17 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     CREATE INDEX IF NOT EXISTS idx_snap_photos_product ON snap_photos (product_id);
   `);
 
+  // v18: "Not an item" photos for Snap: the empty counter, a hand, a face.
+  // A view that looks more like these than like any product is ignored.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS snap_nothing (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      file TEXT NOT NULL,
+      embedding BLOB,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
   // A new install starts with NO products (no sample ones): the store adds
   // its own (Add, Scan, or Essentials). Phones that already have products
   // keep them, nothing is deleted here.
@@ -2362,6 +2373,33 @@ export async function getSnapPhotosForMatching(db: SQLiteDatabase): Promise<Snap
      JOIN products ON products.id = snap_photos.product_id
      WHERE products.archived = 0`
   );
+}
+
+// ─── "Not an item" photos (snap_nothing) ────────────────────────────
+
+export type NothingPhoto = {
+  id: number;
+  file: string;
+  embedding: Uint8Array | null; // null = not read by the model yet
+};
+
+export async function getNothingPhotos(db: SQLiteDatabase): Promise<NothingPhoto[]> {
+  return await db.getAllAsync<NothingPhoto>("SELECT id, file, embedding FROM snap_nothing ORDER BY id");
+}
+
+// Gives back the new photo's id
+export async function addNothingPhoto(db: SQLiteDatabase, file: string): Promise<number> {
+  const result = await db.runAsync("INSERT INTO snap_nothing (file) VALUES (?)", file);
+  return result.lastInsertRowId;
+}
+
+export async function setNothingEmbedding(db: SQLiteDatabase, id: number, bytes: Uint8Array) {
+  await db.runAsync("UPDATE snap_nothing SET embedding = ? WHERE id = ?", bytes, id);
+}
+
+// Removes the row only. The file stays, so Undo can put the row back.
+export async function deleteNothingPhoto(db: SQLiteDatabase, id: number) {
+  await db.runAsync("DELETE FROM snap_nothing WHERE id = ?", id);
 }
 
 // Removes the row only. The file stays, so Undo can put the row back.

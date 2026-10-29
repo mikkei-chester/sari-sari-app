@@ -140,6 +140,7 @@ Prices change. Saving the price at the time of sale keeps old sales totals corre
 - v14: `products.other_names` TEXT ("yelo, ice tubig", lowercase, NULL = none): search finds the product by these words too.
 - v15: table `snap_photos` (id, product_id → products, file TEXT, created_at): 3–5 reference photos per no-barcode product for [[Snap to identify]]. Backups carry the files.
 - v17: `snap_photos.learned` INTEGER 0/1 (1 = kept by Snap after a sale, max 7 per product). Indexes (2026-10-28): `idx_sales_sold_at`, `idx_sales_product`, `idx_utang_entries_customer`, `idx_utang_payments_customer`, `idx_snap_photos_product`.
+- v18: `snap_nothing` (id, file, embedding BLOB, created_at): "Not an item" photos Snap ignores (empty counter, hand, face). In backups (photos too).
 - v16: `snap_photos.embedding` BLOB (the model's 1024 numbers as 4096 bytes, NULL = not read yet).
 
 ## v13: promise to pay

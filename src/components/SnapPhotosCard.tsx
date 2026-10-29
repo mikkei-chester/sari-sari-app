@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
+import Button from "@/components/Button";
 import Card from "@/components/Card";
 import SarryIcon from "@/components/SarryIcon";
 import {
@@ -16,7 +17,7 @@ import {
 } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
+import { forgetLearnedPhotos, saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 import { fonts, radius } from "@/theme";
 import { showUndo } from "@/undo";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -109,6 +110,29 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
     }
   }
 
+  // "Forget learned photos": Snap may have learned from a wrong snap (a
+  // hand, a face, another item). Ask first: the files are deleted for good.
+  function askForget() {
+    if (productId === null) {
+      return;
+    }
+    sarryAlert(t("snap.forgetTitle"), t("snap.forgetMessage", { count: learnedCount }), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("snap.forget"),
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await forgetLearnedPhotos(db, productId);
+            await load();
+          } catch (error) {
+            sarryAlert(t("snap.couldntSave"), String(error));
+          }
+        },
+      },
+    ]);
+  }
+
   return (
     <Card style={props.style}>
       <Text style={styles.title}>{t("snap.title", { count: shown.length, max: SNAP_MAX })}</Text>
@@ -137,7 +161,19 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
         ) : null}
       </View>
       {shown.length > 0 ? <Text style={styles.small}>{t("snap.tapToRemove")}</Text> : null}
-      {learnedCount > 0 ? <Text style={styles.small}>{t("snap.learned", { count: learnedCount })}</Text> : null}
+      {learnedCount > 0 ? (
+        <>
+          <Text style={styles.small}>{t("snap.learned", { count: learnedCount })}</Text>
+          <Button
+            title={t("snap.forget")}
+            color="grey"
+            outline
+            size="small"
+            onPress={askForget}
+            style={styles.forget}
+          />
+        </>
+      ) : null}
     </Card>
   );
 }
@@ -177,6 +213,10 @@ function makeStyles({ colors, font }: Theme) {
     },
     pressed: {
       opacity: 0.7,
+    },
+    forget: {
+      alignSelf: "flex-start",
+      marginTop: 8,
     },
     addText: {
       fontSize: font(11),

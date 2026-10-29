@@ -23,6 +23,7 @@ import {
   frameInfo,
   HandsFreeLook,
   HandsFreeSnap,
+  forgetLearnedPhoto,
   learnFromSnap,
   LiveFrame,
   prepareSnap,
@@ -118,6 +119,10 @@ export default function SellScreen() {
   const tapCountRef = useRef(0);
   // The sale hands-free Snap made last (its id), so Undo can tell it "wrong"
   const handsFreeSaleRef = useRef<number | null>(null);
+  // The last sale Snap learned from (a tapped Snap choice): its sale id and
+  // the learned photo's id (a Promise: learning finishes in the background).
+  // Undo on that sale = it was the wrong item, so Snap forgets that photo.
+  const learnedSaleRef = useRef<{ saleId: number; photoId: Promise<number | null> } | null>(null);
   // Sarry Dev only: what hands-free Snap saw last (to tune its numbers)
   const [snapReadout, setSnapReadout] = useState("");
 
@@ -266,9 +271,10 @@ export default function SellScreen() {
 
   // A product tapped in the Snap choices: sell it (or show its price), and
   // let Snap learn from this snap (no await: the sale doesn't wait for it)
-  function handleSnapPick(product: Product) {
+  async function handleSnapPick(product: Product) {
+    let learning: Promise<number | null> | null = null;
     if (snapResult !== null) {
-      learnFromSnap(db, product.id, snapResult.snap);
+      learning = learnFromSnap(db, product.id, snapResult.snap);
     }
     setSnapResult(null);
     if (mode === "price") {
@@ -277,7 +283,10 @@ export default function SellScreen() {
       setMessage(t("price.scanNext"));
       setMessageIsError(false);
     } else {
-      sellOne(product);
+      const saleId = await sellOne(product);
+      if (saleId !== null && learning !== null) {
+        learnedSaleRef.current = { saleId: saleId, photoId: learning };
+      }
     }
   }
 
@@ -385,6 +394,15 @@ export default function SellScreen() {
         // Hands-free got it wrong: that view now counts as "nothing here"
         handsFreeRef.current.wasWrong();
         handsFreeSaleRef.current = null;
+      }
+      if (learnedSaleRef.current !== null && last.saleId === learnedSaleRef.current.saleId) {
+        const learning = learnedSaleRef.current.photoId;
+        learnedSaleRef.current = null;
+        learning.then((photoId) => {
+          if (photoId !== null) {
+            forgetLearnedPhoto(db, photoId);
+          }
+        });
       }
       setMessage(`Undone: ${last.name}`);
       setMessageIsError(false);
