@@ -190,6 +190,10 @@ export const en = {
     out: "OUT",
     alertAt: "alert at {{count}}",
     allGood: "Everything is stocked.",
+    quickHint: "Tap +1 to restock at once (UNDO if it's wrong). Tap an item for another amount.",
+    quickLabel: "Restock {{name}}: {{amount}}",
+    restocked: "Restocked {{name}} {{amount}} ({{pieces}} pcs)",
+    otherAmount: "Restock {{name}}, choose the amount",
   },
 
   // The receipt after a basket (Scan to sell, Counter Mode)

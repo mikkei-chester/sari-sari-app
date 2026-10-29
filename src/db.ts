@@ -755,7 +755,8 @@ export async function restock(
   productId: number,
   quantity: number,
   newCost?: number
-) {
+): Promise<number> {
+  let restockId = 0;
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       "UPDATE products SET stock = stock + ? WHERE id = ?",
@@ -763,11 +764,12 @@ export async function restock(
       productId
     );
 
-    await db.runAsync(
+    const result = await db.runAsync(
       "INSERT INTO restocks (product_id, quantity) VALUES (?, ?)",
       productId,
       quantity
     );
+    restockId = result.lastInsertRowId;
 
     if (newCost !== undefined) {
       await db.runAsync("UPDATE products SET cost = ? WHERE id = ?", newCost, productId);
@@ -778,6 +780,24 @@ export async function restock(
       "UPDATE shopping_list SET checked = 1, stocked = 1 WHERE product_id = ? AND stocked = 0",
       productId
     );
+  });
+  // The new restocks row's id (for Undo)
+  return restockId;
+}
+
+// Undo a restock (the quick +1 case on Low stock): stock back down and the
+// restocks row gone. The puhunan isn't touched (a quick restock never changes it).
+export async function undoRestock(db: SQLiteDatabase, restockId: number) {
+  await db.withTransactionAsync(async () => {
+    const row = await db.getFirstAsync<{ product_id: number; quantity: number }>(
+      "SELECT product_id, quantity FROM restocks WHERE id = ?",
+      restockId
+    );
+    if (row === null) {
+      return; // already gone
+    }
+    await db.runAsync("UPDATE products SET stock = stock - ? WHERE id = ?", row.quantity, row.product_id);
+    await db.runAsync("DELETE FROM restocks WHERE id = ?", restockId);
   });
 }
 

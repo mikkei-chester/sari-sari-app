@@ -2,15 +2,17 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Share, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
-import { getLowStockProducts, Product, restock } from "@/db";
-import { RestockPreset, suggestRestock } from "@/packs";
+import { getLowStockProducts, Product, restock, undoRestock } from "@/db";
+import { keyTap } from "@/feedback";
+import { presetPieces, presetText, RestockPreset, suggestRestock } from "@/packs";
+import { showUndo } from "@/undo";
 import { cardShadow, fonts, radius } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
@@ -47,6 +49,27 @@ export default function LowStockScreen() {
   function restockOne(product: Product) {
     setPreset([suggestRestock(product)]);
     setPickerOpen(true);
+  }
+
+  // The row's +1 button: restock the suggested amount at once (no picker),
+  // with UNDO in case it was the wrong item or amount
+  async function quickRestock(product: Product) {
+    keyTap();
+    const preset = suggestRestock(product);
+    const pieces = presetPieces(product, preset);
+    try {
+      const restockId = await restock(db, product.id, pieces);
+      await loadProducts(); // it leaves the list when it's stocked enough
+      showUndo(
+        t("lowStock.restocked", { name: product.name, amount: presetText(product, preset), pieces: pieces }),
+        async () => {
+          await undoRestock(db, restockId);
+          await loadProducts();
+        }
+      );
+    } catch (error) {
+      sarryAlert(t("home.couldntRestock"), String(error));
+    }
   }
 
   // Every low product → all picked, each with its suggested amount
@@ -124,12 +147,19 @@ export default function LowStockScreen() {
             {products.length > 0 && tipShowing === false ? (
               <SarrySays pose="counting" size={52} text={t("sarrySays.lowCounted", { count: products.length })} />
             ) : null}
+            {products.length > 0 ? <Text style={styles.hint}>{t("lowStock.quickHint")}</Text> : null}
           </View>
         }
         // Shown instead of the list when there are no items
         ListEmptyComponent={<EmptyState icon="checkmark-circle-outline" title={t("lowStock.allGood")} />}
         renderItem={({ item }) => (
-          <View style={styles.row}>
+          // Tap the item = the picker (another amount); the button = +1 at once
+          <Pressable
+            style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+            onPress={() => restockOne(item)}
+            accessibilityRole="button"
+            accessibilityLabel={t("lowStock.otherAmount", { name: item.name })}
+          >
             <View style={styles.flex1}>
               <Text style={styles.name} numberOfLines={2}>
                 {item.name}
@@ -140,8 +170,18 @@ export default function LowStockScreen() {
                 {t("lowStock.alertAt", { count: item.lowStockLevel })}
               </Text>
             </View>
-            <Button title={t("lowStock.restock")} color="green" outline size="small" onPress={() => restockOne(item)} />
-          </View>
+            <Button
+              title={presetText(item, suggestRestock(item))}
+              mIcon="add"
+              color="green"
+              size="small"
+              onPress={() => quickRestock(item)}
+              accessibilityLabel={t("lowStock.quickLabel", {
+                name: item.name,
+                amount: presetText(item, suggestRestock(item)),
+              })}
+            />
+          </Pressable>
         )}
       />
 
@@ -186,6 +226,14 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.text, // dark mode: never the default black
       fontSize: font(16),
       fontFamily: fonts.bodySemibold,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    hint: {
+      fontSize: font(13),
+      color: colors.textMuted,
+      marginBottom: 8,
     },
     stock: {
       fontFamily: fonts.label,
