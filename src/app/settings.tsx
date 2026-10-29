@@ -94,7 +94,7 @@ export default function SettingsScreen() {
   // Beep on a good scan (the vibration is always on)
   const [soundOn, setSoundOn] = useState(true);
   // Snap: sell by itself when Sarry is very sure (off by default)
-  const [snapAuto, setSnapAuto] = useState(true);
+  const [snapAuto, setSnapAuto] = useState(false);
   // Snap: recognize items without tapping Snap (on unless turned off)
   const [handsFree, setHandsFree] = useState(true);
   // Reminders (phone notifications): which are on, and the closing hour
@@ -144,8 +144,10 @@ export default function SettingsScreen() {
     getSetting(db, "auto_backup_at")
       .then(setAutoBackupAt)
       .catch((error) => console.log("Couldn't load the backup time:", error));
-    getSetting(db, "snap_auto_sell")
-      .then((saved) => setSnapAuto(saved !== "0"))
+    // Ask mode by default: Snap only sells by itself when this is turned on
+    // (a new key, so every phone starts in ask mode again)
+    getSetting(db, "snap_sells_itself")
+      .then((saved) => setSnapAuto(saved === "1"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
@@ -167,7 +169,7 @@ export default function SettingsScreen() {
 
   function toggleSnapAuto(on: boolean) {
     setSnapAuto(on);
-    setSetting(db, "snap_auto_sell", on ? "1" : "0").catch((error) =>
+    setSetting(db, "snap_sells_itself", on ? "1" : "0").catch((error) =>
       console.log("Couldn't save the Snap choice:", error)
     );
   }

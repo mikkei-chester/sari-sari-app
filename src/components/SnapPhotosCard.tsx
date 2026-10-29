@@ -8,8 +8,8 @@ import Card from "@/components/Card";
 import SarryIcon from "@/components/SarryIcon";
 import {
   addSnapPhoto,
-  countLearnedSnapPhotos,
   deleteSnapPhoto,
+  getLearnedSnapPhotos,
   getSnapPhotos,
   SNAP_MAX,
   SNAP_MIN,
@@ -42,7 +42,10 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
   const productId = props.productId;
   // A saved product's photos (from the database)
   const [saved, setSaved] = useState<SnapPhoto[]>([]);
-  const [learnedCount, setLearnedCount] = useState(0);
+  // The photos Snap kept after sales: shown too, so a bad one (a hand, a
+  // face) can be seen and removed
+  const [learned, setLearned] = useState<SnapPhoto[]>([]);
+  const learnedCount = learned.length;
 
   async function load() {
     if (productId === null) {
@@ -50,7 +53,7 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
     }
     try {
       setSaved(await getSnapPhotos(db, productId));
-      setLearnedCount(await countLearnedSnapPhotos(db, productId));
+      setLearned(await getLearnedSnapPhotos(db, productId));
     } catch (error) {
       console.log("Couldn't load the Snap photos:", error);
     }
@@ -103,6 +106,23 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
       await load();
       showUndo(t("snap.removed"), async () => {
         await addSnapPhoto(db, productId, file);
+        await load();
+      });
+    } catch (error) {
+      sarryAlert(t("snap.couldntSave"), String(error));
+    }
+  }
+
+  // Tap a learned photo: remove it (with Undo, like my own photos)
+  async function removeLearned(photo: SnapPhoto) {
+    if (productId === null) {
+      return;
+    }
+    try {
+      await deleteSnapPhoto(db, photo.id);
+      await load();
+      showUndo(t("snap.removed"), async () => {
+        await addSnapPhoto(db, productId, photo.file, true);
         await load();
       });
     } catch (error) {
@@ -164,6 +184,19 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
       {learnedCount > 0 ? (
         <>
           <Text style={styles.small}>{t("snap.learned", { count: learnedCount })}</Text>
+          <View style={styles.row}>
+            {learned.map((photo) => (
+              <Pressable
+                key={photo.id}
+                onPress={() => removeLearned(photo)}
+                accessibilityRole="button"
+                accessibilityLabel={t("snap.remove")}
+              >
+                <Image source={{ uri: photoUri(photo.file) }} style={styles.thumbSmall} />
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.small}>{t("snap.learnedHint")}</Text>
           <Button
             title={t("snap.forget")}
             color="grey"
@@ -202,6 +235,12 @@ function makeStyles({ colors, font }: Theme) {
       width: 72,
       height: 72,
       borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
+    },
+    thumbSmall: {
+      width: 52,
+      height: 52,
+      borderRadius: radius.small,
       backgroundColor: colors.greyBg,
     },
     addTile: {

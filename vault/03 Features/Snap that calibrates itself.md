@@ -17,6 +17,7 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
    - `learnFromSnap` gives back the photo id; Undo on that sale → `forgetLearnedPhoto` (sell.tsx + CounterMode: `learnedSaleRef`).
    - Product screen: "Forget learned photos" (`forgetLearnedPhotos`, asks first).
    - Not done on purpose: Undo does NOT add a "Not an item" photo by itself. Undo also means "it was Salt, not Egg"; saving Salt as "nothing" would block Salt.
+1b. **After "face sold as Salt"** ([[Snap sells my face as Salt]], built 2026-10-29, ⚠ not tested): learned photos shown on the product screen (tap to remove); `learnFromSnap(db, id, result)` skips blurry snaps and ones that don't beat "Not an item"; no "very clear at once"; **ask mode by default** (setting `snap_sells_itself`, off; replaces `snap_auto_sell`, covers hands-free too).
 2. **Auto-sell earned per product** (ask mode first, ~10 right picks with no Undo unlocks it, one Undo locks it; look-alikes always ask) + **score against "nothing"** instead of fixed numbers.
 3. **Auto-calibrate** in the background when Snap photos change + **photo coach** (blurry / looks like the counter / "add 1 more from another side").
 4. **Guided Snap setup** (empty counter → hand → items), reuses `NothingPhotosCard`.
@@ -24,6 +25,7 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
 
 ## Done when
 - [x] Step 1 built
+- [x] Step 1b built (ask mode, visible learned photos, learning guard)
 - [ ] Step 1 tested: face, hand, empty counter are never sold
 - [ ] Steps 2–4
 

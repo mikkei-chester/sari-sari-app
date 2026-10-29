@@ -101,7 +101,7 @@ export default function CounterMode() {
   const [snapPaused, setSnapPaused] = useState(false);
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
   // Settings → "Snap sells by itself when sure" (on unless turned off)
-  const [snapAuto, setSnapAuto] = useState(true);
+  const [snapAuto, setSnapAuto] = useState(false);
   // Settings → "Hands-free Snap" (on unless turned off), and its watcher
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(new HandsFreeSnap());
@@ -125,8 +125,10 @@ export default function CounterMode() {
       return;
     }
     prepareSnap(db).catch(() => {});
-    getSetting(db, "snap_auto_sell")
-      .then((saved) => setSnapAuto(saved !== "0"))
+    // Ask mode by default: Snap only sells by itself when this is turned on
+    // (a new key, so every phone starts in ask mode again)
+    getSetting(db, "snap_sells_itself")
+      .then((saved) => setSnapAuto(saved === "1"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
@@ -156,7 +158,8 @@ export default function CounterMode() {
       return;
     }
     setScanning(false); // rest the camera, like after a barcode
-    if (look.kind === "choose") {
+    // Ask mode: even a clear match only shows the 3 choices (you tap it)
+    if (look.kind === "choose" || !snapAuto) {
       setSnapPaused(true);
       setSnapResult(look.result);
     } else {
@@ -329,7 +332,7 @@ export default function CounterMode() {
   async function handleSnapPicked(product: Product) {
     let learning: Promise<number | null> | null = null;
     if (snapResult !== null) {
-      learning = learnFromSnap(db, product.id, snapResult.snap);
+      learning = learnFromSnap(db, product.id, snapResult);
     }
     closeSnap();
     const saleId = await sellSnapped(product);

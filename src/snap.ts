@@ -743,7 +743,25 @@ function jpegFromPixels(rgb: Uint8Array): Uint8Array {
 // Keeps at most LEARNED_MAX learned photos per product (the oldest goes).
 // Never throws: learning is a bonus, and a sale must never fail because of it.
 // Gives back the new photo's id (so Undo can forget it), or null.
-export async function learnFromSnap(db: SQLiteDatabase, productId: number, snap: EmbeddedImage): Promise<number | null> {
+// Only learns from a GOOD snap: sharp, and the picked product clearly beats
+// "Not an item". A junk snap (a face, a hand) saved as a product's photo
+// made Snap sell a face as Salt (2026-10-29).
+export async function learnFromSnap(db: SQLiteDatabase, productId: number, result: SnapResult): Promise<number | null> {
+  const snap = result.snap;
+  if (snap.sharpness < SHARP_MIN) {
+    return null; // blurry
+  }
+  if (result.nothingScore !== null) {
+    let picked: SnapChoice | null = null;
+    for (const choice of result.choices) {
+      if (choice.product.id === productId) {
+        picked = choice;
+      }
+    }
+    if (picked === null || picked.score < result.nothingScore + NOTHING_LEAD) {
+      return null; // looks as much like "Not an item" as like this product
+    }
+  }
   try {
     const bytes = snap.smallUri !== "" ? await new File(snap.smallUri).bytes() : jpegFromPixels(snap.pixels!);
     const fileName = "snap-" + Date.now() + ".jpg";
@@ -914,17 +932,12 @@ export class HandsFreeSnap {
       return { kind: "nothing", note: "empty counter" };
     }
 
-    // 1. Only a still picture (like the one before) is checked... unless
-    //    this one picture is already VERY clear: then register it now,
-    //    without waiting for a second picture (the quick case at a busy counter)
+    // 1. Only a still picture (like the one before) is checked. One picture
+    //    alone never decides: it sold a face as Salt (2026-10-29).
     const stillness = before === null ? 0 : similarity(now, before.main.embedding);
     if (stillness < STILL) {
       this.votes = [];
       const single = await resultFor(db, await scoreSnap(db, look.crops.map((crop) => crop.embedding)), look.main);
-      if (isVeryClear(single)) {
-        this.handled = now;
-        return { kind: "sell", result: single, note: "very clear at once: " + scoresNote(single) };
-      }
       return { kind: "nothing", note: (before === null ? "looking" : "moving (" + stillness.toFixed(2) + ")") + " · " + scoresNote(single) };
     }
 
@@ -962,19 +975,6 @@ export class HandsFreeSnap {
     }
     return { kind: "choose", result: result, note: "close: " + scoresNote(result) + votesNote };
   }
-}
-
-// One picture is enough when it's well past the clear line AND far ahead
-// of number 2 (0.1 more than a normal clear winner needs, on both)
-const VERY_CLEAR_EXTRA = 0.1;
-
-function isVeryClear(result: SnapResult): boolean {
-  if (result.choices.length === 0 || result.nothing) {
-    return false;
-  }
-  const first = result.choices[0].score;
-  const second = result.choices.length > 1 ? result.choices[1].score : tuning.sure; // see resultFor
-  return first >= tuning.autoScore + VERY_CLEAR_EXTRA && first - second >= tuning.autoLead + VERY_CLEAR_EXTRA;
 }
 
 // Several pictures' scores → one list: each product's average score
