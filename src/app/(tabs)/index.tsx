@@ -1613,30 +1613,48 @@ export default function Index() {
                 )}
               </View>
 
-              {/* Two small cards: today's sales, and the utang outside */}
+              {/* Today's sales | the utang outside: one slim line of two
+                  halves (they were two boxed cards, ~40 px taller). Same
+                  numbers; the "39 items sold" line sits next to the amount. */}
               <View style={styles.miniRow}>
-                <View style={styles.miniCard}>
-                  <Text style={styles.miniLabel}>{t("home.totalSalesToday")}</Text>
-                  <Money value={today.pesos} size={16} color={colors.white} hidden={hideMoney} />
-                  <Text style={styles.miniSub}>{t("home.itemsSoldCount", { count: today.items })}</Text>
+                <View style={styles.miniHalf}>
+                  <Text style={styles.miniLabel} numberOfLines={1}>
+                    {t("home.totalSalesToday")}
+                  </Text>
+                  <View style={styles.miniValueRow}>
+                    <Money value={today.pesos} size={15} color={colors.white} hidden={hideMoney} />
+                    <Text style={styles.miniSub} numberOfLines={1}>
+                      · {t("home.itemsSoldCount", { count: today.items })}
+                    </Text>
+                  </View>
                 </View>
-                <Pressable style={styles.miniCard} onPress={() => router.push("/customers")} accessibilityRole="button">
+                <View style={styles.miniDivider} />
+                <Pressable
+                  style={({ pressed }) => [styles.miniHalf, pressed ? styles.pressed : null]}
+                  onPress={() => router.push("/customers")}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
                   <View style={styles.miniLabelRow}>
-                    <Text style={[styles.miniLabel, styles.flex1]} numberOfLines={1}>
+                    <Text style={[styles.miniLabel, styles.flexShrink]} numberOfLines={1}>
                       {t("home.utangBalance")}
                     </Text>
                     {peopleOld > 0 ? (
                       <Text style={styles.dueBadge}>{t("home.dueCount", { count: peopleOld })}</Text>
                     ) : null}
+                    <Icon name="chevron-right" size={font(14)} color={colors.white} />
                   </View>
-                  <Money value={utangTotal} size={16} color={colors.white} hidden={hideMoney} />
-                  <Text style={styles.miniSub} numberOfLines={1}>
-                    {today.paymentsReceived > 0
-                      ? t("home.paidToday", { amount: formatPeso(today.paymentsReceived) })
-                      : peopleOwing === 0
-                        ? t("home.nobodyOwes")
-                        : t("utang.peopleOweMany", { count: peopleOwing })}
-                  </Text>
+                  <View style={styles.miniValueRow}>
+                    <Money value={utangTotal} size={15} color={colors.white} hidden={hideMoney} />
+                    <Text style={styles.miniSub} numberOfLines={1}>
+                      ·{" "}
+                      {today.paymentsReceived > 0
+                        ? t("home.paidToday", { amount: formatPeso(today.paymentsReceived) })
+                        : peopleOwing === 0
+                          ? t("home.nobodyOwes")
+                          : t("utang.peopleOweMany", { count: peopleOwing })}
+                    </Text>
+                  </View>
                 </Pressable>
               </View>
 
@@ -1683,10 +1701,10 @@ export default function Index() {
             </PressableScale>
           ) : null}
 
-          {/* Fast operations: the first 5 tiles + "More", 3 per row (Settings can hide them) */}
+          {/* Fast operations: the first 5 tiles + "More", 3 per row (Settings can hide them).
+              No "FAST OPERATIONS" heading: the tiles say what they are (~30 px more for products) */}
           {showTiles ? (
             <>
-            <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
             <View style={styles.tileGrid} ref={tilesRef} collapsable={false}>
               {shownOps.slice(0, HOME_TILES).map((op, index) => (
                 <Tile key={op.title} index={index} {...op} compact />
@@ -1753,7 +1771,7 @@ export default function Index() {
           ) : (
             <View style={styles.sectionRow}>
               <Text style={[styles.sectionCaps, styles.flex1, styles.noMargin]}>{t("home.inventory")}</Text>
-              <Text style={styles.sectionHint}>{t("home.totalItems", { count: products.length })}</Text>
+              {/* (No "Total: 5 items" here: the All (5) chip right under says it) */}
               {/* The Catalogue: all products as big picture cards */}
               <Pressable onPress={() => router.push("/catalogue")} hitSlop={10} accessibilityRole="link">
                 <Text style={styles.seeAll}>{t("home.seeAll")} ›</Text>
@@ -2508,30 +2526,40 @@ function makeStyles({ colors, font }: Theme) {
     },
     miniRow: {
       flexDirection: "row",
-      gap: 8,
+      gap: 12,
       marginTop: 10,
       paddingTop: 10,
       borderTopWidth: 1,
       borderTopColor: "rgba(255, 255, 255, 0.18)",
     },
-    miniCard: {
+    // One half of the line: a small label, then the amount + a short note
+    miniHalf: {
       flex: 1,
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: radius.medium,
-      backgroundColor: "rgba(0, 0, 0, 0.12)", // a little darker than the card
+      gap: 2,
+    },
+    // The thin line between the two halves
+    miniDivider: {
+      width: 1,
+      backgroundColor: "rgba(255, 255, 255, 0.18)",
+    },
+    miniValueRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
     },
     miniLabelRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
     },
+    flexShrink: {
+      flexShrink: 1, // may get narrower (and cut with …) so the rest fits
+    },
     miniLabel: {
       fontSize: font(11),
       fontFamily: fonts.body,
       color: colors.white,
       opacity: 0.85,
-      marginBottom: 2,
     },
     goalBox: {
       marginTop: 12,
@@ -2554,11 +2582,11 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.white,
     },
     miniSub: {
-      fontSize: font(10),
+      flexShrink: 1, // the note gets cut with … before the amount does
+      fontSize: font(11),
       fontFamily: fonts.body,
       color: colors.white,
-      opacity: 0.75,
-      marginTop: 2,
+      opacity: 0.8,
     },
     dueBadge: {
       fontSize: font(9),
