@@ -32,7 +32,7 @@ version: 1.7.0
 ## Saturday test pass (Sarry Dev, Mikkei's phone + father's phone)
 Write down anything that breaks or confuses; fix Saturday, then freeze (no new features).
 - [ ] Scan to sell: barcode sells; Snap pill → "Looks like X" card → Tap to sell; "Not it?" chip; None
-- [ ] Hands-free: an item Snap knows (5 right picks) sells by itself; a new item asks; face / hand / empty counter never sell
+- [ ] Hands-free: an item Snap knows (3 right picks in a row; product screen says "Snap knows this item") sells by itself; a new item asks; face / hand / empty counter never sell
 - [ ] Undo after a Snap sale; leaving with items asks Stay / Don't sell / Sold
 - [ ] Counter Mode: the same + Exit asks after the PIN
 - [ ] Find (Home search → Scan pill): barcode opens the item; Snap → Open
