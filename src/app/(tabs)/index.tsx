@@ -3,7 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -534,6 +534,14 @@ export default function Index() {
   // so the tour can scroll to its stops
   const listRef = useRef<FlatList<Product>>(null);
   const scrollY = useRef(0);
+  // The sticky search + chips bar: where the chip row sits in the list (px
+  // from the top), whether it has scrolled out of sight (stuck = show the
+  // bar), and "scroll back to the chips" after a chip in the bar
+  const chipRowY = useRef(0);
+  const [stuck, setStuck] = useState(false);
+  const stuckRef = useRef(false); // the same, readable inside onScroll right away
+  const jumpToChips = useRef(false);
+  const searchInputRef = useRef<TextInput>(null);
   // Tap the Home tab again while on Home = scroll back to the top (like most apps)
   useScrollToTop(listRef);
   // Room for the phone's status bar (Home has no navigation header)
@@ -584,6 +592,19 @@ export default function Index() {
       loadAll();
     }, [])
   );
+
+  // After a chip in the sticky bar: scroll so the results start right under it.
+  // requestAnimationFrame = wait one frame, so the new list has its rows.
+  // No [] list: runs after every draw, but only does something once per chip.
+  useEffect(() => {
+    if (!jumpToChips.current) {
+      return;
+    }
+    jumpToChips.current = false;
+    requestAnimationFrame(() => {
+      listRef.current?.scrollToOffset({ offset: chipRowY.current, animated: false });
+    });
+  });
 
   // Runs after the screen is drawn: once the first cards are on the screen
   // (and their fade has started), later cards don't fade
@@ -1162,6 +1183,69 @@ export default function Index() {
     return productMatches(product, searchText);
   });
 
+  // A chip was tapped. In the sticky bar (scrolled deep into the list), jump
+  // back to where the list starts, so the new results begin right under it.
+  // The jump happens in the useEffect below, AFTER the new list is drawn
+  // (the Loose / No barcode chips even swap in a new 2-column list).
+  function pickChip(change: () => void) {
+    change();
+    if (stuck) {
+      jumpToChips.current = true;
+    }
+  }
+
+  // The filter chips, used twice: above the list, and in the sticky bar
+  const chipList = (
+    <>
+      <Chip
+        label={t("home.chipAllCount", { count: products.length })}
+        tone="green"
+        active={filter === "all" && categoryFilter === null}
+        onPress={() =>
+          pickChip(() => {
+            setFilter("all");
+            setCategoryFilter(null);
+          })
+        }
+      />
+      <Chip
+        label={t("home.chipLowCount", { count: lowProducts.length })}
+        tone="red"
+        active={filter === "low"}
+        onPress={() => pickChip(() => setFilter(filter === "low" ? "all" : "low"))}
+      />
+      <Chip
+        label={t("home.chipLooseCount", { count: looseProducts.length })}
+        tone="grey"
+        active={filter === "loose"}
+        onPress={() => pickChip(() => setFilter(filter === "loose" ? "all" : "loose"))}
+      />
+      <Chip
+        label={t("home.chipNoBarcodeCount", { count: noBarcodeProducts.length })}
+        tone="grey"
+        active={filter === "nobarcode"}
+        onPress={() => pickChip(() => setFilter(filter === "nobarcode" ? "all" : "nobarcode"))}
+      />
+      {categories.map((name) => (
+        <Chip
+          key={name}
+          label={name}
+          tone="grey"
+          active={categoryFilter === name}
+          onPress={() => pickChip(() => setCategoryFilter(categoryFilter === name ? null : name))}
+        />
+      ))}
+    </>
+  );
+
+  // The sticky bar's search button: back to the top and into the search box.
+  // (Not a second text box in the bar: typing hides the dashboard, the list
+  // gets short, the bar would vanish and take the keyboard with it.)
+  function goToSearch() {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    searchInputRef.current?.focus();
+  }
+
   // ─── Everything above the product list ──────────────────────────────
   // (in the FlatList's ListHeaderComponent, so the whole screen scrolls together)
 
@@ -1234,6 +1318,7 @@ export default function Index() {
       <View style={styles.searchBar} ref={searchRef} collapsable={false}>
         <Icon name="search" size={font(20)} color={colors.textMuted} />
         <TextInput
+          ref={searchInputRef}
           style={styles.searchInput}
           placeholder={t("home.searchItems")}
           placeholderTextColor={colors.textMuted}
@@ -1461,44 +1546,18 @@ export default function Index() {
           {shownProducts.length === 1 ? t("home.resultsOne") : t("home.resultsMany", { count: shownProducts.length })}
         </Text>
       ) : !showGrid ? null : (
-        // All chips in ONE sideways row: All / Low / Loose, then the categories
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          <Chip
-            label={t("home.chipAllCount", { count: products.length })}
-            tone="green"
-            active={filter === "all" && categoryFilter === null}
-            onPress={() => {
-              setFilter("all");
-              setCategoryFilter(null);
-            }}
-          />
-          <Chip
-            label={t("home.chipLowCount", { count: lowProducts.length })}
-            tone="red"
-            active={filter === "low"}
-            onPress={() => setFilter(filter === "low" ? "all" : "low")}
-          />
-          <Chip
-            label={t("home.chipLooseCount", { count: looseProducts.length })}
-            tone="grey"
-            active={filter === "loose"}
-            onPress={() => setFilter(filter === "loose" ? "all" : "loose")}
-          />
-          <Chip
-            label={t("home.chipNoBarcodeCount", { count: noBarcodeProducts.length })}
-            tone="grey"
-            active={filter === "nobarcode"}
-            onPress={() => setFilter(filter === "nobarcode" ? "all" : "nobarcode")}
-          />
-          {categories.map((name) => (
-            <Chip
-              key={name}
-              label={name}
-              tone="grey"
-              active={categoryFilter === name}
-              onPress={() => setCategoryFilter(categoryFilter === name ? null : name)}
-            />
-          ))}
+        // All chips in ONE sideways row: All / Low / Loose, then the categories.
+        // onLayout: where the row sits in the list, so the sticky bar knows
+        // when it has scrolled away (y is measured from the top of the list)
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+          onLayout={(event) => {
+            chipRowY.current = event.nativeEvent.layout.y;
+          }}
+        >
+          {chipList}
         </ScrollView>
       )}
     </View>
@@ -1586,10 +1645,19 @@ export default function Index() {
           {alertCount > 0 ? <View style={styles.bellDot} /> : null}
         </Pressable>
       </View>
+      {/* The list + the sticky bar floating over its top edge */}
+      <View style={styles.flex1}>
       <FlatList
         ref={listRef}
         onScroll={(e) => {
           scrollY.current = e.nativeEvent.contentOffset.y;
+          // Only set state when it flips (not on every scroll event), so
+          // scrolling doesn't redraw Home. > 0: the row has been measured.
+          const pastChips = chipRowY.current > 0 && scrollY.current > chipRowY.current;
+          if (pastChips !== stuckRef.current) {
+            stuckRef.current = pastChips;
+            setStuck(pastChips);
+          }
         }}
         scrollEventThrottle={32}
         data={shownProducts}
@@ -1652,6 +1720,31 @@ export default function Index() {
         windowSize={7}
         removeClippedSubviews
       />
+
+      {/* Sticky bar: once the chips have scrolled away, search + the chips
+          wait at the top. Only while browsing the grid (not while searching). */}
+      {stuck && !isSearching && showGrid ? (
+        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(120)} style={styles.stickyBar}>
+          <Pressable
+            style={({ pressed }) => [styles.stickySearch, pressed ? styles.pressed : null]}
+            onPress={goToSearch}
+            hitSlop={6}
+            accessibilityRole="search"
+            accessibilityLabel={t("home.searchItems")}
+          >
+            <Icon name="search" size={font(20)} color={colors.textSoft} />
+          </Pressable>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.stickyChips}
+            style={styles.flex1}
+          >
+            {chipList}
+          </ScrollView>
+        </Animated.View>
+      ) : null}
+      </View>
 
       {/* "Last sale: 1 × Coke · UNDO · ×" floating above the tab bar */}
       {showUndoPill && recentSale !== null ? (
@@ -2304,6 +2397,36 @@ function makeStyles({ colors, font }: Theme) {
     },
     undoClose: {
       padding: 6,
+    },
+    // The sticky search + chips bar over the list's top edge. A card-colored
+    // strip with a shadow: it also gives the fixed header a clean bottom edge
+    // (before, the tiles were cut off sharply under it).
+    stickyBar: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingLeft: 14,
+      paddingVertical: 8,
+      backgroundColor: colors.card,
+      ...cardShadow,
+      elevation: 4,
+    },
+    stickySearch: {
+      minWidth: 36,
+      minHeight: 36, // grows with the icon at Large / Extra large text
+      padding: 8,
+      borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.greyBg,
+    },
+    stickyChips: {
+      gap: 6,
+      paddingRight: 14,
     },
     // Room for the pill (44) + its gap, on top of the usual tab bar room
     contentWithPill: {

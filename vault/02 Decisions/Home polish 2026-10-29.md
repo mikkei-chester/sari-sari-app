@@ -26,7 +26,7 @@ Mikkei: make Home look app-store quality and make selling as fast as possible, w
 ## Decision
 Polish (Mikkei, 2026-10-29: "go ahead", incl. the moves below).
 - **Step 1 (built):** last-sale bar → a pill docked above the tab bar (bottom 34 = clears the raised Scan button), with UNDO (still asks first) and × (hides it until the next sale); hidden while typing a search. UNDO is **blue** now: orange on white was ~3:1 contrast. Cards fade in only the first time Home shows products. Chips 36 px + hitSlop up/down.
-- Step 2: a sticky search + chips bar after scrolling past the dashboard.
+- **Step 2 (built):** once the chip row scrolls away, a card-colored bar appears under the header with a round search button + the same chips. Search button = scroll to the top + focus the real search box (a second text box in the bar would vanish while typing: typing hides the dashboard, the list gets short, the bar goes away with the keyboard). A chip in the bar jumps back to where the list starts. Also gives the fixed header a clean edge (Mikkei's screenshot: tiles were cut off sharply under it).
 - Step 3: photo-first product card (photo / category icon fills the card width, 4:3), 2 columns at Large / Extra large text, a short ✓ flash on the sold card.
 - Step 4: compact top: smaller Sarry greeting (one-line bubble), Home tiles without subtitles (the More sheet keeps them), tighter money card.
 - Step 5: "Best sellers first" sort for the grid.
