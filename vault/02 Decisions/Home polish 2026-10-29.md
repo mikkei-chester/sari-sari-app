@@ -1,6 +1,6 @@
 ---
 date: 2026-10-29
-status: doing
+status: done
 ---
 # Home polish 2026-10-29
 
@@ -29,7 +29,7 @@ Polish (Mikkei, 2026-10-29: "go ahead", incl. the moves below).
 - **Step 2 (built):** once the chip row scrolls away, a card-colored bar appears under the header with a round search button + the same chips. Search button = scroll to the top + focus the real search box (a second text box in the bar would vanish while typing: typing hides the dashboard, the list gets short, the bar goes away with the keyboard). A chip in the bar jumps back to where the list starts. Also gives the fixed header a clean edge (Mikkei's screenshot: tiles were cut off sharply under it).
 - **Step 3 (built):** photo-first product card (photo / category icon fills the card width, 4:3; ⋯ on its corner), the name takes only the lines it needs and price + stock sit at the bottom (`marginTop: "auto"`), so no empty line under short names (Mikkei: "why is there so much whitespace?"). 2 columns when `font(100) >= 115` (Large / Extra large or a big phone font). A green ✓ flashes on the picture right on the tap (not sold-out cards).
 - **Step 4 (built):** compact top. Sarry greeting: greeting + line in one text (max 2 lines; a tapped tip shows whole), bubble min height font(36) + 40, Sarry base 56 growing to the bubble (~76; she was 88, and 72 was once "easy to miss" → check on the phone). Home tiles: name only (`compact`; the More sheet and screen readers keep the small line). Money card: padding 16 → 14 and smaller gaps (same content). Roughly 70 px less before the products.
-- Step 5: "Best sellers first" sort for the grid.
+- **Step 5 (built):** a sort chip, first in the chip row (so also in the sticky bar): A–Z ⇄ Best sellers (pieces sold in the last 30 days, from the existing `getSalesByProduct`; ties and never-sold stay A–Z). Default A–Z, remembered in the `home_sort` setting. The ranking is only read when Home comes into view or on pull-to-refresh, never after a sale, so cards don't swap places under the finger while serving (positions are muscle memory). Grey fill + icon, no count: it sorts, it doesn't filter.
 
 ## Why
 Selling is the 80 % job: the products must come sooner and never move under the finger (error prevention, Fitts). Photos are found faster than names (recognition over recall). Moves were approved first ([[Keep all fast operations on Home]]).

@@ -60,6 +60,7 @@ import {
   getSnapPhotoCounts,
   SNAP_MIN,
   getRecentSale,
+  getSalesByProduct,
   getSalesTotals,
   getUsedCategories,
   getSetting,
@@ -596,6 +597,13 @@ export default function Index() {
   // The quantity sheet (long-press or ⋯ on a card): which product, how many
   const [qtyProduct, setQtyProduct] = useState<Product | null>(null);
   const [qtyCount, setQtyCount] = useState(1);
+  // The grid's order: false = A–Z, true = best sellers first (saved as the
+  // "home_sort" setting). salesRank = pieces sold per product id in the
+  // last 30 days: { 12: 40 } (missing = 0). It's only read in loadAll (when
+  // Home comes into view / pull to refresh), NOT after each sale, so cards
+  // never swap places while you're serving customers.
+  const [sortBest, setSortBest] = useState(false);
+  const [salesRank, setSalesRank] = useState<Record<number, number>>({});
   // Snap reference photos per product id: { 12: 3 } (missing = 0)
   const [snapCounts, setSnapCounts] = useState<Record<number, number>>({});
   // The sheet's "Other amount" box for loose items, as typed
@@ -712,6 +720,13 @@ export default function Index() {
       setHomeProducts(savedHome === "quick" || savedHome === "hidden" ? savedHome : "all");
       setShowMoney((await getSetting(db, "home_show_money")) !== "0");
       setShowTiles((await getSetting(db, "home_show_tiles")) !== "0");
+      setSortBest((await getSetting(db, "home_sort")) === "best");
+      // { productId: pieces } from the best-sellers list of the last 30 days
+      const rank: Record<number, number> = {};
+      for (const row of await getSalesByProduct(db, 30)) {
+        rank[row.productId] = row.quantity;
+      }
+      setSalesRank(rank);
       setSetupSteps(await getSetupSteps(db));
       planReminders(db); // phone reminders with today's numbers (no await)
       setSetupHidden((await getSetting(db, "setup_card_hidden")) === "1");
@@ -1338,6 +1353,26 @@ export default function Index() {
     }
     return productMatches(product, searchText);
   });
+  // Best sellers first: most pieces sold first; products with the same
+  // number (e.g. never sold) stay A–Z. (The list comes A–Z from the database,
+  // and filter() made a new array, so sorting it doesn't touch `products`.)
+  if (sortBest) {
+    shownProducts.sort((a, b) => {
+      const soldA = salesRank[a.id] ?? 0;
+      const soldB = salesRank[b.id] ?? 0;
+      if (soldA !== soldB) {
+        return soldB - soldA; // bigger first
+      }
+      return a.name.localeCompare(b.name);
+    });
+  }
+
+  // The sort chip: switch the order and remember it
+  function toggleSort() {
+    const next = !sortBest;
+    setSortBest(next);
+    setSetting(db, "home_sort", next ? "best" : "az").catch((error) => console.log("Couldn't save the order:", error));
+  }
 
   // A chip was tapped. In the sticky bar (scrolled deep into the list), jump
   // back to where the list starts, so the new results begin right under it.
@@ -1353,6 +1388,18 @@ export default function Index() {
   // The filter chips, used twice: above the list, and in the sticky bar
   const chipList = (
     <>
+      {/* First: the order (A–Z ⇄ Best sellers). Looks different from the
+          filter chips (icon, no count), since it sorts instead of filtering */}
+      <Pressable
+        style={({ pressed }) => [styles.sortChip, pressed ? styles.pressed : null]}
+        onPress={() => pickChip(toggleSort)}
+        hitSlop={{ top: 6, bottom: 6 }}
+        accessibilityRole="button"
+        accessibilityLabel={t("home.sortLabel", { order: sortBest ? t("home.sortBest") : t("home.sortAZ") })}
+      >
+        <Icon name={sortBest ? "local-fire-department" : "sort-by-alpha"} size={font(16)} color={sortBest ? colors.orange : colors.textSoft} />
+        <Text style={styles.sortChipText}>{sortBest ? t("home.sortBest") : t("home.sortAZ")}</Text>
+      </Pressable>
       <Chip
         label={t("home.chipAllCount", { count: products.length })}
         tone="green"
@@ -2728,6 +2775,21 @@ function makeStyles({ colors, font }: Theme) {
     chipText: {
       fontSize: font(12),
       fontFamily: fonts.label,
+    },
+    // The sort chip: same size as a chip, soft grey fill, icon + word
+    sortChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      minHeight: 36,
+      paddingHorizontal: 11,
+      borderRadius: 999,
+      backgroundColor: colors.greyBg,
+    },
+    sortChipText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.text,
     },
     empty: {
       fontSize: font(14),

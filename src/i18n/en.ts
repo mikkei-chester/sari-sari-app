@@ -970,6 +970,10 @@ export const en = {
     chipLowCount: "Low stock ({{count}})",
     chipLooseCount: "Loose ({{count}})",
     chipNoBarcodeCount: "No barcode ({{count}})",
+    // The sort chip (first in the chip row): tap to switch the order
+    sortAZ: "A–Z",
+    sortBest: "Best sellers",
+    sortLabel: "Order: {{order}}. Tap to change",
     owesReminder: "{{name}} owes {{amount}}",
     productsLink: "{{count}} products",
     productsLink_one: "1 product",
