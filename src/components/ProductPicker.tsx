@@ -7,8 +7,8 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "r
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import SarrySays from "@/components/SarrySays";
-import { getAllProducts, Product } from "@/db";
-import { RestockPreset } from "@/packs";
+import { getAllProducts, getLastRestockAmounts, Product } from "@/db";
+import { packWord, RestockPreset } from "@/packs";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { productMatches } from "@/search";
@@ -49,6 +49,8 @@ export default function ProductPicker(props: ProductPickerProps) {
   // Restocking: which products are counted in packs instead of pieces
   // ({ productId: true } = the − / + count cases)
   const [byPack, setByPack] = useState<Record<number, boolean>>({});
+  // Restocking: pieces each product got last time ({ productId: pieces })
+  const [lastAmounts, setLastAmounts] = useState<Record<number, number>>({});
 
   // Each time the popup opens: load the products and start with an empty cart
   useEffect(() => {
@@ -68,6 +70,9 @@ export default function ProductPicker(props: ProductPickerProps) {
     async function load() {
       try {
         setProducts(await getAllProducts(db));
+        if (props.mode === "restock") {
+          setLastAmounts(await getLastRestockAmounts(db));
+        }
       } catch (error) {
         console.log("Couldn't load products:", error);
       }
@@ -111,6 +116,30 @@ export default function ProductPicker(props: ProductPickerProps) {
       next = product.stock; // can't take more than what's on the shelf
     }
     setQuantities({ ...quantities, [product.id]: next });
+  }
+
+  // Restock chips: fewer − / + taps.
+  // "+1 case": count in cases and add one (from pieces, it starts at 1 case)
+  function addOnePack(product: Product) {
+    if (countsPacks(product)) {
+      change(product, 1);
+      return;
+    }
+    setByPack({ ...byPack, [product.id]: true });
+    setQuantities({ ...quantities, [product.id]: 1 });
+  }
+
+  // "Same as last time": last restock's pieces, shown in cases when they
+  // make whole cases (48 pcs with cases of 24 → 2 cases)
+  function applyLastAmount(product: Product, pieces: number) {
+    const size = product.packSize;
+    if (size !== null && size >= 2 && pieces % size === 0) {
+      setByPack({ ...byPack, [product.id]: true });
+      setQuantities({ ...quantities, [product.id]: pieces / size });
+      return;
+    }
+    setByPack({ ...byPack, [product.id]: false });
+    setQuantities({ ...quantities, [product.id]: pieces });
   }
 
   // The products with a quantity above 0, and their total
@@ -201,6 +230,37 @@ export default function ProductPicker(props: ProductPickerProps) {
                       </Pressable>
                       {countsPacks(item) && quantity > 0 ? (
                         <Text style={styles.unitPieces}>= {piecesFor(item, quantity)} pcs</Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+                  {/* Restock chips: +1 case (or +10), Same as last time */}
+                  {isRestock ? (
+                    <View style={styles.unitRow}>
+                      <Pressable
+                        style={({ pressed }) => [styles.quickChip, pressed ? styles.pressed : null]}
+                        onPress={() =>
+                          item.packName !== null && item.packSize !== null && item.packSize >= 2
+                            ? addOnePack(item)
+                            : change(item, countsPacks(item) ? 1 : 10)
+                        }
+                        hitSlop={8}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.quickText}>
+                          {item.packName !== null && item.packSize !== null && item.packSize >= 2
+                            ? t("lowStock.plusPack", { pack: packWord(item.packName, 1) })
+                            : t("lowStock.plusTen")}
+                        </Text>
+                      </Pressable>
+                      {lastAmounts[item.id] !== undefined ? (
+                        <Pressable
+                          style={({ pressed }) => [styles.quickChip, pressed ? styles.pressed : null]}
+                          onPress={() => applyLastAmount(item, lastAmounts[item.id])}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                        >
+                          <Text style={styles.quickText}>{t("lowStock.sameAsLast", { count: lastAmounts[item.id] })}</Text>
+                        </Pressable>
                       ) : null}
                     </View>
                   ) : null}
@@ -312,6 +372,20 @@ function makeStyles({ colors, font }: Theme) {
     },
     unitTextOn: {
       color: colors.white,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    quickChip: {
+      paddingVertical: 5,
+      paddingHorizontal: 10,
+      borderRadius: 999,
+      backgroundColor: colors.greenBg,
+    },
+    quickText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.green,
     },
     unitPieces: {
       fontSize: font(12),

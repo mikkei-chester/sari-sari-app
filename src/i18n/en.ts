@@ -194,6 +194,9 @@ export const en = {
     quickLabel: "Restock {{name}}: {{amount}}",
     restocked: "Restocked {{name}} {{amount}} ({{pieces}} pcs)",
     otherAmount: "Restock {{name}}, choose the amount",
+    sameAsLast: "Same as last time ({{count}})",
+    plusPack: "+1 {{pack}}",
+    plusTen: "+10",
   },
 
   // The receipt after a basket (Scan to sell, Counter Mode)

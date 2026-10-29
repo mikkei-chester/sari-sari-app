@@ -785,6 +785,20 @@ export async function restock(
   return restockId;
 }
 
+// How many pieces each product got at its LAST restock: { productId: pieces }
+// (the restock picker's "Same as last time" chip)
+export async function getLastRestockAmounts(db: SQLiteDatabase): Promise<Record<number, number>> {
+  const rows = await db.getAllAsync<{ product_id: number; quantity: number }>(
+    `SELECT product_id, quantity FROM restocks
+     WHERE id IN (SELECT MAX(id) FROM restocks GROUP BY product_id)`
+  );
+  const amounts: Record<number, number> = {};
+  for (const row of rows) {
+    amounts[row.product_id] = row.quantity;
+  }
+  return amounts;
+}
+
 // Undo a restock (the quick +1 case on Low stock): stock back down and the
 // restocks row gone. The puhunan isn't touched (a quick restock never changes it).
 export async function undoRestock(db: SQLiteDatabase, restockId: number) {
