@@ -539,8 +539,13 @@ export default function Index() {
   // bar), and "scroll back to the chips" after a chip in the bar
   const chipRowY = useRef(0);
   const [stuck, setStuck] = useState(false);
+  // The same chip row position as state (for the list's minimum height, see
+  // contentWithRoom), and the height of the list's window on the screen
+  const [chipTop, setChipTop] = useState(0);
+  const [listHeight, setListHeight] = useState(0);
   const stuckRef = useRef(false); // the same, readable inside onScroll right away
-  const jumpToChips = useRef(false);
+  // Where to scroll after a chip (null = nothing to do)
+  const scrollAfterChip = useRef<number | null>(null);
   const searchInputRef = useRef<TextInput>(null);
   // Tap the Home tab again while on Home = scroll back to the top (like most apps)
   useScrollToTop(listRef);
@@ -593,16 +598,17 @@ export default function Index() {
     }, [])
   );
 
-  // After a chip in the sticky bar: scroll so the results start right under it.
+  // After a chip: scroll to where pickChip said.
   // requestAnimationFrame = wait one frame, so the new list has its rows.
   // No [] list: runs after every draw, but only does something once per chip.
   useEffect(() => {
-    if (!jumpToChips.current) {
+    const offset = scrollAfterChip.current;
+    if (offset === null) {
       return;
     }
-    jumpToChips.current = false;
+    scrollAfterChip.current = null;
     requestAnimationFrame(() => {
-      listRef.current?.scrollToOffset({ offset: chipRowY.current, animated: false });
+      listRef.current?.scrollToOffset({ offset: offset, animated: false });
     });
   });
 
@@ -1185,13 +1191,13 @@ export default function Index() {
 
   // A chip was tapped. In the sticky bar (scrolled deep into the list), jump
   // back to where the list starts, so the new results begin right under it.
-  // The jump happens in the useEffect below, AFTER the new list is drawn
-  // (the Loose / No barcode chips even swap in a new 2-column list).
+  // The scroll happens in the useEffect below, AFTER the new list is drawn.
+  // Where to: in the sticky bar → the start of the list; otherwise → stay
+  // right where you are. (Staying needs help too: the Loose / No barcode
+  // chips swap in a new 2-column list, and a new list starts at the top.)
   function pickChip(change: () => void) {
     change();
-    if (stuck) {
-      jumpToChips.current = true;
-    }
+    scrollAfterChip.current = stuck ? chipRowY.current : scrollY.current;
   }
 
   // The filter chips, used twice: above the list, and in the sticky bar
@@ -1555,6 +1561,7 @@ export default function Index() {
           contentContainerStyle={styles.chipRow}
           onLayout={(event) => {
             chipRowY.current = event.nativeEvent.layout.y;
+            setChipTop(event.nativeEvent.layout.y); // no redraw if it's the same number
           }}
         >
           {chipList}
@@ -1665,9 +1672,18 @@ export default function Index() {
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         refreshControl={pull.control}
+        onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
         // With the pill showing, extra room at the end so the last cards can
-        // scroll out from under it (this only grows the end: nothing moves)
-        contentContainerStyle={[styles.content, showUndoPill ? styles.contentWithPill : null]}
+        // scroll out from under it (this only grows the end: nothing moves).
+        // minHeight: the list is always at least "chips at the top + one
+        // screen" tall. Without it, a chip with few products (Low stock (0))
+        // made the list shorter than where you were, and Android pulled the
+        // page back up to the top.
+        contentContainerStyle={[
+          styles.content,
+          showUndoPill ? styles.contentWithPill : null,
+          !isSearching && showGrid && chipTop > 0 ? { minHeight: chipTop + listHeight } : null,
+        ]}
         // Lets you tap Sell / − / + while the keyboard is open
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
