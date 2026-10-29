@@ -22,44 +22,51 @@ type SnapResultsProps = {
   allowSoldOut?: boolean;
 };
 
-// After a Snap (the shutter on the camera): the 3 most alike products, each
-// with one button. Used by the Scan screen, Scan to sell and Counter Mode.
+// After a Snap on the Scan screen: Snap's best guess first ("Looks like
+// Salt", a big row with a filled button), then the other 2 under "Not it?"
+// (smaller, outline buttons). Same idea as SnapChoices at the counter.
 export default function SnapResults(props: SnapResultsProps) {
   const { font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const result = props.result;
+  // Sure: "Looks like Salt". Not sure: "Is this Salt?"
+  let title = "";
+  if (result !== null && result.choices.length > 0) {
+    const name = result.choices[0].product.name;
+    title = result.sure ? t("snapResults.looksLike", { name: name }) : t("snapResults.isThis", { name: name });
+  }
 
   return (
-    <Sheet
-      visible={result !== null}
-      title={result !== null && !result.sure ? t("snapResults.notSure") : t("snapResults.title")}
-      onClose={props.onClose}
-    >
+    <Sheet visible={result !== null} title={title} onClose={props.onClose}>
       {result !== null
-        ? result.choices.map((choice) => (
-            <View key={choice.product.id} style={styles.row}>
-              {/* The product's photo, or its category's cartoon icon */}
-              {choice.product.photo !== null ? (
-                <Image source={{ uri: photoUri(choice.product.photo) }} style={styles.thumb} />
-              ) : (
-                <View style={[styles.thumb, styles.iconTile]}>
-                  <SarryIcon name={categoryIcon(choice.product.category)} size={font(28)} />
+        ? result.choices.map((choice, index) => (
+            <View key={choice.product.id}>
+              {index === 1 ? <Text style={styles.notIt}>{t("snapResults.notIt")}</Text> : null}
+              <View style={[styles.row, index === 0 ? styles.bestRow : null]}>
+                {/* The product's photo, or its category's cartoon icon */}
+                {choice.product.photo !== null ? (
+                  <Image source={{ uri: photoUri(choice.product.photo) }} style={styles.thumb} />
+                ) : (
+                  <View style={[styles.thumb, styles.iconTile]}>
+                    <SarryIcon name={categoryIcon(choice.product.category)} size={font(28)} />
+                  </View>
+                )}
+                <View style={styles.flex1}>
+                  <Text style={styles.name} numberOfLines={2}>
+                    {choice.product.name}
+                  </Text>
+                  <Text style={styles.price}>{formatPeso(choice.product.price)}</Text>
                 </View>
-              )}
-              <View style={styles.flex1}>
-                <Text style={styles.name} numberOfLines={2}>
-                  {choice.product.name}
-                </Text>
-                <Text style={styles.price}>{formatPeso(choice.product.price)}</Text>
+                <Button
+                  title={props.pickLabel}
+                  color="green"
+                  size="small"
+                  outline={index > 0}
+                  disabled={props.allowSoldOut !== true && choice.product.trackStock && choice.product.stock === 0}
+                  onPress={() => props.onPick(choice.product)}
+                />
               </View>
-              <Button
-                title={props.pickLabel}
-                color="green"
-                size="small"
-                disabled={props.allowSoldOut !== true && choice.product.trackStock && choice.product.stock === 0}
-                onPress={() => props.onPick(choice.product)}
-              />
             </View>
           ))
         : null}
@@ -77,6 +84,15 @@ function makeStyles({ colors, font }: Theme) {
       paddingVertical: 10,
       borderBottomWidth: 1,
       borderBottomColor: colors.greyBg,
+    },
+    bestRow: {
+      borderBottomWidth: 0,
+    },
+    notIt: {
+      marginTop: 8,
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
     },
     thumb: {
       width: 56,

@@ -687,7 +687,12 @@ export default function SellScreen() {
       {/* After a Snap: 3 big choices right here. Otherwise: what happened
           with the last scan, as a colored pill */}
       {snapResult !== null ? (
-        <SnapChoices result={snapResult} onPick={handleSnapPick} onNone={handleSnapNone} />
+        <SnapChoices
+          result={snapResult}
+          onPick={handleSnapPick}
+          onNone={handleSnapNone}
+          actionLabel={mode === "price" ? t("snapResults.tapForPrice") : t("snapResults.tapToSell")}
+        />
       ) : (
         <View style={[styles.messagePill, messageIsError ? styles.messageError : styles.messageOk]}>
           <Text style={[styles.messageText, { color: messageIsError ? colors.red : colors.green }]}>

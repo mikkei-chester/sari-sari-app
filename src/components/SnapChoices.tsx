@@ -14,53 +14,87 @@ type SnapChoicesProps = {
   result: SnapResult; // the screen only shows this while it has a result
   onPick: (product: Product) => void;
   onNone: () => void;
+  // What tapping the big card does, e.g. "Tap to sell" (the default)
+  actionLabel?: string;
 };
 
-// After a Snap at the counter: the 3 most alike products as 3 big tiles
-// right under the camera. One tap on a tile = that product (the screen
-// sells it). Faster than a sheet: nothing slides in, nothing to close.
-// (The Scan screen, which only opens products, uses the SnapResults sheet.)
+// After a Snap at the counter, right under the camera: Snap's best guess as
+// ONE big card ("Looks like Salt"), one tap = that product. The other 2
+// guesses are small chips under it, so a wrong guess is still fixed in 1 tap.
+// (Mikkei, 2026-10-29: 3 equal tiles felt cluttered.)
+// The Scan screen, which only opens products, uses the SnapResults sheet.
 export default function SnapChoices(props: SnapChoicesProps) {
   const { font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
 
+  const best = props.result.choices[0];
+  const others = props.result.choices.slice(1);
+  const bestSoldOut = best.product.trackStock && best.product.stock === 0;
+  // Sure: "Looks like Salt". Not sure: "Is this Salt?"
+  const title = props.result.sure
+    ? t("snapResults.looksLike", { name: best.product.name })
+    : t("snapResults.isThis", { name: best.product.name });
+
   return (
     <View style={styles.box}>
-      <View style={styles.titleRow}>
-        <Text style={styles.title}>{props.result.sure ? t("snapResults.tapIt") : t("snapResults.notSure")}</Text>
-        <Pressable onPress={props.onNone} hitSlop={10} accessibilityRole="button">
-          <Text style={styles.none}>{t("snapResults.none")}</Text>
-        </Pressable>
-      </View>
-      <View style={styles.row}>
-        {props.result.choices.map((choice) => {
+      <Text style={styles.title} numberOfLines={1}>
+        {title}
+      </Text>
+
+      {/* The best guess: one big card */}
+      <PressableScale
+        style={[styles.card, bestSoldOut ? styles.soldOut : null]}
+        onPress={() => props.onPick(best.product)}
+        disabled={bestSoldOut}
+        accessibilityLabel={`${best.product.name}, ${formatPeso(best.product.price)}`}
+      >
+        {best.product.photo !== null ? (
+          <Image source={{ uri: photoUri(best.product.photo) }} style={styles.thumb} />
+        ) : (
+          <View style={[styles.thumb, styles.iconTile]}>
+            <SarryIcon name={categoryIcon(best.product.category)} size={font(30)} />
+          </View>
+        )}
+        <View style={styles.flex1}>
+          <Text style={styles.name} numberOfLines={2}>
+            {best.product.name}
+          </Text>
+          <Text style={styles.price} numberOfLines={1} adjustsFontSizeToFit>
+            {bestSoldOut ? t("snapResults.soldOut") : formatPeso(best.product.price)}
+          </Text>
+        </View>
+        {bestSoldOut ? null : (
+          <View style={styles.action}>
+            <Text style={styles.actionText}>{props.actionLabel ?? t("snapResults.tapToSell")}</Text>
+          </View>
+        )}
+      </PressableScale>
+
+      {/* The other guesses as small chips, and None */}
+      <View style={styles.othersRow}>
+        <Text style={styles.notIt}>{t("snapResults.notIt")}</Text>
+        {others.map((choice) => {
           const soldOut = choice.product.trackStock && choice.product.stock === 0;
           return (
-            <PressableScale
+            <Pressable
               key={choice.product.id}
-              style={[styles.tile, soldOut ? styles.soldOut : null]}
+              style={({ pressed }) => [styles.chip, soldOut ? styles.soldOut : null, pressed ? styles.pressed : null]}
               onPress={() => props.onPick(choice.product)}
               disabled={soldOut}
+              hitSlop={6}
+              accessibilityRole="button"
               accessibilityLabel={`${choice.product.name}, ${formatPeso(choice.product.price)}`}
             >
-              {/* The product's photo, or its category's cartoon icon */}
-              {choice.product.photo !== null ? (
-                <Image source={{ uri: photoUri(choice.product.photo) }} style={styles.thumb} />
-              ) : (
-                <View style={[styles.thumb, styles.iconTile]}>
-                  <SarryIcon name={categoryIcon(choice.product.category)} size={font(30)} />
-                </View>
-              )}
-              <Text style={styles.name} numberOfLines={2}>
-                {choice.product.name}
+              <Text style={styles.chipText} numberOfLines={1}>
+                {choice.product.name} · {soldOut ? t("snapResults.soldOut") : formatPeso(choice.product.price)}
               </Text>
-              <Text style={styles.price} numberOfLines={1} adjustsFontSizeToFit>
-                {soldOut ? t("snapResults.soldOut") : formatPeso(choice.product.price)}
-              </Text>
-            </PressableScale>
+            </Pressable>
           );
         })}
+        <Pressable onPress={props.onNone} hitSlop={10} accessibilityRole="button" style={styles.noneButton}>
+          <Text style={styles.none}>{t("snapResults.none")}</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -71,41 +105,30 @@ function makeStyles({ colors, font }: Theme) {
     box: {
       marginTop: 10,
     },
-    titleRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: 8,
-    },
     title: {
-      flex: 1,
       fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
+      marginBottom: 8,
     },
-    none: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.textSoft,
-    },
-    row: {
+    card: {
       flexDirection: "row",
-      gap: 8,
-    },
-    tile: {
-      flex: 1, // 3 equal tiles across
-      padding: 8,
+      alignItems: "center",
+      gap: 12,
+      padding: 10,
       borderRadius: radius.medium,
       backgroundColor: colors.card,
-      alignItems: "center",
       ...cardShadow,
     },
     soldOut: {
       opacity: 0.5,
     },
+    pressed: {
+      opacity: 0.7,
+    },
     thumb: {
-      width: "100%",
-      aspectRatio: 1, // square, as wide as the tile
+      width: 64,
+      height: 64,
       borderRadius: radius.small,
       backgroundColor: colors.greyBg,
     },
@@ -113,18 +136,64 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
     },
+    flex1: {
+      flex: 1,
+    },
     name: {
-      marginTop: 6,
-      fontSize: font(13),
+      fontSize: font(15),
       fontFamily: fonts.bodySemibold,
       color: colors.text,
-      textAlign: "center",
-      minHeight: font(13) * 2.6, // room for 2 lines, so the 3 tiles line up
     },
     price: {
-      fontSize: font(14),
-      fontFamily: fonts.label,
+      marginTop: 2,
+      fontSize: font(15),
+      fontFamily: fonts.money,
       color: colors.green,
+    },
+    action: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 999,
+      backgroundColor: colors.green,
+    },
+    actionText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.white,
+    },
+    othersRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 10,
+    },
+    notIt: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    chip: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    chipText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    noneButton: {
+      paddingHorizontal: 4,
+      paddingVertical: 8,
+    },
+    none: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
     },
   });
 }

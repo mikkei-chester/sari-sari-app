@@ -7,6 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "@/components/Gradient";
+import HeaderGlow from "@/components/HeaderGlow";
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import { cardShadow, fonts } from "@/theme";
@@ -73,6 +74,7 @@ export default function TabsLayout() {
       screenOptions={{
         // The header at the top of each tab: same look as the other screens
         headerStyle: { backgroundColor: colors.background },
+        headerBackground: () => <HeaderGlow />, // the mint glow, like Home's top
         headerShadowVisible: false,
         headerTitleStyle: { fontFamily: fonts.title, color: colors.text, fontSize: font(18) },
         sceneStyle: { backgroundColor: colors.background },

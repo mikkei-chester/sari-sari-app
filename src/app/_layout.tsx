@@ -16,6 +16,7 @@ import { AppLockProvider, useAppLock } from "@/components/AppLock";
 import CounterMode from "@/components/CounterMode";
 import Celebration from "@/components/Celebration";
 import DialogHost from "@/components/DialogHost";
+import HeaderGlow from "@/components/HeaderGlow";
 import NotificationTaps from "@/components/NotificationTaps";
 import Opening from "@/components/Opening";
 import TourHost from "@/components/TourHost";
@@ -56,6 +57,7 @@ function AppStack() {
         screenOptions={{
           contentStyle: { backgroundColor: colors.background },
           headerStyle: { backgroundColor: colors.background },
+          headerBackground: () => <HeaderGlow />, // the mint glow, like Home's top
           headerShadowVisible: false, // no line between header and screen
           headerTintColor: colors.green, // the back arrow
           headerTitleStyle: { fontFamily: fonts.title, color: colors.text, fontSize: font(18) },
