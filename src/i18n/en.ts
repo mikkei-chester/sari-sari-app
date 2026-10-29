@@ -1044,6 +1044,7 @@ export const en = {
     searchPlaceholder: "Search or add a name…",
     noCustomers: "No customers yet",
     noCustomersMessage: "Add the people who take utang, then record what they take and pay.",
+    addFirstCustomer: "Add first customer",
     nobodyFound: "Nobody with that name",
     addAsCustomer: "Add “{{name}}” as a customer",
     owingSince: "since {{date}} · {{days}}",

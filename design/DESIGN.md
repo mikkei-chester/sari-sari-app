@@ -132,7 +132,7 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 | `ListRow` | Icon circle + title + subtitle + › or a right value | For settings-like lists |
 | `Sheet` | Bottom sheet with a handle, title and Close | For quick tasks (quantity, Bayad, details) |
 | `Header` | Section title | — |
-| `EmptyState` | Icon in a soft circle + title + one line of what to do (+ optional button) | Every empty list |
+| `EmptyState` | ONE card: Sarry (72) on the left + a bubble beside her (title in `fonts.title`, one line of what to do), optional full-width button under it in the screen's color (`actionColor`, `actionIcon`) | Every empty list. Utang = purple "Add first customer" |
 | `Toast` | Slides from the top, success (green) / error (red), optional action (UNDO, RESTOCK) | 2.5 s, 4.5 s with an action |
 | `Gradient` | Green or purple gradient | Hero cards only (money card, balance card, receipt background) |
 | `Money` | Bold peso amount | See Typography |

@@ -250,11 +250,15 @@ export default function CustomersScreen() {
             search their name → "Add … as a customer" under the results) */}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-        {chip("all", t("utang.filterAll", { count: customers.length }), "purple")}
-        {chip("overdue", t("utang.filterOverdue", { count: overdueCount }), "red")}
-        {chip("paid", t("utang.filterPaid", { count: paidUpCount }), "green")}
-      </ScrollView>
+      {/* The filter chips only once there's someone to filter
+          (with nobody yet, "Overdue (0)" and "Paid up (0)" were just noise) */}
+      {customers.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          {chip("all", t("utang.filterAll", { count: customers.length }), "purple")}
+          {chip("overdue", t("utang.filterOverdue", { count: overdueCount }), "red")}
+          {chip("paid", t("utang.filterPaid", { count: paidUpCount }), "green")}
+        </ScrollView>
+      ) : null}
     </View>
   );
 
@@ -291,14 +295,21 @@ export default function CustomersScreen() {
               icon="people-outline"
               title={t("utang.noCustomers")}
               message={t("utang.noCustomersMessage")}
-              actionLabel={t("utang.newCustomer")}
-              onAction={() => setAddOpen(true)}
+              actionLabel={t("utang.addFirstCustomer")}
+              actionColor="purple"
+              actionIcon="person-add"
+              onAction={() => {
+                setNewName(search.trim()); // a name typed in the search comes along
+                setAddOpen(true);
+              }}
             />
           ) : search.trim() !== "" ? (
             // Searched a name that isn't there: add them, name filled in
             <EmptyState
               icon="search-outline"
               title={t("utang.nobodyFound")}
+              actionColor="purple"
+              actionIcon="person-add"
               actionLabel={t("utang.addAsCustomer", { name: search.trim() })}
               onAction={() => {
                 setNewName(search.trim());
