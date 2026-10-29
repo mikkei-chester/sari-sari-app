@@ -7,6 +7,8 @@ description: Use for any design work on Sarry (the sari-sari store app) - review
 
 Sarry is a POS + inventory app for a real sari-sari store. Users: Mikkei and their parents (18–50), **one shared phone**, often one hand, bright light, busy counter. **When looks and speed at the counter conflict, the counter wins.**
 
+The **website** (`website/`) also uses the Impeccable skill (`website/.claude/skills/impeccable`, web only). For the app's screens this skill wins.
+
 ## Golden rules (never break)
 1. **Evolve, never redesign.** The current look (Direction A "Clean & light", Stitch v2) is the baseline.
 2. **Real users come first:** what Mikkei's parents and helpers say after using Sarry in the store (`vault/Future Roadmap.md` → Feedback from real use) beats everything. Then Mikkei's references and screenshots, then this skill and DESIGN.md, then outside references (Stitch, other apps, Figma kits). When feedback comes in, update DESIGN.md.

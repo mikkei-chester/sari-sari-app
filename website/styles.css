@@ -1,0 +1,803 @@
+/* Sarry website styles.
+   Colors, fonts and radius come from design/DESIGN.md so the site looks like the app.
+   Light mode first; dark mode swaps the same names further down. */
+
+:root {
+  --green: #1b7f4b;
+  --green-deep: #0f5c35;
+  --green-bg: #e8f5ee;
+  --blue: #1e6fd9;
+  --red: #d93636;
+  --red-bg: #fdebeb;
+  --purple: #7b3fb8;
+  --purple-bg: #f3eafd;
+  --yellow: #f6b93b;
+  --yellow-bg: #fef8ec;
+
+  --background: #f8f5ef;
+  --card: #ffffff;
+  --text: #191c1b;
+  --text-soft: #5e6360;
+  --text-muted: #6e7471;
+  --border: #e8e5dd;
+  --divider: #ece9e2;
+  --on-green: #ffffff;
+  --on-green-soft: #e3f4ea;
+  --phone-edge: transparent;
+
+  --shadow: 0 3px 12px rgba(25, 28, 27, 0.07);
+  --shadow-big: 0 18px 40px rgba(15, 92, 53, 0.18);
+
+  --radius-small: 8px;
+  --radius-medium: 12px;
+  --radius-large: 18px;
+
+  --font-title: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+
+  color-scheme: light;
+}
+
+/* Dark mode: same names, darker values (never pure black, like the app) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --green: #2fa067;
+    --green-deep: #145a37;
+    --green-bg: #1d3a2b;
+    --blue: #478df2;
+    --red: #e55b5b;
+    --red-bg: #432526;
+    --purple: #a86ce4;
+    --purple-bg: #33284a;
+    --yellow: #f8c863;
+    --yellow-bg: #3d3320;
+
+    --background: #1b1e1d;
+    --card: #262a28;
+    --text: #f0f4f1;
+    --text-soft: #c3ccc7;
+    --text-muted: #9ea5a1;
+    --border: #343a37;
+    --divider: #363b39;
+
+    --shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+    --shadow-big: 0 18px 40px rgba(0, 0, 0, 0.45);
+    /* The black phone needs a light edge to show on a dark page */
+    --phone-edge: #4a514d;
+
+    color-scheme: dark;
+  }
+}
+
+/* ---------- Basics ---------- */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: var(--green) var(--background);
+  accent-color: var(--green);
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--green);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+
+::selection {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.money {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page width: comfortable on a laptop, 16px gutter on a phone */
+.wrap {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+@media (min-width: 720px) {
+  .wrap {
+    padding: 0 32px;
+  }
+}
+
+/* ---------- Buttons ---------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  transition: transform 150ms ease-out, background-color 150ms ease-out;
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.button-filled {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.button-filled:hover {
+  background: var(--green-deep);
+}
+
+.button-outline {
+  color: var(--green);
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+
+.button-outline:hover {
+  background: var(--green-bg);
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.topbar .logo {
+  height: 44px;
+  width: auto;
+}
+
+.topbar nav {
+  display: flex;
+  gap: 20px;
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.topbar nav a {
+  color: var(--text-soft);
+  text-decoration: none;
+}
+
+.topbar nav a:hover {
+  color: var(--green);
+}
+
+/* On small phones only the Download link stays */
+@media (max-width: 560px) {
+  .topbar nav .optional {
+    display: none;
+  }
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+  padding-top: 32px;
+  padding-bottom: 72px;
+}
+
+@media (min-width: 880px) {
+  .hero {
+    grid-template-columns: 1.15fr 1fr;
+    padding-top: 56px;
+    padding-bottom: 96px;
+  }
+}
+
+.hero h1 {
+  font-size: clamp(38px, 7vw, 64px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.hero h1 .highlight {
+  color: var(--green);
+}
+
+.hero .lead {
+  margin-top: 20px;
+  font-size: 19px;
+  color: var(--text-soft);
+  max-width: 34em;
+}
+
+.hero .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.hero .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  color: var(--text-soft);
+}
+
+.hero .facts li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero .facts li::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+/* The phone with Sarry next to it */
+.hero-picture {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.hero-picture .mascot {
+  position: absolute;
+  width: 38%;
+  max-width: 170px;
+  left: 0;
+  bottom: -12px;
+}
+
+@media (min-width: 880px) {
+  .hero-picture .mascot {
+    left: -24px;
+  }
+}
+
+/* ---------- Phone frame (screenshots go inside) ---------- */
+
+.phone {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 9 / 19;
+  padding: 10px;
+  border-radius: 36px;
+  background: #191c1b;
+  box-shadow: inset 0 0 0 1.5px var(--phone-edge), var(--shadow-big);
+}
+
+.phone .screen {
+  width: 100%;
+  height: 100%;
+  border-radius: 27px;
+  overflow: hidden;
+  background: var(--card);
+}
+
+.phone .screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* Until the real screenshots are in: a labelled empty screen */
+.phone .placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--background),
+    var(--background) 10px,
+    var(--card) 10px,
+    var(--card) 20px
+  );
+}
+
+.phone .placeholder strong {
+  font-family: var(--font-title);
+  font-size: 17px;
+  color: var(--text-soft);
+}
+
+.phone-small {
+  max-width: 240px;
+}
+
+/* On phones the frames are smaller, so the page doesn't get too long */
+@media (max-width: 819px) {
+  .hero-picture .phone {
+    max-width: 230px;
+  }
+
+  .phone-small {
+    max-width: 190px;
+  }
+}
+
+/* ---------- Sections ---------- */
+
+.section {
+  padding-top: 72px;
+  padding-bottom: 72px;
+}
+
+.section-title {
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 800;
+  max-width: 18em;
+}
+
+.section-intro {
+  margin-top: 14px;
+  font-size: 18px;
+  color: var(--text-soft);
+  max-width: 36em;
+}
+
+/* ---------- A day at the store (the main story) ---------- */
+
+.day {
+  margin-top: 48px;
+  display: grid;
+  gap: 64px;
+}
+
+.moment {
+  display: grid;
+  gap: 28px;
+  align-items: center;
+}
+
+@media (min-width: 820px) {
+  .moment {
+    grid-template-columns: 1fr 260px;
+    gap: 56px;
+  }
+
+  /* Every second moment puts the phone on the left */
+  .moment:nth-child(even) {
+    grid-template-columns: 260px 1fr;
+  }
+
+  .moment:nth-child(even) .phone {
+    order: -1;
+  }
+}
+
+.moment .phone {
+  justify-self: center;
+}
+
+.moment .time {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.moment h3 {
+  margin-top: 6px;
+  font-size: clamp(24px, 3.4vw, 32px);
+  font-weight: 800;
+}
+
+.moment > div > p {
+  margin-top: 12px;
+  color: var(--text-soft);
+  max-width: 34em;
+}
+
+/* The small list of what you can do in each moment */
+.can-do {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.can-do li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.can-do picture,
+.can-do img {
+  width: 40px;
+  height: 40px;
+}
+
+.can-do strong {
+  display: block;
+  font-family: var(--font-title);
+  font-weight: 700;
+}
+
+.can-do span {
+  font-size: 15px;
+  color: var(--text-soft);
+}
+
+.tag-soon {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--yellow-bg);
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
+/* ---------- Your data stays with you (green band) ---------- */
+
+/* Fixed greens (not the tokens) so white text stays readable in dark mode too */
+.band {
+  background: linear-gradient(135deg, #1b7f4b, #0f5c35);
+  color: var(--on-green);
+}
+
+.band .section-title {
+  color: var(--on-green);
+}
+
+.band .section-intro {
+  color: var(--on-green-soft);
+}
+
+.band a {
+  color: var(--on-green);
+}
+
+.promises {
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 28px 40px;
+}
+
+@media (min-width: 720px) {
+  .promises {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.promises li {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 14px;
+}
+
+.promises .icon-disc {
+  width: 48px;
+  height: 48px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--on-green);
+}
+
+.promises strong {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 19px;
+}
+
+.promises span {
+  color: var(--on-green-soft);
+}
+
+/* ---------- Made for the people at the counter ---------- */
+
+.people {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+}
+
+@media (min-width: 820px) {
+  .people {
+    grid-template-columns: 220px 1fr;
+    gap: 56px;
+  }
+}
+
+.people .mascot {
+  width: 100%;
+  max-width: 220px;
+  justify-self: center;
+}
+
+.easy-list {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--divider);
+}
+
+.easy-list li {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.easy-list picture,
+.easy-list img {
+  width: 32px;
+  height: 32px;
+}
+
+.easy-list strong {
+  font-family: var(--font-title);
+}
+
+.easy-list span {
+  color: var(--text-soft);
+}
+
+/* ---------- Get the app ---------- */
+
+.get {
+  background: var(--card);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow);
+  padding: 28px 20px;
+  display: grid;
+  gap: 32px;
+}
+
+@media (min-width: 820px) {
+  .get {
+    padding: 48px;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+  }
+}
+
+.get .note {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-medium);
+  background: var(--yellow-bg);
+  font-size: 15px;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 20px;
+}
+
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 14px;
+}
+
+/* The step number in a green circle (the order matters here) */
+.steps li::before {
+  content: counter(step);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--green-bg);
+  color: var(--green);
+  font-family: var(--font-title);
+  font-weight: 800;
+}
+
+.steps strong {
+  display: block;
+  font-family: var(--font-title);
+}
+
+.steps span {
+  font-size: 15px;
+  color: var(--text-soft);
+}
+
+/* ---------- Questions ---------- */
+
+.faq {
+  margin-top: 32px;
+  max-width: 760px;
+  border-top: 1px solid var(--divider);
+}
+
+.faq details {
+  border-bottom: 1px solid var(--divider);
+}
+
+.faq summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A plus that turns into a minus when open */
+.faq summary::after {
+  content: "+";
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--green-bg);
+  color: var(--green);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.faq details[open] summary::after {
+  content: "\2212";
+}
+
+.faq details p {
+  padding: 0 0 20px;
+  color: var(--text-soft);
+  max-width: 40em;
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  margin-top: 40px;
+  padding-top: 32px;
+  padding-bottom: 40px;
+  border-top: 1px solid var(--divider);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.footer nav {
+  display: flex;
+  gap: 20px;
+}
+
+/* ---------- Privacy page (plain reading page) ---------- */
+
+.reading {
+  max-width: 680px;
+  padding-top: 24px;
+  padding-bottom: 64px;
+}
+
+.reading h1 {
+  font-size: clamp(32px, 5vw, 44px);
+  font-weight: 800;
+}
+
+.reading h2 {
+  margin-top: 40px;
+  font-size: 22px;
+}
+
+.reading p,
+.reading ul {
+  margin-top: 12px;
+  color: var(--text-soft);
+}
+
+.reading .updated {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+/* ---------- One short entrance for the hero, nothing else moves ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-picture .phone {
+    animation: rise 240ms ease-out both;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(16px);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

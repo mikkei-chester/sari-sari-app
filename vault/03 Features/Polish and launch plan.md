@@ -13,6 +13,7 @@ Mikkei's idea (2026-10-29), to do after the Snap accuracy step. In this order:
 ## 2. Skills
 - [x] Review the 2 skills already in the project (2026-10-29): kept `image-annotations` (marks up screenshots), dropped the project copy of `ux-laws-qol` (same as the account one) → [[Project skills - annotations kept]]
 - [ ] Mikkei finds more skills → Claude reads each one BEFORE installing (what it does, any scripts / data sent out) → Mikkei decides
+- [x] 2026-10-29: Playwright CLI installed, Impeccable for the website only; Taste + awesome-design-md skipped
 - New design skills add to [[sarry-design]], they don't replace it
 
 ## 3. Improve the look
@@ -27,7 +28,7 @@ Mikkei's idea (2026-10-29), to do after the Snap accuracy step. In this order:
 - [ ] Real build on both phones (EAS free builds back on Sun 2026-11-01) + backup habits
 
 ## 5. Website + thumbnails
-- [ ] Decide: for customers / other store owners to download, or a portfolio?
-- [ ] One-page site: what Sarry does, screenshots, download / contact
+- [x] Decide: for store owners (+ anyone curious); portfolio later on Mikkei's own site → [[Website - plain HTML with Impeccable and Playwright]]
+- [ ] One-page site: what Sarry does, screenshots, download / contact → [[Website]] (page + privacy built 2026-10-29; screenshots, download link, contact still to add)
 - [ ] Thumbnails: phone mockups from real screenshots (also for Facebook / Play Store)
 - After step 3, so the screenshots show the final look

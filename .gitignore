@@ -47,3 +47,5 @@ vault/.obsidian/cache
 vault/.trash/
 # Graphify output (rebuilt from code)
 graphify-out/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
