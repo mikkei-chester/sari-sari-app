@@ -1113,6 +1113,12 @@ export class HandsFreeSnap {
     if (result.clearWinner) {
       return { kind: "sell", result: result, note: "clear: " + scoresNote(result) + votesNote };
     }
+    // An item Snap has earned (snapKnows) only needs what a Snap tap needs:
+    // sure, and a little ahead of number 2. Before, hands-free still wanted a
+    // "clear winner" for it, so earned items kept asking (2026-10-29).
+    if (result.tapWinner && snapKnows(top)) {
+      return { kind: "sell", result: result, note: "known: " + scoresNote(result) + votesNote };
+    }
     return { kind: "choose", result: result, note: "close: " + scoresNote(result) + votesNote };
   }
 
