@@ -104,6 +104,7 @@ Plus v2: `customers`, `utang_entries` (+ `from_sale`), `utang_payments`. Plus v4
 - **SQL only in `src/db.ts`.** Screens call its functions. Get the database with `useSQLiteContext()`.
 - **Save, then reload:** write to the database, then call `loadProducts()`. The database is the source of truth; screens don't edit state arrays by hand.
 - **Reload with `useFocusEffect(useCallback(...))`** so a screen is fresh when you come back to it.
+- **Load a screen in one go:** read everything with `Promise.all`, THEN call the `set...()`s together (one redraw, nothing pops in); a `loaded` flag keeps the screen empty until then ([[Promise.all and batching]]).
 - **Two or more changes that belong together** → `db.withTransactionAsync`.
 - **Form checks:** `trim()` text, `parseInt`/`parseFloat` + `isNaN`, `Alert.alert` and `return` on the first problem.
 - **Errors:** `try/catch` around every database call; `Alert` on button actions, `console.log` on loads.
