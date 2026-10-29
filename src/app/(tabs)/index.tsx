@@ -626,6 +626,9 @@ export default function Index() {
   // true = reading the database failed: show "Couldn't load · Try again"
   // instead of an empty screen that looks like the products are gone
   const [loadFailed, setLoadFailed] = useState(false);
+  // false until the first loadAll is done: until then the list area stays
+  // empty (no "No products yet" flash), then everything fades in together
+  const [loaded, setLoaded] = useState(false);
   const [toastTone, setToastTone] = useState<"success" | "error">("success");
   // The sale that toast is about, for its UNDO button (null = no button)
   const [toastSale, setToastSale] = useState<RecentSale | null>(null);
@@ -714,40 +717,87 @@ export default function Index() {
   // Read everything the screen shows from the database.
   // Called when the screen opens, and again after every sale or restock,
   // so the screen always matches what's saved.
+  // Everything is read FIRST, then shown in one go. (It used to set each
+  // thing as soon as it was read: ~17 small redraws, so Home built itself in
+  // front of you: the money card popped in, the setup card popped in…)
+  //   Promise.all([a, b, c]) starts all the reads together and waits until
+  //   ALL are done; it gives back their results in the same order.
+  //   The set...() calls after it all run in one go, and React draws ONCE
+  //   for them (it groups state changes that happen together: "batching").
   async function loadAll() {
     try {
-      setProducts(await getAllProducts(db));
-      setSnapCounts(await getSnapPhotoCounts(db));
-      setLoadFailed(false);
-      setRecentSale(await getRecentSale(db));
-      setToday(await getSalesTotals(db, 1)); // 1 day = today
-      setCategories(await getUsedCategories(db));
-      setHideMoney((await getSetting(db, "hide_money")) === "1");
-      setCustomers(await getCustomersWithBalance(db));
-      setStoreName(await getSetting(db, "store_name"));
-      const goalText = await getSetting(db, "daily_goal");
-      setDailyGoal(goalText !== null ? Number(goalText) : null);
-      setAlertCount((await getAlerts(db)).length);
-      setClosedToday((await getTodayDrawerCount(db)) !== null);
-      setClosedState(await getClosedState(db));
-      setStreak(await getStreak(db));
-      const savedHome = await getSetting(db, "home_products");
-      setHomeProducts(savedHome === "quick" || savedHome === "hidden" ? savedHome : "all");
-      setShowMoney((await getSetting(db, "home_show_money")) !== "0");
-      setShowTiles((await getSetting(db, "home_show_tiles")) !== "0");
-      setSortBest((await getSetting(db, "home_sort")) === "best");
+      const [
+        allProducts,
+        snapPhotoCounts,
+        lastSale,
+        todayTotals,
+        usedCategories,
+        everyone,
+        alerts,
+        drawerCount,
+        closed,
+        streakDays,
+        bestSellers,
+        steps,
+      ] = await Promise.all([
+        getAllProducts(db),
+        getSnapPhotoCounts(db),
+        getRecentSale(db),
+        getSalesTotals(db, 1), // 1 day = today
+        getUsedCategories(db),
+        getCustomersWithBalance(db),
+        getAlerts(db),
+        getTodayDrawerCount(db),
+        getClosedState(db),
+        getStreak(db),
+        getSalesByProduct(db, 30), // for the Best sellers order
+        getSetupSteps(db),
+      ]);
+      // The settings Home uses (each is text, or null if never set)
+      const [hideText, storeText, goalText, homeText, moneyText, tilesText, sortText, setupText] = await Promise.all([
+        getSetting(db, "hide_money"),
+        getSetting(db, "store_name"),
+        getSetting(db, "daily_goal"),
+        getSetting(db, "home_products"),
+        getSetting(db, "home_show_money"),
+        getSetting(db, "home_show_tiles"),
+        getSetting(db, "home_sort"),
+        getSetting(db, "setup_card_hidden"),
+      ]);
       // { productId: pieces } from the best-sellers list of the last 30 days
       const rank: Record<number, number> = {};
-      for (const row of await getSalesByProduct(db, 30)) {
+      for (const row of bestSellers) {
         rank[row.productId] = row.quantity;
       }
+
+      // Now show it all: one redraw
+      setProducts(allProducts);
+      setSnapCounts(snapPhotoCounts);
+      setLoadFailed(false);
+      setRecentSale(lastSale);
+      setToday(todayTotals);
+      setCategories(usedCategories);
+      setCustomers(everyone);
+      setAlertCount(alerts.length);
+      setClosedToday(drawerCount !== null);
+      setClosedState(closed);
+      setStreak(streakDays);
       setSalesRank(rank);
-      setSetupSteps(await getSetupSteps(db));
+      setSetupSteps(steps);
+      setHideMoney(hideText === "1");
+      setStoreName(storeText);
+      setDailyGoal(goalText !== null ? Number(goalText) : null);
+      setHomeProducts(homeText === "quick" || homeText === "hidden" ? homeText : "all");
+      setShowMoney(moneyText !== "0");
+      setShowTiles(tilesText !== "0");
+      setSortBest(sortText === "best");
+      setSetupHidden(setupText === "1");
+      setLoaded(true);
       planReminders(db); // phone reminders with today's numbers (no await)
-      setSetupHidden((await getSetting(db, "setup_card_hidden")) === "1");
     } catch (error) {
       console.log("Couldn't load the home screen:", error);
       setLoadFailed(true);
+      setLoaded(true); // show the "Couldn't load · Try again" message
     }
   }
 
@@ -1885,8 +1935,13 @@ export default function Index() {
           {alertCount > 0 ? <View style={styles.bellDot} /> : null}
         </Pressable>
       </View>
-      {/* The list + the sticky bar floating over its top edge */}
-      <View style={styles.flex1}>
+      {/* The list + the sticky bar floating over its top edge. Only once
+          everything is loaded, then it fades in whole (no pieces popping in);
+          until then an empty space of the same size. */}
+      {!loaded ? (
+        <View style={styles.flex1} />
+      ) : (
+      <Animated.View entering={FadeIn.duration(200)} style={styles.flex1}>
       <FlatList
         ref={listRef}
         onScroll={(e) => {
@@ -2008,7 +2063,8 @@ export default function Index() {
           </ScrollView>
         </Animated.View>
       ) : null}
-      </View>
+      </Animated.View>
+      )}
 
       {/* "Last sale: 1 × Coke · UNDO · ×" floating above the tab bar */}
       {showUndoPill && recentSale !== null ? (
