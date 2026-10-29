@@ -218,6 +218,7 @@ export const en = {
     stay: "Stay",
     dontSell: "Don't sell",
     sold: "Sold (cash)",
+    soldAs: "Sold ({{method}})", // Counter Mode: the payment chip that's picked
   },
 
   // The Bawas Utang receipt after a Bayad

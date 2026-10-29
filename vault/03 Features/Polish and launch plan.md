@@ -20,7 +20,7 @@ Mikkei's idea (2026-10-29), to do after the Snap accuracy step. In this order:
 - (This is step 4 "Visual review" of [[Version 1.8 plan]])
 
 ## 4. Ready for the real world
-- [ ] Counter Mode asks before leaving, like Scan to sell
+- [x] Counter Mode asks before leaving, like Scan to sell (PIN first; ⚠ not tested)
 - [ ] `/scan` (Home search Scan pill) on the live camera
 - [ ] Speed on the real APK + 500 test products (step 2 of [[Version 1.8 plan]])
 - [ ] Real build on both phones (EAS free builds back on Sun 2026-11-01) + backup habits

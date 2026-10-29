@@ -440,14 +440,68 @@ export default function CounterMode() {
   }
 
   // Leaving Counter Mode ALWAYS needs the owner's PIN (or fingerprint),
-  // even if it was entered a minute ago: a helper has the phone
+  // even if it was entered a minute ago: a helper has the phone.
+  // PIN first, so only the owner can choose "Don't sell" (undo sales).
   function handleExit() {
     askPin(
       () => {
-        exitCounterMode().catch((error) => sarryAlert(String(error)));
+        if (items.length === 0) {
+          leaveCounter();
+          return;
+        }
+        // The list has items that are already sold (stock went down) but
+        // not on a receipt yet: ask, like Scan to sell does
+        let methodLabel = "Cash";
+        for (const m of PAYMENT_METHODS) {
+          if (m.method === method) {
+            methodLabel = m.label;
+          }
+        }
+        sarryAlert(t("leaveSale.title"), t("leaveSale.message", { count: pieces, total: formatPeso(total) }), [
+          { text: t("leaveSale.stay"), style: "cancel" },
+          { text: t("leaveSale.dontSell"), style: "destructive", onPress: () => undoAllAndLeave() },
+          { text: t("leaveSale.soldAs", { method: methodLabel }), onPress: () => saveAndLeave() },
+        ]);
       },
       { always: true }
     );
+  }
+
+  function leaveCounter() {
+    exitCounterMode().catch((error) => sarryAlert(String(error)));
+  }
+
+  // "Don't sell": undo every line (stock back, cash back), then leave.
+  // await inside the for loop = one undo at a time; if one fails we stop
+  // and stay, so nothing is left half done without the owner knowing.
+  async function undoAllAndLeave() {
+    try {
+      for (const item of items) {
+        await undoSale(db, {
+          id: item.saleId,
+          productId: item.productId,
+          productName: item.name,
+          quantity: item.quantity,
+        });
+      }
+    } catch (error) {
+      sarryAlert("Couldn't undo", String(error));
+      return;
+    }
+    setItems([]);
+    leaveCounter();
+  }
+
+  // "Sold": keep them, saved as one receipt with the chosen payment, then leave
+  async function saveAndLeave() {
+    try {
+      await saveReceipt(db, items.map((item) => item.saleId), method);
+    } catch (error) {
+      sarryAlert("Couldn't save the receipt", String(error));
+      return;
+    }
+    setItems([]);
+    leaveCounter();
   }
 
   let total = 0;
