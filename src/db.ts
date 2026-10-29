@@ -2480,3 +2480,70 @@ export async function getAllSnapPhotos(db: SQLiteDatabase): Promise<SnapPhotoWit
      ORDER BY products.name, snap_photos.id`
   );
 }
+
+// ─── Speed test (Sarry Dev only): a real-size store ─────────────────
+
+// Test products carry this in other_names, so they can be found and removed
+export const TEST_PRODUCT_MARK = "speed-test-item";
+
+// Adds `count` products like a real store has (prices, stock, categories),
+// each with a few sales spread over the last 30 days (never today, so
+// today's money stays real). One transaction: all or nothing, and fast.
+export async function addTestProducts(db: SQLiteDatabase, count: number) {
+  await db.withTransactionAsync(async () => {
+    for (let i = 1; i <= count; i++) {
+      const price = 5 + (i % 40) * 2.5; // ₱5 to ₱102.50
+      const result = await db.runAsync(
+        "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, other_names) VALUES (?, ?, ?, ?, NULL, 1, NULL, ?, ?, ?)",
+        `Test item ${String(i).padStart(3, "0")}`,
+        price,
+        i % 25, // some sold out, some low
+        5,
+        Math.round(price * 0.8 * 100) / 100,
+        DEFAULT_CATEGORIES[i % DEFAULT_CATEGORIES.length],
+        TEST_PRODUCT_MARK
+      );
+      const productId = result.lastInsertRowId;
+      for (let s = 0; s < 4; s++) {
+        const daysBack = 1 + ((i + s * 7) % 30);
+        await db.runAsync(
+          "INSERT INTO sales (product_id, quantity, price_each, cost_each, sold_at) VALUES (?, ?, ?, ?, datetime('now', ?))",
+          productId,
+          1 + (s % 3),
+          price,
+          Math.round(price * 0.8 * 100) / 100,
+          `-${daysBack} days`
+        );
+      }
+    }
+  });
+}
+
+// How many test products there are now
+export async function countTestProducts(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM products WHERE other_names = ?",
+    TEST_PRODUCT_MARK
+  );
+  return row !== null ? row.n : 0;
+}
+
+// Removes the test products and everything that points to them (their
+// sales, restocks, counts, list rows, Snap photos and trust)
+export async function removeTestProducts(db: SQLiteDatabase) {
+  const ids = "SELECT id FROM products WHERE other_names = ?";
+  await db.withTransactionAsync(async () => {
+    for (const table of [
+      "sales",
+      "restocks",
+      "stock_counts",
+      "shopping_list",
+      "shopping_trip_items",
+      "snap_photos",
+      "snap_trust",
+    ]) {
+      await db.runAsync(`DELETE FROM ${table} WHERE product_id IN (${ids})`, TEST_PRODUCT_MARK);
+    }
+    await db.runAsync("DELETE FROM products WHERE other_names = ?", TEST_PRODUCT_MARK);
+  });
+}

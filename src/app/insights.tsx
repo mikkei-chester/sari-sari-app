@@ -20,6 +20,7 @@ import {
   ProductMovement,
   ProductTubo,
 } from "@/db";
+import { logSpeed } from "@/speedLog";
 import { formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -138,7 +139,7 @@ export default function InsightsScreen() {
 
       // ── Most tubo: what actually makes money, not just what sells ──
       setTopTubo(await getTopTubo(db, 30, 5));
-      console.log(`Insights loaded in ${Date.now() - started} ms`);
+      logSpeed("insights", Date.now() - started);
     } catch (error) {
       console.log("Couldn't load insights:", error);
     }

@@ -84,6 +84,7 @@ function AppStack() {
         <Stack.Screen name="payment-qr" options={{ title: t("titles.paymentQr") }} />
         <Stack.Screen name="snap-test" options={{ title: t("titles.snapTest") }} />
         <Stack.Screen name="error-log" options={{ title: t("titles.errorLog") }} />
+        <Stack.Screen name="speed-test" options={{ title: t("titles.speedTest") }} />
         <Stack.Screen name="essentials" options={{ title: t("titles.essentials") }} />
         <Stack.Screen name="backup" options={{ title: t("titles.backup") }} />
         <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />

@@ -76,6 +76,7 @@ import {
   undoSale,
 } from "@/db";
 import { photoUri, takeProductPhoto } from "@/photos";
+import { logSpeed } from "@/speedLog";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
@@ -807,7 +808,7 @@ export default function Index() {
       setSortBest(sortText === "best");
       setSetupHidden(setupText === "1");
       setLoaded(true);
-      console.log(`Home loaded in ${Date.now() - started} ms`);
+      logSpeed("home", Date.now() - started);
       planReminders(db); // phone reminders with today's numbers (no await)
     } catch (error) {
       console.log("Couldn't load the home screen:", error);
@@ -1103,9 +1104,11 @@ export default function Index() {
 
   async function handleSell(product: Product, quantity: number) {
     keyTap(); // a tiny tick right away, like the PIN pad keys
+    const started = Date.now();
     try {
       // sell() gives back null if there isn't enough stock
       const saleId = await sell(db, product, quantity);
+      logSpeed("homeSale", Date.now() - started);
       if (saleId !== null) {
         // Show the new stock right away: a NEW object for this one product
         // (so its card redraws); the other products stay the same objects

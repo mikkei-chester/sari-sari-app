@@ -13,6 +13,7 @@ import PressableScale from "@/components/PressableScale";
 import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting } from "@/db";
 import { daysSince, localDateText } from "@/dates";
 import { hasPin, isLockEnabled } from "@/lock";
+import { logSpeed } from "@/speedLog";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { snapNeedsDevBuild } from "@/snap";
@@ -171,7 +172,7 @@ export default function MoreScreen() {
       setStoreName(store);
       setSnapDetails(snap === "1");
       setLoaded(true);
-      console.log(`More loaded in ${Date.now() - started} ms`);
+      logSpeed("more", Date.now() - started);
     } catch (error) {
       console.log("Couldn't load the More screen:", error);
       setLoaded(true); // show the screen anyway (the tools still work)
@@ -368,8 +369,15 @@ export default function MoreScreen() {
           icon="bug-report"
           title={t("more.errorLog")}
           description={t("more.errorLogDesc")}
-          last={!showSnapTest}
           onPress={() => router.push("/error-log")}
+        />
+        {/* How fast it is on this phone (also in the real app) */}
+        <SettingRow
+          icon="speed"
+          title={t("more.speedTest")}
+          description={t("more.speedTestDesc")}
+          last={!showSnapTest}
+          onPress={() => router.push("/speed-test")}
         />
         {showSnapTest ? (
           <SettingRow

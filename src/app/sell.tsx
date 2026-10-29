@@ -56,6 +56,7 @@ import {
   undoSale,
   Product,
 } from "@/db";
+import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
@@ -222,6 +223,7 @@ export default function SellScreen() {
       try {
         const look = await embedLiveFrame(frame);
         const result = await findTopForLook(db, look);
+        logSpeed("snapTap", Date.now() - startedAt);
         if (showDetailsRef.current) {
           setSnapReadout(`tap: ${Date.now() - startedAt} ms (${timesNote()}) · ${frameInfo(look)} · ${scoresNote(result)}`);
         }

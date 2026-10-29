@@ -33,6 +33,7 @@ import Mascot from "@/components/Mascot";
 import SarrySays from "@/components/SarrySays";
 import Sheet from "@/components/Sheet";
 import { localDateText } from "@/dates";
+import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
@@ -107,7 +108,7 @@ export default function TodayScreen() {
       setWeek(loadedWeek);
       setHours(loadedHours);
       setClosing(loadedClosing);
-      console.log(`Report (${days} days) loaded in ${Date.now() - started} ms`);
+      logSpeed("report", Date.now() - started);
     } catch (error) {
       console.log("Couldn't load the report:", error);
     }
