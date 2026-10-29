@@ -412,7 +412,7 @@ export default function CustomerScreen() {
       }
       setQrFile(file);
     } catch (error) {
-      sarryAlert("Couldn't open the QR", String(error));
+      sarryAlert(t("customer.couldntOpenQr"), String(error));
     }
   }
 
@@ -535,7 +535,7 @@ export default function CustomerScreen() {
       await deleteHistoryItem(db, item.kind, item.id);
       await loadAll(); // the balance is worked out again from the new history
     } catch (error) {
-      sarryAlert("Couldn't delete", String(error));
+      sarryAlert(t("common.couldntDelete"), String(error));
     }
   }
 
@@ -572,7 +572,7 @@ export default function CustomerScreen() {
         await Share.share({ message: message });
       }
     } catch (error) {
-      sarryAlert("Couldn't share", String(error));
+      sarryAlert(t("common.couldntShare"), String(error));
     }
   }
 

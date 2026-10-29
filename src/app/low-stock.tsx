@@ -85,7 +85,7 @@ export default function LowStockScreen() {
     try {
       await Share.share({ message: message });
     } catch (error) {
-      sarryAlert("Couldn't share", String(error));
+      sarryAlert(t("common.couldntShare"), String(error));
     }
   }
 

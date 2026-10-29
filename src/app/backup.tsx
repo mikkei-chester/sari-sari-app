@@ -123,7 +123,7 @@ export default function BackupScreen() {
       await backUpDatabase(db);
       await load(); // show the new "Last backup" time
     } catch (error) {
-      sarryAlert("Couldn't back up", String(error));
+      sarryAlert(t("backup.couldntBackUp"), String(error));
     }
   }
 
@@ -136,7 +136,7 @@ export default function BackupScreen() {
       }
       await load();
     } catch (error) {
-      sarryAlert("Couldn't save", String(error));
+      sarryAlert(t("common.couldntSave"), String(error));
     }
   }
 
@@ -147,7 +147,7 @@ export default function BackupScreen() {
       confirmRestore(backup.uri, preview);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      sarryAlert("Couldn't open the backup", message);
+      sarryAlert(t("backup.couldntOpenBackup"), message);
     }
   }
 
@@ -157,13 +157,13 @@ export default function BackupScreen() {
       const names = await getProductPhotoNames(db);
       const result = await shrinkOldPhotos(names);
       if (result.count === 0) {
-        sarryAlert("Photos", "All product photos are already small.");
+        sarryAlert(t("backup.photosTitle"), t("backup.photosAlreadySmall"));
       } else {
         const megabytes = (result.savedBytes / (1024 * 1024)).toFixed(1);
-        sarryAlert("Photos", `${result.count} photo${result.count === 1 ? "" : "s"} made smaller. Saved ${megabytes} MB.`);
+        sarryAlert(t("backup.photosTitle"), t("backup.photosShrunk", { count: result.count, mb: megabytes }));
       }
     } catch (error) {
-      sarryAlert("Couldn't shrink the photos", String(error));
+      sarryAlert(t("backup.couldntShrink"), String(error));
     }
   }
 
@@ -171,7 +171,7 @@ export default function BackupScreen() {
     try {
       await shareBackupFile(backup.uri);
     } catch (error) {
-      sarryAlert("Couldn't share", String(error));
+      sarryAlert(t("common.couldntShare"), String(error));
     }
   }
 
@@ -187,27 +187,25 @@ export default function BackupScreen() {
       confirmRestore(uri, preview);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      sarryAlert("Couldn't open the file", message);
+      sarryAlert(t("backup.couldntOpenFile"), message);
     }
   }
 
   function confirmRestore(uri: string, preview: BackupPreview) {
     sarryAlert(
-      "Replace ALL data?",
-      describePreview(preview) +
-        "\n\nThis REPLACES every product, sale and utang in the app with this backup. " +
-        "(You can undo it right after with \"Undo last restore\".)",
+      t("backup.replaceTitle"),
+      describePreview(preview) + "\n\n" + t("backup.replaceMessage"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Back up first",
+          text: t("backup.backUpFirst"),
           // Make a backup, then show this same question again
           onPress: async () => {
             await handleBackup();
             confirmRestore(uri, preview);
           },
         },
-        { text: "Replace", style: "destructive", onPress: () => doRestore(uri) },
+        { text: t("backup.replace"), style: "destructive", onPress: () => doRestore(uri) },
       ]
     );
   }
@@ -217,21 +215,20 @@ export default function BackupScreen() {
       await restoreDatabase(db, uri);
       await load();
       // The other screens reload by themselves when we go back (useFocusEffect)
-      sarryAlert("Restored", "The app now has the data from the backup.");
+      sarryAlert(t("backup.restoredTitle"), t("backup.restoredMessage"));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      sarryAlert("Couldn't restore", message);
+      sarryAlert(t("backup.couldntRestore"), message);
     }
   }
 
   function confirmUndo() {
     sarryAlert(
-      "Undo last restore?",
-      "This brings back the data the app had right before the last restore. " +
-        "(Tap it again to switch back.)",
+      t("backup.undoTitle"),
+      t("backup.undoMessage"),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Undo restore", style: "destructive", onPress: doUndo },
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("backup.undoRestore"), style: "destructive", onPress: doUndo },
       ]
     );
   }
@@ -240,10 +237,10 @@ export default function BackupScreen() {
     try {
       await undoLastRestore(db);
       await load();
-      sarryAlert("Done", "The data from before the restore is back.");
+      sarryAlert(t("common.done"), t("backup.undoneMessage"));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      sarryAlert("Couldn't undo", message);
+      sarryAlert(t("common.couldntUndo"), message);
     }
   }
 
@@ -251,12 +248,12 @@ export default function BackupScreen() {
   // Android shows at most 3 buttons in a popup, so tap outside to cancel.
   function chooseExport() {
     sarryAlert(
-      "Export to spreadsheet",
-      "Which list do you want? (Tap outside to cancel.)",
+      t("backup.exportTitle"),
+      t("backup.exportMessage"),
       [
-        { text: "Products", onPress: () => runExport("products") },
-        { text: "Sales", onPress: () => runExport("sales") },
-        { text: "Daily summary", onPress: () => runExport("daily") },
+        { text: t("backup.exportProducts"), onPress: () => runExport("products") },
+        { text: t("backup.exportSales"), onPress: () => runExport("sales") },
+        { text: t("backup.exportDaily"), onPress: () => runExport("daily") },
       ],
       { cancelable: true }
     );
@@ -272,7 +269,7 @@ export default function BackupScreen() {
         await exportDailySummaryCsv(db);
       }
     } catch (error) {
-      sarryAlert("Couldn't export", String(error));
+      sarryAlert(t("backup.couldntExport"), String(error));
     }
   }
 

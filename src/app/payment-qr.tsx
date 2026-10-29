@@ -2,6 +2,7 @@ import { scanFromURLAsync } from "expo-camera";
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Image, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
@@ -29,6 +30,7 @@ const WALLETS: { key: string; label: string; color: "blue" | "purple" }[] = [
 // write down the reference number in the app.
 export default function PaymentQrScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
   const { askPin, pinModal } = usePinGate();
@@ -77,15 +79,12 @@ export default function PaymentQrScreen() {
       const readOk = await readCode(key, fileName);
       await load();
       if (readOk) {
-        sarryAlert(`${label} QR saved`, "Sarry can also show it with the amount already in it.");
+        sarryAlert(t("payQr.savedTitle", { label: label }), t("payQr.savedRead"));
       } else {
-        sarryAlert(
-          `${label} QR saved`,
-          "Customers can scan it, but Sarry couldn't read the code inside, so they type the amount themselves. A sharper screenshot may help."
-        );
+        sarryAlert(t("payQr.savedTitle", { label: label }), t("payQr.savedNotRead"));
       }
     } catch (error) {
-      sarryAlert("Couldn't save the picture", String(error));
+      sarryAlert(t("payQr.couldntSavePicture"), String(error));
     }
   }
 
@@ -120,10 +119,10 @@ export default function PaymentQrScreen() {
       const readOk = await readCode(key, file);
       await load();
       if (!readOk) {
-        sarryAlert("Couldn't read the code", `Try Replace with a sharper ${label} screenshot.`);
+        sarryAlert(t("payQr.couldntRead"), t("payQr.trySharper", { label: label }));
       }
     } catch (error) {
-      sarryAlert("Couldn't read the code", String(error));
+      sarryAlert(t("payQr.couldntRead"), String(error));
     }
   }
 
@@ -135,12 +134,12 @@ export default function PaymentQrScreen() {
     }
     const amount = parseFloat(testAmounts[key] ?? "");
     if (isNaN(amount) || amount <= 0) {
-      sarryAlert("Type an amount", "For example 10.");
+      sarryAlert(t("payQr.typeAmount"), t("payQr.typeAmountExample"));
       return;
     }
     const text = withAmount(saved, amount);
     if (text === null) {
-      sarryAlert("Couldn't make the QR", "Try Replace with a new screenshot.");
+      sarryAlert(t("payQr.couldntMake"), t("payQr.tryNewScreenshot"));
       return;
     }
     setShown({ label, amount, text });
@@ -156,7 +155,7 @@ export default function PaymentQrScreen() {
       }
       await load();
     } catch (error) {
-      sarryAlert("Couldn't remove", String(error));
+      sarryAlert(t("common.couldntRemove"), String(error));
     }
   }
 

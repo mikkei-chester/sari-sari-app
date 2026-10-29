@@ -217,11 +217,11 @@ export default function TodayScreen() {
     const startingChange = startText.trim() === "" ? 0 : parseFloat(startText);
     const counted = parseFloat(drawerText);
     if (isNaN(startingChange) || startingChange < 0) {
-      sarryAlert("Invalid starting change", "Type 0 or more (or leave it empty for 0).");
+      sarryAlert(t("report.invalidStart"), t("report.invalidStartMessage"));
       return;
     }
     if (isNaN(counted) || counted < 0) {
-      sarryAlert("Invalid amount", "Type how much cash is in the drawer now.");
+      sarryAlert(t("common.invalidAmount"), t("report.invalidCountMessage"));
       return;
     }
 
@@ -240,7 +240,7 @@ export default function TodayScreen() {
         sarryAlert(t("story.closed"), t("story.matches"));
       }
     } catch (error) {
-      sarryAlert("Couldn't save", String(error));
+      sarryAlert(t("common.couldntSave"), String(error));
     }
   }
 
@@ -310,13 +310,7 @@ export default function TodayScreen() {
 
   // The ⓘ button: the explanations, only when asked for
   function explainNumbers() {
-    sarryAlert(
-      "What the numbers mean",
-      "SALES: everything customers bought, cash or utang.  " +
-        "CASH: the money that should be in the drawer (sales − utang − GCash/Maya + utang paid in cash − drawer expenses), " +
-        "not counting the starting change.  " +
-        "NET TUBO: what the store really earned (price − puhunan − expenses)."
-    );
+    sarryAlert(t("report.numbersTitle"), t("report.numbersMessage"));
   }
 
   // Everything above the best-sellers list. It goes in the FlatList's

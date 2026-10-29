@@ -51,11 +51,11 @@ export default function ExpensesScreen() {
     const amount = parseFloat(amountText);
 
     if (cleanDescription === "") {
-      sarryAlert("Missing description", "What was it for? (e.g. kuryente, transport)");
+      sarryAlert(t("expenses.missingDescription"), t("expenses.missingDescriptionMessage"));
       return;
     }
     if (isNaN(amount) || amount <= 0) {
-      sarryAlert("Invalid amount", "Type how much, bigger than 0.");
+      sarryAlert(t("common.invalidAmount"), t("expenses.invalidAmountMessage"));
       return;
     }
 
@@ -66,7 +66,7 @@ export default function ExpensesScreen() {
       setFromDrawer(true);
       await loadExpenses();
     } catch (error) {
-      sarryAlert("Couldn't save", String(error));
+      sarryAlert(t("common.couldntSave"), String(error));
     }
   }
 
@@ -76,13 +76,13 @@ export default function ExpensesScreen() {
       const saved = await deleteWithUndo(db, "expenses", expense.id);
       await loadExpenses();
       if (saved !== null) {
-        showUndo(`Deleted: ${expense.description} · ${formatPeso(expense.amount)}`, async () => {
+        showUndo(t("expenses.deleted", { description: expense.description, amount: formatPeso(expense.amount) }), async () => {
           await putBack(db, saved);
           await loadExpenses();
         });
       }
     } catch (error) {
-      sarryAlert("Couldn't delete", String(error));
+      sarryAlert(t("common.couldntDelete"), String(error));
     }
   }
 

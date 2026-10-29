@@ -19,6 +19,13 @@ export const en = {
     yesterday: "yesterday",
     daysCount: "{{count}} days",
     daysCount_one: "1 day",
+    // Pop-ups when something goes wrong (the error itself shows under it)
+    couldntSave: "Couldn't save",
+    couldntShare: "Couldn't share",
+    couldntDelete: "Couldn't delete",
+    couldntUndo: "Couldn't undo",
+    couldntRemove: "Couldn't remove",
+    invalidAmount: "Invalid amount",
   },
 
   // The bottom tab bar
@@ -479,6 +486,16 @@ export const en = {
   },
   payQr: {
     amountInside: "The amount is already in this QR.",
+    savedTitle: "{{label}} QR saved",
+    savedRead: "Sarry can also show it with the amount already in it.",
+    savedNotRead: "Customers can scan it, but Sarry couldn't read the code inside, so they type the amount themselves. A sharper screenshot may help.",
+    couldntSavePicture: "Couldn't save the picture",
+    couldntRead: "Couldn't read the code",
+    trySharper: "Try Replace with a sharper {{label}} screenshot.",
+    typeAmount: "Type an amount",
+    typeAmountExample: "For example 10.",
+    couldntMake: "Couldn't make the QR",
+    tryNewScreenshot: "Try Replace with a new screenshot.",
   },
   scanner: {
     aim: "Put the barcode inside the frame",
@@ -674,6 +691,11 @@ export const en = {
     expenses: "Expenses",
     insights: "Insights & forecast",
     transactions: "All transactions",
+    invalidStart: "Invalid starting change",
+    invalidStartMessage: "Type 0 or more (or leave it empty for 0).",
+    invalidCountMessage: "Type how much cash is in the drawer now.",
+    numbersTitle: "What the numbers mean",
+    numbersMessage: "SALES: everything customers bought, cash or utang.  CASH: the money that should be in the drawer (sales − utang − GCash/Maya + utang paid in cash − drawer expenses), not counting the starting change.  NET TUBO: what the store really earned (price − puhunan − expenses).",
   },
 
   receipts: {
@@ -1088,6 +1110,7 @@ export const en = {
   },
 
   customer: {
+    couldntOpenQr: "Couldn't open the QR",
     stillOwes: "Still owes",
     allPaid: "All paid",
     tookPaid: "took {{took}} · paid {{paid}}",
@@ -1273,6 +1296,62 @@ export const en = {
     change: "Sukli",
     short: "Kulang",
     none: "Exact amount: no change.",
+  },
+
+  // Backup & Restore screen (pop-ups)
+  backup: {
+    couldntBackUp: "Couldn't back up",
+    couldntOpenBackup: "Couldn't open the backup",
+    couldntOpenFile: "Couldn't open the file",
+    photosTitle: "Photos",
+    photosAlreadySmall: "All product photos are already small.",
+    photosShrunk: "{{count}} photos made smaller. Saved {{mb}} MB.",
+    photosShrunk_one: "1 photo made smaller. Saved {{mb}} MB.",
+    couldntShrink: "Couldn't shrink the photos",
+    replaceTitle: "Replace ALL data?",
+    replaceMessage: "This REPLACES every product, sale and utang in the app with this backup. (You can undo it right after with \"Undo last restore\".)",
+    backUpFirst: "Back up first",
+    replace: "Replace",
+    restoredTitle: "Restored",
+    restoredMessage: "The app now has the data from the backup.",
+    couldntRestore: "Couldn't restore",
+    undoTitle: "Undo last restore?",
+    undoMessage: "This brings back the data the app had right before the last restore. (Tap it again to switch back.)",
+    undoRestore: "Undo restore",
+    undoneMessage: "The data from before the restore is back.",
+    exportTitle: "Export to spreadsheet",
+    exportMessage: "Which list do you want? (Tap outside to cancel.)",
+    exportProducts: "Products",
+    exportSales: "Sales",
+    exportDaily: "Daily summary",
+    couldntExport: "Couldn't export",
+  },
+
+  expenses: {
+    missingDescription: "Missing description",
+    missingDescriptionMessage: "What was it for? (e.g. kuryente, transport)",
+    invalidAmountMessage: "Type how much, bigger than 0.",
+    deleted: "Deleted: {{description}} · {{amount}}",
+  },
+
+  // Transactions screen: tapping a row
+  transactions: {
+    changePayment: "Change payment",
+    voidSale: "Void sale",
+    paymentTitle: "Payment · {{name}}",
+    ref: "Ref {{reference}}",
+    deletePayment: "Delete payment",
+    howPaid: "How was it paid?",
+    voidTitle: "Void this sale?",
+    voidMessage: "{{item}} goes back into stock and the sale is removed. If it was put on someone's utang, also delete that utang on the customer's screen.",
+    void: "Void",
+    couldntVoid: "Couldn't void",
+    deletePaymentTitle: "Delete this payment?",
+    deletePaymentMessage: "{{name}} · {{amount}}. They will owe this again.",
+  },
+
+  removed: {
+    couldntBringBack: "Couldn't bring it back",
   },
 };
 

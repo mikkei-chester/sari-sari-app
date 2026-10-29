@@ -70,19 +70,19 @@ export default function TransactionsScreen() {
         `${item.quantity} × ${item.title}`,
         `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label} · ${item.at.slice(0, 16)}`,
         [
-          { text: "Change payment", onPress: () => chooseMethod(item) },
-          { text: "Void sale", style: "destructive", onPress: () => askPin(() => confirmVoid(item)) },
+          { text: t("transactions.changePayment"), onPress: () => chooseMethod(item) },
+          { text: t("transactions.voidSale"), style: "destructive", onPress: () => askPin(() => confirmVoid(item)) },
         ],
         { cancelable: true } // tap outside to close (Android shows max 3 buttons)
       );
     } else {
       sarryAlert(
-        `Payment · ${item.title}`,
+        t("transactions.paymentTitle", { name: item.title }),
         `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label}` +
-          (item.reference !== null ? ` · Ref ${item.reference}` : ""),
+          (item.reference !== null ? " · " + t("transactions.ref", { reference: item.reference }) : ""),
         [
-          { text: "Close", style: "cancel" },
-          { text: "Delete payment", style: "destructive", onPress: () => askPin(() => confirmDeletePayment(item)) },
+          { text: t("common.close"), style: "cancel" },
+          { text: t("transactions.deletePayment"), style: "destructive", onPress: () => askPin(() => confirmDeletePayment(item)) },
         ]
       );
     }
@@ -91,7 +91,7 @@ export default function TransactionsScreen() {
   // Change how a sale was paid (e.g. it was GCash, not cash)
   function chooseMethod(item: Transaction) {
     sarryAlert(
-      "How was it paid?",
+      t("transactions.howPaid"),
       `${item.quantity} × ${item.title}`,
       PAYMENT_METHODS.map((m) => ({
         text: m.label,
@@ -100,7 +100,7 @@ export default function TransactionsScreen() {
             await setSalesMethod(db, [item.id], m.method);
             await load();
           } catch (error) {
-            sarryAlert("Couldn't save", String(error));
+            sarryAlert(t("common.couldntSave"), String(error));
           }
         },
       })),
@@ -111,13 +111,12 @@ export default function TransactionsScreen() {
   // Void = the sale didn't happen: stock goes back, the sale is removed
   function confirmVoid(item: Transaction) {
     sarryAlert(
-      "Void this sale?",
-      `${item.quantity} × ${item.title} goes back into stock and the sale is removed. ` +
-        "If it was put on someone's utang, also delete that utang on the customer's screen.",
+      t("transactions.voidTitle"),
+      t("transactions.voidMessage", { item: `${item.quantity} × ${item.title}` }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Void",
+          text: t("transactions.void"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -129,7 +128,7 @@ export default function TransactionsScreen() {
               });
               await load();
             } catch (error) {
-              sarryAlert("Couldn't void", String(error));
+              sarryAlert(t("transactions.couldntVoid"), String(error));
             }
           },
         },
@@ -138,21 +137,25 @@ export default function TransactionsScreen() {
   }
 
   function confirmDeletePayment(item: Transaction) {
-    sarryAlert("Delete this payment?", `${item.title} · ${formatPeso(item.amount)}. They will owe this again.`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await deleteHistoryItem(db, "payment", item.id);
-            await load();
-          } catch (error) {
-            sarryAlert("Couldn't delete", String(error));
-          }
+    sarryAlert(
+      t("transactions.deletePaymentTitle"),
+      t("transactions.deletePaymentMessage", { name: item.title, amount: formatPeso(item.amount) }),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("common.delete"),
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteHistoryItem(db, "payment", item.id);
+              await load();
+            } catch (error) {
+              sarryAlert(t("common.couldntDelete"), String(error));
+            }
+          },
         },
-      },
-    ]);
+      ]
+    );
   }
 
   // The chips: sales only, payments only, or both
