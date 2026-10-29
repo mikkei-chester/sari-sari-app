@@ -20,3 +20,6 @@ Option 2. A *thing* (a feature, a product, a place: sell, restock, low stock, ch
 - Option 2 = one rule anyone can apply: "is it a thing or an action?". Two new cartoons were needed: `bug` (Error log) and `speed` (Speed test).
 
 Links: [[Scan screens polish 2026-10-29]] · [[Own icon style made with Manus]] · `design/DESIGN.md` §6
+
+## Update (same day): actions in Sarry's style too
+Mikkei: "the end goal would be all icons in Sarry style". The split stays (full-color cartoon for things, one color for actions, so white-on-green buttons and red warnings still work), but the action icons are no longer the Material font: `Icon` now draws **Sarry marks** (`src/icons/sarryMarks.ts`, ~100 drawings, round thick line + soft fill in the given color). Same names, so no screen changed. Rejected: full-color cartoons for ＋ / ✕ / › (they don't work on colored buttons and are noisy at 16 px).
