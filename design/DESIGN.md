@@ -132,7 +132,13 @@ Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, nev
   | Backup | `backup` | `cloud-upload` |
   | Snap / photo | `camera` | `photo-camera` |
 
-  No cartoon: Undo `undo`, Share `share`, Delete `delete`, Save / OK `check` / `check-circle`, Next customer `done-all`, Search `search`, Close `close`. Ionicons are gone from screens (only `Button`'s old `icon` prop and `ListRow` still accept them).
+  | Shopping list | `shopping-list` (bayong) | |
+  | Low stock / Add low stock | `low-stock` | |
+  | Count the shelf / Done shopping | `checklist` | `fact-check` |
+  | Remind / send a message | `remind` | `chat` |
+  | Error log / Speed test | `bug` / `speed` | |
+
+  **The split (2026-10-29, [[Cartoon for things, Material for actions]]):** an icon that stands for a *thing* in the store (a feature, a product, a place in the app) is its cartoon: in tiles, rows, cards and buttons. An icon that is a plain *action or control* stays filled Material: Undo `undo`, Share `share`, Delete `delete`, Save / OK `check` / `check-circle`, Add `add`, Edit `edit`, Next customer `done-all`, Search `search` (inside a search bar), Close `close`, ＋ / −, chevrons, ⋯, eye, flashlight, camera switch, Make a label `label`. Small 12–16 px marks inside a line of text (the barcode beside a code, the phone beside a number, a promise date that turns red) also stay Material, because their color carries meaning. Ionicons are gone from screens (only `Button`'s old `icon` prop still accepts them; `EmptyState`'s `icon` only picks Sarry's pose).
 - **Scan** = `barcode-reader` (never a QR icon). The GCash / Maya QR feature = `qr-code-2`.
 - **Cartoon icons** (`SarryIcon`, `src/icons/cartoonIcons.ts`: thick dark outline, flat fills) for the places with personality: tabs, Home tiles, setup guide, first-time setup, Alerts, the Home bell (grey `off` when there are no alerts), Scan (search-bar pill + the raised Scan button; the `scan` cartoon = a barcode label in a green frame with a red scan line), and small icons on light cards (Report shortcuts + expenses, last-sale bar, Past trips, Add as product, No QR yet, Add photo). On a green fill (the raised Scan button) the cartoon sits on a `card`-colored disc so its green body still shows. Material `Icon` stays for small UI marks (chevrons, ✓, clear, ⋯).
 - **Products:** the photo (square, `cover`), or the **category icon** on a soft tile (`src/categoryIcon.ts`, cartoon icons since 2026-10-27: Drinks = green bottle, Snacks = chip bag, Noodles = noodle bowl, Canned = red can, Rice = rice bowl, Condiments = sauce bottle, Coffee & milk = mug, Household = spray bottle, Personal care = soap + bubbles, Loose items = paper bag, none = the bayong). Never initials.

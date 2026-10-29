@@ -31,6 +31,7 @@ import {
   putBack,
   ShoppingItem,
 } from "@/db";
+import { categoryIcon } from "@/categoryIcon";
 import { localDateText } from "@/dates";
 import { photoUri } from "@/photos";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
@@ -319,7 +320,7 @@ export default function ShoppingListScreen() {
       <Gradient tone="green" style={styles.topCard}>
         <View style={styles.topRow}>
           <View style={styles.topIcon}>
-            <Icon name="shopping-cart" size={font(22)} color={colors.white} />
+            <SarryIcon name="shopping-list" size={font(28)} />
           </View>
           <View style={styles.flex1}>
             <Text style={styles.topLabel}>{t("shopping.totalToSpend")}</Text>
@@ -345,7 +346,7 @@ export default function ShoppingListScreen() {
       <View style={styles.actions}>
         <Button
           title={lowNotListed > 0 ? t("shopping.addLow", { count: lowNotListed }) : t("shopping.addLowNone")}
-          mIcon="auto-awesome"
+          cartoon="low-stock"
           color="orange"
           outline
           disabled={lowNotListed === 0}
@@ -386,7 +387,7 @@ export default function ShoppingListScreen() {
           {boughtCount > 0 ? (
             <Button
               title={t("shopping.doneShopping")}
-              mIcon="task-alt"
+              cartoon="checklist"
               color="green"
               outline
               style={styles.flex1}
@@ -461,7 +462,9 @@ export default function ShoppingListScreen() {
                   <Image source={{ uri: photoUri(item.photo) }} style={styles.thumb} />
                 ) : (
                   <View style={[styles.thumb, styles.thumbEmpty]}>
-                    <Icon name={item.productId === null ? "add-shopping-cart" : "inventory-2"} size={font(18)} color={colors.textMuted} />
+                    {/* Same as every product without a photo: its category's
+                        cartoon (typed-by-hand things get the bayong) */}
+                    <SarryIcon name={categoryIcon(item.category)} size={font(24)} />
                   </View>
                 )}
 
@@ -539,7 +542,7 @@ export default function ShoppingListScreen() {
         <View style={[styles.stockBar, { paddingBottom: 10 + insets.bottom }]}>
           <Button
             title={t("shopping.stockBought", { count: toStockCount })}
-            mIcon="inventory"
+            cartoon="restock"
             color="green"
             size="big"
             onPress={handleStockBought}
@@ -551,7 +554,7 @@ export default function ShoppingListScreen() {
       <Sheet visible={addOpen} title={t("shopping.addItem")} onClose={() => setAddOpen(false)}>
         <Button
           title={t("shopping.addProducts")}
-          mIcon="inventory-2"
+          cartoon="catalogue"
           color="green"
           size="big"
           onPress={() => setPickerOpen(true)}
@@ -659,7 +662,7 @@ function makeStyles({ colors, font }: Theme) {
       width: 44,
       height: 44,
       borderRadius: 14,
-      backgroundColor: "rgba(255, 255, 255, 0.18)",
+      backgroundColor: colors.card, // a card-colored disc, so the cartoon's colors show on green
       alignItems: "center",
       justifyContent: "center",
     },

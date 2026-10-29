@@ -309,6 +309,7 @@ function CardHoldMenu(props: CardHoldMenuProps) {
           ? [
               {
                 icon: "inventory-2" as const,
+                cartoon: "sell" as const,
                 label: t("hold.sellPack", {
                   pack: packWord(product.packName, 1),
                   count: product.packSize,
@@ -320,7 +321,7 @@ function CardHoldMenu(props: CardHoldMenuProps) {
             ]
           : []),
         ...(product.trackStock
-          ? [{ icon: "inventory" as const, label: t("hold.restock"), onPress: () => actions.restock(product) }]
+          ? [{ icon: "inventory" as const, cartoon: "restock" as const, label: t("hold.restock"), onPress: () => actions.restock(product) }]
           : []),
         {
           icon: product.favorite ? ("star" as const) : ("star-border" as const),

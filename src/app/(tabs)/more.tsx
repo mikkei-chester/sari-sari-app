@@ -367,6 +367,7 @@ export default function MoreScreen() {
         {/* For testing in the store: problems the app wrote down */}
         <SettingRow
           icon="bug-report"
+          cartoon="bug"
           title={t("more.errorLog")}
           description={t("more.errorLogDesc")}
           onPress={() => router.push("/error-log")}
@@ -374,6 +375,7 @@ export default function MoreScreen() {
         {/* How fast it is on this phone (also in the real app) */}
         <SettingRow
           icon="speed"
+          cartoon="speed"
           title={t("more.speedTest")}
           description={t("more.speedTestDesc")}
           last={!showSnapTest}
@@ -382,6 +384,7 @@ export default function MoreScreen() {
         {showSnapTest ? (
           <SettingRow
             icon="photo-camera"
+            cartoon="camera"
             title={t("more.snapTest")}
             description={t("more.snapTestDesc")}
             last

@@ -206,6 +206,22 @@ export const CARTOON_ICONS = {
     `<path d="M3.5 8.5 a2 2 0 0 1 2-2 H8 L9.5 4.5 H14.5 L16 6.5 H18.5 a2 2 0 0 1 2 2 V17.5 a2 2 0 0 1 -2 2 H5.5 a2 2 0 0 1 -2-2 Z" fill="{G}" ${S}/>` +
     `<circle cx="12" cy="13" r="3.8" fill="{L}" ${S}/>` +
     `<circle cx="17.3" cy="9.3" r=".9" fill="{Y}"/>`,
+  // A red ladybug (Error log: the problems the app wrote down)
+  bug:
+    `<path d="M10.5 4.6 L9 2.8 M13.5 4.6 L15 2.8" fill="none" ${S}/>` +
+    `<circle cx="12" cy="6.8" r="2.8" fill="{O}" ${S}/>` +
+    `<ellipse cx="12" cy="14" rx="6.5" ry="7" fill="{R}" ${S}/>` +
+    `<path d="M12 7.5 V20.8" fill="none" ${S}/>` +
+    `<circle cx="9.3" cy="12.3" r="1" fill="{O}"/><circle cx="14.7" cy="12.3" r="1" fill="{O}"/>` +
+    `<circle cx="9.6" cy="16.6" r="1" fill="{O}"/><circle cx="14.4" cy="16.6" r="1" fill="{O}"/>`,
+  // A speed gauge on a green stand (Speed test)
+  speed:
+    `<path d="M3.5 16 a8.5 8.5 0 0 1 17 0 Z" fill="{C}" ${S}/>` +
+    `<rect x="3.5" y="16" width="17" height="3.5" rx="1.2" fill="{G}" ${S}/>` +
+    `<path d="M6.5 16 A5.5 5.5 0 0 1 12 10.5" fill="none" stroke="{G}" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M15.9 12.1 A5.5 5.5 0 0 1 17.5 16" fill="none" stroke="{R}" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M12 16 L15 12.5" fill="none" ${S}/>` +
+    `<circle cx="12" cy="16" r="1.3" fill="{O}" ${S}/>`,
   // A calendar page (promise to pay)
   calendar:
     `<rect x="3.5" y="5" width="17" height="15.5" rx="2.2" fill="{C}" ${S}/>` +

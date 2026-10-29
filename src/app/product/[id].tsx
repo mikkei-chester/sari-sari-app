@@ -370,7 +370,7 @@ export default function ProductDetailScreen() {
           </View>
           <Button
             title={isSoldOut ? t("product.outOfStock") : t("home.sellQty", { count: quantity, price: formatPeso(total) })}
-            mIcon="point-of-sale"
+            cartoon="sell"
             color="green"
             size="big"
             disabled={isSoldOut}
@@ -385,7 +385,7 @@ export default function ProductDetailScreen() {
                 count: product.packSize,
                 price: formatPeso(product.packPrice),
               })}
-              mIcon="inventory-2"
+              cartoon="sell"
               color="green"
               outline
               disabled={product.trackStock && product.stock < product.packSize}
@@ -469,7 +469,7 @@ export default function ProductDetailScreen() {
                 <View style={styles.stockButtons}>
                   <Button
                     title={t("product.restock")}
-                    mIcon="inventory-2"
+                    cartoon="restock"
                     color="green"
                     outline
                     size="small"
@@ -478,7 +478,7 @@ export default function ProductDetailScreen() {
                   />
                   <Button
                     title={t("product.countShelf")}
-                    mIcon="fact-check"
+                    cartoon="checklist"
                     color="blue"
                     outline
                     size="small"
@@ -498,7 +498,7 @@ export default function ProductDetailScreen() {
         {needsSnap ? (
           <Button
             title={t("labels.makeLabel")}
-            mIcon="qr-code-2"
+            mIcon="label"
             color="green"
             outline
             style={styles.labelButton}

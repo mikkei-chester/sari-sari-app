@@ -120,7 +120,7 @@ export default function LowStockScreen() {
         <View style={styles.topButtons}>
           <Button
             title={t("lowStock.restockAll", { count: products.length })}
-            mIcon="inventory-2"
+            cartoon="restock"
             color="green"
             style={styles.flex1}
             onPress={restockAll}
@@ -172,7 +172,7 @@ export default function LowStockScreen() {
             </View>
             <Button
               title={presetText(item, suggestRestock(item))}
-              mIcon="add"
+              cartoon="restock"
               color="green"
               size="small"
               onPress={() => quickRestock(item)}

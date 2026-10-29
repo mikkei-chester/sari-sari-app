@@ -243,7 +243,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
     return (
       <View style={styles.center}>
         <Text style={styles.message}>The camera is needed to scan barcodes.</Text>
-        <Button title="Allow camera" mIcon="photo-camera" color="blue" onPress={requestPermission} />
+        <Button title="Allow camera" cartoon="camera" color="blue" onPress={requestPermission} />
       </View>
     );
   }

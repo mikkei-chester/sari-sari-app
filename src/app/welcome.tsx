@@ -166,7 +166,7 @@ export default function WelcomeScreen() {
                 // coming back here shows "PIN is set"
                 <Button
                   title={t("welcome.pinButton")}
-                  mIcon="lock"
+                  cartoon="pin-lock"
                   color="purple"
                   outline
                   onPress={() => router.push("/security")}

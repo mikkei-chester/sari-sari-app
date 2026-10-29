@@ -263,7 +263,7 @@ export default function SnapTestScreen() {
         <Card style={styles.card}>
           <Text style={styles.title}>{t("snapTest.tryTitle")}</Text>
           <Text style={styles.small}>{t("snapTest.tryHint")}</Text>
-          <Button title={t("snapTest.try")} mIcon="photo-camera" color="green" disabled={busy} onPress={trySnap} />
+          <Button title={t("snapTest.try")} cartoon="camera" color="green" disabled={busy} onPress={trySnap} />
           {guesses.map((guess, index) => (
             <Text key={guess.name} style={styles.guess}>
               {index + 1}. {guess.name} · {guess.score.toFixed(2)}

@@ -44,6 +44,7 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Backup → restore on Sarry Dev: Snap still recognizes items after the restore
 - [ ] Low stock: tap +1 case → UNDO; tap an item → picker with +1 case / +10 / Same as last time; Shopping list: tick items → the pinned Add bought items to stock
 - [ ] Packs: Edit a product with a pack (e.g. 20 pcs) → Sell a whole pack for ₱150 → hold it on Home → Sell 1 pack → stock −20, toast UNDO → stock back; product screen button; Report shows ₱150
+- [ ] Icons (round 3): Shopping list (bayong card, category icons on items, box / checklist buttons), product screen (Sell, Restock, Count the shelf, Make a label), Low stock, hold menu, More → Error log (ladybug) + Speed test (gauge), Add product scan button; light + dark: nothing looks out of place
 - [ ] Father: can he sell with Snap without being told how? (what he hesitates on)
 
 ## Sunday checklist

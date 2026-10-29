@@ -3,6 +3,7 @@ import { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { IconName } from "@/components/Button";
+import Icon from "@/components/Icon";
 import PressableScale from "@/components/PressableScale";
 import { fonts } from "@/theme";
 import SarryIcon from "@/components/SarryIcon";
@@ -74,7 +75,7 @@ export default function ListRow(props: ListRowProps) {
       </View>
       {props.right !== undefined ? props.right : null}
       {props.right === undefined && props.onPress !== undefined ? (
-        <Ionicons name="chevron-forward" size={font(18)} color={colors.textMuted} />
+        <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
       ) : null}
     </>
   );

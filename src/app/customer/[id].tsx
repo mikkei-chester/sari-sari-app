@@ -700,7 +700,7 @@ export default function CustomerScreen() {
                   />
                   <Button
                     title={t("customer.payOnline")}
-                    mIcon="qr-code-2"
+                    cartoon="qr"
                     color="blue"
                     outline
                     style={styles.flex1}
@@ -946,7 +946,7 @@ export default function CustomerScreen() {
             <Text style={styles.noQrText}>{t("customer.noQrYetMessage")}</Text>
             <Button
               title={t("customer.addMyQr")}
-              mIcon="add-photo-alternate"
+              cartoon="qr"
               color="blue"
               onPress={() => {
                 setSheet(null);
@@ -1009,7 +1009,7 @@ export default function CustomerScreen() {
             </View>
             <View style={styles.actionRow}>
               <Button title={t("customer.sendQr")} mIcon="send" color="blue" outline style={styles.flex1} onPress={sendQrInChat} />
-              <Button title={t("customer.sendMessage")} mIcon="chat" color="blue" outline style={styles.flex1} onPress={sendOnlineMessage} />
+              <Button title={t("customer.sendMessage")} cartoon="remind" color="blue" outline style={styles.flex1} onPress={sendOnlineMessage} />
             </View>
             <Button title={t("customer.theyPaid")} mIcon="check-circle" color="green" size="big" style={styles.gapTop} onPress={recordOnline} />
           </>

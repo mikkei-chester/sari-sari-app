@@ -337,7 +337,7 @@ export default function LiveScanner(props: LiveScannerProps) {
     return (
       <View style={styles.center}>
         <Text style={styles.message}>{t("scanner.needCamera")}</Text>
-        <Button title={t("scanner.allowCamera")} mIcon="photo-camera" color="blue" onPress={permission.requestPermission} />
+        <Button title={t("scanner.allowCamera")} cartoon="camera" color="blue" onPress={permission.requestPermission} />
       </View>
     );
   }

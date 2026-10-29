@@ -3,6 +3,8 @@ import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "r
 import Animated, { ZoomIn } from "react-native-reanimated";
 
 import Icon, { MIconName } from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 import { keyTap } from "@/feedback";
 import { fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -15,6 +17,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 //   <HoldMenu at={{ x: 120, y: 300 }} title="Coke" quick={[...]} items={[...]} onClose={close} />
 export type HoldItem = {
   icon: MIconName;
+  cartoon?: CartoonIconName; // Sarry's cartoon for this thing (shown instead of `icon` in the list)
   label: string;
   onPress: () => void;
   disabled?: boolean;
@@ -105,7 +108,11 @@ export default function HoldMenu(props: HoldMenuProps) {
               disabled={item.disabled}
               accessibilityRole="button"
             >
-              <Icon name={item.icon} size={font(20)} color={colors.textSoft} />
+              {item.cartoon !== undefined ? (
+                <SarryIcon name={item.cartoon} size={font(22)} />
+              ) : (
+                <Icon name={item.icon} size={font(20)} color={colors.textSoft} />
+              )}
               <Text style={styles.itemText} numberOfLines={1}>
                 {item.label}
               </Text>

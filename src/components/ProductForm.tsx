@@ -349,7 +349,7 @@ export default function ProductForm(props: ProductFormProps) {
                   accessibilityRole="button"
                   accessibilityLabel={t("form.scan")}
                 >
-                  <Icon name="barcode-reader" size={font(18)} color={colors.white} />
+                  <SarryIcon name="scan" size={font(26)} />
                 </Pressable>
               </View>
             </View>
@@ -775,7 +775,7 @@ function makeStyles({ colors, font }: Theme) {
       height: 42,
       borderTopRightRadius: radius.small + 2,
       borderBottomRightRadius: radius.small + 2,
-      backgroundColor: colors.green,
+      backgroundColor: colors.greenBg, // soft tint, so the cartoon's green frame shows
       alignItems: "center",
       justifyContent: "center",
     },

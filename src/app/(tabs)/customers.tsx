@@ -275,7 +275,7 @@ export default function CustomersScreen() {
         ListFooterComponent={
           peopleOwing > 0 ? (
             <View style={styles.hintRow}>
-              <Icon name="chat" size={font(16)} color={colors.textMuted} />
+              <SarryIcon name="remind" size={font(20)} />
               <Text style={styles.hintText}>{t("utang.remindHint")}</Text>
             </View>
           ) : null

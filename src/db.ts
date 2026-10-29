@@ -1905,6 +1905,7 @@ export type ShoppingItem = {
   price: number | null; // price each typed on the list (null = not typed)
   priceEach: number | null; // what we count with: typed price, else puhunan
   photo: string | null;
+  category: string | null; // the product's category, for its icon (null = typed by hand)
 };
 
 // The whole list: still to buy first, then the bought ones; oldest first
@@ -1921,10 +1922,12 @@ export async function getShoppingList(db: SQLiteDatabase): Promise<ShoppingItem[
     cost: number | null;
     price: number | null;
     photo: string | null;
+    category: string | null;
   }>(
     `SELECT shopping_list.id, shopping_list.product_id, shopping_list.name,
             shopping_list.quantity, shopping_list.checked, shopping_list.stocked,
-            shopping_list.price, products.stock, products.cost, products.photo
+            shopping_list.price, products.stock, products.cost, products.photo,
+            products.category
      FROM shopping_list
      LEFT JOIN products ON products.id = shopping_list.product_id
      ORDER BY shopping_list.checked, shopping_list.id`
@@ -1942,6 +1945,7 @@ export async function getShoppingList(db: SQLiteDatabase): Promise<ShoppingItem[
     // ?? = "use the right side when the left is null"
     priceEach: row.price ?? row.cost,
     photo: row.photo,
+    category: row.category,
   }));
 }
 
