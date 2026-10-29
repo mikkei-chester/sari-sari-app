@@ -11,7 +11,7 @@ Mikkei's idea (2026-10-29), to do after the Snap accuracy step. In this order:
 - [ ] [[Snap that calibrates itself]]: steps 1, 1b, 2, 3 (photo coach) built; auto-calibrate after 1.8
 
 ## 2. Skills
-- [ ] Review the 2 skills already in the project (`.claude/skills/image-annotations`, `ux-laws-qol`): read them, keep or drop, commit
+- [x] Review the 2 skills already in the project (2026-10-29): kept `image-annotations` (marks up screenshots), dropped the project copy of `ux-laws-qol` (same as the account one) → [[Project skills - annotations kept]]
 - [ ] Mikkei finds more skills → Claude reads each one BEFORE installing (what it does, any scripts / data sent out) → Mikkei decides
 - New design skills add to [[sarry-design]], they don't replace it
 
