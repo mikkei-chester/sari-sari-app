@@ -131,6 +131,10 @@ type TileProps = {
   // true = no fade-in (inside the More sheet: 12 tiles fading in one by one
   // took about 0.6 s, so the sheet felt slow)
   still?: boolean;
+  // true = name only, no small line under it (on Home: the 10 px line was
+  // hard to read and made the tiles taller; the More sheet still shows it,
+  // and screen readers always say it)
+  compact?: boolean;
   onPress: () => void;
 };
 
@@ -183,9 +187,11 @@ function Tile(props: TileProps) {
       <Text style={styles.tileTitle} numberOfLines={1}>
         {props.title}
       </Text>
-      <Text style={styles.tileSubtitle} numberOfLines={1}>
-        {props.subtitle}
-      </Text>
+      {props.compact ? null : (
+        <Text style={styles.tileSubtitle} numberOfLines={1}>
+          {props.subtitle}
+        </Text>
+      )}
     </PressableScale>
     </Animated.View>
   );
@@ -1618,9 +1624,10 @@ export default function Index() {
             <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
             <View style={styles.tileGrid} ref={tilesRef} collapsable={false}>
               {shownOps.slice(0, HOME_TILES).map((op, index) => (
-                <Tile key={op.title} index={index} {...op} />
+                <Tile key={op.title} index={index} {...op} compact />
               ))}
               <Tile
+                compact
                 index={HOME_TILES}
                 icon="apps"
                 cartoon="more"
@@ -2348,9 +2355,9 @@ function makeStyles({ colors, font }: Theme) {
     },
     // Money card
     moneyCard: {
-      padding: 16,
+      padding: 14, // (was 16: Home polish step 4, products show sooner)
       borderRadius: radius.large + 2,
-      marginBottom: 14,
+      marginBottom: 12,
       overflow: "hidden", // the circles stay inside the rounded card
       shadowColor: colors.green,
       shadowOpacity: 0.3,
@@ -2410,7 +2417,7 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "space-between",
       gap: 8,
-      marginTop: 8,
+      marginTop: 4,
     },
     drawerLink: {
       fontSize: font(12),
@@ -2421,14 +2428,14 @@ function makeStyles({ colors, font }: Theme) {
     miniRow: {
       flexDirection: "row",
       gap: 8,
-      marginTop: 12,
-      paddingTop: 12,
+      marginTop: 10,
+      paddingTop: 10,
       borderTopWidth: 1,
       borderTopColor: "rgba(255, 255, 255, 0.18)",
     },
     miniCard: {
       flex: 1,
-      paddingVertical: 10,
+      paddingVertical: 8,
       paddingHorizontal: 12,
       borderRadius: radius.medium,
       backgroundColor: "rgba(0, 0, 0, 0.12)", // a little darker than the card

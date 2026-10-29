@@ -24,4 +24,4 @@ Option 1 (Mikkei, 2026-10-27). Also: search-bar pill â†’ cartoon `scan`; bell â†
 - The Report's Sarry bubble fits its words (it was stretched across the screen): `SarrySays` bubbles everywhere size to their text now.
 
 ## Update 2026-10-27 (3): Sarry's size
-- Home greeting and Report: Sarry 88 (was 72; Mikkei: easy to miss). Report bubble = a normal speech bubble filling the row next to her (the thought cloud was busy and the compact one left an empty gap).
+- Home greeting and Report: Sarry 88 (was 72; Mikkei: easy to miss). **Home changed 2026-10-29** ([[Home polish 2026-10-29]] step 4): base 56, grows to the 2-line bubble (~76). Report bubble = a normal speech bubble filling the row next to her (the thought cloud was busy and the compact one left an empty gap).

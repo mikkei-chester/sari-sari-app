@@ -63,8 +63,9 @@ export default function SarryGreeting(props: SarryGreetingProps) {
     setShown(next);
   }
 
-  // 88 to notice her; she grows with a tall bubble (see useSarrySize)
-  const { size, onBubbleLayout } = useSarrySize(88);
+  // 56, growing to the bubble's height (see useSarrySize): about 76 with a
+  // 2-line bubble. (Was 88 + a 3-line bubble: ~115 px of the selling screen.)
+  const { size, onBubbleLayout } = useSarrySize(56);
   const pose = shown !== null ? shown.pose : props.pose ?? "hello";
   const kind = shown !== null ? shown.kind : props.kind;
   const line = shown !== null ? shown.line : props.line ?? t(greetingLineKey());
@@ -77,8 +78,13 @@ export default function SarryGreeting(props: SarryGreetingProps) {
       {/* The speech bubble, with a little tail pointing at her */}
       <View style={styles.bubbleWrap} onLayout={onBubbleLayout}>
         <SpeechBubble tail="left" kind={kind} style={styles.bubble}>
-          <Text style={styles.title}>{t(greetingKey())}</Text>
-          <Text style={styles.line}>{line}</Text>
+          {/* Greeting + line in ONE text, so they share lines: "Magandang
+              hapon! 3 items are running low." Her usual line stops at 2 lines
+              (Home stays compact); a line you tapped for (a tip) shows whole. */}
+          <Text style={styles.line} numberOfLines={shown === null ? 2 : undefined}>
+            <Text style={styles.title}>{t(greetingKey())} </Text>
+            {line}
+          </Text>
         </SpeechBubble>
       </View>
     </PressableScale>
@@ -92,29 +98,30 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "flex-start",
       gap: 2, // the bubble keeps its own room for the tail
-      marginBottom: 12,
+      marginBottom: 10,
     },
     // The bubble takes all the room next to Sarry, so the words never get cut.
-    // minHeight = room for the greeting + 2 lines (+ 16 for the outline's
-    // own room): tapping her for a shorter or longer line doesn't make the
-    // whole screen jump up and down.
+    // minHeight = room for 2 lines (2 × 18) + its padding (24) + the
+    // outline's own room (16): a 1-line message doesn't make the screen
+    // jump compared with a 2-line one.
     bubbleWrap: {
       flex: 1,
     },
     bubble: {
-      minHeight: font(88) + 16,
+      minHeight: font(36) + 40,
       justifyContent: "center", // short lines sit in the middle
     },
+    // (inside `line`: only the font and color change)
     title: {
-      fontSize: font(15),
+      fontSize: font(14),
       fontFamily: fonts.title,
       color: colors.green,
     },
     line: {
       fontSize: font(13),
+      lineHeight: font(18),
       fontFamily: fonts.body,
       color: colors.textSoft,
-      marginTop: 1,
     },
   });
 }
