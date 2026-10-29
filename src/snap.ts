@@ -1213,3 +1213,103 @@ function averageVotes(votes: SnapMatch[][]): SnapMatch[] {
   matches.sort((a, b) => b.score - a.score);
   return matches;
 }
+
+// ─── Guided Snap photos (src/components/SnapCapture.tsx) ─────────────
+//
+// Adding Snap photos with the live camera: the item goes in the box, and
+// the photo is taken BY ITSELF when it's sharp, held still for a moment,
+// not the view from before the item came, and not like a photo just taken
+// (so each photo shows a new side). The shutter takes one at once.
+
+export type CaptureStatus =
+  | "blurry" // too blurry to keep
+  | "empty" // still the view from before the item came
+  | "same" // like a photo already taken: turn the item
+  | "hold" // looks good: hold still a moment
+  | "take"; // take it now
+
+// A photo saved by the guide: its file and the model's numbers
+export type CapturedPhoto = {
+  file: string;
+  embedding: Float32Array;
+};
+
+// How long the item must be held still before the photo is taken (ms)
+const CAPTURE_HOLD_MS = 600;
+// A new photo must be less alike than this to every photo taken already
+const CAPTURE_SAME = 0.92;
+
+export class SnapPhotoGuide {
+  private start: Float32Array | null = null; // the very first view (before the item)
+  private previous: Float32Array | null = null; // the frame before this one
+  private stillSince = 0; // when the item started being held still (0 = not still)
+  private taken: Float32Array[] = []; // the photos taken in this session
+
+  // One frame → what to do. `look` is kept, so the screen can save it.
+  async check(frame: LiveFrame): Promise<{ status: CaptureStatus; look: CameraLook }> {
+    const look = await embedLiveFrame(frame);
+    const now = look.main.embedding;
+    const time = Date.now();
+    if (this.start === null) {
+      this.start = now;
+    }
+    const before = this.previous;
+    this.previous = now;
+
+    // The shutter: take this one, no questions
+    if (frame.manual) {
+      return { status: "take", look: look };
+    }
+    if (look.main.sharpness < SHARP_MIN) {
+      this.stillSince = 0;
+      return { status: "blurry", look: look };
+    }
+    // Before the first photo: wait until the view changed (the item came)
+    if (this.taken.length === 0 && similarity(now, this.start) >= CHANGED) {
+      this.stillSince = 0;
+      return { status: "empty", look: look };
+    }
+    for (const photo of this.taken) {
+      if (similarity(now, photo) >= CAPTURE_SAME) {
+        this.stillSince = 0;
+        return { status: "same", look: look };
+      }
+    }
+    const still = before !== null && similarity(now, before) >= STILL;
+    if (!still) {
+      this.stillSince = 0;
+      return { status: "hold", look: look };
+    }
+    if (this.stillSince === 0) {
+      this.stillSince = time;
+    }
+    if (time - this.stillSince < CAPTURE_HOLD_MS) {
+      return { status: "hold", look: look };
+    }
+    return { status: "take", look: look };
+  }
+
+  // A photo was saved: the next one has to show something new
+  remember(look: CameraLook) {
+    this.taken.push(look.main.embedding);
+    this.stillSince = 0;
+  }
+}
+
+// Save what's in the box as a photo file (224 × 224 JPEG, like learned ones)
+export function saveCapturedBox(look: CameraLook): CapturedPhoto {
+  const pixels = look.main.pixels;
+  if (pixels === undefined) {
+    throw new Error("No picture in this frame");
+  }
+  const fileName = "snap-" + Date.now() + ".jpg";
+  savePhotoBytes(fileName, jpegFromPixels(pixels));
+  return { file: fileName, embedding: look.main.embedding };
+}
+
+// A saved product: add the photo with its numbers at once (no re-reading)
+export async function addCapturedPhoto(db: SQLiteDatabase, productId: number, photo: CapturedPhoto) {
+  const photoId = await addSnapPhoto(db, productId, photo.file);
+  await setSnapEmbedding(db, photoId, embeddingToBytes(photo.embedding));
+  embeddingCache.set(photoId, photo.embedding);
+}

@@ -46,6 +46,8 @@ type LiveScannerProps = {
   paused: boolean;
   // Shown on top of the camera (e.g. the screen's ✓ while paused)
   overlay?: ReactNode;
+  // The pill's word (default "Snap"; the guided Snap photos say "Take it now")
+  pillLabel?: string;
 };
 
 // The barcode kinds on store products (and QR codes). Outside the component
@@ -380,7 +382,7 @@ export default function LiveScanner(props: LiveScannerProps) {
         accessibilityLabel={t("scanner.snapLabel")}
       >
         <Ionicons name="camera" size={font(16)} color={colors.black} />
-        <Text style={styles.snapText}>{t("scanner.snap")}</Text>
+        <Text style={styles.snapText}>{props.pillLabel ?? t("scanner.snap")}</Text>
       </Pressable>
 
       {/* Zoom, flashlight, front / back: a column on the right */}

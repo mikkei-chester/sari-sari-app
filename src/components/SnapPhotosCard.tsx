@@ -1,11 +1,12 @@
 import { useSQLiteContext } from "expo-sqlite";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import SarryIcon from "@/components/SarryIcon";
+import SnapCapture from "@/components/SnapCapture";
 import {
   addSnapPhoto,
   deleteSnapPhoto,
@@ -18,7 +19,15 @@ import {
 } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { EARN_PICKS, forgetLearnedPhotos, saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
+import { LiveScanner } from "@/liveCamera";
+import {
+  addCapturedPhoto,
+  CapturedPhoto,
+  EARN_PICKS,
+  forgetLearnedPhotos,
+  saveSnapEmbedding,
+  snapNeedsDevBuild,
+} from "@/snap";
 import { fonts, radius } from "@/theme";
 import { showUndo } from "@/undo";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -73,8 +82,32 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
       ? saved.map((photo) => ({ key: String(photo.id), file: photo.file }))
       : (props.pending ?? []).map((file) => ({ key: file, file: file }));
 
-  // Open the camera; keep the picture as one more Snap photo
+  // The guided camera (live camera builds only)
+  const [captureOpen, setCaptureOpen] = useState(false);
+  // The newest waiting list (Add): several photos can be taken before the
+  // Add screen passes the new list back in
+  const pendingRef = useRef<string[]>(props.pending ?? []);
+  pendingRef.current = props.pending ?? [];
+
+  // One guided photo was taken: keep it
+  async function handleCaptured(photo: CapturedPhoto) {
+    if (productId === null) {
+      const next = [...pendingRef.current, photo.file];
+      pendingRef.current = next;
+      props.onPendingChange?.(next);
+      return;
+    }
+    await addCapturedPhoto(db, productId, photo);
+    await load();
+  }
+
+  // Add photos: the guided camera if this build has the live camera,
+  // else the phone's own camera (one picture)
   async function add() {
+    if (LiveScanner !== null) {
+      setCaptureOpen(true);
+      return;
+    }
     try {
       const file = await takeProductPhoto();
       if (file === null) {
@@ -159,8 +192,16 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
 
   return (
     <Card style={props.style}>
+      <SnapCapture
+        visible={captureOpen}
+        startCount={shown.length}
+        onCaptured={handleCaptured}
+        onClose={() => setCaptureOpen(false)}
+      />
       <Text style={styles.title}>{t("snap.title", { count: shown.length, max: SNAP_MAX })}</Text>
-      <Text style={styles.small}>{shown.length < SNAP_MIN ? t("snap.hintFew", { min: SNAP_MIN }) : t("snap.hintEnough")}</Text>
+      <Text style={styles.small}>
+        {shown.length < SNAP_MIN ? t("snap.hintFew", { min: SNAP_MIN }) : t("snap.hintEnough")}
+      </Text>
       <View style={styles.row}>
         {shown.map((photo) => (
           <Pressable
@@ -187,9 +228,7 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
       {shown.length > 0 ? <Text style={styles.small}>{t("snap.tapToRemove")}</Text> : null}
       {productId !== null && shown.length > 0 ? (
         <Text style={styles.small}>
-          {rightPicks >= EARN_PICKS
-            ? t("snap.knows")
-            : t("snap.asks", { count: rightPicks, needed: EARN_PICKS })}
+          {rightPicks >= EARN_PICKS ? t("snap.knows") : t("snap.asks", { count: rightPicks, needed: EARN_PICKS })}
         </Text>
       ) : null}
       {learnedCount > 0 ? (
