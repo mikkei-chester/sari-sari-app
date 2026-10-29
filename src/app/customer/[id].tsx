@@ -981,7 +981,7 @@ export default function CustomerScreen() {
             </View>
             <View style={styles.onlineRow}>
               {onlineQrFile !== null ? (
-                <Pressable onPress={() => setQrFile(onlineQrFile)} accessibilityLabel={t("customer.showBig")}>
+                <Pressable onPress={() => setQrFile(onlineQrFile)} accessibilityRole="button" accessibilityLabel={t("customer.showBig")}>
                   <Image source={{ uri: photoUri(onlineQrFile) }} style={styles.onlineQr} resizeMode="contain" />
                 </Pressable>
               ) : null}

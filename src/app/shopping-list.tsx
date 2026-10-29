@@ -473,7 +473,7 @@ export default function ShoppingListScreen() {
                 )}
 
                 <View style={styles.flex1}>
-                <Pressable onLongPress={() => deleteItem(item)} onPress={() => toggle(item)}>
+                <Pressable onLongPress={() => deleteItem(item)} onPress={() => toggle(item)} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }}>
                   <Text style={[styles.name, item.checked ? styles.nameChecked : null]} numberOfLines={1}>
                     {item.name}
                   </Text>

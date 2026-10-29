@@ -133,6 +133,7 @@ export default function ExpensesScreen() {
           <Pressable
             style={({ pressed }) => [styles.listRow, pressed ? styles.pressed : null]}
             onPress={() => askPin(() => deleteIt(item))}
+            accessibilityRole="button"
           >
             <View style={styles.listText}>
               <Text style={styles.description}>{item.description}</Text>

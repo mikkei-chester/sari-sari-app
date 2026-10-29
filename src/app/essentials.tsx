@@ -95,6 +95,7 @@ export default function EssentialsScreen() {
           <Pressable
             style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
             onPress={() => open(item)}
+            accessibilityRole="button"
           >
             <Text style={styles.name} numberOfLines={1}>
               {item.name}

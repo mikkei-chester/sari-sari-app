@@ -209,11 +209,23 @@ export default function ProductPicker(props: ProductPickerProps) {
                   <Text style={styles.out}>out</Text>
                 ) : (
                   <View style={styles.stepper}>
-                    <Pressable style={styles.stepButton} onPress={() => change(item, -1)} hitSlop={6}>
+                    <Pressable
+                      style={styles.stepButton}
+                      onPress={() => change(item, -1)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("home.less")}
+                    >
                       <Ionicons name="remove" size={20} color={colors.text} />
                     </Pressable>
                     <Text style={styles.quantity}>{quantity}</Text>
-                    <Pressable style={styles.stepButton} onPress={() => change(item, 1)} hitSlop={6}>
+                    <Pressable
+                      style={styles.stepButton}
+                      onPress={() => change(item, 1)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("home.more")}
+                    >
                       <Ionicons name="add" size={20} color={colors.text} />
                     </Pressable>
                   </View>

@@ -221,6 +221,7 @@ export default function InsightsScreen() {
               key={item.id}
               style={styles.row}
               onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+              accessibilityRole="button"
             >
               <Text style={styles.rowName} numberOfLines={1}>
                 {item.name}
@@ -288,6 +289,7 @@ export default function InsightsScreen() {
               key={item.id}
               style={styles.row}
               onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+              accessibilityRole="button"
             >
               <Text style={styles.rowName} numberOfLines={1}>
                 {item.name}
@@ -313,6 +315,7 @@ export default function InsightsScreen() {
               key={item.id}
               style={styles.row}
               onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+              accessibilityRole="button"
             >
               <Text style={styles.rowName} numberOfLines={1}>
                 {item.name}

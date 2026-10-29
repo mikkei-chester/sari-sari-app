@@ -226,6 +226,7 @@ export default function TransactionsScreen() {
                 <Pressable
                   style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
                   onPress={() => openActions(item)}
+                  accessibilityRole="button"
                 >
                   <View style={[styles.icon, { backgroundColor: isSale ? colors.greenBg : colors.purpleBg }]}>
                     <SarryIcon name={isSale ? "sell" : "expenses"} size={24} />
@@ -260,7 +261,12 @@ export default function TransactionsScreen() {
 function Chip(props: { label: string; active: boolean; onPress: () => void }) {
   const styles = useStyles(makeStyles);
   return (
-    <Pressable style={[styles.chip, props.active ? styles.chipActive : null]} onPress={props.onPress}>
+    <Pressable
+      style={[styles.chip, props.active ? styles.chipActive : null]}
+      onPress={props.onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: props.active }}
+    >
       <Text style={[styles.chipText, props.active ? styles.chipTextActive : null]}>{props.label}</Text>
     </Pressable>
   );

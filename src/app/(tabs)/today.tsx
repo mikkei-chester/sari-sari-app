@@ -495,7 +495,7 @@ export default function TodayScreen() {
       {/* Close the day: one compact row, only on the Today view */}
       {isToday ? (
         <View style={styles.closeRow}>
-          <Pressable style={styles.flex1} onPress={() => router.push("/closings")}>
+          <Pressable style={styles.flex1} onPress={() => router.push("/closings")} accessibilityRole="link">
             <Text style={closing === null ? styles.closeHint : closing.difference < 0 ? styles.closeShort : styles.closeOk}>
               {closing !== null ? closingText : "Not closed yet"}
             </Text>
@@ -530,7 +530,12 @@ export default function TodayScreen() {
       ) : null}
 
       {/* The receipt-style details: hidden until asked for */}
-      <Pressable style={styles.detailsToggle} onPress={() => setShowDetails(!showDetails)}>
+      <Pressable
+        style={styles.detailsToggle}
+        onPress={() => setShowDetails(!showDetails)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showDetails }}
+      >
         <Text style={styles.detailsToggleText}>{showDetails ? "Hide details" : "Show details"}</Text>
         <Ionicons name={showDetails ? "chevron-up" : "chevron-down"} size={16} color={colors.green} />
       </Pressable>
@@ -550,10 +555,10 @@ export default function TodayScreen() {
           <Line label="Profit on sales" amount={totals.profit} />
           <Line label="Expenses (all)" amount={totals.expenses} sign="−" />
           <Line label="Net tubo" amount={totals.netProfit} total />
-          <Pressable onPress={() => router.push("/expenses")}>
+          <Pressable onPress={() => router.push("/expenses")} accessibilityRole="link">
             <Text style={[styles.link, styles.gapTop]}>Expenses ›</Text>
           </Pressable>
-          <Pressable onPress={() => router.push("/transactions")}>
+          <Pressable onPress={() => router.push("/transactions")} accessibilityRole="link">
             <Text style={[styles.link, styles.gapTop]}>All transactions ›</Text>
           </Pressable>
         </View>
