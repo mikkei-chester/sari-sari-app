@@ -30,3 +30,5 @@ updated: 2026-10-20
 - Light: canvas `#F8F5EF`, card `#FFFFFF`, border `#E8E5DD`, text `#191C1B`, secondary `#5E6360`; tints green `#E8F5EE`, purple `#F3EAFD`, yellow `#FEF8EC`, red `#FDEBEB`, blue `#EBF3FD`.
 - Dark: canvas `#1B1E1D`, card `#262A28`, border `#343A37`, text `#F0F4F1`, secondary `#9EA5A1`; green `#2FA067`, purple `#A86CE4`, yellow `#F8C863`, red `#E55B5B`, blue `#478DF2`.
 - Weights: 400 body, 600 labels / buttons / chips, 700 only titles + money. Cards radius 16–18 + 1px border + shadow `0 2 8 rgba(25,28,27,.04)`. Icon tiles 48–56px, radius 12–16. Touch ≥ 48px.
+
+- 2026-10-29 · Mikkei · screenshots of Edit Product (Egg + 5 Snap photos), Counter Mode (resting ✓ + live camera), Scan to sell (Tissue, Egg) · asked to fix icon inconsistencies and spacing → [[Scan screens polish 2026-10-29]]

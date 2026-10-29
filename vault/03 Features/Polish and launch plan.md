@@ -16,7 +16,7 @@ Mikkei's idea (2026-10-29), to do after the Snap accuracy step. In this order:
 - New design skills add to [[sarry-design]], they don't replace it
 
 ## 3. Improve the look
-- [ ] Mikkei sends screenshots: Home, Scan to sell, Counter Mode, product screen, receipt
+- [ ] Mikkei sends screenshots: Home ✓, Scan to sell ✓, Counter Mode ✓, Edit Product ✓ ([[Scan screens polish 2026-10-29]], ⚠ not tested), product screen, receipt
 - [ ] Problem / fix table per screen, 2 directions where it matters → Mikkei picks → build
 - (This is step 4 "Visual review" of [[Version 1.8 plan]])
 
