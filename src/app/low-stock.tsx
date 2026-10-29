@@ -188,7 +188,7 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.bodySemibold,
     },
     stock: {
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.red,
     },
     level: {

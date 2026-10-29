@@ -26,6 +26,7 @@ import { getProductPhotoNames, getSetting, setSetting } from "@/db";
 import { shrinkOldPhotos } from "@/photos";
 import { daysSince, localDateText } from "@/dates";
 import { exportDailySummaryCsv, exportProductsCsv, exportSalesCsv } from "@/export";
+import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -411,7 +412,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     autoTitle: {
       fontSize: font(16),
-      fontWeight: "600",
+      fontFamily: fonts.label,
       color: colors.text,
       marginBottom: 2,
     },
@@ -451,7 +452,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     lastText: {
       fontSize: font(22),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
     },
     oldText: {
@@ -468,7 +469,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     group: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textMuted,
       letterSpacing: 1,
       marginTop: 16,

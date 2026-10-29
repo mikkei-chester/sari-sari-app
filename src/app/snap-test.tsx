@@ -21,6 +21,7 @@ import {
   SnapTuning,
   snapNeedsDevBuild,
 } from "@/snap";
+import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One Snap photo, read by the model
@@ -448,7 +449,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     timing: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     card: {
@@ -456,12 +457,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     big: {
       fontSize: font(22),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.green,
     },
     title: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     small: {
@@ -475,7 +476,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     rowName: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     guess: {

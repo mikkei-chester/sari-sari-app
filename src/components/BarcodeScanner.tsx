@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
+import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 type BarcodeScannerProps = {
@@ -406,7 +407,7 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 14,
       color: colors.white,
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       textShadowColor: "rgba(0, 0, 0, 0.6)", // readable on any background
       textShadowRadius: 4,
     },
@@ -434,7 +435,7 @@ function makeStyles({ colors, font }: Theme) {
     snapText: {
       color: colors.black, // on the white pill (stays dark in dark mode)
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
     },
     controlsSide: {
       bottom: undefined,
@@ -458,7 +459,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     controlText: {
       color: colors.white,
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       fontSize: font(14),
     },
     center: {

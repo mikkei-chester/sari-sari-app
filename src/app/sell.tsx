@@ -1001,7 +1001,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     messageText: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       textAlign: "center",
     },
     buttons: {
@@ -1037,12 +1037,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     sheetCount: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     total: {
       fontSize: font(28),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.green,
     },
     list: {
@@ -1062,7 +1062,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     itemPrice: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.text,
     },
     empty: {
@@ -1079,7 +1079,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     pickerTitle: {
       fontSize: font(20),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
       marginBottom: 12,
     },
@@ -1103,7 +1103,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     avatarLetter: {
       fontSize: font(17),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.purple,
     },
     pickerName: {

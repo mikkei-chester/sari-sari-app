@@ -389,7 +389,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     status: {
       fontSize: font(18),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
     },
     hint: {
       fontSize: font(15),
@@ -404,7 +404,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     warning: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.orange,
       marginTop: 12,
     },
@@ -417,7 +417,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     switchTitle: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     relockTitle: {
@@ -448,7 +448,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     chipText: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
     chipTextOn: {
@@ -467,12 +467,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     codeTitle: {
       fontSize: font(20),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
     },
     code: {
       fontSize: font(34),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       letterSpacing: 4,
       color: colors.green,
       textAlign: "center",

@@ -958,7 +958,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     detailsToggleText: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.green,
     },
     details: {
@@ -969,7 +969,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     detailsTitle: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textMuted,
       letterSpacing: 1,
     },
@@ -1007,12 +1007,12 @@ function makeStyles({ colors, font }: Theme) {
     lineLabelTotal: {
       flex: 1,
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     lineAmountTotal: {
       fontSize: font(18),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.text,
     },
     warning: {
@@ -1022,7 +1022,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     link: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.orange,
     },
     closeRow: {
@@ -1042,13 +1042,13 @@ function makeStyles({ colors, font }: Theme) {
     closeOk: {
       flex: 1,
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.green,
     },
     closeShort: {
       flex: 1,
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.red,
     },
     listTitle: {
@@ -1104,7 +1104,7 @@ function makeStyles({ colors, font }: Theme) {
     modalTitle: {
       color: colors.text, // dark mode: never the default black
       fontSize: font(22),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
     },
     label: {
       fontSize: font(14),

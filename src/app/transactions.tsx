@@ -18,7 +18,7 @@ import {
   Transaction,
   undoSale,
 } from "@/db";
-import { cardShadow, Colors, formatPeso, radius } from "@/theme";
+import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -306,7 +306,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     chipText: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
     chipTextActive: {
@@ -330,7 +330,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     totalValue: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
     },
     hint: {
       fontSize: font(12),
@@ -339,7 +339,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     dayHeader: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textMuted,
       marginTop: 10,
       marginBottom: 4,
@@ -378,12 +378,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     amount: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.text,
     },
     pill: {
       fontSize: font(11),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       paddingVertical: 1,
       paddingHorizontal: 8,
       borderRadius: 999,

@@ -21,7 +21,7 @@ import {
   ProductTubo,
 } from "@/db";
 import { logSpeed } from "@/speedLog";
-import { formatPeso, radius } from "@/theme";
+import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // A product that will run out soon, with how many to order
@@ -390,14 +390,14 @@ function makeStyles({ colors, font }: Theme) {
     },
     forecastLabel: {
       fontSize: font(11),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       letterSpacing: 1,
       color: colors.white,
       opacity: 0.9,
     },
     forecast: {
       fontSize: font(30),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.white,
       marginTop: 2,
     },
@@ -420,12 +420,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     trendText: {
       fontSize: font(12),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.white,
     },
     cardTitle: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     hint: {
@@ -455,7 +455,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     pill: {
       fontSize: font(12),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       paddingVertical: 2,
       paddingHorizontal: 8,
       borderRadius: 999,
@@ -471,7 +471,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     order: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.blue,
       minWidth: 70,
       textAlign: "right",
@@ -489,7 +489,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     categoryPesos: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.text,
     },
     track: {

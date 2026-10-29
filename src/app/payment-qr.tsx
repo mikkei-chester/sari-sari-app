@@ -13,7 +13,7 @@ import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
 import { deletePhotoFile, photoUri, pickImageFromGallery } from "@/photos";
 import { readQrPh, withAmount } from "@/qrph";
-import { formatPeso, radius } from "@/theme";
+import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -272,7 +272,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     title: {
       fontSize: font(17),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       marginBottom: 8,
     },
     qr: {
@@ -303,7 +303,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     amountTitle: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     qrScreen: {
@@ -315,12 +315,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     qrTitle: {
       fontSize: font(18),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
     },
     qrAmount: {
       fontSize: font(34),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.green,
       marginVertical: 8,
     },

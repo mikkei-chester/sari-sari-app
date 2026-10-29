@@ -10,7 +10,7 @@ import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import { addExpense, deleteWithUndo, Expense, getExpenses, putBack } from "@/db";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { showUndo } from "@/undo";
@@ -202,13 +202,13 @@ function makeStyles({ colors, font }: Theme) {
     },
     cardTitle: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
       marginBottom: 8,
     },
     sectionTitle: {
       fontSize: font(18),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     gapLeft: {
@@ -227,7 +227,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     amount: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.darkRed,
     },
   });

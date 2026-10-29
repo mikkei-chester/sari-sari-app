@@ -8,7 +8,7 @@ import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react
 import EmptyState from "@/components/EmptyState";
 import { getAllProducts } from "@/db";
 import { Essential, ESSENTIALS } from "@/essentials";
-import { cardShadow, radius } from "@/theme";
+import { cardShadow, fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/essentials": a starter list of common sari-sari
@@ -142,7 +142,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     sectionTitle: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textMuted,
       letterSpacing: 1,
       marginTop: 12,
@@ -167,7 +167,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     loose: {
       fontSize: font(11),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textSoft,
       backgroundColor: colors.greyBg,
       paddingVertical: 1,
@@ -177,7 +177,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     added: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.green,
     },
   });

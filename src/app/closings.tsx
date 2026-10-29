@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { DrawerCount, getClosingHistory } from "@/db";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // This file is the route "/closings": every closed day, short / over / matches.
@@ -97,7 +97,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     totalShort: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.red,
     },
     totalOver: {
@@ -121,7 +121,7 @@ function makeStyles({ colors, font }: Theme) {
     day: {
       color: colors.text, // dark mode: never the default black
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
     },
     detail: {
       fontSize: font(12),
@@ -129,12 +129,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     ok: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.green,
     },
     short: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.red,
     },
     empty: {

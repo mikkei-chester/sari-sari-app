@@ -1274,7 +1274,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     noQrTitle: {
       fontSize: font(16),
-      fontWeight: "600",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     noQrText: {
@@ -1324,7 +1324,7 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 6,
     },
     balanceSinceOld: {
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.yellow,
     },
     shareButton: {
@@ -1341,7 +1341,7 @@ function makeStyles({ colors, font }: Theme) {
     shareButtonText: {
       fontSize: font(14),
       color: colors.white,
-      fontWeight: "bold",
+      fontFamily: fonts.label,
     },
     hint: {
       fontSize: font(12),
@@ -1430,7 +1430,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     sheetOwes: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.purple,
       marginBottom: 10,
     },
@@ -1455,7 +1455,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     methodText: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
     methodTextOn: {
@@ -1488,12 +1488,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     qrTitle: {
       fontSize: font(18),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
     },
     qrAmount: {
       fontSize: font(34),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.green,
       marginVertical: 8,
     },

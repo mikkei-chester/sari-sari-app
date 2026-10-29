@@ -8,7 +8,7 @@ import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import SnapResults from "@/components/SnapResults";
 import { getActiveProductByBarcode, getProductByBarcode, Product } from "@/db";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { scanOk } from "@/feedback";
 import { LiveScanner } from "@/liveCamera";
 import {
@@ -274,7 +274,7 @@ function makeStyles({ colors, font }: Theme) {
     name: {
       color: colors.text, // dark mode: never the default black
       fontSize: font(22),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       textAlign: "center",
     },
     info: {
@@ -284,7 +284,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     low: {
       color: colors.red,
-      fontWeight: "bold",
+      fontFamily: fonts.label,
     },
     buttons: {
       flexDirection: "row",

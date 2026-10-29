@@ -32,6 +32,7 @@ import type { TfliteModel } from "react-native-fast-tflite";
 import Button from "@/components/Button";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
 import { BOX_RESIZE, CameraOrientation, LIVE_SIZE, LiveFrame, loadSnapModel, MODEL_SIZE, SNAP_BOX } from "@/snap";
+import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 type LiveScannerProps = {
@@ -471,7 +472,7 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 10,
       color: colors.white,
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       textShadowColor: "rgba(0, 0, 0, 0.6)",
       textShadowRadius: 4,
     },
@@ -493,7 +494,7 @@ function makeStyles({ colors, font }: Theme) {
     snapText: {
       color: colors.black,
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
     },
     controls: {
       position: "absolute",
@@ -511,7 +512,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     controlText: {
       color: colors.white,
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       fontSize: font(14),
     },
     center: {

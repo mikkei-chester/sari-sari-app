@@ -27,7 +27,7 @@ import {
   sell,
   undoSale,
 } from "@/db";
-import { cardShadow, formatPeso, minTap, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import SnapChoices from "@/components/SnapChoices";
@@ -812,7 +812,7 @@ function makeStyles({ colors, font }: Theme) {
     title: {
       flex: 1,
       fontSize: font(20),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
     },
     cameraArea: {
@@ -830,12 +830,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     scanNow: {
       fontSize: font(14),
-      fontWeight: "600",
+      fontFamily: fonts.label,
       color: colors.blue,
     },
     message: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       textAlign: "center",
       marginVertical: 8,
     },
@@ -849,7 +849,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     totalLabel: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.white,
     },
     sukliPill: {
@@ -862,7 +862,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     sukliText: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.white,
     },
     sukliNext: {
@@ -900,7 +900,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     itemPrice: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.text,
     },
     buttonRow: {
@@ -909,7 +909,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     paidBy: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textMuted,
       marginTop: 10,
       marginBottom: 4,
@@ -935,7 +935,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     methodText: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
     methodTextOn: {
