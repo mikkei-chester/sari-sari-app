@@ -681,10 +681,17 @@ export default function Index() {
   // bar), and "scroll back to the chips" after a chip in the bar
   const chipRowY = useRef(0);
   const [stuck, setStuck] = useState(false);
-  // The same chip row position as state (for the list's minimum height, see
-  // contentWithRoom), and the height of the list's window on the screen
-  const [chipTop, setChipTop] = useState(0);
+  // The height of the list's window on the screen
   const [listHeight, setListHeight] = useState(0);
+  // Extra room at the end of the list, ONLY right after a chip (0 = none):
+  // tall enough to stay where you were, even if the new list is short.
+  // Without it, Low stock (0) made the list shorter than where you were and
+  // Android pulled the page back up. It goes away by itself once you scroll
+  // back up (see onScroll), so no empty space is left behind.
+  const [keepHeight, setKeepHeight] = useState(0);
+  const keepHeightRef = useRef(0); // the same, readable inside onScroll
+  // Where the real content ends (the bottom of the list's footer), in px
+  const contentEnd = useRef(0);
   const stuckRef = useRef(false); // the same, readable inside onScroll right away
   // Where to scroll after a chip (null = nothing to do)
   const scrollAfterChip = useRef<number | null>(null);
@@ -1382,7 +1389,11 @@ export default function Index() {
   // chips swap in a new 2-column list, and a new list starts at the top.)
   function pickChip(change: () => void) {
     change();
-    scrollAfterChip.current = stuck ? chipRowY.current : scrollY.current;
+    const offset = stuck ? chipRowY.current : scrollY.current;
+    scrollAfterChip.current = offset;
+    // Enough room to show one screen from there
+    keepHeightRef.current = offset + listHeight;
+    setKeepHeight(offset + listHeight);
   }
 
   // The filter chips, used twice: above the list, and in the sticky bar
@@ -1759,7 +1770,6 @@ export default function Index() {
           contentContainerStyle={styles.chipRow}
           onLayout={(event) => {
             chipRowY.current = event.nativeEvent.layout.y;
-            setChipTop(event.nativeEvent.layout.y); // no redraw if it's the same number
           }}
         >
           {chipList}
@@ -1863,24 +1873,37 @@ export default function Index() {
             stuckRef.current = pastChips;
             setStuck(pastChips);
           }
+          // Scrolled back up so the bottom of the screen is inside the real
+          // content again: the chip's extra room isn't on the screen any more,
+          // so taking it away moves nothing you can see
+          if (keepHeightRef.current > 0 && scrollY.current + listHeight <= contentEnd.current + tabBarClearance) {
+            keepHeightRef.current = 0;
+            setKeepHeight(0);
+          }
         }}
         scrollEventThrottle={32}
         data={shownProducts}
         keyExtractor={(item) => item.id.toString()}
         ListHeaderComponent={header}
-        ListFooterComponent={footer}
+        // The footer's wrapper measures where the real content ends
+        ListFooterComponent={
+          <View
+            onLayout={(event) => {
+              contentEnd.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
+            }}
+          >
+            {footer}
+          </View>
+        }
         refreshControl={pull.control}
         onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
         // With the pill showing, extra room at the end so the last cards can
         // scroll out from under it (this only grows the end: nothing moves).
-        // minHeight: the list is always at least "chips at the top + one
-        // screen" tall. Without it, a chip with few products (Low stock (0))
-        // made the list shorter than where you were, and Android pulled the
-        // page back up to the top.
+        // minHeight: the chip's extra room (keepHeight), only right after a chip.
         contentContainerStyle={[
           styles.content,
           showUndoPill ? styles.contentWithPill : null,
-          !isSearching && showGrid && chipTop > 0 ? { minHeight: chipTop + listHeight } : null,
+          keepHeight > 0 ? { minHeight: keepHeight } : null,
         ]}
         // Lets you tap Sell / − / + while the keyboard is open
         keyboardShouldPersistTaps="handled"

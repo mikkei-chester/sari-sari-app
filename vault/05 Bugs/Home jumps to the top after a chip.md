@@ -12,7 +12,7 @@ No error. Tapping Low stock, then All, scrolled Home back to the very top (Mikke
 2. Loose / No barcode switch to the 2-column grid. FlatList can't change `numColumns` on the fly, so Home gives it a new `key` = a brand-new list, and a new list starts at offset 0.
 
 ## Fix
-- The list's content gets `minHeight: chipTop + listHeight` (the chip row's place + one screen), so it is never too short to stay where you were.
+- ~~The list's content always gets `minHeight: chipTop + listHeight`~~ → left a big empty space under the products in a small store (Mikkei: "why is there still whitespace?"). Now: `keepHeight` = where you are + one screen, set ONLY when a chip is tapped (`pickChip`), and cleared in `onScroll` as soon as the bottom of the screen is back inside the real content (`contentEnd` = the footer's bottom, measured with `onLayout`). The room is only there while it's needed, and goes away where you can't see it.
 - `pickChip` remembers where to be (`scrollAfterChip`: the same offset, or the list start when tapped in the sticky bar), and a `useEffect` scrolls there one frame after the new list is drawn (`requestAnimationFrame`).
 
 ## Lesson
