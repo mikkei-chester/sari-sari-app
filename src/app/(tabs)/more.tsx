@@ -194,6 +194,11 @@ export default function MoreScreen() {
     backupOld = days > 7;
   }
 
+  // Snap test: only in the Sarry Dev build (__DEV__ is false in the real APK;
+  // Expo Go can't run Snap), and only when Settings → Scanning → Show Snap
+  // details is on
+  const showSnapTest = __DEV__ && !snapNeedsDevBuild() && snapDetails;
+
   // Not loaded yet: an empty screen for a moment, then it all fades in at once
   if (!loaded) {
     return <View style={styles.flex1} />;
@@ -249,14 +254,6 @@ export default function MoreScreen() {
           statusTone={backupOld ? "red" : "green"}
           onPress={() => router.push("/backup")}
         />
-        {/* For testing in the store: problems the app wrote down */}
-        <Tool
-          icon="bug-report"
-          tone="red"
-          title={t("more.errorLog")}
-          description={t("more.errorLogDesc")}
-          onPress={() => router.push("/error-log")}
-        />
         {simpleMode ? null : (
           <Tool
             icon="receipt"
@@ -295,18 +292,6 @@ export default function MoreScreen() {
             title={t("more.closings")}
             description={t("more.closingsDesc")}
             onPress={() => router.push("/closings")}
-          />
-        )}
-        {/* A developer tool: only in the Sarry Dev build (__DEV__ is false in
-            the real APK; Expo Go can't run Snap), and only when Settings →
-            Scanning → Show Snap details is on. */}
-        {!__DEV__ || snapNeedsDevBuild() || !snapDetails ? null : (
-          <Tool
-            icon="photo-camera"
-            tone="blue"
-            title={t("more.snapTest")}
-            description={t("more.snapTestDesc")}
-            onPress={() => router.push("/snap-test")}
           />
         )}
         <Tool
@@ -374,6 +359,29 @@ export default function MoreScreen() {
         />
       </View>
 
+      {/* For troubleshooting: tools to find problems, not for running the
+          store, so they sit at the bottom instead of among the store tools */}
+      <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.troubleshootGroup")}</Text>
+      <View style={styles.settingsCard}>
+        {/* For testing in the store: problems the app wrote down */}
+        <SettingRow
+          icon="bug-report"
+          title={t("more.errorLog")}
+          description={t("more.errorLogDesc")}
+          last={!showSnapTest}
+          onPress={() => router.push("/error-log")}
+        />
+        {showSnapTest ? (
+          <SettingRow
+            icon="photo-camera"
+            title={t("more.snapTest")}
+            description={t("more.snapTestDesc")}
+            last
+            onPress={() => router.push("/snap-test")}
+          />
+        ) : null}
+      </View>
+
       {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
       <Text style={styles.version}>{t("more.version", { version: Constants.expoConfig?.version ?? "?" })}</Text>
     </ScrollView>
@@ -390,6 +398,10 @@ function makeStyles({ colors, font }: Theme) {
     },
     flex1: {
       flex: 1,
+    },
+    // Space above a section title that follows a card
+    groupGap: {
+      marginTop: 18,
     },
     version: {
       marginTop: 16,

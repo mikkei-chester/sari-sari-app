@@ -945,6 +945,7 @@ export const en = {
     lowCount: "{{count}} running low",
     needsPin: "Needs a PIN first",
     settingsGroup: "Settings",
+    troubleshootGroup: "For troubleshooting",
     on: "On",
     off: "Off",
     counter: "Counter Mode",
