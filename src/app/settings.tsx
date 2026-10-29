@@ -7,6 +7,7 @@ import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "re
 
 import { IconName } from "@/components/Button";
 import Card from "@/components/Card";
+import NothingPhotosCard from "@/components/NothingPhotosCard";
 import { ClosedState, closeStore, dayFromToday, getClosedState, openStore } from "@/closed";
 import { shortDate } from "@/utang";
 import Header from "@/components/Header";
@@ -97,6 +98,7 @@ export default function SettingsScreen() {
   const [snapAuto, setSnapAuto] = useState(true);
   // Snap: recognize items without tapping Snap (on unless turned off)
   const [handsFree, setHandsFree] = useState(true);
+  const [snapDetails, setSnapDetails] = useState(false); // Sarry Dev: Snap details + Snap test
   // Reminders (phone notifications): which are on, and the closing hour
   const [remindLow, setRemindLow] = useState(false);
   const [remindClose, setRemindClose] = useState(false);
@@ -152,6 +154,9 @@ export default function SettingsScreen() {
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
+    getSetting(db, "snap_details")
+      .then((saved) => setSnapDetails(saved === "1"))
+      .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "scan_sound")
       .then((saved) => setSoundOn(saved !== "0"))
       .catch((error) => console.log("Couldn't load the scan sound:", error));
@@ -163,6 +168,13 @@ export default function SettingsScreen() {
   function toggleHandsFree(on: boolean) {
     setHandsFree(on);
     setSetting(db, "snap_hands_free", on ? "1" : "0").catch((error) =>
+      console.log("Couldn't save the Snap choice:", error)
+    );
+  }
+
+  function toggleSnapDetails(on: boolean) {
+    setSnapDetails(on);
+    setSetting(db, "snap_details", on ? "1" : "0").catch((error) =>
       console.log("Couldn't save the Snap choice:", error)
     );
   }
@@ -535,7 +547,26 @@ export default function SettingsScreen() {
             />
           </View>
         )}
+        {/* For testing Snap: Sarry Dev only (__DEV__ is false in the real app) */}
+        {!__DEV__ || snapNeedsDevBuild() ? null : (
+          <View style={[styles.switchRow, styles.switchRowGap]}>
+            <View style={styles.switchText}>
+              <Text style={styles.switchTitle}>{t("settings.snapDetails")}</Text>
+              <Text style={styles.note}>{t("settings.snapDetailsHint")}</Text>
+            </View>
+            <Switch
+              value={snapDetails}
+              onValueChange={toggleSnapDetails}
+              trackColor={{ false: colors.border, true: colors.green }}
+              thumbColor={colors.white}
+              accessibilityLabel={t("settings.snapDetails")}
+            />
+          </View>
+        )}
       </Card>
+      {/* What Snap should ignore (empty counter, hand, face): every user can
+          reach it here (it used to be only in Snap test, a Sarry Dev screen) */}
+      {snapNeedsDevBuild() ? null : <NothingPhotosCard style={styles.nothingCard} />}
 
       <Header title={t("settings.theme")} />
       <Card>
@@ -655,6 +686,9 @@ export default function SettingsScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    nothingCard: {
+      marginTop: 10,
+    },
     reminderRow: {
       marginTop: 10,
     },

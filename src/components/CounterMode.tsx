@@ -108,6 +108,9 @@ export default function CounterMode() {
   const [snapAuto, setSnapAuto] = useState(true);
   // Settings → "Hands-free Snap" (on unless turned off), and its watcher
   const [handsFree, setHandsFree] = useState(false);
+  // Show the Snap details (scores, light, speed) under the camera? (testing)
+  const [showDetails, setShowDetails] = useState(false);
+  const showDetailsRef = useRef(false);
   const handsFreeRef = useRef(new HandsFreeSnap());
   // A tap on Snap is being checked / how many taps so far (so a hands-free
   // answer that started before the tap is thrown away, not added twice)
@@ -140,6 +143,15 @@ export default function CounterMode() {
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
+    // Snap details under the camera: Sarry Dev only, and only when turned on
+    // (Settings → Scanning). A ref too: the frame code reads it many times a second.
+    getSetting(db, "snap_details")
+      .then((saved) => {
+        const on = __DEV__ && saved === "1";
+        showDetailsRef.current = on;
+        setShowDetails(on);
+      })
+      .catch((error) => console.log("Couldn't load the Snap choice:", error));
   }, []);
 
   // Hands-free Snap: the camera took a picture by itself. A clear match is
@@ -158,7 +170,7 @@ export default function CounterMode() {
   // What hands-free Snap decided (from a photo or a live frame)
   // `frameNote` (Sarry Dev): what the live frame looked like (frameInfo)
   async function applyHandsFreeLook(look: HandsFreeLook, frameNote = "") {
-    if (__DEV__) {
+    if (showDetailsRef.current) {
       setSnapReadout(frameNote === "" ? look.note : frameNote + " · " + look.note);
     }
     if (look.kind === "nothing") {
@@ -198,7 +210,7 @@ export default function CounterMode() {
       try {
         const look = await embedLiveFrame(frame);
         const result = await findTopForLook(db, look);
-        if (__DEV__) {
+        if (showDetailsRef.current) {
           setSnapReadout(`tap: ${Date.now() - startedAt} ms (${timesNote()}) · ${frameInfo(look)} · ${scoresNote(result)}`);
         }
         opened = await showSnapResult(result);
@@ -633,8 +645,8 @@ export default function CounterMode() {
           </Pressable>
         )}
       </View>
-      {/* Sarry Dev only (__DEV__ is false in the real app): the live readout */}
-      {__DEV__ && handsFree && snapReadout !== "" ? <Text style={styles.snapReadout}>{snapReadout}</Text> : null}
+      {/* Snap details (Sarry Dev + Settings → Scanning → Show Snap details) */}
+      {showDetails && snapReadout !== "" ? <Text style={styles.snapReadout}>{snapReadout}</Text> : null}
       {/* After a Snap: 3 big choices right here. Otherwise the message. */}
       {snapResult !== null ? (
         <SnapChoices result={snapResult} onPick={handleSnapPicked} onNone={handleSnapNone} />

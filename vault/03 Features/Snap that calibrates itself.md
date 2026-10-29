@@ -12,7 +12,7 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
 
 ## Steps
 1. **"Not an item" photos + Undo forgets the learned photo + Forget learned photos** (built 2026-10-29, ⚠ not tested)
-   - DB v18 `snap_nothing` (id, file, embedding). Snap test → "Not an item" card (`NothingPhotosCard`, up to 8).
+   - DB v18 `snap_nothing` (id, file, embedding). "Not an item" card (`NothingPhotosCard`, up to 8): in Settings → Scanning since 2026-10-29 (it was only in Snap test, which the real app hides).
    - `scoreSnap` scores them as one more "product" (`NOTHING_ID` 0); `resultFor`: the best product must beat it by `NOTHING_LEAD` 0.05, else `nothing` = true (no sure / auto-sell / tap-sell). Hands-free: "not an item" → remembered as background. Readout shows "nothing 0.xx".
    - `learnFromSnap` gives back the photo id; Undo on that sale → `forgetLearnedPhoto` (sell.tsx + CounterMode: `learnedSaleRef`).
    - Product screen: "Forget learned photos" (`forgetLearnedPhotos`, asks first).

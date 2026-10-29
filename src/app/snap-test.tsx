@@ -5,7 +5,6 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
 import Card from "@/components/Card";
-import NothingPhotosCard from "@/components/NothingPhotosCard";
 import { getAllSnapPhotos } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
@@ -160,8 +159,6 @@ export default function SnapTestScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
-      {/* What Snap should ignore: the empty counter, a hand, a face */}
-      <NothingPhotosCard />
       <Text style={styles.text}>{t("snapTest.intro")}</Text>
       <Button
         title={busy ? t("snapTest.working") : t("snapTest.run")}

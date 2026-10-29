@@ -9,6 +9,7 @@ import { backupDatabaseAsync, deserializeDatabaseAsync, SQLiteDatabase } from "e
 import { localDateText } from "@/dates";
 import { getSetting, setSetting, setUpDatabase } from "@/db";
 import { readPhotoBytes, savePhotoBytes } from "@/photos";
+import { forgetSnapMemory } from "@/snap";
 
 // Now as text for a file name, e.g. "2026-10-18-1430" (phone's own time zone).
 // The time is in it so two backups on the same day don't replace each other.
@@ -378,4 +379,7 @@ export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
 
   // 7. Put this phone's "last backup" time back (the copy brought the file's own)
   await setSetting(db, "last_backup_at", lastBackupAt);
+
+  // 8. Snap's memory still holds the old data's photos and right picks
+  forgetSnapMemory();
 }

@@ -134,6 +134,7 @@ export default function MoreScreen() {
   const [pinSet, setPinSet] = useState(false);
   const [lockOn, setLockOn] = useState(false);
   const [storeName, setStoreName] = useState<string | null>(null);
+  const [snapDetails, setSnapDetails] = useState(false); // Sarry Dev: show Snap test
 
   async function load() {
     try {
@@ -154,6 +155,7 @@ export default function MoreScreen() {
       setPinSet(await hasPin());
       setLockOn(await isLockEnabled());
       setStoreName(await getSetting(db, "store_name"));
+      setSnapDetails((await getSetting(db, "snap_details")) === "1");
     } catch (error) {
       console.log("Couldn't load the More screen:", error);
     }
@@ -272,10 +274,10 @@ export default function MoreScreen() {
             onPress={() => router.push("/closings")}
           />
         )}
-        {/* A developer tool: only in the Sarry Dev build. __DEV__ is true in
-            development builds and false in the real APK; Expo Go can't run
-            Snap, so it's hidden there too. */}
-        {!__DEV__ || snapNeedsDevBuild() ? null : (
+        {/* A developer tool: only in the Sarry Dev build (__DEV__ is false in
+            the real APK; Expo Go can't run Snap), and only when Settings →
+            Scanning → Show Snap details is on. */}
+        {!__DEV__ || snapNeedsDevBuild() || !snapDetails ? null : (
           <Tool
             icon="photo-camera"
             tone="blue"

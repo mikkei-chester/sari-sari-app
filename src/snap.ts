@@ -612,6 +612,17 @@ export async function saveNothingEmbedding(db: SQLiteDatabase, photoId: number, 
   nothingCache.set(photoId, embedding);
 }
 
+// After a backup is restored: everything Snap keeps in memory belongs to
+// the OLD data (photo ids can now mean other photos), so forget it all.
+// The next camera screen fills it again (prepareSnap).
+export function forgetSnapMemory() {
+  embeddingCache.clear();
+  nothingCache.clear();
+  trust = {};
+  habitsReadAt = 0;
+  preparing = null;
+}
+
 // Get Snap ready while the camera screen opens, so the first snap is quick:
 // load the model and the tuned numbers, run the model once on a blank
 // picture (the first run is always the slowest), and fill the memory cache.

@@ -865,6 +865,8 @@ export const en = {
     scanSoundHint: "A beep when a barcode is read.",
     handsFree: "Hands-free Snap",
     handsFreeHint: "Snap keeps looking: put an item without a barcode in the box, no tap needed. Uses a bit more battery.",
+    snapDetails: "Show Snap details",
+    snapDetailsHint: "For testing: scores, light and speed under the camera, and Snap test in More.",
     snapAuto: "Sell items Snap knows without asking",
     snapAutoHint: "Snap asks first. After 5 right picks in a row, it sells that item by itself. Undo or None makes it ask again.",
     backup: "Backup",
