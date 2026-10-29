@@ -246,16 +246,8 @@ export default function CustomersScreen() {
             </Pressable>
           ) : null}
         </View>
-        <Pressable
-          style={({ pressed }) => [styles.addButton, pressed ? styles.pressed : null]}
-          onPress={() => setAddOpen(true)}
-          hitSlop={4}
-          accessibilityRole="button"
-          accessibilityLabel={t("utang.newCustomer")}
-        >
-          <Icon name="person-add" size={font(18)} color={colors.white} />
-          <Text style={styles.addText}>{t("utang.newCustomer")}</Text>
-        </Pressable>
+        {/* (No "New customer" button here any more (Mikkei). To add someone:
+            search their name → "Add … as a customer" under the results) */}
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
@@ -301,6 +293,17 @@ export default function CustomersScreen() {
               message={t("utang.noCustomersMessage")}
               actionLabel={t("utang.newCustomer")}
               onAction={() => setAddOpen(true)}
+            />
+          ) : search.trim() !== "" ? (
+            // Searched a name that isn't there: add them, name filled in
+            <EmptyState
+              icon="search-outline"
+              title={t("utang.nobodyFound")}
+              actionLabel={t("utang.addAsCustomer", { name: search.trim() })}
+              onAction={() => {
+                setNewName(search.trim());
+                setAddOpen(true);
+              }}
             />
           ) : (
             <EmptyState icon="search-outline" title={t("utang.nobodyFound")} />
@@ -541,7 +544,7 @@ function makeStyles({ colors, font }: Theme) {
       opacity: 0.8,
     },
 
-    // Search + new customer
+    // Search (adding a customer starts here too)
     toolsRow: {
       flexDirection: "row",
       gap: 8,
@@ -565,21 +568,6 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.body,
       color: colors.text,
     },
-    addButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      minHeight: 42, // grows with Large / Extra large text
-      paddingHorizontal: 12,
-      borderRadius: radius.medium,
-      backgroundColor: colors.purple,
-    },
-    addText: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.white,
-    },
-
     // Chips
     chipRow: {
       gap: 6,
