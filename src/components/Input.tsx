@@ -68,7 +68,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     prefix: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.textSoft,
       marginRight: 4,
     },

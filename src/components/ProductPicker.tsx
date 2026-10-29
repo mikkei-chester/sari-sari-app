@@ -9,7 +9,7 @@ import Button from "@/components/Button";
 import SarrySays from "@/components/SarrySays";
 import { getAllProducts, Product } from "@/db";
 import { RestockPreset } from "@/packs";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { productMatches } from "@/search";
 
@@ -256,7 +256,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     title: {
       fontSize: font(20),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
       marginBottom: 10,
     },
@@ -295,7 +295,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     unitText: {
       fontSize: font(12),
-      fontWeight: "600",
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
     unitTextOn: {
@@ -323,7 +323,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     name: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.bodySemibold,
       color: colors.text,
     },
     info: {
@@ -332,7 +332,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     out: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.red,
     },
     stepper: {
@@ -350,7 +350,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     quantity: {
       fontSize: font(17),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.text,
       minWidth: 26,
       textAlign: "center",
@@ -369,7 +369,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     total: {
       fontSize: font(24),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.purple,
     },
     buttons: {

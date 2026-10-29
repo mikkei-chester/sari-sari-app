@@ -10,7 +10,7 @@ import ChangeCalculator from "@/components/ChangeCalculator";
 import Gradient from "@/components/Gradient";
 import PaymentQr from "@/components/PaymentQr";
 import { changeReceiptMethod, PAYMENT_METHODS, PaymentMethod, receiptNumber } from "@/db";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -201,7 +201,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     receiptTitle: {
       fontSize: font(22),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
       textAlign: "center",
     },
@@ -239,12 +239,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     receiptTotalLabel: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     receiptTotal: {
       fontSize: font(26),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.green,
     },
     methodLabel: {
@@ -282,7 +282,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     methodText: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
     methodTextOn: {

@@ -5,7 +5,7 @@ import Animated, { FadeIn, SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Button from "@/components/Button";
-import { radius } from "@/theme";
+import { fonts, radius } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
 
 // A panel that slides up from the bottom over a dimmed screen, for a short
@@ -101,7 +101,7 @@ function makeStyles({ colors, font }: Theme) {
     title: {
       flex: 1,
       fontSize: font(20),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
     },
   });

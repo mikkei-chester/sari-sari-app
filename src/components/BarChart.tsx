@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { formatPeso } from "@/theme";
+import { fonts, formatPeso } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One bar: a short label under it ("Mon") and its value
@@ -90,7 +90,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     labelToday: {
       color: colors.green,
-      fontWeight: "bold",
+      fontFamily: fonts.label,
     },
   });
 }
