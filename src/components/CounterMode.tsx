@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import SarryIcon from "@/components/SarryIcon";
 import Gradient from "@/components/Gradient";
 import { useAppLock } from "@/components/AppLock";
 import BarcodeScanner from "@/components/BarcodeScanner";
@@ -570,6 +571,21 @@ export default function CounterMode() {
     leaveCounter();
   }
 
+  // The list on screen: the same item in ONE row ("2 × Egg"), the newest on
+  // top. Undo still takes back only the last one scanned.
+  const rows: { name: string; count: number; amount: number }[] = [];
+  // Walk from the newest to the oldest, so the newest item's row comes first
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i];
+    const existing = rows.find((r) => r.name === item.name);
+    if (existing !== undefined) {
+      existing.count = existing.count + item.quantity;
+      existing.amount = existing.amount + item.price * item.quantity;
+    } else {
+      rows.push({ name: item.name, count: item.quantity, amount: item.price * item.quantity });
+    }
+  }
+
   let total = 0;
   let pieces = 0;
   for (const item of items) {
@@ -581,11 +597,12 @@ export default function CounterMode() {
     <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
       {/* Top: title + Exit */}
       <View style={styles.topRow}>
-        <Icon name="storefront" size={font(22)} color={colors.green} />
+        {/* The same cartoon as Counter Mode on Home and in More */}
+        <SarryIcon name="counter" size={font(26)} />
         <Text style={styles.title}>{t("counter.title")}</Text>
         <Button
           title={t("counter.exit")}
-          mIcon="lock"
+          cartoon="pin-lock"
           color="grey"
           outline
           size="small"
@@ -681,19 +698,19 @@ export default function CounterMode() {
         <Money value={total} size={38} color={colors.white} />
       </Gradient>
 
-      {/* This customer's list, newest on top */}
+      {/* This customer's list: the same item in one row, newest on top */}
       <FlatList
         style={styles.list}
-        data={[...items].reverse()}
-        keyExtractor={(item) => item.saleId.toString()}
+        data={rows}
+        keyExtractor={(row) => row.name}
         ListEmptyComponent={<Text style={styles.empty}>{t("counter.empty")}</Text>}
         renderItem={({ item }) => (
           <View style={styles.row}>
             <Text style={styles.itemName} numberOfLines={1}>
-              {item.quantity > 1 ? `${item.quantity} × ` : ""}
+              {item.count > 1 ? `${item.count} × ` : ""}
               {item.name}
             </Text>
-            <Text style={styles.itemPrice}>{formatPeso(item.price * item.quantity)}</Text>
+            <Text style={styles.itemPrice}>{formatPeso(item.amount)}</Text>
           </View>
         )}
       />
@@ -701,7 +718,7 @@ export default function CounterMode() {
       <View style={styles.buttonRow}>
         <Button
           title={t("counter.pick")}
-          mIcon="format-list-bulleted"
+          cartoon="catalogue"
           color="blue"
           outline
           size="small"
@@ -710,7 +727,7 @@ export default function CounterMode() {
         />
         <Button
           title={t("counter.again")}
-          mIcon="add-circle"
+          cartoon="sell"
           color="green"
           outline
           size="small"

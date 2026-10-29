@@ -1,10 +1,10 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
 
+import Icon from "@/components/Icon";
 import { IconName } from "@/components/Button";
 import Card from "@/components/Card";
 import NothingPhotosCard from "@/components/NothingPhotosCard";
@@ -277,9 +277,9 @@ export default function SettingsScreen() {
   // A ✓ on the chosen row
   function check(chosen: boolean) {
     return chosen ? (
-      <Ionicons name="checkmark-circle" size={font(24)} color={colors.green} />
+      <Icon name="check-circle" size={font(24)} color={colors.green} />
     ) : (
-      <Ionicons name="ellipse-outline" size={font(24)} color={colors.border} />
+      <Icon name="radio-button-unchecked" size={font(24)} color={colors.border} />
     );
   }
 
@@ -614,7 +614,7 @@ export default function SettingsScreen() {
         ))}
       </Card>
       <View style={styles.noteRow}>
-        <Ionicons name="information-circle-outline" size={font(16)} color={colors.textMuted} />
+        <Icon name="info-outline" size={font(16)} color={colors.textMuted} />
         <Text style={styles.note}>{t("settings.translationNote")}</Text>
       </View>
 

@@ -111,7 +111,28 @@ Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, nev
 
 ## 6. Iconography and imagery
 
-- **Icons:** filled Material Icons (`Icon` component, `MIconName`). In a soft tinted rounded square (icon tile, 36–48 px) or alone at 16–24 px. Some older parts still use outline Ionicons (moving to Material when touched).
+- **Icons:** filled Material Icons (`Icon` component, `MIconName`). In a soft tinted rounded square (icon tile, 36–48 px) or alone at 16–24 px.
+- **Same thing = same icon, everywhere (2026-10-29, Mikkei: "the Utang in Home should be the same in Scan to Sell and Counter Mode").** A thing that has a Home tile uses that tile's cartoon (`SarryIcon`) on every button about it (`Button cartoon="…"`; on a filled button it sits on a small white disc). Where a cartoon doesn't fit, use the tile's Material twin:
+
+  | Thing | Cartoon | Material twin |
+  |---|---|---|
+  | Utang | `utang` | `menu-book` |
+  | Scan / scan again | `scan` | `barcode-reader` |
+  | Sell 1 / +1 again | `sell` | `shopping-cart` |
+  | Add product | `add-product` | `add-circle` |
+  | Pick from the list / choose products | `catalogue` | `photo-library` |
+  | Receipt / Done (gives the receipt) | `receipts` | `receipt` |
+  | Expenses | `expenses` | `receipt-long` |
+  | Restock | `restock` | `inventory-2` |
+  | Price check | `price-check` | `price-check` |
+  | Counter Mode | `counter` | `point-of-sale` |
+  | QR / Show QR | `qr` | `qr-code-2` |
+  | PIN / lock / Exit Counter Mode | `pin-lock` | `lock` |
+  | Close the day | `close-day` | |
+  | Backup | `backup` | `cloud-upload` |
+  | Snap / photo | `camera` | `photo-camera` |
+
+  No cartoon: Undo `undo`, Share `share`, Delete `delete`, Save / OK `check` / `check-circle`, Next customer `done-all`, Search `search`, Close `close`. Ionicons are gone from screens (only `Button`'s old `icon` prop and `ListRow` still accept them).
 - **Scan** = `barcode-reader` (never a QR icon). The GCash / Maya QR feature = `qr-code-2`.
 - **Cartoon icons** (`SarryIcon`, `src/icons/cartoonIcons.ts`: thick dark outline, flat fills) for the places with personality: tabs, Home tiles, setup guide, first-time setup, Alerts, the Home bell (grey `off` when there are no alerts), Scan (search-bar pill + the raised Scan button; the `scan` cartoon = a barcode label in a green frame with a red scan line), and small icons on light cards (Report shortcuts + expenses, last-sale bar, Past trips, Add as product, No QR yet, Add photo). On a green fill (the raised Scan button) the cartoon sits on a `card`-colored disc so its green body still shows. Material `Icon` stays for small UI marks (chevrons, ✓, clear, ⋯).
 - **Products:** the photo (square, `cover`), or the **category icon** on a soft tile (`src/categoryIcon.ts`, cartoon icons since 2026-10-27: Drinks = green bottle, Snacks = chip bag, Noodles = noodle bowl, Canned = red can, Rice = rice bowl, Condiments = sauce bottle, Coffee & milk = mug, Household = spray bottle, Personal care = soap + bubbles, Loose items = paper bag, none = the bayong). Never initials.
@@ -124,7 +145,7 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 
 | Component | What it is | Key rules |
 |---|---|---|
-| `Button` | Filled / outline, sizes big (50) · normal (42) · small (34), colors green / blue / red / purple / orange / grey, `icon` (Ionicons) or `mIcon` (Material) | One filled button per screen; the rest outline or small. `minHeight`, grows with text |
+| `Button` | Filled / outline, sizes big (50) · normal (42) · small (34), colors green / blue / red / purple / orange / grey, `cartoon` (Sarry's, for things with a Home tile) or `mIcon` (Material); old `icon` (Ionicons) unused | One filled button per screen; the rest outline or small. `minHeight`, grows with text |
 | `PressableScale` | Anything pressable that shrinks to 0.97 while pressed | Default `hitSlop` 6. Entering animations go on a wrapper, not on it |
 | `Card` | White / dark-grey rounded box with `cardShadow` | No border |
 | `Input` | Label above, optional ₱ prefix, error line below | `minHeight` 48, border |

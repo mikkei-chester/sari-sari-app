@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
@@ -18,6 +17,7 @@ import {
   restoreDatabase,
   undoLastRestore,
 } from "@/backup";
+import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import SarrySays from "@/components/SarrySays";
@@ -299,8 +299,8 @@ export default function BackupScreen() {
       {/* Last backup + the one main action */}
       <Card>
         <View style={styles.lastRow}>
-          <Ionicons
-            name={lastIsOld ? "warning-outline" : "checkmark-circle-outline"}
+          <Icon
+            name={lastIsOld ? "warning" : "check-circle"}
             size={28}
             color={lastIsOld ? colors.red : colors.green}
           />
@@ -316,7 +316,7 @@ export default function BackupScreen() {
           Saves everything (products, sales, utang, settings, photos, QR pictures) into one file.
           Send it to Google Drive or Messenger so it's safe even if this phone breaks.
         </Text>
-        <Button title="Back up now" icon="cloud-upload-outline" color="green" size="big" onPress={handleBackup} />
+        <Button title="Back up now" cartoon="backup" color="green" size="big" onPress={handleBackup} />
       </Card>
 
       {/* Daily automatic copies on this phone (the newest 7) */}
@@ -340,7 +340,7 @@ export default function BackupScreen() {
         </View>
         {autoBackups.map((backup, index) => (
           <View key={backup.uri} style={[styles.autoItem, index === 0 ? styles.autoItemFirst : null]}>
-            <Ionicons name="time-outline" size={20} color={colors.textSoft} />
+            <Icon name="schedule" size={20} color={colors.textSoft} />
             <Text style={styles.autoDate}>{autoDateText(backup.date)}</Text>
             <Button title="Save to…" color="blue" outline size="small" onPress={() => saveAutoTo(backup)} />
             <Button
@@ -363,7 +363,7 @@ export default function BackupScreen() {
         </Text>
         <Button
           title="Restore a backup"
-          icon="cloud-download-outline"
+          mIcon="cloud-download"
           color="red"
           outline
           onPress={() => askPin(handleRestore)}
@@ -371,7 +371,7 @@ export default function BackupScreen() {
         {canUndo ? (
           <Button
             title="Undo last restore"
-            icon="arrow-undo-outline"
+            mIcon="undo"
             color="grey"
             outline
             style={styles.gapTop}
@@ -387,7 +387,7 @@ export default function BackupScreen() {
           they look the same on the cards, the app gets lighter and backups get smaller. QR pictures are not
           touched.
         </Text>
-        <Button title="Shrink old photos" icon="contract-outline" outline onPress={handleShrinkPhotos} />
+        <Button title="Shrink old photos" mIcon="photo-size-select-small" outline onPress={handleShrinkPhotos} />
       </Card>
 
       <Text style={styles.group}>SPREADSHEET</Text>
@@ -395,7 +395,7 @@ export default function BackupScreen() {
         <Text style={styles.explain}>
           Products, sales or a daily summary for Google Sheets / Excel. (To read, not to restore.)
         </Text>
-        <Button title="Export to spreadsheet" icon="document-text-outline" outline onPress={chooseExport} />
+        <Button title="Export to spreadsheet" mIcon="description" outline onPress={chooseExport} />
       </Card>
 
       {pinModal}

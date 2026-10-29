@@ -127,7 +127,7 @@ export default function LowStockScreen() {
           />
           <Button
             title={t("lowStock.share")}
-            icon="share-social-outline"
+            mIcon="share"
             color="blue"
             outline
             onPress={handleShare}

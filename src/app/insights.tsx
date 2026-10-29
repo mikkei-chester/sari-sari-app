@@ -1,10 +1,10 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import Icon from "@/components/Icon";
 import BarChart, { Bar } from "@/components/BarChart";
 import Card from "@/components/Card";
 import SarrySays from "@/components/SarrySays";
@@ -194,7 +194,7 @@ export default function InsightsScreen() {
         </Text>
         {trend !== null ? (
           <View style={styles.trendPill}>
-            <Ionicons
+            <Icon
               name={trend >= 0 ? "trending-up" : "trending-down"}
               size={14}
               color={colors.white}

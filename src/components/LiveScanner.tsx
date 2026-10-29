@@ -28,6 +28,7 @@ import { createSynchronizable, scheduleOnRN } from "react-native-worklets";
 // `import type`: only the type, no code (the model itself comes from loadSnapModel)
 import type { TfliteModel } from "react-native-fast-tflite";
 
+import SarryIcon from "@/components/SarryIcon";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
@@ -336,7 +337,7 @@ export default function LiveScanner(props: LiveScannerProps) {
     return (
       <View style={styles.center}>
         <Text style={styles.message}>{t("scanner.needCamera")}</Text>
-        <Button title={t("scanner.allowCamera")} icon="camera-outline" color="blue" onPress={permission.requestPermission} />
+        <Button title={t("scanner.allowCamera")} mIcon="photo-camera" color="blue" onPress={permission.requestPermission} />
       </View>
     );
   }
@@ -346,6 +347,9 @@ export default function LiveScanner(props: LiveScannerProps) {
   // square of the camera picture, and the preview fills the area's width,
   // so that square is as wide as the area. (Never taller than the area.)
   const boxSide = Math.min(area.width * SNAP_BOX, area.height * 0.95);
+  // The hint needs ~24 px free under the box; a short camera (Counter Mode)
+  // doesn't have it, and there the message under the camera says it anyway
+  const roomForHint = (area.height - boxSide) / 2 >= 24;
 
   return (
     <View
@@ -384,12 +388,14 @@ export default function LiveScanner(props: LiveScannerProps) {
           accessibilityRole="button"
           accessibilityLabel={t("scanner.snapLabel")}
         >
-          <Icon name="photo-camera" size={font(16)} color={colors.black} />
+          <SarryIcon name="camera" size={font(18)} />
           <Text style={styles.snapText}>{props.pillLabel ?? t("scanner.snap")}</Text>
         </Pressable>
-        <Text style={styles.aimText} numberOfLines={1} adjustsFontSizeToFit pointerEvents="none">
-          {found ? t("scanner.found") : t("scanner.holdHere")}
-        </Text>
+        {roomForHint ? (
+          <Text style={styles.aimText} numberOfLines={1} adjustsFontSizeToFit pointerEvents="none">
+            {found ? t("scanner.found") : t("scanner.holdHere")}
+          </Text>
+        ) : null}
       </View>
 
       {/* Zoom, flashlight, front / back: a column on the right */}

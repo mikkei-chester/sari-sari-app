@@ -92,7 +92,7 @@ export default function BayadReceipt(props: BayadReceiptProps) {
           <View style={styles.buttons}>
             <Button
               title={t("bayadReceipt.share")}
-              icon="share-social-outline"
+              mIcon="share"
               color="green"
               outline
               style={styles.flex1}

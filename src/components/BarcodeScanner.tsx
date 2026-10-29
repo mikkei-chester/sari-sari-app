@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import SarryIcon from "@/components/SarryIcon";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
@@ -242,7 +243,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
     return (
       <View style={styles.center}>
         <Text style={styles.message}>The camera is needed to scan barcodes.</Text>
-        <Button title="Allow camera" icon="camera-outline" color="blue" onPress={requestPermission} />
+        <Button title="Allow camera" mIcon="photo-camera" color="blue" onPress={requestPermission} />
       </View>
     );
   }
@@ -312,7 +313,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
             accessibilityRole="button"
             accessibilityLabel={t("scanner.snapLabel")}
           >
-            <Icon name="photo-camera" size={font(16)} color={colors.black} />
+            <SarryIcon name="camera" size={font(18)} />
             <Text style={styles.snapText}>{t("scanner.snap")}</Text>
           </Pressable>
         </View>

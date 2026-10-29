@@ -181,7 +181,7 @@ export default function PaymentQrScreen() {
             <View style={styles.buttons}>
               <Button
                 title={file !== null ? "Replace" : "Choose picture"}
-                icon="image-outline"
+                mIcon="image"
                 color="blue"
                 outline
                 style={styles.flex1}
@@ -190,7 +190,7 @@ export default function PaymentQrScreen() {
               {file !== null ? (
                 <Button
                   title=""
-                  icon="trash-outline"
+                  mIcon="delete"
                   color="red"
                   outline
                   onPress={() => askPin(() => remove(wallet.key))}
@@ -204,7 +204,7 @@ export default function PaymentQrScreen() {
                 <Text style={styles.none}>Sarry hasn't read the code in this picture yet.</Text>
                 <Button
                   title="Read the QR code"
-                  icon="scan-outline"
+                  mIcon="qr-code-scanner"
                   color="blue"
                   outline
                   onPress={() => readExisting(wallet.key, wallet.label)}
@@ -228,7 +228,7 @@ export default function PaymentQrScreen() {
                   />
                   <Button
                     title="Show QR"
-                    icon="qr-code-outline"
+                    cartoon="qr"
                     color="green"
                     onPress={() => showTest(wallet.key, wallet.label)}
                   />

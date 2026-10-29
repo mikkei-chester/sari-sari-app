@@ -1,10 +1,10 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
 
+import Icon from "@/components/Icon";
 import EmptyState from "@/components/EmptyState";
 import { getAllProducts } from "@/db";
 import { Essential, ESSENTIALS } from "@/essentials";
@@ -76,7 +76,7 @@ export default function EssentialsScreen() {
             you type your own price and stock. (No prices here: they differ per store.)
           </Text>
           <View style={styles.searchBar}>
-            <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+            <Icon name="search" size={18} color={colors.textMuted} />
             <TextInput
               style={styles.searchInput}
               placeholder="Search…"
@@ -104,7 +104,7 @@ export default function EssentialsScreen() {
             {have ? (
               <Text style={styles.added}>✓ added</Text>
             ) : (
-              <Ionicons name="add-circle-outline" size={22} color={colors.green} />
+              <Icon name="add-circle" size={22} color={colors.green} />
             )}
           </Pressable>
         );

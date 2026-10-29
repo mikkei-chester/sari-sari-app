@@ -1,10 +1,10 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 
+import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
 import Gradient from "@/components/Gradient";
@@ -91,7 +91,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
           <View style={styles.receiptCard}>
             {/* The ✓ pops in: grows, goes a bit too big, settles (a "spring") */}
             <Animated.View entering={ZoomIn.springify().damping(9).delay(150)} style={styles.checkCircle}>
-              <Ionicons name="checkmark" size={34} color={colors.green} />
+              <Icon name="check" size={34} color={colors.green} />
             </Animated.View>
             <Text style={styles.receiptTitle}>{t("receipt.sold")}</Text>
             <Text style={styles.receiptTime}>{props.time}</Text>
@@ -148,7 +148,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
           <View style={styles.buttons}>
             <Button
               title={t("receipt.share")}
-              icon="share-social-outline"
+              mIcon="share"
               color="green"
               outline
               size="big"

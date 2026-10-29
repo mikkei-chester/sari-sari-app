@@ -4,6 +4,8 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import Gradient from "@/components/Gradient";
 import Icon, { MIconName } from "@/components/Icon";
 import PressableScale from "@/components/PressableScale";
+import SarryIcon from "@/components/SarryIcon";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 import { fonts, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -23,6 +25,10 @@ type ButtonProps = {
   onPress: () => void;
   icon?: IconName; // optional icon in front of the title (the title is always shown too)
   mIcon?: MIconName; // OR a filled Material icon (the new look); use one or the other
+  // OR Sarry's cartoon icon, the SAME one Home's tiles use for that thing
+  // (utang, scan, receipts, restock…), so a thing looks the same everywhere.
+  // On a filled button it sits on a small white disc so its colors show.
+  cartoon?: CartoonIconName;
   // Which color, by its job (see src/theme.ts). Default: blue
   color?: "green" | "blue" | "red" | "purple" | "orange" | "grey";
   size?: "big" | "normal" | "small"; // default: normal
@@ -79,6 +85,16 @@ export default function Button(props: ButtonProps) {
           <Icon name={props.mIcon} size={font(size === "big" ? 22 : size === "small" ? 16 : 19)} color={textColor} />
         </View>
       ) : null}
+      {props.cartoon !== undefined ? (
+        <View
+          style={[
+            props.outline ? null : styles.cartoonDisc,
+            props.title !== "" ? styles.icon : null,
+          ]}
+        >
+          <SarryIcon name={props.cartoon} size={font(size === "big" ? 22 : size === "small" ? 17 : 19)} />
+        </View>
+      ) : null}
       {props.icon !== undefined ? (
         <Ionicons
           name={props.icon}
@@ -126,6 +142,11 @@ function makeStyles({ font }: Theme) {
     },
     icon: {
       marginRight: 6,
+    },
+    cartoonDisc: {
+      padding: 2,
+      borderRadius: 999,
+      backgroundColor: "rgba(255, 255, 255, 0.92)",
     },
     clip: {
       overflow: "hidden", // keeps the gradient inside the rounded corners

@@ -154,14 +154,14 @@ export default function ScanScreen() {
           <View style={styles.buttons}>
             <Button
               title={t("find.open")}
-              icon="open-outline"
+              mIcon="open-in-new"
               color="blue"
               style={styles.flex1}
               onPress={() => router.push({ pathname: "/product/[id]", params: { id: found.id } })}
             />
             <Button
               title={t("find.scanAgain")}
-              icon="scan-outline"
+              cartoon="scan"
               color="grey"
               outline
               style={styles.flex1}
@@ -177,7 +177,7 @@ export default function ScanScreen() {
       return (
         <>
           <Text style={styles.message}>{t("find.removed", { name: removedName })}</Text>
-          <Button title={t("find.scanAgain")} icon="scan-outline" color="grey" outline onPress={scanAgain} />
+          <Button title={t("find.scanAgain")} cartoon="scan" color="grey" outline onPress={scanAgain} />
         </>
       );
     }
@@ -189,14 +189,14 @@ export default function ScanScreen() {
         <View style={styles.buttons}>
           <Button
             title={t("find.addProduct")}
-            icon="add-circle-outline"
+            cartoon="add-product"
             color="green"
             style={styles.flex1}
             onPress={() => router.push({ pathname: "/add", params: { barcode: scannedCode } })}
           />
           <Button
             title={t("find.scanAgain")}
-            icon="scan-outline"
+            cartoon="scan"
             color="grey"
             outline
             style={styles.flex1}

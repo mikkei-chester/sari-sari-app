@@ -106,7 +106,7 @@ export default function ExpensesScreen() {
             value={amountText}
             onChangeText={setAmountText}
           />
-          <Button title="Add" icon="add" color="red" style={styles.gapLeft} onPress={handleAdd} />
+          <Button title="Add" mIcon="add" color="red" style={styles.gapLeft} onPress={handleAdd} />
         </View>
         <View style={styles.switchRow}>
           <Text style={styles.switchText}>

@@ -1,9 +1,9 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import Icon from "@/components/Icon";
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import SarrySays from "@/components/SarrySays";
@@ -179,7 +179,7 @@ export default function ProductPicker(props: ProductPickerProps) {
         {isRestock ? <SarrySays pose="restocking" size={52} text={t("sarrySays.restockHint")} /> : null}
 
         <View style={styles.searchBar}>
-          <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+          <Icon name="search" size={18} color={colors.textMuted} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search products…"
@@ -276,7 +276,7 @@ export default function ProductPicker(props: ProductPickerProps) {
                       accessibilityRole="button"
                       accessibilityLabel={t("home.less")}
                     >
-                      <Ionicons name="remove" size={20} color={colors.text} />
+                      <Icon name="remove" size={20} color={colors.text} />
                     </Pressable>
                     <Text style={styles.quantity}>{quantity}</Text>
                     <Pressable
@@ -286,7 +286,7 @@ export default function ProductPicker(props: ProductPickerProps) {
                       accessibilityRole="button"
                       accessibilityLabel={t("home.more")}
                     >
-                      <Ionicons name="add" size={20} color={colors.text} />
+                      <Icon name="add" size={20} color={colors.text} />
                     </Pressable>
                   </View>
                 )}

@@ -58,7 +58,7 @@ export default function RemovedProductsScreen() {
             </View>
             <Button
               title="Bring back"
-              icon="arrow-undo-outline"
+              mIcon="unarchive"
               color="blue"
               outline
               size="small"

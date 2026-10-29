@@ -74,7 +74,7 @@ const PAUSE_MS = 2000;
 
 // This file is the route "/sell": every scan sells 1.
 export default function SellScreen() {
-  const { colors } = useTheme();
+  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
@@ -523,6 +523,24 @@ export default function SellScreen() {
     return counts;
   }
 
+  // The list on screen: the same item in ONE row ("2 × Egg"), the newest on
+  // top. Undo still takes back only the last one scanned.
+  function basketRows(): { name: string; count: number; amount: number }[] {
+    const rows: { name: string; count: number; amount: number }[] = [];
+    // Walk from the newest to the oldest, so the newest item's row comes first
+    for (let i = items.length - 1; i >= 0; i--) {
+      const item = items[i];
+      const existing = rows.find((r) => r.name === item.name);
+      if (existing !== undefined) {
+        existing.count = existing.count + 1;
+        existing.amount = existing.amount + item.price;
+      } else {
+        rows.push({ name: item.name, count: 1, amount: item.price });
+      }
+    }
+    return rows;
+  }
+
   // Turn this customer's items into one line, e.g. "Coke Mismo ×2, Skyflakes"
   function describeItems(): string {
     const parts = groupItems().map((c) => {
@@ -644,11 +662,8 @@ export default function SellScreen() {
             accessibilityRole="button"
             accessibilityState={{ selected: mode === m }}
           >
-            <Icon
-              name={m === "sell" ? "point-of-sale" : "price-check"}
-              size={18}
-              color={mode === m ? colors.white : colors.textSoft}
-            />
+            {/* Sarry's cartoons (Price check = Home's tile); grey when not chosen, like the tabs */}
+            <SarryIcon name={m === "sell" ? "sell" : "price-check"} size={font(20)} off={mode !== m} />
             <Text style={[styles.modeText, mode === m ? styles.modeTextOn : null]}>
               {m === "sell" ? t("price.modeSell") : t("price.modePrice")}
             </Text>
@@ -719,7 +734,7 @@ export default function SellScreen() {
         <View style={styles.buttons}>
           <Button
             title={t("scanSell.addProduct")}
-            mIcon="add-circle"
+            cartoon="add-product"
             color="green"
             style={styles.flex1}
             onPress={() => {
@@ -760,7 +775,7 @@ export default function SellScreen() {
           <View style={styles.buttons}>
             <Button
               title={t("price.sellOne")}
-              mIcon="add-shopping-cart"
+              cartoon="sell"
               color="green"
               disabled={checked.trackStock && checked.stock === 0}
               style={styles.flex1}
@@ -791,16 +806,17 @@ export default function SellScreen() {
 
         <FlatList
           style={styles.list}
-          // Newest on top: a reversed COPY (.reverse() alone would change `items`)
-          data={[...items].reverse()}
-          keyExtractor={(item) => item.saleId.toString()}
+          // The same item in one row, newest on top
+          data={basketRows()}
+          keyExtractor={(row) => row.name}
           ListEmptyComponent={<Text style={styles.empty}>{t("counter.empty")}</Text>}
           renderItem={({ item }) => (
             <View style={styles.row}>
               <Text style={styles.itemName} numberOfLines={1}>
+                {item.count > 1 ? `${item.count} × ` : ""}
                 {item.name}
               </Text>
-              <Text style={styles.itemPrice}>{formatPeso(item.price)}</Text>
+              <Text style={styles.itemPrice}>{formatPeso(item.amount)}</Text>
             </View>
           )}
         />
@@ -818,7 +834,7 @@ export default function SellScreen() {
           />
           <Button
             title={t("scanSell.utang")}
-            mIcon="group"
+            cartoon="utang"
             color="purple"
             size="small"
             disabled={items.length === 0}
@@ -827,7 +843,7 @@ export default function SellScreen() {
           />
           <Button
             title={t("scanSell.done")}
-            mIcon="receipt-long"
+            cartoon="receipts"
             color="green"
             size="small"
             style={styles.flex1}

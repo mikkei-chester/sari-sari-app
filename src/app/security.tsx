@@ -215,14 +215,14 @@ export default function SecurityScreen() {
           <>
             <Button
               title={t("security.changePin")}
-              icon="key-outline"
+              cartoon="pin-lock"
               color="blue"
               outline
               onPress={() => openPinSheet("change")}
             />
             <Button
               title={t("security.removePin")}
-              icon="trash-outline"
+              mIcon="delete"
               color="red"
               outline
               style={styles.gapTop}
@@ -231,7 +231,7 @@ export default function SecurityScreen() {
             {!recoveryIsSet ? <Text style={styles.warning}>{t("security.noRecovery")}</Text> : null}
             <Button
               title={t("security.newRecovery")}
-              icon="document-lock-outline"
+              mIcon="key"
               color="grey"
               outline
               style={styles.gapTop}
@@ -242,7 +242,7 @@ export default function SecurityScreen() {
         ) : (
           <Button
             title={t("security.setPin")}
-            icon="key-outline"
+            cartoon="pin-lock"
             color="green"
             size="big"
             onPress={() => openPinSheet("set")}
@@ -316,7 +316,7 @@ export default function SecurityScreen() {
         <Text style={styles.hint}>{t("security.counterHint")}</Text>
         <Button
           title={t("security.startCounter")}
-          icon="storefront-outline"
+          cartoon="counter"
           color="green"
           outline
           onPress={handleStartCounter}

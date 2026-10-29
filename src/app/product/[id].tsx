@@ -463,7 +463,7 @@ export default function ProductDetailScreen() {
                     containerStyle={styles.flex1}
                   />
                   <Button title={t("product.save")} color="blue" style={styles.amountButton} onPress={handleSaveCount} />
-                  <Button title="" icon="close" color="grey" outline style={styles.amountButton} onPress={() => setCounting(false)} />
+                  <Button title="" mIcon="close" color="grey" outline style={styles.amountButton} onPress={() => setCounting(false)} />
                 </View>
               ) : (
                 <View style={styles.stockButtons}>

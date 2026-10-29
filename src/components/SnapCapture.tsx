@@ -1,9 +1,9 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { SNAP_MAX, SNAP_MIN } from "@/db";
 import { sarryAlert } from "@/dialog";
@@ -109,7 +109,7 @@ export default function SnapCapture(props: SnapCaptureProps) {
             accessibilityLabel={t("common.close")}
             style={styles.close}
           >
-            <Ionicons name="close" size={font(24)} color={colors.text} />
+            <Icon name="close" size={font(24)} color={colors.text} />
           </Pressable>
           <Text style={styles.count}>
             {done

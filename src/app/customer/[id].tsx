@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
@@ -681,7 +680,7 @@ export default function CustomerScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t("customer.shareStatement")}
                 >
-                  <Ionicons name="share-social-outline" size={font(16)} color={colors.white} />
+                  <Icon name="share" size={font(16)} color={colors.white} />
                   <Text style={styles.shareButtonText}>{t("customer.shareStatement")}</Text>
                 </Pressable>
               ) : null}
@@ -827,7 +826,7 @@ export default function CustomerScreen() {
                       { backgroundColor: isPayment ? colors.green : isOld ? colors.red : colors.purple },
                     ]}
                   >
-                    <Ionicons name={isPayment ? "arrow-down" : "arrow-up"} size={font(14)} color={colors.white} />
+                    <Icon name={isPayment ? "arrow-downward" : "arrow-upward"} size={font(14)} color={colors.white} />
                   </View>
                   {!isLast ? <View style={styles.railLine} /> : null}
                 </View>
@@ -901,7 +900,7 @@ export default function CustomerScreen() {
         {/* GCash / Maya: show my QR, then write down their reference number */}
         {payMethod !== "cash" ? (
           <View style={styles.qrRow}>
-            <Button title={t("customer.showQr")} icon="qr-code-outline" color="blue" outline onPress={showQr} />
+            <Button title={t("customer.showQr")} cartoon="qr" color="blue" outline onPress={showQr} />
             <Input
               placeholder={t("customer.referenceNo")}
               keyboardType="number-pad"
@@ -914,7 +913,7 @@ export default function CustomerScreen() {
         ) : null}
         <Button
           title={t("customer.saveBayad")}
-          icon="checkmark"
+          mIcon="check"
           color="green"
           size="big"
           style={styles.gapTop}
@@ -1083,7 +1082,7 @@ export default function CustomerScreen() {
       <Sheet visible={sheet === "utang"} title={t("customer.addUtang")} onClose={() => setSheet(null)}>
         <Button
           title={t("customer.chooseProducts")}
-          icon="cart-outline"
+          cartoon="catalogue"
           color="purple"
           size="big"
           onPress={() => setPickerOpen(true)}
@@ -1105,7 +1104,7 @@ export default function CustomerScreen() {
           onChangeText={setAmountText}
           containerStyle={styles.gapBottom}
         />
-        <Button title={t("customer.saveUtang")} icon="add" color="purple" outline onPress={handleAddUtang} />
+        <Button title={t("customer.saveUtang")} mIcon="add" color="purple" outline onPress={handleAddUtang} />
       </Sheet>
 
       {/* The Bawas Utang receipt */}

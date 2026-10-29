@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
@@ -498,7 +497,7 @@ export default function TodayScreen() {
           </Pressable>
           <Button
             title={closing !== null ? "Close again" : "Close the day"}
-            icon="lock-closed-outline"
+            cartoon="close-day"
             color="orange"
             size="small"
             onPress={openClose}
@@ -509,7 +508,7 @@ export default function TodayScreen() {
       {/* Send the summary to the family chat */}
       <Button
         title={t("summary.share")}
-        icon="share-social-outline"
+        mIcon="share"
         color="green"
         outline
         size="small"
@@ -532,7 +531,7 @@ export default function TodayScreen() {
         accessibilityState={{ expanded: showDetails }}
       >
         <Text style={styles.detailsToggleText}>{showDetails ? "Hide details" : "Show details"}</Text>
-        <Ionicons name={showDetails ? "chevron-up" : "chevron-down"} size={16} color={colors.green} />
+        <Icon name={showDetails ? "expand-less" : "expand-more"} size={18} color={colors.green} />
       </Pressable>
       {showDetails ? (
         <View style={styles.details}>
@@ -631,7 +630,7 @@ export default function TodayScreen() {
 
             <Button
               title="Save"
-              icon="checkmark-circle-outline"
+              mIcon="check-circle"
               color="orange"
               size="big"
               style={styles.saveButton}
@@ -670,7 +669,7 @@ export default function TodayScreen() {
                   : t("story.matches")}
             </Text>
             <View style={styles.storyButtons}>
-              <Button title={t("summary.share")} icon="share-social-outline" color="green" outline style={styles.flex1} onPress={shareSummary} />
+              <Button title={t("summary.share")} mIcon="share" color="green" outline style={styles.flex1} onPress={shareSummary} />
               <Button title={t("story.done")} color="green" style={styles.flex1} onPress={() => setStory(null)} />
             </View>
           </View>
