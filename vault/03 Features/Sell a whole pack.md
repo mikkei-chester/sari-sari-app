@@ -1,6 +1,6 @@
 ---
 status: todo
-version: 1.8 or 1.9
+version: 1.7.0 (if built before Saturday) or 1.8
 ---
 # Sell a whole pack
 

@@ -1,8 +1,10 @@
 ---
 status: doing
-version: 1.8.0
+version: 1.7.0
 ---
 # Version 1.8 plan
+
+> 2026-10-29: everything built here ships as **1.7.0** on Sun 2026-11-01 (1.7.0 was never built). The next version after that is 1.8. See [[Release 1.7.0]].
 
 Mikkei's goals (2026-10-28), after [[Release 1.7.0]]: a faster More sheet, performance ready for real testing, Snap that feels like a barcode scanner, tidier visuals.
 

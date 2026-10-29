@@ -4,7 +4,7 @@ version: 1.7.0
 ---
 # Release 1.7.0
 
-`app.json` 1.7.0 / versionCode 11, branch `feature/1.7`. Mikkei (2026-10-28): "we can ship this for now". Holds everything since 1.5.0 (the 1.6.0 build was never shipped as its own release).
+`app.json` 1.7.0 / versionCode 11. **Never built yet** (EAS free builds ran out 2026-10-28): it's built on **Sun 2026-11-01** from branch `feature/1.8` (the branch name only; the version stays 1.7.0, Mikkei 2026-10-29). Versions after it start at 1.8. Mikkei (2026-10-28): "we can ship this for now". Holds everything since 1.5.0 (the 1.6.0 build was never shipped as its own release).
 
 ## What's in it
 **From 1.6 (2026-10-24 to 2026-10-27):** cartoon icons everywhere (tabs, tiles, Settings, Alerts, setup guide, category icons for products without a photo), bubbles with feelings, Sarry's tap reactions, close-the-day card, Products on Home choices, [[Sarado muna]], [[Selling streak]], weekly summary reminder, mint glow on top + tab bar, big-text fixes, one logo (Sarry's face badge) + splash, utang payer badges, Home screen switches, reminder icon, [[Printable labels for no-barcode items]], [[Fast photo grid for no-barcode items]], [[UX audit 2026-10-27]] fixes, no sample products on a new install, speech bubble fixes, bigger Sarry on Home + Report.
@@ -16,13 +16,39 @@ version: 1.7.0
 - More sheet opens at once (no tile-by-tile fade).
 - DB migrations v14 (`other_names`), v15 (`snap_photos`), v16 (`snap_photos.embedding`).
 
+**Also in 1.7.0 (built 2026-10-28 to 2026-10-29, first planned as "1.8", see [[Version 1.8 plan]]):**
+- **Live camera** (VisionCamera) in Scan to sell, Counter Mode and Find: no photos taken, instant next scan, the Snap model runs on the camera's own thread.
+- **Snap:** hands-free, ask mode, auto-sell earned per item (5 right picks), "Not an item" photos (Settings → Scanning), learned photos visible + Forget, the "Looks like Salt" answer card, guided auto-snap photos, photo coach. ([[Snap that calibrates itself]], [[Snap speed and accuracy]])
+- **Selling:** Counter Mode and Scan to sell ask before leaving with unsold items; amount QR on the receipt, Bayad and in chat.
+- **Look:** Home polish, mint glow in every header, Sarry's fonts everywhere, empty states, [[UX audit 2026-10-29]].
+- **Testers:** Error log, Speed test (More → For troubleshooting).
+- DB migrations v17 (learned photos), v18 (`snap_nothing`), v19 (`snap_trust`). **Back up first.**
+
 ## Known
 - Not tested on the phone before the build: checkout QR with the amount, Snap after [[Failed to capture image]], the Snap pill layout, the More sheet speed. Test them on the installed 1.7.0.
 - The early `v1.6.0` tag (at `f4c8fd6`) is still on GitHub; Mikkei decides whether to delete it.
 
-## Steps
-- [ ] Back up on both phones (DB changes)
-- [ ] `eas build -p android --profile preview` (Mikkei runs it)
-- [ ] Install over the old app on both phones; data stays
-- [ ] Check: Snap the egg → Sell 1; ₱20 receipt with GCash → amount filled in
-- [ ] Tag `v1.7.0` on the shipped commit, merge `feature/1.7` into `main`, push (ask first)
+## Saturday test pass (Sarry Dev, Mikkei's phone + father's phone)
+Write down anything that breaks or confuses; fix Saturday, then freeze (no new features).
+- [ ] Scan to sell: barcode sells; Snap pill → "Looks like X" card → Tap to sell; "Not it?" chip; None
+- [ ] Hands-free: an item Snap knows (5 right picks) sells by itself; a new item asks; face / hand / empty counter never sell
+- [ ] Undo after a Snap sale; leaving with items asks Stay / Don't sell / Sold
+- [ ] Counter Mode: the same + Exit asks after the PIN
+- [ ] Find (Home search → Scan pill): barcode opens the item; Snap → Open
+- [ ] Add product → Add photo: guided camera takes 3 photos by itself (front / side / top); "Take it now"
+- [ ] Product screen: photo coach line (good / may mix up with X / looks like the counter)
+- [ ] Settings → Scanning: "Not an item" photos; Show Snap details (Sarry Dev) shows the readout + Snap test
+- [ ] More → Speed test: times appear after using Home / selling / Snap; Add 500 → Home still smooth? → Remove test products
+- [ ] Header glow on every screen, light + dark; Extra large text on Scan to sell + Report (fonts changed)
+- [ ] Backup → restore on Sarry Dev: Snap still recognizes items after the restore
+- [ ] Father: can he sell with Snap without being told how? (what he hesitates on)
+
+## Sunday checklist
+- [ ] Back up on both phones (More → Backup), send the files somewhere safe (Drive)
+- [ ] Stop `npx expo start`; `git status` clean on `feature/1.8`
+- [ ] `eas build -p android --profile preview` (Mikkei runs it). If it fails: paste the error; the local Sarry Dev build worked, so it's likely a release-only setting
+- [ ] Install over the old app on both phones; data stays (same EAS key). Never a locally built release APK
+- [ ] Quick check: a barcode sale, a Snap sale, Undo, the receipt QR, Report numbers
+- [ ] More → Speed test on the real app: Home, a sale, a Snap tap (the real numbers for [[Version 1.8 plan]] step 2b, now 1.8)
+- [ ] Tag `v1.7.0` on the shipped commit, merge `feature/1.8` into `main`, push (ask first)
+- [ ] APK size (it was 188 MB once: [[APK is 188 MB]])

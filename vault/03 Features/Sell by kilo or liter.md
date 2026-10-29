@@ -1,6 +1,6 @@
 ---
 status: todo
-version: 1.9
+version: 1.8
 ---
 # Sell by kilo or liter
 
@@ -12,8 +12,8 @@ Mikkei, 2026-10-29: cooking oil, rice, sugar: sold by measure, different sizes e
 - Stock with decimals: "18.5 kg left"; low stock in kg ("alert at 3 kg"); restock "+1 sack (25 kg)" via the pack.
 - Report: pesos as usual; "items sold" counts a kg sale as 1 sale, not 0.33 items.
 
-## Why after 1.8
-Stock and `sales.quantity` are whole numbers everywhere today (− / + pickers, "N left", receipts, reports, CSV export, undo). Decimals touch most screens, so it needs its own version and a full test, not the 2 days before Sunday's build.
+## Why after 1.7.0 (Sunday's build)
+Stock and `sales.quantity` are whole numbers everywhere today (− / + pickers, "N left", receipts, reports, CSV export, undo). Decimals touch most screens, so it needs its own version and a full test, not the 2 days before Sunday's build. So it opens 1.8.
 
 ## How (draft)
 - DB: `products.unit` ('pc' | 'kg' | 'L'), stock and `sales.quantity` may hold decimals (SQLite keeps REAL in an INTEGER column, but every place that rounds or uses `Number.isInteger` must be checked).
