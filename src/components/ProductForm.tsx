@@ -79,6 +79,10 @@ export default function ProductForm(props: ProductFormProps) {
     props.initial !== undefined && props.initial.packName !== null ? props.initial.packName : "case"
   );
   const [packPriceText, setPackPriceText] = useState("");
+  // v20: what a WHOLE pack sells for (empty = only sold by the piece)
+  const [packSellText, setPackSellText] = useState(
+    props.initial !== undefined && props.initial.packPrice !== null ? String(props.initial.packPrice) : ""
+  );
   const [packPiecesText, setPackPiecesText] = useState(
     props.initial !== undefined && props.initial.packSize !== null ? String(props.initial.packSize) : ""
   );
@@ -173,6 +177,14 @@ export default function ProductForm(props: ProductFormProps) {
   const tuboEach = hasBoth ? Math.round((priceNumber - costNumber) * 100) / 100 : 0;
   const tuboPercent = hasBoth ? Math.round((tuboEach / priceNumber) * 1000) / 10 : 0;
 
+  // A whole pack's selling price ÷ pieces = what one piece costs in a pack
+  const packSellNumber = parseFloat(packSellText);
+  const piecesInPack = parseInt(packPiecesText, 10);
+  let packSellEach: number | null = null;
+  if (!isNaN(packSellNumber) && packSellNumber > 0 && !isNaN(piecesInPack) && piecesInPack >= 2) {
+    packSellEach = Math.round((packSellNumber / piecesInPack) * 100) / 100;
+  }
+
   // The pack helper: pack price ÷ pieces = puhunan for one
   const packPrice = parseFloat(packPriceText);
   const packPieces = parseInt(packPiecesText, 10);
@@ -231,6 +243,15 @@ export default function ProductForm(props: ProductFormProps) {
       savedPackName = packName.trim().toLowerCase();
       savedPackSize = packPieces;
     }
+    // The whole-pack selling price: only with a pack, empty = none
+    let savedPackPrice: number | null = null;
+    if (savedPackSize !== null && packSellText.trim() !== "") {
+      savedPackPrice = parseFloat(packSellText);
+      if (isNaN(savedPackPrice) || savedPackPrice <= 0) {
+        sarryAlert(t("form.invalidPackSell"), t("form.invalidPackSellMessage"));
+        return;
+      }
+    }
 
     try {
       await props.onSave({
@@ -246,6 +267,7 @@ export default function ProductForm(props: ProductFormProps) {
         category: category.trim() === "" ? null : category.trim(),
         packName: savedPackName,
         packSize: savedPackSize,
+        packPrice: savedPackPrice,
         otherNames: cleanOtherNames(otherNames),
       }, pendingSnap);
     } catch (error) {
@@ -470,6 +492,31 @@ export default function ProductForm(props: ProductFormProps) {
                 <Text style={styles.packSaved}>
                   {t("form.packSaved", { name: packName, count: packPieces })}
                 </Text>
+              ) : null}
+              {/* Selling a whole pack at once (cigarettes, a tray of eggs) */}
+              {!isNaN(packPieces) && packPieces >= 2 ? (
+                <View style={styles.packSell}>
+                  <Text style={styles.label}>{t("form.packSell", { name: packName })}</Text>
+                  <View style={styles.moneyBox}>
+                    <Text style={styles.peso}>₱</Text>
+                    <TextInput
+                      style={styles.moneyInput}
+                      placeholder={
+                        !isNaN(priceNumber) && priceNumber > 0 ? String(Math.round(priceNumber * packPieces)) : "150"
+                      }
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="decimal-pad"
+                      value={packSellText}
+                      onChangeText={setPackSellText}
+                      accessibilityLabel={t("form.packSell", { name: packName })}
+                    />
+                  </View>
+                  <Text style={styles.packSaved}>
+                    {packSellEach !== null && !isNaN(priceNumber) && priceNumber > 0
+                      ? t("form.packSellEach", { each: formatPeso(packSellEach), price: formatPeso(priceNumber) })
+                      : t("form.packSellHint", { name: packName })}
+                  </Text>
+                </View>
               ) : null}
               {packEach !== null && !simpleMode ? (
                 <View style={styles.packResultRow}>
@@ -789,6 +836,9 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontFamily: fonts.label,
       color: colors.blue,
+    },
+    packSell: {
+      marginTop: 10,
     },
     packBox: {
       padding: 10,

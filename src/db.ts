@@ -31,6 +31,9 @@ export type Product = {
   // null = no pack (bought by the piece).
   packName: string | null;
   packSize: number | null;
+  // v20: the price of a WHOLE pack when sold as one (₱150 for 20 sticks).
+  // null = the pack isn't sold as one (only by the piece).
+  packPrice: number | null;
   // Other words people use for it, split by commas: "yelo, ice tubig".
   // Search finds the product by these too. null = none.
   otherNames: string | null;
@@ -52,12 +55,13 @@ type ProductRow = {
   favorite: number; // 1 = favorite, 0 = not
   pack_name: string | null;
   pack_size: number | null;
+  pack_price: number | null;
   other_names: string | null;
 };
 
 // The columns every product query reads, written once so they all match.
 const PRODUCT_COLUMNS =
-  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, favorite, pack_name, pack_size, other_names";
+  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, favorite, pack_name, pack_size, pack_price, other_names";
 
 // Runs once when the app starts (see src/app/_layout.tsx).
 // Tables come from vault/06 Reference/Data Model.md.
@@ -329,6 +333,11 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!productCols.some((column) => column.name === "other_names")) {
     await db.execAsync("ALTER TABLE products ADD COLUMN other_names TEXT");
   }
+  // v20: products.pack_price (₱150 for a pack of 20), to sell a whole pack.
+  // NULL = no pack price.
+  if (!productCols.some((column) => column.name === "pack_price")) {
+    await db.execAsync("ALTER TABLE products ADD COLUMN pack_price REAL");
+  }
 
   // v16: snap_photos.embedding = the photo's 1024 numbers from the Snap model
   // (src/snap.ts), saved as raw bytes (BLOB). NULL = not read yet.
@@ -396,6 +405,7 @@ function rowToProduct(row: ProductRow): Product {
     favorite: row.favorite === 1,
     packName: row.pack_name,
     packSize: row.pack_size,
+    packPrice: row.pack_price,
     otherNames: row.other_names,
   };
 }
@@ -495,13 +505,14 @@ export type NewProduct = {
   category: string | null;
   packName: string | null;
   packSize: number | null;
+  packPrice: number | null;
   otherNames: string | null;
 };
 
 // Gives back the new product's id (shopping list: to link the list row)
 export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promise<number> {
   const result = await db.runAsync(
-    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, pack_name, pack_size, other_names) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, pack_name, pack_size, pack_price, other_names) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     product.name,
     product.price,
     product.stock,
@@ -513,6 +524,7 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promi
     product.category,
     product.packName,
     product.packSize,
+    product.packPrice,
     product.otherNames
   );
   // lastInsertRowId = the id SQLite just gave the new row
@@ -523,7 +535,7 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promi
 // Stock is left alone on purpose: it only changes through sell and restock.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
   await db.runAsync(
-    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ?, other_names = ? WHERE id = ?",
+    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ?, pack_price = ?, other_names = ? WHERE id = ?",
     product.name,
     product.price,
     product.lowStockLevel,
@@ -534,6 +546,7 @@ export async function updateProduct(db: SQLiteDatabase, id: number, product: New
     product.category,
     product.packName,
     product.packSize,
+    product.packPrice,
     product.otherNames,
     id
   );
@@ -624,6 +637,41 @@ export async function sell(
     saleId = insert.lastInsertRowId;
   });
 
+  return saleId;
+}
+
+// v20: sell ONE WHOLE PACK at its pack price (a pack of 20 for ₱150).
+// Saved as one sale of 20 pieces at ₱7.50 each, so totals, tubo, receipts
+// and reports stay right without a new kind of sale. Stock goes down by 20.
+// Gives back the sale id, or null (no pack price, or not enough stock).
+export async function sellPack(db: SQLiteDatabase, product: Product): Promise<number | null> {
+  if (product.packPrice === null || product.packSize === null || product.packSize < 2) {
+    return null;
+  }
+  const pieces = product.packSize;
+  const priceEach = product.packPrice / pieces;
+  let saleId: number | null = null;
+  await db.withTransactionAsync(async () => {
+    if (product.trackStock) {
+      const result = await db.runAsync(
+        "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?",
+        pieces,
+        product.id,
+        pieces
+      );
+      if (result.changes === 0) {
+        return; // not a whole pack left
+      }
+    }
+    const insert = await db.runAsync(
+      "INSERT INTO sales (product_id, quantity, price_each, cost_each) VALUES (?, ?, ?, ?)",
+      product.id,
+      pieces,
+      priceEach,
+      product.cost
+    );
+    saleId = insert.lastInsertRowId;
+  });
   return saleId;
 }
 

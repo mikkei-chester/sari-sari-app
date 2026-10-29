@@ -25,7 +25,7 @@ import { isStoreCode } from "@/labels";
 import { planReminders } from "@/notify";
 import { keyTap, scanError } from "@/feedback";
 import { autoBackupIfDue } from "@/backup";
-import { RestockPreset, suggestRestock } from "@/packs";
+import { packWord, RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
 import { getSetupSteps, SetupStep } from "@/setupChecklist";
 import { useAppLock } from "@/components/AppLock";
@@ -69,6 +69,7 @@ import {
   RecentSale,
   restock,
   sell,
+  sellPack,
   SalesTotals,
   setFavorite,
   setProductPhoto,
@@ -251,6 +252,7 @@ function MoreOpsSheet(props: MoreOpsSheetProps) {
 // refreshed on every redraw so they're never out of date.
 type HoldActions = {
   sell: (product: Product, count: number) => void;
+  sellPack: (product: Product) => void;
   sellAmount: (product: Product, amount: number) => void;
   restock: (product: Product) => void;
   favorite: (product: Product) => void;
@@ -302,6 +304,21 @@ function CardHoldMenu(props: CardHoldMenuProps) {
             }))
       }
       items={[
+        // A whole pack at its pack price (only when the product has one)
+        ...(product.packPrice !== null && product.packName !== null && product.packSize !== null
+          ? [
+              {
+                icon: "inventory-2" as const,
+                label: t("hold.sellPack", {
+                  pack: packWord(product.packName, 1),
+                  count: product.packSize,
+                  price: formatPeso(product.packPrice),
+                }),
+                disabled: product.trackStock && product.stock < product.packSize,
+                onPress: () => actions.sellPack(product),
+              },
+            ]
+          : []),
         ...(product.trackStock
           ? [{ icon: "inventory" as const, label: t("hold.restock"), onPress: () => actions.restock(product) }]
           : []),
@@ -1006,6 +1023,7 @@ export default function Index() {
   // What the hold menu's buttons do: the newest versions, every redraw
   holdActionsRef.current = {
     sell: (product, count) => handleSell(product, count),
+    sellPack: (product) => handleSellPack(product),
     sellAmount: (product, amount) => handleSellAmount(product, amount),
     restock: (product) => openRestockFor(product),
     favorite: (product) => toggleFavorite(product),
@@ -1097,6 +1115,37 @@ export default function Index() {
         setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: 1 });
         setToast(t("home.soldAmountToast", { name: product.name, amount: formatPeso(amount) }));
       }
+    } catch (error) {
+      sarryAlert(t("home.couldntSell"), String(error));
+    }
+  }
+
+  // Hold menu → "Sell 1 pack": the whole pack at its pack price (sellPack in db.ts)
+  async function handleSellPack(product: Product) {
+    if (product.packPrice === null || product.packName === null || product.packSize === null) {
+      return;
+    }
+    keyTap();
+    const pack = packWord(product.packName, 1);
+    try {
+      const saleId = await sellPack(db, product);
+      if (saleId === null) {
+        sarryAlert(
+          t("home.notWholePack", { pack: pack }),
+          t("home.notWholePackMessage", { name: product.name, count: product.stock, pack: pack, size: product.packSize })
+        );
+        return;
+      }
+      const pieces = product.packSize;
+      if (product.trackStock) {
+        setProducts((current) => current.map((p) => (p.id === product.id ? { ...p, stock: p.stock - pieces } : p)));
+      }
+      refreshAfterSale();
+      afterSale(db);
+      setToastRestock(null);
+      setToastTone("success");
+      setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: pieces });
+      setToast(t("home.soldPackToast", { pack: pack, name: product.name, price: formatPeso(product.packPrice) }));
     } catch (error) {
       sarryAlert(t("home.couldntSell"), String(error));
     }

@@ -22,7 +22,8 @@ version: 1.7.0
 - **Selling:** Counter Mode and Scan to sell ask before leaving with unsold items; amount QR on the receipt, Bayad and in chat.
 - **Look:** Home polish, mint glow in every header, Sarry's fonts everywhere, empty states, [[UX audit 2026-10-29]].
 - **Testers:** Error log, Speed test (More → For troubleshooting).
-- DB migrations v17 (learned photos), v18 (`snap_nothing`), v19 (`snap_trust`). **Back up first.**
+- DB migrations v17 (learned photos), v18 (`snap_nothing`), v19 (`snap_trust`), v20 (`products.pack_price`). **Back up first.**
+- **Restock and packs (2026-10-29):** [[Fewer taps to restock]] (one-tap +1 case with UNDO, picker chips, pinned Add bought items to stock), [[Sell a whole pack]] (pack price, Sell 1 pack).
 
 ## Known
 - Not tested on the phone before the build: checkout QR with the amount, Snap after [[Failed to capture image]], the Snap pill layout, the More sheet speed. Test them on the installed 1.7.0.
@@ -42,6 +43,7 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Header glow on every screen, light + dark; Extra large text on Scan to sell + Report (fonts changed)
 - [ ] Backup → restore on Sarry Dev: Snap still recognizes items after the restore
 - [ ] Low stock: tap +1 case → UNDO; tap an item → picker with +1 case / +10 / Same as last time; Shopping list: tick items → the pinned Add bought items to stock
+- [ ] Packs: Edit a product with a pack (e.g. 20 pcs) → Sell a whole pack for ₱150 → hold it on Home → Sell 1 pack → stock −20, toast UNDO → stock back; product screen button; Report shows ₱150
 - [ ] Father: can he sell with Snap without being told how? (what he hesitates on)
 
 ## Sunday checklist

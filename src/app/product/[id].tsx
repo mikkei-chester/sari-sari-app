@@ -15,6 +15,7 @@ import {
   sell,
   setFavorite,
   unarchiveProduct,
+  sellPack,
   undoSale,
 } from "@/db";
 import Badge from "@/components/Badge";
@@ -31,7 +32,7 @@ import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import { categoryIcon } from "@/categoryIcon";
 import { keyTap } from "@/feedback";
-import { packBreakdown, RestockPreset, suggestRestock } from "@/packs";
+import { packBreakdown, packWord, RestockPreset, suggestRestock } from "@/packs";
 import { photoUri } from "@/photos";
 import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -145,6 +146,28 @@ export default function ProductDetailScreen() {
           saleId,
           sold,
           t("home.soldManyToast", { quantity: sold, name: product.name, price: formatPeso(product.price * sold) })
+        );
+      }
+    } catch (error) {
+      sarryAlert(t("product.couldntSell"), String(error));
+    }
+  }
+
+  // "Sell 1 pack": the whole pack at its pack price (sellPack in db.ts)
+  async function handleSellPack() {
+    if (product === null || product.packPrice === null || product.packName === null || product.packSize === null) {
+      return;
+    }
+    keyTap();
+    const pack = packWord(product.packName, 1);
+    try {
+      const saleId = await sellPack(db, product);
+      await loadProduct();
+      if (saleId !== null) {
+        offerUndo(
+          saleId,
+          product.packSize,
+          t("home.soldPackToast", { pack: pack, name: product.name, price: formatPeso(product.packPrice) })
         );
       }
     } catch (error) {
@@ -353,6 +376,23 @@ export default function ProductDetailScreen() {
             disabled={isSoldOut}
             onPress={handleSell}
           />
+
+          {/* A whole pack at its pack price (cigarettes, a tray of eggs) */}
+          {product.packPrice !== null && product.packName !== null && product.packSize !== null ? (
+            <Button
+              title={t("hold.sellPack", {
+                pack: packWord(product.packName, 1),
+                count: product.packSize,
+                price: formatPeso(product.packPrice),
+              })}
+              mIcon="inventory-2"
+              color="green"
+              outline
+              disabled={product.trackStock && product.stock < product.packSize}
+              style={styles.packButton}
+              onPress={handleSellPack}
+            />
+          ) : null}
 
           {/* Loose items can also be sold by peso amount (ice ₱10) */}
           {!product.trackStock ? (
@@ -592,6 +632,9 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.money,
       fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
+    },
+    packButton: {
+      marginTop: 8,
     },
     amountRow: {
       flexDirection: "row",
