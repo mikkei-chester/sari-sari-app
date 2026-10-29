@@ -4,6 +4,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import Icon, { MIconName } from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
@@ -135,29 +136,43 @@ export default function MoreScreen() {
   const [lockOn, setLockOn] = useState(false);
   const [storeName, setStoreName] = useState<string | null>(null);
   const [snapDetails, setSnapDetails] = useState(false); // Sarry Dev: show Snap test
+  // false until the first load is done: then the screen fades in whole
+  const [loaded, setLoaded] = useState(false);
 
+  // Read everything first (Promise.all = all at once, wait for all), then
+  // set it together = one redraw. Before, it showed ₱0.00 and "Never backed
+  // up" first and then flipped, and the Snap test card popped in late.
   async function load() {
     try {
-      const today = await getSalesTotals(db, 1);
-      setSalesToday(today.pesos);
-      setDrawerCash(today.cashExpected);
-      const customers = await getCustomersWithBalance(db);
+      const [today, customers, products, backupAt, pin, lock, store, snap] = await Promise.all([
+        getSalesTotals(db, 1),
+        getCustomersWithBalance(db),
+        getAllProducts(db),
+        getSetting(db, "last_backup_at"),
+        hasPin(),
+        isLockEnabled(),
+        getSetting(db, "store_name"),
+        getSetting(db, "snap_details"),
+      ]);
       let total = 0;
       for (const customer of customers) {
         if (customer.balance > 0) {
           total = total + customer.balance;
         }
       }
+      setSalesToday(today.pesos);
+      setDrawerCash(today.cashExpected);
       setUtangTotal(total);
-      const products = await getAllProducts(db);
       setLowCount(products.filter((p) => p.trackStock && p.stock <= p.lowStockLevel).length);
-      setLastBackupAt(await getSetting(db, "last_backup_at"));
-      setPinSet(await hasPin());
-      setLockOn(await isLockEnabled());
-      setStoreName(await getSetting(db, "store_name"));
-      setSnapDetails((await getSetting(db, "snap_details")) === "1");
+      setLastBackupAt(backupAt);
+      setPinSet(pin);
+      setLockOn(lock);
+      setStoreName(store);
+      setSnapDetails(snap === "1");
+      setLoaded(true);
     } catch (error) {
       console.log("Couldn't load the More screen:", error);
+      setLoaded(true); // show the screen anyway (the tools still work)
     }
   }
 
@@ -177,7 +192,13 @@ export default function MoreScreen() {
     backupOld = days > 7;
   }
 
+  // Not loaded yet: an empty screen for a moment, then it all fades in at once
+  if (!loaded) {
+    return <View style={styles.flex1} />;
+  }
+
   return (
+    <Animated.View entering={FadeIn.duration(200)} style={styles.flex1}>
     <ScrollView contentContainerStyle={styles.screen}>
       {/* The store card: who we are + today's numbers */}
       <View style={styles.storeCard}>
@@ -354,6 +375,7 @@ export default function MoreScreen() {
       {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
       <Text style={styles.version}>{t("more.version", { version: Constants.expoConfig?.version ?? "?" })}</Text>
     </ScrollView>
+    </Animated.View>
   );
 }
 

@@ -91,13 +91,20 @@ export default function TodayScreen() {
 
   async function loadReport() {
     try {
-      const loadedTotals = await getSalesTotals(db, days);
+      // All at once (Promise.all), then shown together = one redraw. Before,
+      // the totals showed first and the charts / best-sellers popped in after
+      // (also when switching Today / 7 days / 30 days).
+      const [loadedTotals, loadedByProduct, loadedWeek, loadedHours, loadedClosing] = await Promise.all([
+        getSalesTotals(db, days),
+        getSalesByProduct(db, days),
+        loadWeek(),
+        loadHours(),
+        getTodayDrawerCount(db),
+      ]);
       setTotals(loadedTotals);
-      const loadedByProduct = await getSalesByProduct(db, days);
       setByProduct(loadedByProduct);
-      setWeek(await loadWeek());
-      setHours(await loadHours());
-      const loadedClosing = await getTodayDrawerCount(db);
+      setWeek(loadedWeek);
+      setHours(loadedHours);
       setClosing(loadedClosing);
     } catch (error) {
       console.log("Couldn't load the report:", error);
