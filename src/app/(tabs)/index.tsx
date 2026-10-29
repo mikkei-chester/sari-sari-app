@@ -3,7 +3,16 @@ import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -295,11 +304,13 @@ function CardHoldMenu(props: CardHoldMenuProps) {
 // A product's picture: the photo, or (no photo / the file is missing, e.g.
 // after a restore) its category's cartoon icon on a soft colored tile.
 // Products in the same category get the same color.
-function Thumb(props: { photo: string | null; name: string; category: string | null; size: number }) {
+// size = the width; height = only when it isn't a square (the grid's 4:3)
+function Thumb(props: { photo: string | null; name: string; category: string | null; size: number; height?: number }) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const [broken, setBroken] = useState(false); // true after the picture failed to load
-  const box = { width: props.size, height: props.size };
+  const height = props.height ?? props.size;
+  const box = { width: props.size, height: height };
   if (props.photo !== null && !broken) {
     return (
       <Image source={{ uri: photoUri(props.photo) }} style={[styles.thumb, box]} onError={() => setBroken(true)} />
@@ -308,7 +319,7 @@ function Thumb(props: { photo: string | null; name: string; category: string | n
   const tone = toneColors(colors, toneForName(props.category ?? props.name));
   return (
     <View style={[styles.thumb, box, { backgroundColor: tone.background }]}>
-      <SarryIcon name={categoryIcon(props.category)} size={Math.round(props.size * 0.62)} />
+      <SarryIcon name={categoryIcon(props.category)} size={Math.round(Math.min(props.size, height) * 0.62)} />
     </View>
   );
 }
@@ -324,6 +335,8 @@ type ProductCardProps = {
   item: Product;
   index: number;
   fadeIn: boolean; // true only for the very first cards Home shows
+  imageWidth: number; // the picture's width (the card's inside width)
+  wide: boolean; // 2 per row (big text) instead of 3
   onSell: (product: Product) => void;
   onMore: (product: Product) => void;
   onHold: (product: Product, x: number, y: number) => void; // x, y = the finger
@@ -350,6 +363,28 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
     stockColor = colors.red;
   }
 
+  // The ✓ that flashes on the picture when the card sells (0 = hidden).
+  // It starts on the tap itself, not after the database answers, so the
+  // feedback is instant (the toast still confirms the sale).
+  const flash = useSharedValue(0);
+  const flashStyle = useAnimatedStyle(() => ({
+    opacity: flash.value,
+    transform: [{ scale: 0.8 + flash.value * 0.2 }],
+  }));
+
+  function tap() {
+    if (!isSoldOut) {
+      flash.value = withSequence(
+        withTiming(1, { duration: 90 }),
+        withDelay(140, withTiming(0, { duration: 200 }))
+      );
+    }
+    props.onSell(item);
+  }
+
+  // The picture: 4:3, as wide as the card's inside
+  const imageHeight = Math.round((props.imageWidth * 3) / 4);
+
   return (
     // Only the first 12 cards fade in (the first screen), and only the first
     // time. Cards that appear while scrolling or after a chip just show.
@@ -357,18 +392,31 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
       ref={props.cardRef}
       collapsable={false}
       entering={props.fadeIn && props.index < 12 ? FadeInDown.delay(props.index * 25).duration(260) : undefined}
-      style={styles.gridCard}
+      style={[styles.gridCard, props.wide ? styles.gridCardWide : null]}
     >
       {/* Tap = sell 1. Hold = the small menu by the finger (Sell 5 / 10,
           Restock, ☆, Edit). ⋯ = the sheet. Scrolling never counts as a tap. */}
       <PressableScale
         style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
-        onPress={() => props.onSell(item)}
+        onPress={tap}
         onLongPress={(event) => props.onHold(item, event.nativeEvent.pageX, event.nativeEvent.pageY)}
         accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
       >
-        <View style={styles.gridTop}>
-          <Thumb photo={item.photo} name={item.name} category={item.category} size={36} />
+        {/* Photo first: the eye finds a product by its picture faster than
+            by reading. ⋯ sits on the picture's corner. */}
+        <View>
+          <Thumb
+            photo={item.photo}
+            name={item.name}
+            category={item.category}
+            size={props.imageWidth}
+            height={imageHeight}
+          />
+          <Animated.View style={[styles.soldFlash, flashStyle]} pointerEvents="none">
+            <View style={styles.soldFlashDot}>
+              <Icon name="check" size={font(22)} color={colors.white} />
+            </View>
+          </Animated.View>
           <Pressable
             style={styles.moreButton}
             onPress={() => props.onMore(item)}
@@ -376,19 +424,24 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
             accessibilityRole="button"
             accessibilityLabel={t("home.moreOptions", { name: item.name })}
           >
-            <Icon name="more-horiz" size={font(18)} color={colors.textMuted} />
+            <Icon name="more-horiz" size={font(16)} color={colors.textSoft} />
           </Pressable>
         </View>
         <Text style={styles.gridName} numberOfLines={2}>
           {item.name}
         </Text>
-        {/* adjustsFontSizeToFit: a long price shrinks a little instead of being cut */}
-        <Text style={styles.gridPrice} numberOfLines={1} adjustsFontSizeToFit>
-          {formatPeso(item.price)}
-        </Text>
-        <Text style={[styles.gridStock, { color: stockColor }]} numberOfLines={1}>
-          {stockText}
-        </Text>
+        {/* marginTop auto (gridBottom): price + stock sit at the bottom, so
+            cards in a row line up even when one name takes 2 lines, and a
+            short name leaves no empty line in the middle */}
+        <View style={styles.gridBottom}>
+          {/* adjustsFontSizeToFit: a long price shrinks a little instead of being cut */}
+          <Text style={styles.gridPrice} numberOfLines={1} adjustsFontSizeToFit>
+            {formatPeso(item.price)}
+          </Text>
+          <Text style={[styles.gridStock, { color: stockColor }]} numberOfLines={1}>
+            {stockText}
+          </Text>
+        </View>
       </PressableScale>
     </Animated.View>
   );
@@ -1260,6 +1313,13 @@ export default function Index() {
   // The photo's size: half the screen, minus the side padding, the gap and
   // the card's own padding
   const photoSize = Math.floor((screenWidth - 28 - 8) / 2 - 16);
+  // Large / Extra large text (or a big phone font): 3 cards per row got too
+  // narrow for the names, so the normal grid goes to 2 per row
+  const bigText = font(100) >= 115;
+  const columns = bigGrid || bigText ? 2 : 3;
+  // The normal card's picture: the screen minus the side padding (14 × 2)
+  // and the gaps (8 between cards), shared out, minus the card's padding (8 × 2)
+  const cardImageWidth = Math.floor((screenWidth - 28 - 8 * (columns - 1)) / columns - 16);
   // The grid shows when it's switched on, or while searching (search always
   // finds every product, whatever Home shows)
   const showGrid = isSearching || homeProducts === "all";
@@ -1792,11 +1852,11 @@ export default function Index() {
             <Text style={styles.empty}>{products.length === 0 ? t("home.noProducts") : t("home.nothingHere")}</Text>
           )
         }
-        // 3 small cards per row: many products fit on one screen. Loose / No
-        // barcode: 2 big photo cards per row. (key: React Native can't change
+        // 3 small cards per row: many products fit on one screen (2 at big
+        // text). Loose / No barcode: 2 big photo cards per row. (key: React Native can't change
         // numColumns on a list that's already showing, so a new key = a new list.)
-        key={bigGrid ? "grid-2" : "grid-3"}
-        numColumns={bigGrid ? 2 : 3}
+        key={"grid-" + columns}
+        numColumns={columns}
         columnWrapperStyle={styles.gridRow}
         renderItem={({ item, index }) =>
           bigGrid ? (
@@ -1810,6 +1870,8 @@ export default function Index() {
               onMore={onMoreCard}
               onHold={onHoldCard}
               cardRef={index === 0 ? firstCardRef : undefined}
+              imageWidth={cardImageWidth}
+              wide={columns === 2}
             />
           )
         }
@@ -2736,14 +2798,40 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.card,
       ...cardShadow,
     },
-    gridTop: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      justifyContent: "space-between",
-      marginBottom: 6,
+    // 2 per row (big text): each card about half the row
+    gridCardWide: {
+      maxWidth: "49%",
     },
+    // ⋯ on the picture's top-right corner: a small card-colored circle, so it
+    // shows on any photo, light or dark (hitSlop makes the tap area bigger)
     moreButton: {
-      paddingHorizontal: 2,
+      position: "absolute",
+      top: 4,
+      right: 4,
+      minWidth: 24,
+      minHeight: 24,
+      borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.card,
+    },
+    // The ✓ flash after a tap-to-sell: centered on the picture
+    soldFlash: {
+      position: "absolute", // covers the whole picture
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    soldFlashDot: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.green,
     },
     thumb: {
       borderRadius: 10,
@@ -2753,9 +2841,15 @@ function makeStyles({ colors, font }: Theme) {
     gridName: {
       fontSize: font(12),
       lineHeight: font(16),
-      minHeight: font(16) * 2, // always room for 2 lines, so the cards line up
       fontFamily: fonts.bodySemibold,
       color: colors.text,
+      marginTop: 6,
+    },
+    // Price + stock, pushed to the bottom of the card. (The card is as tall
+    // as the tallest card in its row; marginTop auto puts the leftover space
+    // above this, instead of an empty line under every short name.)
+    gridBottom: {
+      marginTop: "auto",
     },
     gridPrice: {
       fontSize: font(14),

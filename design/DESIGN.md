@@ -97,7 +97,7 @@ Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, nev
 
 - **Spacing scale:** 4 · 6 · 8 · 10 · 12 · 14 · 16 · 24 · 32. Screens pad 14–16, gaps 6–10 between cards.
 - **Radius:** `radius.small` 8 · `radius.medium` 12 · `radius.large` 18 · pills 999. Icon tiles 12–16.
-- **Grids:** Home products 3 per row (`maxWidth 32%`), Home fast-op tiles 3 per row (`32%`), Catalogue 2 per row. Widths in %, never fixed.
+- **Grids:** Home products 3 per row (`maxWidth 32%`; **2 per row at Large / Extra large text**). Home product card = photo first (4:3, card-wide, ⋯ in a small card-colored circle on its corner), name (only the lines it needs), price + stock pushed to the bottom; a ✓ flashes on the picture when tapped to sell. Home fast-op tiles 3 per row (`32%`), Catalogue 2 per row. Widths in %, never fixed.
 - **Safe areas:** content clears the status bar, Android's bottom buttons, and the raised Scan button (`tabBarClearance` 64 at the end of tab lists).
 - **Thumb zone:** the main action of a screen sits in the bottom half.
 - **Portrait only.** Heights that can crowd short phones scale with the screen (`useWindowDimensions`): Scan to sell camera ≤ 36% of the height, Counter Mode camera ≤ 26%.
