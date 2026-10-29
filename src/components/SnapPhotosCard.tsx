@@ -11,13 +11,14 @@ import {
   deleteSnapPhoto,
   getLearnedSnapPhotos,
   getSnapPhotos,
+  getSnapTrust,
   SNAP_MAX,
   SNAP_MIN,
   SnapPhoto,
 } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { forgetLearnedPhotos, saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
+import { EARN_PICKS, forgetLearnedPhotos, saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 import { fonts, radius } from "@/theme";
 import { showUndo } from "@/undo";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -46,6 +47,8 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
   // face) can be seen and removed
   const [learned, setLearned] = useState<SnapPhoto[]>([]);
   const learnedCount = learned.length;
+  // Right picks in a row (EARN_PICKS = Snap sells it by itself)
+  const [rightPicks, setRightPicks] = useState(0);
 
   async function load() {
     if (productId === null) {
@@ -54,6 +57,7 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
     try {
       setSaved(await getSnapPhotos(db, productId));
       setLearned(await getLearnedSnapPhotos(db, productId));
+      setRightPicks(await getSnapTrust(db, productId));
     } catch (error) {
       console.log("Couldn't load the Snap photos:", error);
     }
@@ -181,6 +185,13 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
         ) : null}
       </View>
       {shown.length > 0 ? <Text style={styles.small}>{t("snap.tapToRemove")}</Text> : null}
+      {productId !== null && shown.length > 0 ? (
+        <Text style={styles.small}>
+          {rightPicks >= EARN_PICKS
+            ? t("snap.knows")
+            : t("snap.asks", { count: rightPicks, needed: EARN_PICKS })}
+        </Text>
+      ) : null}
       {learnedCount > 0 ? (
         <>
           <Text style={styles.small}>{t("snap.learned", { count: learnedCount })}</Text>

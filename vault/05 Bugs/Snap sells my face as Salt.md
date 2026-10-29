@@ -1,6 +1,6 @@
 ---
 date: 2026-10-29
-status: open
+status: fixed
 ---
 # Snap sells my face as Salt
 
@@ -17,7 +17,7 @@ No error: hands-free Snap sold 1 × Salt while only Mikkei's face was in front o
 - `learnFromSnap` only learns from a sharp snap where the picked product beats "Not an item" by `NOTHING_LEAD`.
 - No "very clear at once": hands-free always waits for still pictures that agree.
 - **Ask mode by default**: new setting `snap_sells_itself` (off): hands-free and the Snap button show the 3 choices, nothing sells without a tap.
-⚠ Not tested yet → `status: fixed` after Mikkei's test.
+Tested by Mikkei 2026-10-29: fixed, and it learns from picking the real products.
 
 ## Lesson
 When a model is sure about something absurd, check the reference data before the thresholds. Anything a system learns by itself must be visible and removable. A wrong automatic action costs more than one extra tap.

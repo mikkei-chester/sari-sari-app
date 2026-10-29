@@ -365,6 +365,16 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     );
   `);
 
+  // v19: how many times in a row Snap's number 1 was the right item (picked
+  // from the 3 choices, no Undo). Enough right picks = Snap may sell that
+  // item by itself (src/snap.ts, EARN_PICKS). A wrong one sets it back to 0.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS snap_trust (
+      product_id INTEGER PRIMARY KEY REFERENCES products(id),
+      right_picks INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+
   // A new install starts with NO products (no sample ones): the store adds
   // its own (Add, Scan, or Essentials). Phones that already have products
   // keep them, nothing is deleted here.
@@ -2395,6 +2405,39 @@ export async function addNothingPhoto(db: SQLiteDatabase, file: string): Promise
 
 export async function setNothingEmbedding(db: SQLiteDatabase, id: number, bytes: Uint8Array) {
   await db.runAsync("UPDATE snap_nothing SET embedding = ? WHERE id = ?", bytes, id);
+}
+
+// ─── Snap's right picks per product (snap_trust) ────────────────────
+
+// { 12: 10, 15: 3 }: right picks in a row. Products with none are not in it.
+export async function getAllSnapTrust(db: SQLiteDatabase): Promise<Record<number, number>> {
+  const rows = await db.getAllAsync<{ product_id: number; right_picks: number }>(
+    "SELECT product_id, right_picks FROM snap_trust"
+  );
+  const trust: Record<number, number> = {};
+  for (const row of rows) {
+    trust[row.product_id] = row.right_picks;
+  }
+  return trust;
+}
+
+export async function getSnapTrust(db: SQLiteDatabase, productId: number): Promise<number> {
+  const row = await db.getFirstAsync<{ right_picks: number }>(
+    "SELECT right_picks FROM snap_trust WHERE product_id = ?",
+    productId
+  );
+  return row !== null ? row.right_picks : 0;
+}
+
+// Add the row, or change it if the product already has one
+// (ON CONFLICT ... DO UPDATE = SQLite's "insert or update")
+export async function setSnapTrust(db: SQLiteDatabase, productId: number, rightPicks: number) {
+  await db.runAsync(
+    `INSERT INTO snap_trust (product_id, right_picks) VALUES (?, ?)
+     ON CONFLICT(product_id) DO UPDATE SET right_picks = excluded.right_picks`,
+    productId,
+    rightPicks
+  );
 }
 
 // Removes the row only. The file stays, so Undo can put the row back.

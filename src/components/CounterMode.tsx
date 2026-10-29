@@ -40,6 +40,9 @@ import {
   HandsFreeSnap,
   forgetLearnedPhoto,
   learnFromSnap,
+  recordSnapPick,
+  snapKnows,
+  snapWasWrong,
   LiveFrame,
   prepareSnap,
   scoresNote,
@@ -101,7 +104,7 @@ export default function CounterMode() {
   const [snapPaused, setSnapPaused] = useState(false);
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
   // Settings → "Snap sells by itself when sure" (on unless turned off)
-  const [snapAuto, setSnapAuto] = useState(false);
+  const [snapAuto, setSnapAuto] = useState(true);
   // Settings → "Hands-free Snap" (on unless turned off), and its watcher
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(new HandsFreeSnap());
@@ -115,6 +118,9 @@ export default function CounterMode() {
   // the learned photo's id (a Promise: learning finishes in the background).
   // Undo on that sale = it was the wrong item, so Snap forgets that photo.
   const learnedSaleRef = useRef<{ saleId: number; photoId: Promise<number | null> } | null>(null);
+  // The last sale Snap made or helped make (tile, tap, hands-free): Undo on
+  // it = Snap was wrong about that product, so it asks again (snapWasWrong)
+  const snapSaleRef = useRef<{ saleId: number; productId: number } | null>(null);
   // Sarry Dev only: what hands-free Snap saw last (to tune its numbers)
   const [snapReadout, setSnapReadout] = useState("");
 
@@ -128,7 +134,7 @@ export default function CounterMode() {
     // Ask mode by default: Snap only sells by itself when this is turned on
     // (a new key, so every phone starts in ask mode again)
     getSetting(db, "snap_sells_itself")
-      .then((saved) => setSnapAuto(saved === "1"))
+      .then((saved) => setSnapAuto(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
@@ -158,12 +164,18 @@ export default function CounterMode() {
       return;
     }
     setScanning(false); // rest the camera, like after a barcode
-    // Ask mode: even a clear match only shows the 3 choices (you tap it)
-    if (look.kind === "choose" || !snapAuto) {
+    // Ask mode: even a clear match only shows the 3 choices (you tap it),
+    // unless Snap has earned this item (snapKnows)
+    const top = look.result.choices[0].product;
+    if (look.kind === "choose" || !snapAuto || !snapKnows(top.id)) {
       setSnapPaused(true);
       setSnapResult(look.result);
     } else {
-      handsFreeSaleRef.current = await sellSnapped(look.result.choices[0].product);
+      const saleId = await sellSnapped(top);
+      handsFreeSaleRef.current = saleId;
+      if (saleId !== null) {
+        snapSaleRef.current = { saleId: saleId, productId: top.id };
+      }
     }
   }
 
@@ -219,11 +231,15 @@ export default function CounterMode() {
       setMessageIsError(true);
       return false;
     }
-    if (snapAuto && result.tapWinner) {
-      // Sure + auto-sell on: add it right away, like a barcode
+    if (snapAuto && result.tapWinner && snapKnows(result.choices[0].product.id)) {
+      // Sure + Snap knows this item: add it right away, like a barcode
       // (Undo is right there). Not learned from: nobody confirmed it.
       setScanning(false);
-      await sellSnapped(result.choices[0].product);
+      const product = result.choices[0].product;
+      const saleId = await sellSnapped(product);
+      if (saleId !== null) {
+        snapSaleRef.current = { saleId: saleId, productId: product.id };
+      }
       return false;
     }
     setScanning(false);
@@ -327,17 +343,29 @@ export default function CounterMode() {
     setSnapPaused(false);
   }
 
+  // "None of these": if Snap was sure, its number 1 was wrong
+  function handleSnapNone() {
+    if (snapResult !== null && snapResult.sure && snapResult.choices.length > 0) {
+      snapWasWrong(db, snapResult.choices[0].product.id);
+    }
+    closeSnap();
+  }
+
   // A product tapped in the Snap choices: Snap learns from this snap (no
   // await), then sell 1 and add it to the list
   async function handleSnapPicked(product: Product) {
     let learning: Promise<number | null> | null = null;
     if (snapResult !== null) {
       learning = learnFromSnap(db, product.id, snapResult);
+      recordSnapPick(db, snapResult, product.id);
     }
     closeSnap();
     const saleId = await sellSnapped(product);
     if (saleId !== null && learning !== null) {
       learnedSaleRef.current = { saleId: saleId, photoId: learning };
+    }
+    if (saleId !== null) {
+      snapSaleRef.current = { saleId: saleId, productId: product.id };
     }
   }
 
@@ -402,6 +430,10 @@ export default function CounterMode() {
         // Hands-free got it wrong: that view now counts as "nothing here"
         handsFreeRef.current.wasWrong();
         handsFreeSaleRef.current = null;
+      }
+      if (snapSaleRef.current !== null && last.saleId === snapSaleRef.current.saleId) {
+        snapWasWrong(db, snapSaleRef.current.productId);
+        snapSaleRef.current = null;
       }
       if (learnedSaleRef.current !== null && last.saleId === learnedSaleRef.current.saleId) {
         const learning = learnedSaleRef.current.photoId;
@@ -604,7 +636,7 @@ export default function CounterMode() {
       {__DEV__ && handsFree && snapReadout !== "" ? <Text style={styles.snapReadout}>{snapReadout}</Text> : null}
       {/* After a Snap: 3 big choices right here. Otherwise the message. */}
       {snapResult !== null ? (
-        <SnapChoices result={snapResult} onPick={handleSnapPicked} onNone={closeSnap} />
+        <SnapChoices result={snapResult} onPick={handleSnapPicked} onNone={handleSnapNone} />
       ) : (
         <Text style={[styles.message, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={2}>
           {message}

@@ -19,6 +19,7 @@ import type { TfliteModel } from "react-native-fast-tflite";
 import {
   addSnapPhoto,
   deleteSnapPhoto,
+  getAllSnapTrust,
   getLearnedSnapPhotos,
   getNothingPhotos,
   getProductById,
@@ -30,6 +31,7 @@ import {
   setNothingEmbedding,
   setSetting,
   setSnapEmbedding,
+  setSnapTrust,
   SnapPhotoForMatching,
 } from "@/db";
 import { deletePhotoFile, photoUri, savePhotoBytes } from "@/photos";
@@ -551,6 +553,7 @@ export function prepareSnap(db: SQLiteDatabase): Promise<void> {
         await photoEmbedding(db, photo);
       }
       await nothingEmbeddings(db);
+      await loadSnapTrust(db);
     })();
     // If it failed, the next call tries again
     preparing.catch((error) => {
@@ -812,6 +815,61 @@ export async function forgetLearnedPhotos(db: SQLiteDatabase, productId: number)
     await deleteSnapPhoto(db, photo.id);
     deletePhotoFile(photo.file);
     embeddingCache.delete(photo.id);
+  }
+}
+
+// ─── Earned auto-sell: Snap sells an item by itself only after it was ──
+// ─── right about it EARN_PICKS times in a row ─────────────────────────
+//
+// Every product starts in "ask" mode: the 3 choices show, you tap.
+// When Snap's number 1 is the one you tap (and Snap was sure), it gets one
+// "right pick". Enough of them = Snap knows this item and may sell it by
+// itself. Undo on a Snap sale, or picking another item / None, puts it
+// back to 0: it has to earn it again.
+export const EARN_PICKS = 10;
+
+// productId → right picks in a row (a copy of the snap_trust table)
+let trust: Record<number, number> = {};
+
+async function loadSnapTrust(db: SQLiteDatabase) {
+  trust = await getAllSnapTrust(db);
+}
+
+// May Snap sell this product without a tap? (no await needed: from memory)
+export function snapKnows(productId: number): boolean {
+  return (trust[productId] ?? 0) >= EARN_PICKS;
+}
+
+async function setTrust(db: SQLiteDatabase, productId: number, rightPicks: number) {
+  trust[productId] = rightPicks;
+  await setSnapTrust(db, productId, rightPicks);
+}
+
+// A product was tapped in the 3 choices. Never throws (a sale must not
+// fail because of this).
+export async function recordSnapPick(db: SQLiteDatabase, result: SnapResult, pickedId: number) {
+  try {
+    if (!result.sure || result.choices.length === 0) {
+      return; // Snap wasn't sure: nothing to praise or blame
+    }
+    const top = result.choices[0].product.id;
+    if (pickedId === top) {
+      await setTrust(db, top, (trust[top] ?? 0) + 1);
+    } else {
+      await setTrust(db, top, 0); // Snap's number 1 was wrong
+    }
+  } catch (error) {
+    console.log("Couldn't save the Snap pick:", error);
+  }
+}
+
+// Snap was wrong about this product (Undo on a Snap sale, or None after
+// it was sure): back to ask mode. Never throws.
+export async function snapWasWrong(db: SQLiteDatabase, productId: number) {
+  try {
+    await setTrust(db, productId, 0);
+  } catch (error) {
+    console.log("Couldn't save the Snap pick:", error);
   }
 }
 

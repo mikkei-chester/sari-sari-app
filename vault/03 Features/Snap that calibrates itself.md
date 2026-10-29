@@ -18,7 +18,7 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
    - Product screen: "Forget learned photos" (`forgetLearnedPhotos`, asks first).
    - Not done on purpose: Undo does NOT add a "Not an item" photo by itself. Undo also means "it was Salt, not Egg"; saving Salt as "nothing" would block Salt.
 1b. **After "face sold as Salt"** ([[Snap sells my face as Salt]], built 2026-10-29, ⚠ not tested): learned photos shown on the product screen (tap to remove); `learnFromSnap(db, id, result)` skips blurry snaps and ones that don't beat "Not an item"; no "very clear at once"; **ask mode by default** (setting `snap_sells_itself`, off; replaces `snap_auto_sell`, covers hands-free too).
-2. **Auto-sell earned per product** (ask mode first, ~10 right picks with no Undo unlocks it, one Undo locks it; look-alikes always ask) + **score against "nothing"** instead of fixed numbers.
+2. **Auto-sell earned per product** (built 2026-10-29, ⚠ not tested): DB v19 `snap_trust` (product_id, right_picks). A tile tap on Snap's sure number 1 = +1; another item / None (when sure) / Undo on any Snap sale = 0. `snapKnows(id)` = `EARN_PICKS` (10) or more → that item may sell without a tap (hands-free + Snap button). Setting "Snap sells items it knows" (`snap_sells_itself`, on by default now; off = always ask). Product screen: "Snap asks first: N of 10" / "Snap knows this item". Look-alikes stay in ask mode by themselves (a wrong pick resets them). Not done: scoring against "nothing" instead of fixed numbers (moved to step 3).
 3. **Auto-calibrate** in the background when Snap photos change + **photo coach** (blurry / looks like the counter / "add 1 more from another side").
 4. **Guided Snap setup** (empty counter → hand → items), reuses `NothingPhotosCard`.
 5. Later: learn the numbers from real taps / Undos.
@@ -26,7 +26,8 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
 ## Done when
 - [x] Step 1 built
 - [x] Step 1b built (ask mode, visible learned photos, learning guard)
-- [ ] Step 1 tested: face, hand, empty counter are never sold
-- [ ] Steps 2–4
+- [x] Step 1 tested: face, hand, empty counter are never sold (2026-10-29)
+- [x] Step 2 built (⚠ not tested)
+- [ ] Steps 3–4
 
 Links: [[Snap to identify]], [[Version 1.8 plan]], [[Polish and launch plan]]
