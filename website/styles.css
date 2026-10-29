@@ -34,6 +34,11 @@
   /* Filled buttons keep this green in dark mode too, so white text stays readable */
   --button-green: #1b7f4b;
   --button-green-hover: #0f5c35;
+  /* The day story's background: sunrise, day, afternoon, evening */
+  --sky-dawn: #fbf0dc;
+  --sky-day: #f8f5ef;
+  --sky-afternoon: #f4f1e2;
+  --sky-night: #e9e8f2;
 
   --shadow: 0 3px 12px rgba(25, 28, 27, 0.07);
   --shadow-big: 0 18px 40px rgba(25, 28, 27, 0.2);
@@ -79,6 +84,10 @@
     --window: #2f2b24;
     --grille: rgba(0, 0, 0, 0.45);
     --awning-light: #e9e2d0;
+    --sky-dawn: #262219;
+    --sky-day: #1b1e1d;
+    --sky-afternoon: #20211b;
+    --sky-night: #181a24;
 
     color-scheme: dark;
   }
@@ -351,7 +360,7 @@ a {
    The phone stands behind the counter, so its bottom is hidden. */
 .window {
   position: relative;
-  height: 400px;
+  height: 470px;
   overflow: hidden;
   border: 10px solid var(--wood);
   border-bottom: 0;
@@ -362,7 +371,7 @@ a {
 
 @media (min-width: 880px) {
   .window {
-    height: 470px;
+    height: 520px;
   }
 }
 
@@ -483,7 +492,7 @@ a {
   background: var(--card);
 }
 
-.phone .screen img {
+.phone .screen > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -650,7 +659,15 @@ a {
   list-style: none;
 }
 
-.notebook li {
+.notebook button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -676,13 +693,19 @@ a {
   font-weight: 600;
 }
 
-.notebook .paid span {
+.notebook [aria-pressed="true"] span {
   text-decoration: line-through;
   color: #6e7471;
 }
 
-.notebook .paid strong {
+.notebook [aria-pressed="true"] strong {
   color: #1b7f4b;
+}
+
+.notebook-hint {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
 .notebook-note {
@@ -690,6 +713,312 @@ a {
   font-size: 15px;
   color: var(--text-soft);
   max-width: 34em;
+}
+
+/* ---------- Try-it demo: a small copy of Sarry's Home in the window ---------- */
+
+.window-wrap {
+  position: relative;
+}
+
+/* A white price tag above the window saying what to do */
+.try-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #191c1b;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* The hole of the price tag */
+.try-tag::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2.5px solid #f6b93b;
+}
+
+/* The phone sits a bit to the right so Sarry stays visible on the left */
+.window .phone {
+  left: 58%;
+  z-index: 2;
+  width: 68%;
+  max-width: 280px;
+  /* Pinned to the top: the bottom of the phone hides behind the counter */
+  top: 16px;
+  bottom: auto;
+}
+
+/* The demo always looks like the app in light mode, like the screenshots */
+.phone .app {
+  position: relative;
+  padding: 16px 8px 8px;
+  background: #f8f5ef;
+  color: #191c1b;
+  font-family: var(--font-body);
+  line-height: 1.3;
+}
+
+.app-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  margin: 0 2px 8px;
+}
+
+.app-head img {
+  height: 22px;
+  width: auto;
+}
+
+.app-head span {
+  font-size: 11px;
+  color: #5e6360;
+}
+
+.app-money {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1b7f4b, #0f5c35);
+  color: #ffffff;
+}
+
+.app-money-label {
+  line-height: 1.2;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f0faf4;
+}
+
+.app-money strong {
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.app-money-sub {
+  font-size: 11px;
+  color: #f0faf4;
+}
+
+.app-money-sub b {
+  font-family: var(--font-title);
+  color: #ffffff;
+}
+
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One product card: tap it to sell */
+.app-grid button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 3px 3px 5px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(25, 28, 27, 0.08);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms ease-out;
+}
+
+.app-grid button:active {
+  transform: scale(0.97);
+}
+
+.app-grid button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.app-grid img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.app-name {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.app-price {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 11.5px;
+  color: #1b7f4b;
+}
+
+.app-left {
+  font-size: 11px;
+  color: #5e6360;
+}
+
+.app-left.low {
+  color: #d93636;
+}
+
+/* The ✓ that flashes on a card when it's sold, like Home in the app */
+.app-grid button::after {
+  content: "\2713";
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border-radius: 50%;
+  background: #1b7f4b;
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 26px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-grid button.sold::after {
+  animation: sold-check 600ms ease-out;
+}
+
+@keyframes sold-check {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* "Sold Egg · ₱10.00  Undo", right under the items so it's never hidden */
+.app-toast {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #191c1b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.app-toast[hidden] {
+  display: none;
+}
+
+.app-toast button {
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: #f8c863;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ---------- The day story: background follows the time of day ---------- */
+
+.sky {
+  background-color: var(--sky-dawn);
+  transition: background-color 250ms ease-out;
+}
+
+.sky[data-sky="day"] {
+  background-color: var(--sky-day);
+}
+
+.sky[data-sky="afternoon"] {
+  background-color: var(--sky-afternoon);
+}
+
+.sky[data-sky="night"] {
+  background-color: var(--sky-night);
+}
+
+/* Sarry next to each time, in a pose for that part of the day */
+.moment .time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.moment-sarry {
+  width: 64px;
+  height: 64px;
+}
+
+/* She pops in once (quick, no bounce). Only when motion is allowed (see demo.js). */
+.motion .moment-sarry {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 240ms ease-out, transform 240ms ease-out;
+}
+
+.motion .moment-sarry.seen {
+  opacity: 1;
+  transform: none;
+}
+
+/* 6 AM: Low stock and the shopping list, one phone in front of the other */
+.phone-pair {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.phone-pair .phone {
+  width: 50%;
+  max-width: 200px;
+}
+
+.phone-pair .phone + .phone {
+  margin-left: -16%;
+  margin-top: 48px;
+}
+
+@media (min-width: 820px) {
+  .moment-pair {
+    grid-template-columns: 1fr 340px;
+  }
 }
 
 /* ---------- Your data stays with you (green band) ---------- */

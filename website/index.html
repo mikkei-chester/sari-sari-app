@@ -60,17 +60,42 @@
         -->
       </div>
 
+      <div class="window-wrap">
+      <p class="try-tag">Try it: tap an item to sell</p>
       <div class="window">
         <div class="sachets" aria-hidden="true">
           <i style="--sachet: #e5534b"></i><i style="--sachet: #1e6fd9"></i><i style="--sachet: #f6b93b"></i>
           <i style="--sachet: #7b3fb8"></i><i style="--sachet: #1f8a50"></i><i style="--sachet: #e8710a"></i>
         </div>
         <img class="tindera" src="images/sarry-hello.png" alt="" width="130" height="130">
+        <!-- A small working copy of Sarry's Home (demo.js makes the taps work).
+             Sample store, sample numbers. -->
         <div class="phone">
-          <div class="screen">
-            <img src="screens/home.webp" alt="Sarry's Home screen: today's cash in the drawer, sales, utang balance and quick actions" width="540" height="1200">
+          <div class="screen app" id="demo">
+            <div class="app-head">
+              <img src="icons/logo/sarry-logo-light.png" alt="Sarry" width="73" height="24">
+              <span>Rosa's Store</span>
+            </div>
+            <div class="app-money">
+              <span class="app-money-label">Today's cash in drawer</span>
+              <strong class="money" id="demo-drawer">₱845.00</strong>
+              <span class="app-money-sub">Sales <b id="demo-sales">₱868.00</b> · <b id="demo-items">95</b> sold</span>
+            </div>
+            <ul class="app-grid">
+              <li><button type="button" data-name="Egg" data-price="10" data-stock="41"><img src="images/products/egg.webp" alt=""><span class="app-name">Egg</span><span class="app-price">₱10.00</span><span class="app-left"><b>41</b> left</span></button></li>
+              <li><button type="button" data-name="Flour" data-price="5" data-stock="4"><img src="images/products/flour.webp" alt=""><span class="app-name">Flour</span><span class="app-price">₱5.00</span><span class="app-left low"><b>4</b> left</span></button></li>
+              <li><button type="button" data-name="Crackers" data-price="6" data-stock="13"><img src="images/products/crackers.webp" alt=""><span class="app-name">Crackers</span><span class="app-price">₱6.00</span><span class="app-left"><b>13</b> left</span></button></li>
+              <li><button type="button" data-name="Salt" data-price="5" data-stock="13"><img src="images/products/salt.webp" alt=""><span class="app-name">Salt</span><span class="app-price">₱5.00</span><span class="app-left"><b>13</b> left</span></button></li>
+              <li><button type="button" data-name="Sugar" data-price="5" data-stock="9"><img src="images/products/sugar.webp" alt=""><span class="app-name">Sugar</span><span class="app-price">₱5.00</span><span class="app-left"><b>9</b> left</span></button></li>
+              <li><button type="button" data-name="Tissue" data-price="12" data-stock="11"><img src="images/products/tissue.webp" alt=""><span class="app-name">Tissue</span><span class="app-price">₱12.00</span><span class="app-left"><b>11</b> left</span></button></li>
+            </ul>
+            <div class="app-toast" id="demo-toast" role="status" aria-live="polite" hidden>
+              <span id="demo-toast-text">Sold</span>
+              <button type="button" id="demo-undo">Undo</button>
+            </div>
           </div>
         </div>
+      </div>
       </div>
     </section>
   </div>
@@ -85,8 +110,10 @@
       <li><picture><source srcset="icons/insights-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/insights.svg" alt=""></picture><div><strong>Report</strong><span>Sales and tubo</span></div></li>
     </ul>
   </div>
-    <!-- The main story: one day at the store -->
-    <section class="wrap section" id="day">
+    <!-- The main story: one day at the store. Its background follows the time of day
+         as you scroll (demo.js sets data-sky). -->
+    <section class="sky" id="day" data-sky="dawn">
+    <div class="wrap section">
       <h2 class="section-title">One day at the store, from opening to closing</h2>
       <p class="section-intro">
         Sarry was built behind a real counter, so it follows the store's day: buying stock in the morning,
@@ -95,9 +122,9 @@
 
       <div class="day">
 
-        <article class="moment">
+        <article class="moment moment-pair" data-sky="dawn">
           <div>
-            <p class="time">6:00 AM</p>
+            <p class="time"><img class="moment-sarry" src="images/sarry-listahan.webp" alt="" width="64" height="64">6:00 AM</p>
             <h3>Know what to buy before you go to the market</h3>
             <p>Sarry watches your stock as you sell, so the shopping list is ready when you wake up.</p>
             <ul class="can-do">
@@ -111,14 +138,19 @@
               </li>
             </ul>
           </div>
+          <div class="phone-pair">
+          <div class="phone phone-small">
+            <div class="screen"><img src="screens/low-stock.webp" alt="Low stock list: Sugar has 5 left, with a +5 restock button" width="540" height="1200" loading="lazy"></div>
+          </div>
           <div class="phone phone-small">
             <div class="screen"><img src="screens/shopping-list.webp" alt="Shopping list with the total to spend, eggs and sugar to buy" width="540" height="1200" loading="lazy"></div>
           </div>
+          </div>
         </article>
 
-        <article class="moment">
+        <article class="moment" data-sky="day">
           <div>
-            <p class="time">10:00 AM</p>
+            <p class="time"><img class="moment-sarry" src="images/sarry-scanning.webp" alt="" width="64" height="64">10:00 AM</p>
             <h3>Sell in one tap, even when the line is long</h3>
             <p>Tap the product's photo, or point the camera at it. Stock goes down by itself.</p>
             <ul class="can-do">
@@ -145,20 +177,21 @@
           </div>
         </article>
 
-        <article class="moment">
+        <article class="moment" data-sky="afternoon">
           <div>
-            <p class="time">2:00 PM</p>
+            <p class="time"><img class="moment-sarry" src="images/sarry-pointing.webp" alt="" width="64" height="64">2:00 PM</p>
             <h3>Utang without the lost notebook</h3>
             <p>Every suki's balance is one tap away, with what they took and when.</p>
             <!-- The listahan notebook every store has, the way Sarry keeps it (sample names) -->
             <div class="notebook">
               <p class="notebook-title">Listahan</p>
               <ul>
-                <li><span>Aling Rosa</span><strong>₱45.00</strong></li>
-                <li><span>Mang Ben <em class="overdue">30+ days</em></span><strong>₱120.00</strong></li>
-                <li class="paid"><span>Ate Joy</span><strong>Paid</strong></li>
+                <li><button type="button" aria-pressed="false" data-amount="₱45.00"><span>Aling Rosa</span><strong>₱45.00</strong></button></li>
+                <li><button type="button" aria-pressed="false" data-amount="₱120.00"><span>Mang Ben <em class="overdue">30+ days</em></span><strong>₱120.00</strong></button></li>
+                <li><button type="button" aria-pressed="true" data-amount="₱60.00"><span>Ate Joy</span><strong>Paid</strong></button></li>
               </ul>
             </div>
+            <p class="notebook-hint">Tap a name to mark it paid.</p>
             <p class="notebook-note">Set a limit for each person, see who is overdue, send a polite reminder, and accept a little at a time.</p>
           </div>
           <div class="phone phone-small">
@@ -166,9 +199,9 @@
           </div>
         </article>
 
-        <article class="moment">
+        <article class="moment" data-sky="night">
           <div>
-            <p class="time">9:00 PM</p>
+            <p class="time"><img class="moment-sarry" src="images/sarry-counting.webp" alt="" width="64" height="64">9:00 PM</p>
             <h3>Close the day and see what you earned</h3>
             <p>Count the drawer, check the day's total, and see which items make the most tubo.</p>
             <ul class="can-do">
@@ -188,6 +221,7 @@
         </article>
 
       </div>
+    </div>
     </section>
 
     <!-- Trust: where the data lives -->
@@ -306,5 +340,6 @@
     </nav>
   </footer>
 
+  <script src="demo.js"></script>
 </body>
 </html>
