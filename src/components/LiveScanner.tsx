@@ -16,7 +16,6 @@
 //   the whole 448 × 448 square is sent and the model runs in the app.
 // While the app is still busy with one frame, new ones are skipped (the
 // `busy` flag), so nothing piles up.
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useIsFocused } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -30,6 +29,7 @@ import { createSynchronizable, scheduleOnRN } from "react-native-worklets";
 import type { TfliteModel } from "react-native-fast-tflite";
 
 import Button from "@/components/Button";
+import Icon from "@/components/Icon";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
 import { BOX_RESIZE, CameraOrientation, LIVE_SIZE, LiveFrame, loadSnapModel, MODEL_SIZE, SNAP_BOX } from "@/snap";
 import { fonts } from "@/theme";
@@ -371,43 +371,51 @@ export default function LiveScanner(props: LiveScannerProps) {
           <View style={[styles.corner, styles.bottomLeft, { borderColor: frameColor }]} />
           <View style={[styles.corner, styles.bottomRight, { borderColor: frameColor }]} />
         </View>
-        <Text style={styles.aimText}>{found ? t("scanner.found") : t("scanner.holdHere")}</Text>
       </View>
 
-      {/* Snap: the next frame goes to Snap at once (no photo is taken) */}
-      <Pressable
-        style={({ pressed }) => [styles.snapPill, pressed ? styles.pressed : null]}
-        onPress={() => shared.snapWanted.setBlocking(true)}
-        hitSlop={10}
-        accessibilityRole="button"
-        accessibilityLabel={t("scanner.snapLabel")}
-      >
-        <Ionicons name="camera" size={font(16)} color={colors.black} />
-        <Text style={styles.snapText}>{props.pillLabel ?? t("scanner.snap")}</Text>
-      </Pressable>
+      {/* Bottom row: Snap + the hint beside it. In one row, the hint can't
+          fall off the bottom of a short camera (Counter Mode) */}
+      <View style={styles.bottomRow} pointerEvents="box-none">
+        {/* Snap: the next frame goes to Snap at once (no photo is taken) */}
+        <Pressable
+          style={({ pressed }) => [styles.snapPill, pressed ? styles.pressed : null]}
+          onPress={() => shared.snapWanted.setBlocking(true)}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t("scanner.snapLabel")}
+        >
+          <Icon name="photo-camera" size={font(16)} color={colors.black} />
+          <Text style={styles.snapText}>{props.pillLabel ?? t("scanner.snap")}</Text>
+        </Pressable>
+        <Text style={styles.aimText} numberOfLines={1} adjustsFontSizeToFit pointerEvents="none">
+          {found ? t("scanner.found") : t("scanner.holdHere")}
+        </Text>
+      </View>
 
       {/* Zoom, flashlight, front / back: a column on the right */}
       <View style={styles.controls}>
-        <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)} accessibilityRole="button">
+        <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Zoom">
           <Text style={styles.controlText}>{zoomed ? "2×" : "1×"}</Text>
         </Pressable>
         {facing === "back" ? (
           <Pressable
             style={styles.control}
+            hitSlop={6}
             onPress={() => setTorchOn(!torchOn)}
             accessibilityRole="button"
             accessibilityLabel="Flashlight"
           >
-            <Ionicons name={torchOn ? "flashlight" : "flashlight-outline"} size={20} color={colors.white} />
+            <Icon name={torchOn ? "flashlight-on" : "flashlight-off"} size={20} color={colors.white} />
           </Pressable>
         ) : null}
         <Pressable
           style={styles.control}
+          hitSlop={6}
           onPress={flipCamera}
           accessibilityRole="button"
           accessibilityLabel={facing === "back" ? t("scanner.useFront") : t("scanner.useBack")}
         >
-          <Ionicons name="camera-reverse" size={22} color={colors.white} />
+          <Icon name="cameraswitch" size={20} color={colors.white} />
         </Pressable>
       </View>
 
@@ -469,17 +477,24 @@ function makeStyles({ colors, font }: Theme) {
       borderBottomRightRadius: 12,
     },
     aimText: {
-      marginTop: 10,
+      flex: 1,
+      textAlign: "center",
       color: colors.white,
       fontSize: font(13),
       fontFamily: fonts.label,
       textShadowColor: "rgba(0, 0, 0, 0.6)",
       textShadowRadius: 4,
     },
-    snapPill: {
+    bottomRow: {
       position: "absolute",
       left: 12,
+      right: 12,
       bottom: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    snapPill: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
@@ -496,16 +511,18 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontFamily: fonts.label,
     },
+    // Small enough to stay right of the box's corners (the box leaves ~17%
+    // of the width on each side)
     controls: {
       position: "absolute",
-      right: 12,
-      top: 12,
+      right: 8,
+      top: 8,
       gap: 8,
     },
     control: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
+      width: 36,
+      height: 36,
+      borderRadius: 18,
       backgroundColor: "rgba(0, 0, 0, 0.45)",
       alignItems: "center",
       justifyContent: "center",

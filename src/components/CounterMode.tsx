@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,6 +8,7 @@ import Gradient from "@/components/Gradient";
 import { useAppLock } from "@/components/AppLock";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
+import Icon from "@/components/Icon";
 import ChangeCalculator from "@/components/ChangeCalculator";
 import ReceiptModal, { ReceiptLine } from "@/components/ReceiptModal";
 import { saleDone, scanError, scanOk } from "@/feedback";
@@ -581,11 +581,11 @@ export default function CounterMode() {
     <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
       {/* Top: title + Exit */}
       <View style={styles.topRow}>
-        <Ionicons name="storefront-outline" size={font(22)} color={colors.green} />
+        <Icon name="storefront" size={font(22)} color={colors.green} />
         <Text style={styles.title}>{t("counter.title")}</Text>
         <Button
           title={t("counter.exit")}
-          icon="lock-closed-outline"
+          mIcon="lock"
           color="grey"
           outline
           size="small"
@@ -612,8 +612,8 @@ export default function CounterMode() {
                   accessibilityRole="button"
                   accessibilityLabel={t("counter.scanNow")}
                 >
-                  <Ionicons
-                    name={messageIsError ? "close-circle" : "checkmark-circle"}
+                  <Icon
+                    name={messageIsError ? "cancel" : "check-circle"}
                     size={56}
                     color={messageIsError ? colors.red : colors.green}
                   />
@@ -636,8 +636,8 @@ export default function CounterMode() {
             accessibilityRole="button"
             accessibilityLabel={t("counter.scanNow")}
           >
-            <Ionicons
-              name={messageIsError ? "close-circle" : "checkmark-circle"}
+            <Icon
+              name={messageIsError ? "cancel" : "check-circle"}
               size={56}
               color={messageIsError ? colors.red : colors.green}
             />
@@ -651,9 +651,12 @@ export default function CounterMode() {
       {snapResult !== null ? (
         <SnapChoices result={snapResult} onPick={handleSnapPicked} onNone={handleSnapNone} />
       ) : (
-        <Text style={[styles.message, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={2}>
-          {message}
-        </Text>
+        // The same colored pill as Scan to sell
+        <View style={[styles.messagePill, messageIsError ? styles.messageError : styles.messageOk]}>
+          <Text style={[styles.message, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={2}>
+            {message}
+          </Text>
+        </View>
       )}
 
       {/* The big total */}
@@ -698,7 +701,7 @@ export default function CounterMode() {
       <View style={styles.buttonRow}>
         <Button
           title={t("counter.pick")}
-          icon="list"
+          mIcon="format-list-bulleted"
           color="blue"
           outline
           size="small"
@@ -707,7 +710,7 @@ export default function CounterMode() {
         />
         <Button
           title={t("counter.again")}
-          icon="add-circle"
+          mIcon="add-circle"
           color="green"
           outline
           size="small"
@@ -720,8 +723,8 @@ export default function CounterMode() {
         />
         <Button
           title={t("counter.undoLast")}
-          icon="arrow-undo"
-          color="orange"
+          mIcon="undo"
+          color="grey"
           outline
           size="small"
           disabled={items.length === 0}
@@ -746,7 +749,7 @@ export default function CounterMode() {
         ))}
       </View>
 
-      <Button title={t("counter.next")} icon="checkmark-done" color="green" size="big" onPress={handleNext} />
+      <Button title={t("counter.next")} mIcon="done-all" color="green" size="big" onPress={handleNext} />
 
 
       <ProductPicker
@@ -760,7 +763,7 @@ export default function CounterMode() {
         <ChangeCalculator total={total} />
         <Button
           title={t("counter.next")}
-          icon="checkmark-done"
+          mIcon="done-all"
           color="green"
           size="big"
           style={styles.sukliNext}
@@ -833,11 +836,23 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.blue,
     },
+    messagePill: {
+      alignSelf: "center",
+      marginVertical: 8,
+      paddingVertical: 6,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+    },
+    messageOk: {
+      backgroundColor: colors.greenBg,
+    },
+    messageError: {
+      backgroundColor: colors.redBg,
+    },
     message: {
       fontSize: font(15),
       fontFamily: fonts.label,
       textAlign: "center",
-      marginVertical: 8,
     },
     totalCard: {
       flexDirection: "row",
@@ -873,9 +888,15 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.white,
       opacity: 0.9,
     },
+    // The items in ONE card with lines between them (like Scan to sell),
+    // instead of a card per item
     list: {
       flex: 1,
       marginVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      ...cardShadow,
     },
     empty: {
       fontSize: font(15),
@@ -888,10 +909,8 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 8,
       minHeight: minTap,
-      paddingHorizontal: 12,
-      borderRadius: radius.medium,
-      backgroundColor: colors.card,
-      marginBottom: 6,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.dividerLight,
     },
     itemName: {
       flex: 1,

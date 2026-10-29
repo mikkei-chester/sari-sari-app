@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { BarcodeScanningResult, CameraView, useCameraPermissions } from "expo-camera";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useRef, useState } from "react";
@@ -6,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
+import Icon from "@/components/Icon";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -312,7 +312,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
             accessibilityRole="button"
             accessibilityLabel={t("scanner.snapLabel")}
           >
-            <Ionicons name="camera" size={font(16)} color={colors.black} />
+            <Icon name="photo-camera" size={font(16)} color={colors.black} />
             <Text style={styles.snapText}>{t("scanner.snap")}</Text>
           </Pressable>
         </View>
@@ -332,7 +332,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
             accessibilityRole="button"
             accessibilityLabel="Flashlight"
           >
-            <Ionicons name={torchOn ? "flashlight" : "flashlight-outline"} size={20} color={colors.white} />
+            <Icon name={torchOn ? "flashlight-on" : "flashlight-off"} size={20} color={colors.white} />
           </Pressable>
         ) : null}
         {/* Front / back camera, on every scanner */}
@@ -342,7 +342,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
           accessibilityRole="button"
           accessibilityLabel={facing === "back" ? t("scanner.useFront") : t("scanner.useBack")}
         >
-          <Ionicons name="camera-reverse" size={22} color={colors.white} />
+          <Icon name="cameraswitch" size={20} color={colors.white} />
         </Pressable>
       </View>
     </View>

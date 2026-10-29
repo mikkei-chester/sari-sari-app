@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { NavigationAction, usePreventRemove } from "expo-router/react-navigation";
 import { useSQLiteContext } from "expo-sqlite";
@@ -670,8 +669,8 @@ export default function SellScreen() {
             overlay={
               !scanning ? (
                 <View style={styles.pausedBox}>
-                  <Ionicons
-                    name={messageIsError ? "close-circle" : "checkmark-circle"}
+                  <Icon
+                    name={messageIsError ? "cancel" : "check-circle"}
                     size={64}
                     color={messageIsError ? colors.red : colors.green}
                   />
@@ -687,8 +686,8 @@ export default function SellScreen() {
           />
         ) : (
           <View style={styles.pausedBox}>
-            <Ionicons
-              name={messageIsError ? "close-circle" : "checkmark-circle"}
+            <Icon
+              name={messageIsError ? "cancel" : "check-circle"}
               size={64}
               color={messageIsError ? colors.red : colors.green}
             />
@@ -720,7 +719,7 @@ export default function SellScreen() {
         <View style={styles.buttons}>
           <Button
             title={t("scanSell.addProduct")}
-            icon="add-circle-outline"
+            mIcon="add-circle"
             color="green"
             style={styles.flex1}
             onPress={() => {
@@ -809,7 +808,7 @@ export default function SellScreen() {
         <View style={styles.buttons}>
           <Button
             title={t("scanSell.undo")}
-            icon="arrow-undo-outline"
+            mIcon="undo"
             color="grey"
             outline
             size="small"
@@ -819,7 +818,7 @@ export default function SellScreen() {
           />
           <Button
             title={t("scanSell.utang")}
-            icon="people-outline"
+            mIcon="group"
             color="purple"
             size="small"
             disabled={items.length === 0}
@@ -828,7 +827,7 @@ export default function SellScreen() {
           />
           <Button
             title={t("scanSell.done")}
-            icon="receipt-outline"
+            mIcon="receipt-long"
             color="green"
             size="small"
             style={styles.flex1}

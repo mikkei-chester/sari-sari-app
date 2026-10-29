@@ -284,9 +284,11 @@ export default function ProductForm(props: ProductFormProps) {
         {/* ── Top: photo box + name + barcode ── */}
         <View style={styles.card}>
           <View style={styles.topRow}>
-            {/* The photo box: tap to take (or retake) a photo */}
+            {/* The photo box: tap to take (or retake) a photo. "Remove photo"
+                sits right under it, so it's clear which photo it removes */}
+            <View style={styles.photoColumn}>
             <Pressable
-              style={styles.photoBox}
+              style={[styles.photoBox, photo !== null ? styles.photoBoxFilled : null]}
               onPress={handleTakePhoto}
               accessibilityRole="button"
               accessibilityLabel={photo !== null ? t("form.retake") : t("form.addPhoto")}
@@ -305,6 +307,19 @@ export default function ProductForm(props: ProductFormProps) {
                 </View>
               ) : null}
             </Pressable>
+            {photo !== null ? (
+              <Pressable
+                onPress={() => {
+                  forgetUnsavedPhoto();
+                  setPhoto(null);
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text style={styles.removePhoto}>{t("form.removePhoto")}</Text>
+              </Pressable>
+            ) : null}
+            </View>
 
             <View style={styles.flex1}>
               <Text style={styles.label}>{t("form.name")}</Text>
@@ -316,7 +331,7 @@ export default function ProductForm(props: ProductFormProps) {
                 onChangeText={setName}
                 accessibilityLabel={t("form.name")}
               />
-              <Text style={[styles.label, styles.labelGap]}>{t("form.barcode")}</Text>
+              <Text style={[styles.label, styles.labelGap]}>{t("form.barcodeOptional")}</Text>
               <View style={styles.inputRow}>
                 <TextInput
                   style={[styles.input, styles.flex1, styles.inputWithButton]}
@@ -339,18 +354,6 @@ export default function ProductForm(props: ProductFormProps) {
               </View>
             </View>
           </View>
-          {photo !== null ? (
-            <Pressable
-              onPress={() => {
-                forgetUnsavedPhoto();
-                setPhoto(null);
-              }}
-              hitSlop={8}
-              accessibilityRole="button"
-            >
-              <Text style={styles.removePhoto}>{t("form.removePhoto")}</Text>
-            </Pressable>
-          ) : null}
           {/* Other names: full width under the photo row */}
           <Text style={[styles.label, styles.labelGap]}>{t("form.otherNames")}</Text>
           <TextInput
@@ -685,6 +688,10 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       gap: 12,
     },
+    photoColumn: {
+      width: 96,
+      alignItems: "center",
+    },
     photoBox: {
       width: 96,
       height: 96,
@@ -697,6 +704,10 @@ function makeStyles({ colors, font }: Theme) {
       justifyContent: "center",
       gap: 4,
       overflow: "hidden",
+    },
+    // With a photo: no dashed "add one here" border around it
+    photoBoxFilled: {
+      borderWidth: 0,
     },
     photo: {
       width: "100%",
