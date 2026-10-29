@@ -314,6 +314,9 @@ export default function TodayScreen() {
   // ListHeaderComponent, so the WHOLE screen scrolls together.
   const header = (
     <View>
+      {/* Sarry's tip, the first time only. Inside the list, so it scrolls
+          away with the page (above the list it stayed put and covered it) */}
+      <ScreenTip id="report" />
       {/* Today / 7 days / 30 days, and the ⓘ button */}
       <View style={styles.topRow}>
         <View style={styles.segment}>
@@ -553,8 +556,6 @@ export default function TodayScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* Sarry's tip, the first time only */}
-      <ScreenTip id="report" />
       <FlatList
         data={byProduct}
         keyExtractor={(item) => item.productId.toString()}

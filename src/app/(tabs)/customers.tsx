@@ -199,6 +199,9 @@ export default function CustomersScreen() {
   const header = (
     <View>
       <SarrySweeping visible={pull.refreshing} />
+      {/* Sarry's tip, the first time only. Inside the list, so it scrolls
+          away with the page (above the list it stayed put and covered it) */}
+      <ScreenTip id="utang" />
       {/* The purple card: total outside, how many owe, the overdue strip */}
       <Gradient tone="purple" style={styles.totalCard}>
         <View style={styles.circle} pointerEvents="none" />
@@ -265,8 +268,6 @@ export default function CustomersScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* Sarry's tip, the first time only */}
-      <ScreenTip id="utang" />
       <FlatList
         ref={listRef}
         data={shown}
