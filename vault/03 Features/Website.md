@@ -15,7 +15,7 @@ Double-click `website/index.html`. Icons: `node website/scripts/make-icons.mjs` 
 - [x] Audience decided: store owners (+ anyone curious)
 - [x] Page built, light + dark, phone + desktop (checked with Playwright, no sideways scroll at 390 px)
 - [x] Privacy page
-- [x] Real screenshots in the 5 phone frames (2026-10-29): `website/screens/` (home, shopping-list, scan-to-sell, utang, sales-report), cleaned: sample photos from Wikimedia Commons (credits in `website/screens/CREDITS.md`), made-up amounts and names (Rosa's Store, Aling Rosa, ₱845 / ₱868 / ₱23 / ₱239), floating gear removed, cartoon icons on the shopping list. Raw ones in `website/screens-raw/` (git-ignored, never commit). Made with a scratch script, not kept in the repo
+- [x] Real screenshots in the 5 phone frames (2026-10-29): `website/screens/*.webp` (home, shopping-list, scan-to-sell, utang, sales-report; 540 px WebP, about 40 KB each), cleaned: sample photos from Wikimedia Commons (credits in `website/screens/CREDITS.md`), made-up amounts and names (Rosa's Store, Aling Rosa, ₱845 / ₱868 / ₱23 / ₱239), floating gear removed, cartoon icons on the shopping list. Raw ones in `website/screens-raw/` (git-ignored, never commit). Made with a scratch script, not kept in the repo
 - [ ] Download link (APK on GitHub Releases or elsewhere) + contact (Facebook / Messenger / email)
 - [ ] Mikkei reads every sentence and fixes anything not true for the shipped version
 - [ ] Hosted (Netlify or Cloudflare Pages, free) + a decision note

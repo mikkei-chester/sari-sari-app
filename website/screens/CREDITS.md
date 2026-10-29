@@ -10,4 +10,4 @@ The phone screenshots in this folder are real Sarry screens. To keep the store o
 | Table salt with salt shaker V1.jpg | Scan to sell (camera view) | Poyraz 72 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Table_salt_with_salt_shaker_V1.jpg) |
 | Saltine-Crackers.JPG | Home (product card) | Evan-Amos | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Saltine-Crackers.JPG) |
 
-Screenshots that contain a CC BY-SA photo (home.png, scan-to-sell.png) are shared under the same CC BY-SA license.
+Screenshots that contain a CC BY-SA photo (home.webp, scan-to-sell.webp) are shared under the same CC BY-SA license.
