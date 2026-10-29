@@ -163,29 +163,37 @@ function Tile(props: TileProps) {
       // Every tile looks the same: the count bubble alone says "look here"
       // (a whole red tile looked like an error), and Fast Sell stands out by
       // its green icon only
-      style={styles.tile}
+      // compact (Home): icon beside the name; the More sheet: icon above
+      style={[styles.tile, props.compact ? styles.tileRow : null]}
       onPress={props.onPress}
       accessibilityLabel={`${props.title}, ${props.subtitle}`}
     >
       {props.cartoon !== undefined ? (
-        <View style={[styles.tileIcon, { backgroundColor: tone.background }]}>
-          <SarryIcon name={props.cartoon} size={font(28)} />
+        <View style={[styles.tileIcon, props.compact ? styles.tileIconSmall : null, { backgroundColor: tone.background }]}>
+          <SarryIcon name={props.cartoon} size={font(props.compact ? 23 : 28)} />
         </View>
       ) : props.highlight ? (
-        <Gradient tone="green" style={styles.tileIcon}>
-          <Icon name={props.icon} size={font(21)} color={colors.white} />
+        <Gradient tone="green" style={[styles.tileIcon, props.compact ? styles.tileIconSmall : null]}>
+          <Icon name={props.icon} size={font(props.compact ? 18 : 21)} color={colors.white} />
         </Gradient>
       ) : (
-        <View style={[styles.tileIcon, { backgroundColor: tone.background }]}>
-          <Icon name={props.icon} size={font(21)} color={tone.color} />
+        <View style={[styles.tileIcon, props.compact ? styles.tileIconSmall : null, { backgroundColor: tone.background }]}>
+          <Icon name={props.icon} size={font(props.compact ? 18 : 21)} color={tone.color} />
         </View>
       )}
       {showCount ? (
-        <View style={[styles.countBubble, { backgroundColor: props.tone === "purple" ? colors.purple : colors.red }]}>
+        <View
+          style={[
+            styles.countBubble,
+            props.compact ? styles.countBubbleCorner : null,
+            { backgroundColor: props.tone === "purple" ? colors.purple : colors.red },
+          ]}
+        >
           <Text style={styles.countText}>{props.count}</Text>
         </View>
       ) : null}
-      <Text style={styles.tileTitle} numberOfLines={1}>
+      {/* Beside the icon there's less width: up to 2 lines there */}
+      <Text style={[styles.tileTitle, props.compact ? styles.tileTitleRow : null]} numberOfLines={props.compact ? 2 : 1}>
         {props.title}
       </Text>
       {props.compact ? null : (
@@ -1662,17 +1670,16 @@ export default function Index() {
               onPress={() => setSetupOpen(true)}
               accessibilityLabel={t("setup.cardLabel", { done: setupDone, total: setupSteps.length })}
             >
-              <Mascot pose="head" size={40} />
-              <View style={styles.flex1}>
-                <Text style={styles.setupTitle}>{t("setup.title")}</Text>
-                <View style={styles.setupBarRow}>
-                  <View style={styles.flex1}>
-                    <ProgressBar value={setupDone / setupSteps.length} color={colors.green} track={colors.greyBg} height={6} />
-                  </View>
-                  <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
-                </View>
+              {/* One slim line + a thin bar (Sarry already greets you just
+                  above, so no second Sarry here) */}
+              <View style={styles.setupTop}>
+                <Text style={[styles.setupTitle, styles.flex1]} numberOfLines={1}>
+                  {t("setup.title")}
+                </Text>
+                <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
+                <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
               </View>
-              <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
+              <ProgressBar value={setupDone / setupSteps.length} color={colors.green} track={colors.greyBg} height={4} />
             </PressableScale>
           ) : null}
 
@@ -2234,20 +2241,24 @@ export default function Index() {
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     setupCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      padding: 12,
-      marginBottom: 14,
+      gap: 8,
+      paddingVertical: 10,
+      paddingLeft: 14,
+      paddingRight: 8,
+      marginBottom: 12,
       borderRadius: radius.large,
       backgroundColor: colors.card,
       ...cardShadow,
+    },
+    setupTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
     },
     setupTitle: {
       fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
-      marginBottom: 6,
     },
     setupBarRow: {
       flexDirection: "row",
@@ -2735,6 +2746,33 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 1,
+    },
+    // Compact tiles: the bubble on the tile's outer corner (inside, it would
+    // sit on the end of the name)
+    countBubbleCorner: {
+      top: -6,
+      right: -6,
+    },
+    // Home's compact tiles: the icon BESIDE the name (~52 px tall instead of
+    // ~85). flexGrow: tiles in the same row stretch to the tallest one, so a
+    // name on 2 lines ("Low stock") doesn't make the row uneven.
+    tileRow: {
+      flexGrow: 1,
+      flexDirection: "row",
+      gap: 6,
+      minHeight: 48,
+      paddingVertical: 8,
+      paddingHorizontal: 6,
+    },
+    tileIconSmall: {
+      width: 32,
+      height: 32,
+      borderRadius: 10,
+      marginBottom: 0,
+    },
+    tileTitleRow: {
+      flex: 1,
+      lineHeight: font(16),
     },
 
     // 1-tap staples
