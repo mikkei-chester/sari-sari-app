@@ -15,6 +15,7 @@ import {
   sell,
   setFavorite,
   unarchiveProduct,
+  undoSale,
 } from "@/db";
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
@@ -113,12 +114,16 @@ export default function ProductDetailScreen() {
       return;
     }
 
+    keyTap();
     try {
       // quantity 1, price = the typed amount (see `amount?` in db.ts sell)
-      await sell(db, product, 1, amount);
+      const saleId = await sell(db, product, 1, amount);
       setAmountText("");
-      sarryAlert(t("product.sold"), t("product.soldAmount", { name: product.name, amount: formatPeso(amount) }));
       await loadProduct();
+      // A toast with UNDO, like Home (was a popup you had to tap OK on)
+      if (saleId !== null) {
+        offerUndo(saleId, 1, t("product.soldAmount", { name: product.name, amount: formatPeso(amount) }));
+      }
     } catch (error) {
       sarryAlert(t("product.couldntSell"), String(error));
     }
@@ -130,12 +135,34 @@ export default function ProductDetailScreen() {
     }
     keyTap();
     try {
-      await sell(db, product, quantity);
+      const saleId = await sell(db, product, quantity);
+      const sold = quantity;
       setQuantity(1); // ready for the next customer
       await loadProduct(); // show the new stock
+      // Say it worked, with UNDO (before, nothing said the sale went through)
+      if (saleId !== null) {
+        offerUndo(
+          saleId,
+          sold,
+          t("home.soldManyToast", { quantity: sold, name: product.name, price: formatPeso(product.price * sold) })
+        );
+      }
     } catch (error) {
       sarryAlert(t("product.couldntSell"), String(error));
     }
+  }
+
+  // The "Sold …  UNDO" toast (src/undo.ts). UNDO puts the stock back and
+  // deletes that sale, then shows the product again.
+  function offerUndo(saleId: number, quantity: number, message: string) {
+    if (product === null) {
+      return;
+    }
+    const sale = { id: saleId, productId: product.id, productName: product.name, quantity: quantity };
+    showUndo(message, async () => {
+      await undoSale(db, sale);
+      await loadProduct();
+    });
   }
 
   async function handleSaveCount() {
