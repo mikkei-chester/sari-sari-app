@@ -847,7 +847,7 @@ export const en = {
     handsFree: "Hands-free Snap",
     handsFreeHint: "Hold an item without a barcode still in front of the camera: Sarry recognizes it without tapping Snap. A clear match is added right away (Undo is there). Uses a bit more battery.",
     snapAuto: "Snap sells items it knows",
-    snapAutoHint: "Snap shows 3 choices and you tap the right one. After 10 right picks in a row, it sells that item without a tap (Undo or None makes it ask again). Off: it always asks.",
+    snapAutoHint: "Snap shows 3 choices and you tap the right one. After 5 right picks in a row, it sells that item without a tap (Undo or None makes it ask again). Off: it always asks.",
     backup: "Backup",
     lastAutoBackup: "Last automatic backup: {{when}}",
     noAutoBackup: "No automatic backup yet: open Backup",

@@ -826,7 +826,7 @@ export async function forgetLearnedPhotos(db: SQLiteDatabase, productId: number)
 // "right pick". Enough of them = Snap knows this item and may sell it by
 // itself. Undo on a Snap sale, or picking another item / None, puts it
 // back to 0: it has to earn it again.
-export const EARN_PICKS = 10;
+export const EARN_PICKS = 5;
 
 // productId → right picks in a row (a copy of the snap_trust table)
 let trust: Record<number, number> = {};
