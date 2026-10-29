@@ -508,6 +508,16 @@ export const en = {
     snap: "Snap",
     snapLabel: "Snap: recognize an item without a barcode",
   },
+  find: {
+    aim: "Point the camera at a barcode",
+    aimSnap: "Point at a barcode, or tap Snap for an item without one",
+    stockLeft: "{{count}} left",
+    open: "Open",
+    scanAgain: "Scan again",
+    removed: "This barcode is on a removed product: \"{{name}}\". Bring it back from More → Removed products.",
+    newCode: "New barcode: {{code}}",
+    addProduct: "Add product",
+  },
   snapResults: {
     looksLike: "Looks like {{name}}",
     isThis: "Is this {{name}}?",
