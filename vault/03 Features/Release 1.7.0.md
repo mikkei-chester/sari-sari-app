@@ -41,6 +41,7 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] More → Speed test: times appear after using Home / selling / Snap; Add 500 → Home still smooth? → Remove test products
 - [ ] Header glow on every screen, light + dark; Extra large text on Scan to sell + Report (fonts changed)
 - [ ] Backup → restore on Sarry Dev: Snap still recognizes items after the restore
+- [ ] Low stock: tap +1 case → UNDO; tap an item → picker with +1 case / +10 / Same as last time; Shopping list: tick items → the pinned Add bought items to stock
 - [ ] Father: can he sell with Snap without being told how? (what he hesitates on)
 
 ## Sunday checklist

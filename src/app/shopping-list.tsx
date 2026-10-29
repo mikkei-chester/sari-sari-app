@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 
 import Button from "@/components/Button";
@@ -47,6 +48,7 @@ export default function ShoppingListScreen() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
+  const insets = useSafeAreaInsets(); // room for the phone's bottom buttons
 
   const [items, setItems] = useState<ShoppingItem[]>([]);
   // How many products are running low and NOT on the list yet
@@ -379,15 +381,6 @@ export default function ShoppingListScreen() {
   const footer =
     items.length > 0 ? (
       <View style={styles.footer}>
-        {toStockCount > 0 ? (
-          <Button
-            title={t("shopping.stockBought", { count: toStockCount })}
-            mIcon="inventory"
-            color="green"
-            size="big"
-            onPress={handleStockBought}
-          />
-        ) : null}
         <View style={styles.actions}>
           <Button title={t("shopping.share")} mIcon="share" color="blue" outline style={styles.flex1} onPress={handleShare} />
           {boughtCount > 0 ? (
@@ -538,6 +531,21 @@ export default function ShoppingListScreen() {
           </Animated.View>
         )}
       />
+
+      {/* Bought things not in stock yet: the big button stays in sight at the
+          bottom (at the end of a long list it was easy to miss), so the
+          whole supplier trip goes into stock in 1 tap */}
+      {toStockCount > 0 ? (
+        <View style={[styles.stockBar, { paddingBottom: 10 + insets.bottom }]}>
+          <Button
+            title={t("shopping.stockBought", { count: toStockCount })}
+            mIcon="inventory"
+            color="green"
+            size="big"
+            onPress={handleStockBought}
+          />
+        </View>
+      ) : null}
 
       {/* Add item: choose products, or type something new */}
       <Sheet visible={addOpen} title={t("shopping.addItem")} onClose={() => setAddOpen(false)}>
@@ -835,6 +843,12 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontFamily: fonts.label,
       color: colors.textMuted,
+    },
+    stockBar: {
+      paddingHorizontal: 14,
+      paddingTop: 10,
+      backgroundColor: colors.card,
+      ...cardShadow,
     },
     footer: {
       marginTop: 8,
