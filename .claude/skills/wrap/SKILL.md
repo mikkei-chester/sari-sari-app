@@ -12,6 +12,8 @@ Wrap up this session.
    "What I learned" and "Next session" sections), feature checkboxes and status, bug notes,
    decision notes, learning notes, and the week plan checkboxes. Make sure `vault/Roadmap.md` is
    current: ticks, ▶ marker, "Where we are", code map, `updated` and `last_commit`.
+   Keep "Where we are" short. In `vault/Conversations.md`: tick this conversation's "done when" if
+   reached, move ▶ to the next row, and add any new idea from this session to "Parked".
 3. If `graphify-out/` exists, update the graph for the code only: run `/graphify ./src --update`.
 4. Commit everything (code and vault) with a clear message, then `git push`.
 5. Give me a 3-line summary: what got done, what's next, anything I should test on my phone.
