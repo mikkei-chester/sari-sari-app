@@ -5,28 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sarry privacy policy</title>
   <meta name="description" content="What Sarry, the sari-sari store app, does with your data: it stays on your phone.">
-  <meta name="theme-color" content="#1b7f4b">
+  <meta name="theme-color" content="#0a1510">
   <link rel="icon" href="images/favicon.png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-  <div class="store store-top">
-    <header class="wrap topbar">
-      <a href="index.html" aria-label="Sarry home">
-        <img class="logo" src="icons/logo/sarry-logo-white.png" alt="Sarry" width="134" height="44">
-      </a>
-      <nav aria-label="Main">
-        <a href="index.html">Back to Sarry</a>
-      </nav>
-    </header>
-    <div class="awning" aria-hidden="true"></div>
-  </div>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <main class="wrap reading">
+  <header class="site-head">
+    <div class="wrap site-head-inner">
+      <a href="index.html" class="site-logo" aria-label="Sarry home">
+        <img src="icons/logo/sarry-logo-white.webp" alt="Sarry" width="134" height="44">
+      </a>
+      <a class="pill pill-yellow pill-small" href="index.html">Back to Sarry</a>
+    </div>
+  </header>
+  <div class="page-top" aria-hidden="true"></div>
+
+  <main class="wrap reading" id="main">
     <h1>Privacy policy</h1>
     <p class="updated">Last updated: 29 October 2026</p>
 
@@ -52,11 +53,19 @@
     <p>If this policy changes, the new version will be posted on this page with a new date.</p>
   </main>
 
-  <footer class="wrap footer">
-    <span>Sarry, made for sari-sari stores in the Philippines.</span>
-    <nav aria-label="Footer">
-      <a href="index.html">Home</a>
-    </nav>
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <img src="icons/logo/sarry-logo-white.webp" alt="Sarry" width="134" height="44" loading="lazy">
+        <p>Made for sari-sari stores in the Philippines, in a real one.</p>
+      </div>
+      <nav aria-label="Footer">
+        <h3>Sarry</h3>
+        <a href="index.html">Home</a>
+        <a href="index.html#get">Get Sarry</a>
+      </nav>
+    </div>
+    <div class="wrap footer-bottom">© 2026 Sarry</div>
   </footer>
 
 </body>

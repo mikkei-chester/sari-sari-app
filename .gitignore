@@ -51,3 +51,12 @@ graphify-out/
 .playwright-cli/
 # Website: raw phone screenshots (may show real photos / data, never commit)
 website/screens-raw/
+# Website art originals with real brand logos: never commit or publish (the site uses generic ones)
+assets/imgs/sarry-cartoon-assets/products/product-ligo-sardines.png
+assets/imgs/sarry-cartoon-assets/products/product-safeguard.png
+assets/imgs/sarry-cartoon-assets/products/product-silver-swan.png
+assets/imgs/sarry-cartoon-assets/products/product-lucky-me-canton.png
+assets/imgs/sarry-cartoon-assets/products/product-kopiko.png
+assets/imgs/sarry-cartoon-assets/products/product-piattos.png
+# Website: throwaway review screenshots
+website/.impeccable/review/
