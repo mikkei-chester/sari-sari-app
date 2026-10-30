@@ -484,16 +484,43 @@ a {
 /* ---------- A day at the store (the main story) ---------- */
 
 .day {
-  margin-top: 48px;
+  margin-top: 40px;
   display: grid;
-  gap: 64px;
+  gap: 28px;
 }
 
 .moment {
+  position: relative;
   display: grid;
   gap: 28px;
   align-items: center;
+  padding: 32px 20px;
+  border-radius: var(--radius-large);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  overflow: clip;
 }
+
+@media (min-width: 820px) {
+  .moment {
+    padding: 44px 48px;
+  }
+}
+
+/* The colored edge on top: sunrise, midday, afternoon, evening */
+.moment::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+}
+
+.moment[data-sky="dawn"]::before { background: linear-gradient(90deg, #f6b93b, #f39243); }
+.moment[data-sky="day"]::before { background: linear-gradient(90deg, #f8c863, #7cc4ec); }
+.moment[data-sky="afternoon"]::before { background: linear-gradient(90deg, #f39243, #e5534b); }
+.moment[data-sky="night"]::before { background: linear-gradient(90deg, #7b3fb8, #2b3f7a); }
 
 @media (min-width: 820px) {
   .moment {
@@ -516,11 +543,24 @@ a {
 }
 
 .moment .time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* "6:00 AM" in a pill, then a short label like "Market run" */
+.time-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--yellow-bg);
+  color: var(--text);
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: 15px;
-  color: var(--green);
-  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+
+.time-label {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .moment h3 {
@@ -591,7 +631,8 @@ a {
   background-image:
     linear-gradient(90deg, transparent 40px, #e5534b 40px 42px, transparent 42px),
     repeating-linear-gradient(180deg, transparent 0 39px, #cfe0f0 39px 40px);
-  box-shadow: var(--shadow);
+  /* A sheet of paper, not another card: a thin edge instead of a shadow */
+  border: 1px solid #e6dfcc;
   color: #191c1b;
 }
 
@@ -633,6 +674,7 @@ a {
 }
 
 .notebook .overdue {
+  white-space: nowrap;
   margin-left: 6px;
   padding: 1px 8px;
   border-radius: 999px;
@@ -650,6 +692,27 @@ a {
 
 .notebook [aria-pressed="true"] strong {
   color: #1b7f4b;
+}
+
+/* The SMS reminder, as a chat bubble */
+.sms {
+  margin: 18px 0 0;
+  max-width: 400px;
+}
+
+.sms figcaption {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.sms-bubble {
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--green-bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 .notebook-hint {
@@ -1475,37 +1538,51 @@ a {
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 28px 40px;
+  gap: 14px;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 640px) {
   .promises {
     grid-template-columns: 1fr 1fr;
   }
 }
 
+@media (min-width: 1000px) {
+  .promises {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
 .promises li {
-  display: grid;
-  grid-template-columns: 48px 1fr;
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 26px 18px;
+  border-radius: var(--radius-large);
+  /* Darker, not lighter, so white text keeps its contrast on the green */
+  background: rgba(0, 0, 0, 0.16);
+  text-align: center;
 }
 
 .promises .icon-disc {
-  width: 48px;
-  height: 48px;
-  padding: 8px;
+  width: 56px;
+  height: 56px;
+  padding: 10px;
   border-radius: 50%;
   background: var(--on-green);
 }
 
 .promises strong {
   display: block;
+  margin-bottom: 6px;
   font-family: var(--font-title);
   font-size: 19px;
 }
 
 .promises span {
   color: var(--on-green-soft);
+  font-size: 15px;
 }
 
 /* ---------- Made for the people at the counter ---------- */
@@ -1533,108 +1610,143 @@ a {
   margin: 28px 0 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--divider);
-}
-
-.easy-list li {
   display: grid;
-  grid-template-columns: 32px 1fr;
   gap: 14px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--divider);
 }
 
-.easy-list picture,
-.easy-list img {
-  width: 32px;
-  height: 32px;
-}
-
-.easy-list strong {
-  font-family: var(--font-title);
-}
-
-.easy-list span {
-  color: var(--text-soft);
-}
-
-/* ---------- Get the app ---------- */
-
-.get {
-  background: var(--card);
-  border-radius: var(--radius-large);
-  box-shadow: var(--shadow);
-  padding: 28px 20px;
-  display: grid;
-  gap: 32px;
-}
-
-@media (min-width: 820px) {
-  .get {
-    padding: 48px;
+@media (min-width: 560px) {
+  .easy-list {
     grid-template-columns: 1fr 1fr;
-    gap: 56px;
   }
 }
 
-.get .note {
+.easy-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: var(--radius-large);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+/* The cartoon icon on a soft yellow square */
+.easy-list picture {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--yellow-bg);
+}
+
+.easy-list img {
+  width: 30px;
+  height: 30px;
+}
+
+.easy-list strong {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 17px;
+}
+
+.easy-list span {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-soft);
+  font-size: 15px;
+}
+
+/* ---------- Get the app: 3 step cards ---------- */
+
+.get-head {
+  text-align: center;
+}
+
+.get-head .section-title,
+.get-head .section-intro {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.get-head .note {
+  display: inline-block;
   margin-top: 16px;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: var(--radius-medium);
   background: var(--yellow-bg);
   font-size: 15px;
 }
 
 .steps {
-  margin: 0;
+  margin: 32px 0 0;
   padding: 0;
   list-style: none;
   counter-reset: step;
   display: grid;
-  gap: 20px;
+  gap: 14px;
+}
+
+@media (min-width: 820px) {
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
 }
 
 .steps li {
   counter-increment: step;
-  display: grid;
-  grid-template-columns: 36px 1fr;
-  gap: 14px;
+  padding: 28px 22px;
+  border-radius: var(--radius-large);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  text-align: center;
 }
 
 /* The step number in a green circle (the order matters here) */
 .steps li::before {
   content: counter(step);
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--green-bg);
-  color: var(--green);
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--button-green);
+  color: #ffffff;
   font-family: var(--font-title);
   font-weight: 800;
+  font-size: 18px;
 }
 
 .steps strong {
   display: block;
   font-family: var(--font-title);
+  font-size: 18px;
 }
 
 .steps span {
+  display: block;
+  margin-top: 6px;
   font-size: 15px;
   color: var(--text-soft);
 }
 
-/* ---------- Questions ---------- */
+/* ---------- Questions: one card per question ---------- */
 
 .faq {
   margin-top: 32px;
   max-width: 760px;
-  border-top: 1px solid var(--divider);
+  display: grid;
+  gap: 10px;
 }
 
 .faq details {
-  border-bottom: 1px solid var(--divider);
+  padding: 0 20px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow);
 }
 
 .faq summary {
@@ -1647,30 +1759,29 @@ a {
   padding: 18px 0;
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 17px;
 }
 
 .faq summary::-webkit-details-marker {
   display: none;
 }
 
-/* A plus that turns into a minus when open */
+/* A drawn arrow (two borders of a turned square) that flips when open */
 .faq summary::after {
-  content: "+";
+  content: "";
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--green-bg);
-  color: var(--green);
-  font-size: 20px;
-  line-height: 1;
+  width: 9px;
+  height: 9px;
+  margin: 0 6px 4px 0;
+  border-right: 2.5px solid var(--link-green);
+  border-bottom: 2.5px solid var(--link-green);
+  transform: rotate(45deg);
+  transition: transform 150ms ease-out;
 }
 
 .faq details[open] summary::after {
-  content: "\2212";
+  margin-bottom: -4px;
+  transform: rotate(-135deg);
 }
 
 .faq details p {

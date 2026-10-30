@@ -52,3 +52,4 @@ Desktop (1280) + phone (390) full-page screenshots, taken with Playwright for [[
 | `reference-3.webp` Elara (editorial) | Slightly tilted phone overlapping cards |
 | `reference-4.webp` Banky (dark fintech) | Big type, one phone at an angle. Skipped: dark purple mood, "+12K users" style made-up numbers |
 Mikkei picked all four ideas + slight phone tilt; no reviews until there are real ones → [[Website references round 2]]
+- 2026-10-30 · Stitch · project "Sarry App Marketing Site" (desktop + mobile from [[Stitch prompt - website]]) · took the day cards, 4 promise cards, 3 step cards, FAQ cards, 2 x 2 "easy" grid; skipped its made-up numbers and Taglish (for now) → [[Website ideas from Stitch]]

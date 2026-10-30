@@ -165,7 +165,7 @@
 
         <article id="morning" class="moment moment-pair" data-sky="dawn">
           <div>
-            <p class="time"><img class="moment-sarry" src="images/sarry-listahan.webp" alt="" width="64" height="64">6:00 AM</p>
+            <p class="time"><img class="moment-sarry" src="images/sarry-listahan.webp" alt="" width="64" height="64"><span class="time-pill">6:00 AM</span><span class="time-label">Market run</span></p>
             <h3>Know what to buy before you go to the market</h3>
             <p>Sarry watches your stock as you sell, so the shopping list is ready when you wake up.</p>
             <ul class="can-do">
@@ -198,7 +198,7 @@
 
         <article id="selling" class="moment" data-sky="day">
           <div>
-            <p class="time"><img class="moment-sarry" src="images/sarry-scanning.webp" alt="" width="64" height="64">10:00 AM</p>
+            <p class="time"><img class="moment-sarry" src="images/sarry-scanning.webp" alt="" width="64" height="64"><span class="time-pill">10:00 AM</span><span class="time-label">Rush hour</span></p>
             <h3>Sell in one tap, even when the line is long</h3>
             <p>Tap the product's photo, or point the camera at it. Stock goes down by itself.</p>
             <ul class="can-do">
@@ -234,7 +234,7 @@
 
         <article id="utang" class="moment" data-sky="afternoon">
           <div>
-            <p class="time"><img class="moment-sarry" src="images/sarry-pointing.webp" alt="" width="64" height="64">2:00 PM</p>
+            <p class="time"><img class="moment-sarry" src="images/sarry-pointing.webp" alt="" width="64" height="64"><span class="time-pill">2:00 PM</span><span class="time-label">Quiet afternoon</span></p>
             <h3>Utang without the lost notebook</h3>
             <p>Every suki's balance is one tap away, with what they took and when.</p>
             <!-- The listahan notebook every store has, the way Sarry keeps it (sample names) -->
@@ -248,6 +248,11 @@
             </div>
             <p class="notebook-hint">Tap a name to mark it paid.</p>
             <p class="notebook-note">Set a limit for each person, see who is overdue, send a polite reminder, and accept a little at a time.</p>
+            <!-- The reminder exactly as Sarry writes it (sample name and amount) -->
+            <figure class="sms">
+              <figcaption>The reminder Sarry sends by SMS or chat</figcaption>
+              <p class="sms-bubble">Hi Mang Ben! Paalala lang po: your utang at the store is ₱120.00. You can pay in cash, or by GCash / Maya. Salamat po!</p>
+            </figure>
           </div>
           <div class="phone-col">
             <svg class="sky-art" viewBox="0 0 140 90" aria-hidden="true">
@@ -262,7 +267,7 @@
 
         <article id="closing" class="moment" data-sky="night">
           <div>
-            <p class="time"><img class="moment-sarry" src="images/sarry-counting.webp" alt="" width="64" height="64">9:00 PM</p>
+            <p class="time"><img class="moment-sarry" src="images/sarry-counting.webp" alt="" width="64" height="64"><span class="time-pill">9:00 PM</span><span class="time-label">Closing time</span></p>
             <h3>Close the day and see what you earned</h3>
             <p>Count the drawer, check the day's total, and see which items make the most tubo.</p>
             <ul class="can-do">
@@ -353,18 +358,16 @@
 
     <!-- How to get the app -->
     <section class="wrap section" id="get">
-      <div class="get">
-        <div>
-          <h2 class="section-title">Get Sarry</h2>
-          <p class="section-intro">For Android phones. Sarry isn't on the Play Store yet, so you install it from a file (an APK).</p>
-          <p class="note"><strong>The download link is coming soon.</strong> It will be right here.</p>
-        </div>
-        <ol class="steps">
+      <div class="get-head">
+        <h2 class="section-title">Get Sarry in 3 steps</h2>
+        <p class="section-intro">For Android phones. Sarry isn't on the Play Store yet, so you install it from a file (an APK).</p>
+        <p class="note"><strong>The download link is coming soon.</strong> It will be right here.</p>
+      </div>
+      <ol class="steps">
           <li><div><strong>Download the Sarry APK</strong><span>Open this page on your Android phone and tap the download link.</span></div></li>
           <li><div><strong>Allow the install</strong><span>Android asks to allow apps from this source. Tap Settings, turn it on, then go back. If Play Protect warns about an unknown app, tap More details, then Install anyway.</span></div></li>
           <li><div><strong>Open Sarry and add your products</strong><span>Type your store's name, then add products by scanning their barcodes or taking photos.</span></div></li>
-        </ol>
-      </div>
+      </ol>
     </section>
 
     <!-- Questions -->
