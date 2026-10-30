@@ -39,6 +39,9 @@
   --sky-day: #f8f5ef;
   --sky-afternoon: #f4f1e2;
   --sky-night: #e9e8f2;
+  --art-outline: #1e3a2b;
+  --link-green: #1b7f4b;
+  --art-cloud: #fffdf7;
 
   --shadow: 0 3px 12px rgba(25, 28, 27, 0.07);
   --shadow-big: 0 18px 40px rgba(25, 28, 27, 0.2);
@@ -88,6 +91,9 @@
     --sky-day: #1b1e1d;
     --sky-afternoon: #20211b;
     --sky-night: #181a24;
+    --art-outline: #d7efe0;
+    --link-green: #4cbf84;
+    --art-cloud: #33403a;
 
     color-scheme: dark;
   }
@@ -416,62 +422,6 @@ a {
   background: var(--wood);
 }
 
-/* ---------- The 4 main things (strip under the store front) ---------- */
-
-.strip {
-  margin: 32px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--card);
-  border-radius: var(--radius-large);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-
-@media (min-width: 820px) {
-  .strip {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-/* Thin lines between the 4 items (left and top edges) */
-.strip li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 18px 16px;
-  box-shadow: -1px 0 0 var(--divider), 0 -1px 0 var(--divider);
-}
-
-/* On phones: icon on top, words under it, so the words don't squeeze */
-@media (max-width: 819px) {
-  .strip li {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-}
-
-.strip picture,
-.strip img {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-}
-
-.strip strong {
-  display: block;
-  font-family: var(--font-title);
-  font-size: 17px;
-}
-
-.strip span {
-  font-size: 14px;
-  color: var(--text-soft);
-}
-
 /* ---------- Phone frame (screenshots go inside) ---------- */
 
 .phone {
@@ -556,12 +506,12 @@ a {
     grid-template-columns: 260px 1fr;
   }
 
-  .moment:nth-child(even) .phone {
+  .moment:nth-child(even) .phone-col {
     order: -1;
   }
 }
 
-.moment .phone {
+.moment .phone-col {
   justify-self: center;
 }
 
@@ -1019,6 +969,485 @@ a {
   .moment-pair {
     grid-template-columns: 1fr 340px;
   }
+}
+
+/* ---------- Floating info cards around the store window ---------- */
+
+.float-card {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #191c1b;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  line-height: 1.25;
+}
+
+.float-card img {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.float-card strong {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 14px;
+}
+
+.float-card span {
+  font-size: 12px;
+  color: #5e6360;
+}
+
+/* Desktop: they stick out past the window's edges */
+.float-low {
+  left: -40px;
+  top: 190px;
+}
+
+.float-sale {
+  right: -36px;
+  top: 430px;
+}
+
+.float-utang {
+  right: -28px;
+  top: 36px;
+}
+
+/* Phones: not on top of the demo. Two small cards in a row between the
+   "Try it" tag and the window, so the window still sits on the counter. */
+@media (max-width: 879px) {
+  /* A 2-column grid: tag on top, the two cards side by side, then the window */
+  .window-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .try-tag {
+    order: 1;
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-bottom: 0;
+  }
+
+  .float-card {
+    position: static;
+    order: 2;
+    min-width: 0;
+    padding: 7px 10px 7px 7px;
+    gap: 7px;
+    box-shadow: none;
+  }
+
+  .window {
+    order: 3;
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+
+  .float-card img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .float-card strong {
+    font-size: 12px;
+  }
+
+  .float-card span {
+    font-size: 11px;
+  }
+
+  .float-utang {
+    display: none;
+  }
+}
+
+/* A short glow when the demo changes a card */
+.float-card.changed {
+  animation: card-changed 240ms ease-out;
+}
+
+@keyframes card-changed {
+  from {
+    box-shadow: 0 0 0 4px #f8c863, 0 10px 24px rgba(0, 0, 0, 0.22);
+  }
+  to {
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  }
+}
+
+/* ---------- Bento grid: what Sarry does ---------- */
+
+.bento-section {
+  padding-top: 40px;
+}
+
+.bento {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    "feature feature"
+    "sell utang"
+    "low report";
+}
+
+@media (min-width: 880px) {
+  .bento {
+    gap: 18px;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    grid-template-areas:
+      "sell feature utang"
+      "low feature report";
+  }
+}
+
+.tile-feature { grid-area: feature; }
+.tile-sell { grid-area: sell; }
+.tile-utang { grid-area: utang; }
+.tile-low { grid-area: low; }
+.tile-report { grid-area: report; }
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border-radius: var(--radius-large);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 150ms ease-out;
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+}
+
+.tile:active {
+  transform: scale(0.98);
+}
+
+/* The cartoon icon on a soft tinted square, like the app's tiles */
+.tile-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+}
+
+.tile-icon img,
+.tile-icon picture {
+  width: 34px;
+  height: 34px;
+}
+
+.tile-sell .tile-icon { background: var(--green-bg); }
+.tile-utang .tile-icon { background: var(--purple-bg); }
+.tile-low .tile-icon { background: var(--red-bg); }
+.tile-report .tile-icon { background: var(--yellow-bg); }
+
+.tile strong {
+  font-family: var(--font-title);
+  font-size: 20px;
+}
+
+.tile-text {
+  font-size: 15px;
+  color: var(--text-soft);
+}
+
+.tile-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--link-green);
+}
+
+.tile-more .arrow {
+  width: 16px;
+  height: 16px;
+  transition: transform 150ms ease-out;
+}
+
+.tile:hover .arrow {
+  transform: translateX(3px);
+}
+
+/* The big green card in the middle, with the app's Home peeking out */
+.tile-feature {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 24px 0;
+  border-radius: var(--radius-large);
+  background: linear-gradient(160deg, #1b7f4b, #0f5c35);
+  color: #ffffff;
+  min-height: 420px;
+}
+
+.tile-feature h2 {
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 800;
+}
+
+.tile-feature p {
+  margin-top: 10px;
+  color: #f0faf4;
+  font-size: 16px;
+}
+
+.feature-phone.phone {
+  width: 70%;
+  max-width: 250px;
+  margin: 24px auto -90px;
+  transform: rotate(-4deg);
+}
+
+/* ---------- Illustrated sky next to each phone ---------- */
+
+.sky {
+  overflow-x: clip;
+}
+
+.phone-col {
+  position: relative;
+  justify-self: center;
+  display: flex;
+  justify-content: center;
+}
+
+.phone-col > .phone,
+.phone-col > .phone-pair {
+  position: relative;
+  z-index: 1;
+}
+
+/* Phone on the right: the drawing sits above its top-left corner, and the other way round */
+.sky-art {
+  position: absolute;
+  top: -44px;
+  left: -70px;
+  width: 150px;
+  z-index: 0;
+}
+
+.moment:nth-child(even) .sky-art {
+  left: auto;
+  right: -70px;
+}
+
+@media (min-width: 820px) {
+  .sky-art {
+    left: -110px;
+  }
+
+  .moment:nth-child(even) .sky-art {
+    right: -110px;
+  }
+}
+
+/* Same drawing style as Sarry's cartoon icons: thick dark outline, flat fills */
+.art-line {
+  fill: none;
+  stroke: var(--art-outline);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art-sun { fill: #f4c542; }
+.art-sun-low { fill: #f39243; }
+.art-cloud { fill: var(--art-cloud); }
+.art-moon { fill: #f4c542; }
+.art-star { fill: #f4c542; }
+
+/* A slight tilt on the day story's phones, alternating left and right */
+.moment .phone-col > .phone {
+  transform: rotate(3deg);
+}
+
+.moment:nth-child(even) .phone-col > .phone {
+  transform: rotate(-3deg);
+}
+
+.phone-pair .phone:first-child {
+  transform: rotate(-4deg);
+}
+
+.phone-pair .phone + .phone {
+  transform: rotate(3deg);
+}
+
+/* ---------- Paper grain on the store front (like a painted sign) ---------- */
+
+.store,
+.cta-section {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Closing band: get Sarry ---------- */
+
+.cta-section {
+  margin-top: 72px;
+  background-color: var(--store-green);
+  color: #ffffff;
+}
+
+.cta {
+  display: grid;
+  gap: 24px;
+  align-items: center;
+  padding-top: 40px;
+  padding-bottom: 48px;
+}
+
+@media (min-width: 880px) {
+  .cta {
+    grid-template-columns: 200px 1fr 300px;
+    gap: 40px;
+  }
+}
+
+.cta-sarry {
+  width: 160px;
+  height: auto;
+  justify-self: center;
+}
+
+@media (min-width: 880px) {
+  .cta-sarry {
+    width: 200px;
+  }
+}
+
+.cta-copy h2 {
+  font-size: clamp(30px, 4.5vw, 44px);
+  font-weight: 800;
+}
+
+.cta-copy p {
+  margin: 12px 0 22px;
+  color: #f0faf4;
+  font-size: 18px;
+  max-width: 32em;
+}
+
+/* The spot where the QR code will go */
+.cta-qr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--radius-large);
+  background: #ffffff;
+  color: #191c1b;
+}
+
+.cta-qr img {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+.cta-qr p {
+  font-size: 14px;
+  color: #5e6360;
+}
+
+.cta-qr strong {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 16px;
+  color: #191c1b;
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+  background: #141716;
+  color: #c3ccc7;
+  font-size: 15px;
+}
+
+.footer-grid {
+  display: grid;
+  gap: 28px;
+  padding-top: 48px;
+  padding-bottom: 32px;
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (min-width: 820px) {
+  .footer-grid {
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+  }
+}
+
+.footer-brand {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 820px) {
+  .footer-brand {
+    grid-column: auto;
+  }
+}
+
+.footer-brand img {
+  height: 40px;
+  width: auto;
+}
+
+.footer-brand p {
+  margin-top: 12px;
+  max-width: 22em;
+}
+
+.site-footer h3 {
+  margin-bottom: 12px;
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.site-footer nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.site-footer a {
+  color: #c3ccc7;
+  text-decoration: none;
+}
+
+.site-footer a:hover {
+  color: #f8c863;
+}
+
+.footer-bottom {
+  padding-top: 18px;
+  padding-bottom: 28px;
+  border-top: 1px solid #2c302e;
+  color: #9ea5a1;
+  font-size: 14px;
 }
 
 /* ---------- Your data stays with you (green band) ---------- */

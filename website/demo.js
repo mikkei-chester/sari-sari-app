@@ -23,6 +23,9 @@ if (demo) {
   const toast = document.querySelector("#demo-toast");
   const toastText = document.querySelector("#demo-toast-text");
   const undoButton = document.querySelector("#demo-undo");
+  // The two floating cards next to the window that follow the demo
+  const chipLow = document.querySelector("#chip-low");
+  const chipSale = document.querySelector("#chip-sale");
 
   // The sample store's numbers (same as the screenshots)
   let drawer = 845;
@@ -69,6 +72,34 @@ if (demo) {
     }, 4000);
   }
 
+  // A floating card gets new text and a short yellow glow
+  function changeCard(textElement, text) {
+    if (!textElement || textElement.textContent === text) {
+      return;
+    }
+    textElement.textContent = text;
+    const card = textElement.closest(".float-card");
+    card.classList.remove("changed");
+    void card.offsetWidth; // restart the glow
+    card.classList.add("changed");
+  }
+
+  // "Running low" shows the item with the least stock (5 or less), like the Low stock list
+  function updateLowCard() {
+    let lowest = null;
+    demo.querySelectorAll(".app-grid button").forEach(function (button) {
+      const stock = Number(button.dataset.stock);
+      if (stock <= 5 && (lowest === null || stock < Number(lowest.dataset.stock))) {
+        lowest = button;
+      }
+    });
+    if (lowest === null) {
+      changeCard(chipLow, "All stocked");
+    } else {
+      changeCard(chipLow, lowest.dataset.name + ": " + lowest.dataset.stock + " left");
+    }
+  }
+
   function updateTotals(oldDrawer) {
     showDrawer(oldDrawer, drawer);
     salesText.textContent = peso(sales);
@@ -102,6 +133,8 @@ if (demo) {
       message = button.dataset.name + " is sold out";
     }
     showToast(message, true);
+    changeCard(chipSale, button.dataset.name + " · " + peso(price));
+    updateLowCard();
   }
 
   function undo() {
@@ -119,6 +152,7 @@ if (demo) {
     showStock(button);
     updateTotals(oldDrawer);
     showToast("Sale taken back", false);
+    updateLowCard();
   }
 
   demo.querySelectorAll(".app-grid button").forEach(function (button) {

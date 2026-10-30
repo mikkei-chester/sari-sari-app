@@ -96,20 +96,61 @@
           </div>
         </div>
       </div>
+      <!-- Little cards floating around the window, like notifications from the app -->
+      <div class="float-card float-low" aria-hidden="true">
+        <img src="icons/low-stock.svg" alt="">
+        <div><strong id="chip-low">Flour: 4 left</strong><span>Running low</span></div>
+      </div>
+      <div class="float-card float-sale" aria-hidden="true">
+        <img src="icons/sell.svg" alt="">
+        <div><strong id="chip-sale">Sugar · ₱5.00</strong><span>Last sale</span></div>
+      </div>
+      <div class="float-card float-utang" aria-hidden="true">
+        <img src="icons/utang.svg" alt="">
+        <div><strong>Aling Rosa paid</strong><span>Utang · ₱45.00</span></div>
+      </div>
       </div>
     </section>
   </div>
   <div class="counter" aria-hidden="true"></div>
 
-  <!-- The 4 main things, right under the store front -->
-  <div class="wrap">
-    <ul class="strip">
-      <li><picture><source srcset="icons/sell-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/sell.svg" alt=""></picture><div><strong>Sell</strong><span>One tap or scan</span></div></li>
-      <li><picture><source srcset="icons/utang-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/utang.svg" alt=""></picture><div><strong>Utang</strong><span>Who owes what</span></div></li>
-      <li><picture><source srcset="icons/low-stock-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/low-stock.svg" alt=""></picture><div><strong>Low stock</strong><span>Know what to buy</span></div></li>
-      <li><picture><source srcset="icons/insights-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/insights.svg" alt=""></picture><div><strong>Report</strong><span>Sales and tubo</span></div></li>
-    </ul>
-  </div>
+  <!-- What Sarry does: a bento grid of tiles around one big green card -->
+  <section class="wrap bento-section" aria-labelledby="bento-title">
+    <div class="bento">
+      <div class="tile-feature">
+        <h2 id="bento-title">Everything the counter needs, in one app</h2>
+        <p>Selling, utang, stock and the day's money. Works offline, on one shared phone.</p>
+        <div class="feature-phone phone">
+          <div class="screen"><img src="screens/home.webp" alt="Sarry's Home screen: today's cash in the drawer, sales, utang balance and quick actions" width="540" height="1200" loading="lazy"></div>
+        </div>
+      </div>
+      <a class="tile tile-sell" href="#selling">
+        <span class="tile-icon"><picture><source srcset="icons/sell-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/sell.svg" alt=""></picture></span>
+        <strong>Sell</strong>
+        <span class="tile-text">One tap or scan. Stock goes down by itself.</span>
+        <span class="tile-more">See how <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="tile tile-utang" href="#utang">
+        <span class="tile-icon"><picture><source srcset="icons/utang-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/utang.svg" alt=""></picture></span>
+        <strong>Utang</strong>
+        <span class="tile-text">Every suki's balance, with limits and reminders.</span>
+        <span class="tile-more">See how <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="tile tile-low" href="#morning">
+        <span class="tile-icon"><picture><source srcset="icons/low-stock-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/low-stock.svg" alt=""></picture></span>
+        <strong>Low stock</strong>
+        <span class="tile-text">Know what to buy before you go to the market.</span>
+        <span class="tile-more">See how <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="tile tile-report" href="#closing">
+        <span class="tile-icon"><picture><source srcset="icons/insights-dark.svg" media="(prefers-color-scheme: dark)"><img src="icons/insights.svg" alt=""></picture></span>
+        <strong>Report</strong>
+        <span class="tile-text">Sales, tubo, best sellers and busy hours.</span>
+        <span class="tile-more">See how <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+    </div>
+  </section>
+
     <!-- The main story: one day at the store. Its background follows the time of day
          as you scroll (demo.js sets data-sky). -->
     <section class="sky" id="day" data-sky="dawn">
@@ -122,7 +163,7 @@
 
       <div class="day">
 
-        <article class="moment moment-pair" data-sky="dawn">
+        <article id="morning" class="moment moment-pair" data-sky="dawn">
           <div>
             <p class="time"><img class="moment-sarry" src="images/sarry-listahan.webp" alt="" width="64" height="64">6:00 AM</p>
             <h3>Know what to buy before you go to the market</h3>
@@ -138,6 +179,12 @@
               </li>
             </ul>
           </div>
+          <div class="phone-col">
+            <svg class="sky-art" viewBox="0 0 140 90" aria-hidden="true">
+              <path class="art-line" d="M8 70H132"/>
+              <path class="art-sun art-line" d="M42 70a28 28 0 0 1 56 0Z"/>
+              <path class="art-line" d="M70 30v-12M44 40l-8-8M96 40l8-8M30 58H18M110 58h12"/>
+            </svg>
           <div class="phone-pair">
           <div class="phone phone-small">
             <div class="screen"><img src="screens/low-stock.webp" alt="Low stock list: Sugar has 5 left, with a +5 restock button" width="540" height="1200" loading="lazy"></div>
@@ -146,9 +193,10 @@
             <div class="screen"><img src="screens/shopping-list.webp" alt="Shopping list with the total to spend, eggs and sugar to buy" width="540" height="1200" loading="lazy"></div>
           </div>
           </div>
+          </div>
         </article>
 
-        <article class="moment" data-sky="day">
+        <article id="selling" class="moment" data-sky="day">
           <div>
             <p class="time"><img class="moment-sarry" src="images/sarry-scanning.webp" alt="" width="64" height="64">10:00 AM</p>
             <h3>Sell in one tap, even when the line is long</h3>
@@ -172,12 +220,19 @@
               </li>
             </ul>
           </div>
+          <div class="phone-col">
+            <svg class="sky-art" viewBox="0 0 140 90" aria-hidden="true">
+              <circle class="art-sun art-line" cx="96" cy="32" r="16"/>
+              <path class="art-line" d="M96 8v-5M96 61v-5M72 32h-5M125 32h-5M79 15l-4-4M113 15l4-4M79 49l-4 4M113 49l4 4"/>
+              <path class="art-cloud art-line" d="M46 76a12 12 0 0 1 10-16 16 16 0 0 1 30-4 11 11 0 0 1 14 12 9 9 0 0 1-2 8Z"/>
+            </svg>
           <div class="phone phone-small">
             <div class="screen"><img src="screens/scan-to-sell.webp" alt="Scan to sell: the camera with a Snap button, and the customer's total below" width="540" height="1200" loading="lazy"></div>
           </div>
+          </div>
         </article>
 
-        <article class="moment" data-sky="afternoon">
+        <article id="utang" class="moment" data-sky="afternoon">
           <div>
             <p class="time"><img class="moment-sarry" src="images/sarry-pointing.webp" alt="" width="64" height="64">2:00 PM</p>
             <h3>Utang without the lost notebook</h3>
@@ -194,12 +249,18 @@
             <p class="notebook-hint">Tap a name to mark it paid.</p>
             <p class="notebook-note">Set a limit for each person, see who is overdue, send a polite reminder, and accept a little at a time.</p>
           </div>
+          <div class="phone-col">
+            <svg class="sky-art" viewBox="0 0 140 90" aria-hidden="true">
+              <circle class="art-sun-low art-line" cx="40" cy="44" r="18"/>
+              <path class="art-cloud art-line" d="M30 78a13 13 0 0 1 11-17 18 18 0 0 1 33-5 12 12 0 0 1 16 13 10 10 0 0 1-2 9Z"/>
+            </svg>
           <div class="phone phone-small">
             <div class="screen"><img src="screens/utang.webp" alt="Utang screen: the total owed and each person's balance" width="540" height="1200" loading="lazy"></div>
           </div>
+          </div>
         </article>
 
-        <article class="moment" data-sky="night">
+        <article id="closing" class="moment" data-sky="night">
           <div>
             <p class="time"><img class="moment-sarry" src="images/sarry-counting.webp" alt="" width="64" height="64">9:00 PM</p>
             <h3>Close the day and see what you earned</h3>
@@ -215,8 +276,15 @@
               </li>
             </ul>
           </div>
+          <div class="phone-col">
+            <svg class="sky-art" viewBox="0 0 140 90" aria-hidden="true">
+              <path class="art-moon art-line" d="M86 12a30 30 0 1 0 24 48 24 24 0 1 1-24-48Z"/>
+              <path class="art-star art-line" d="M124 18l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/>
+              <path class="art-star art-line" d="M124 70l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/>
+            </svg>
           <div class="phone phone-small">
             <div class="screen"><img src="screens/sales-report.webp" alt="Sales report: net tubo, total sales, cash in drawer and how customers paid" width="540" height="1200" loading="lazy"></div>
+          </div>
           </div>
         </article>
 
@@ -330,14 +398,49 @@
       </div>
     </section>
 
+    <!-- Closing band: the store front again, with Sarry celebrating -->
+    <section class="cta-section" aria-labelledby="cta-title">
+      <div class="awning" aria-hidden="true"></div>
+      <div class="wrap cta">
+        <img class="cta-sarry" src="images/sarry-celebrate.webp" alt="" width="240" height="240" loading="lazy">
+        <div class="cta-copy">
+          <h2 id="cta-title">Ready for your counter?</h2>
+          <p>Selling, utang and stock in one app that works offline. Made in a real sari-sari store.</p>
+          <a class="button button-yellow" href="#get">How to get Sarry</a>
+        </div>
+        <!-- When the download link is ready, this becomes the QR code to scan with a phone -->
+        <div class="cta-qr">
+          <img src="icons/qr.svg" alt="" width="48" height="48">
+          <p><strong>Download link coming soon</strong>It will be here, with a QR code for your phone.</p>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <footer class="wrap footer">
-    <span>Sarry, made for sari-sari stores in the Philippines.</span>
-    <nav aria-label="Footer">
-      <a href="privacy.html">Privacy</a>
-      <a href="#get">Get Sarry</a>
-    </nav>
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <img src="icons/logo/sarry-logo-white.png" alt="Sarry" width="134" height="44" loading="lazy">
+        <p>Made for sari-sari stores in the Philippines, in a real one.</p>
+      </div>
+      <nav aria-label="Sarry">
+        <h3>Sarry</h3>
+        <a href="#day">What it does</a>
+        <a href="#get">Get Sarry</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <nav aria-label="Help">
+        <h3>Help</h3>
+        <a href="#get">How to install</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+      <div>
+        <h3>Contact</h3>
+        <p>Coming soon</p>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">© 2026 Sarry</div>
   </footer>
 
   <script src="demo.js"></script>

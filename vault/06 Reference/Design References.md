@@ -43,3 +43,12 @@ Desktop (1280) + phone (390) full-page screenshots, taken with Playwright for [[
 | Maya (`maya-*`) | 4 icon + one-word features in a row right after the hero; a closing "Get the app" band at the bottom |
 | GrowSari (`growsari-*`) | Closest audience (sari-sari owners): the cartoon tindera is the brand, "Super Tindera" pride, store-owner testimonials. Too busy and orange-heavy to copy |
 | Square POS (`square-pos-*`) | Calm: big headline, lots of white space, rows divided by thin lines with "Learn more +" |
+
+## From Mikkei: website references (2026-10-30, `website/reference/`)
+| File | What we took |
+|---|---|
+| `reference-1.webp` Curely (full app landing page) | Floating info cards around the hero phone, bento feature grid (tall colored card with a phone in the middle), closing download band with a QR, fuller footer with columns. Skipped: pricing, stock-photo testimonials |
+| `reference-2.webp` Fluxor (sky, clouds, paper planes) | Illustrated world + grain texture → drawn sun / clouds / moon in the day story, paper grain on the store front |
+| `reference-3.webp` Elara (editorial) | Slightly tilted phone overlapping cards |
+| `reference-4.webp` Banky (dark fintech) | Big type, one phone at an angle. Skipped: dark purple mood, "+12K users" style made-up numbers |
+Mikkei picked all four ideas + slight phone tilt; no reviews until there are real ones → [[Website references round 2]]
