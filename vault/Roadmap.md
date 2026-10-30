@@ -1,6 +1,6 @@
 ---
-updated: 2026-10-30
-last_commit: 86af625 (vault: wrap 2026-10-29), branch feature/1.8
+updated: 2026-10-31
+last_commit: 94d852e (Website: Sarry-style art, clean shelf products), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
@@ -12,8 +12,9 @@ last_commit: 86af625 (vault: wrap 2026-10-29), branch feature/1.8
 **Version:** 1.7.0 / versionCode 11, never built yet. Branch `feature/1.8` (the name only; it ships as 1.7.0 on Sun 2026-11-01). Last shipped: 1.5.0.
 **▶ Current conversation: Test pass 1.7.0** → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features (all listed in [[Release 1.7.0]]).
-**Not pushed to GitHub:** ask first. Rotate the Stitch API key (pasted in a chat 2026-10-30).
+**Pushed to GitHub:** `feature/1.8`, up to date (2026-10-31). Rotate the Stitch API key (pasted in a chat 2026-10-30).
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
+**Website: paused for now (Mikkei, 2026-10-31).** Good enough for the moment, more changes will come later. Next session is about the **app**. Committed and pushed. The six originals with real brand logos in `assets/imgs/sarry-cartoon-assets/products/` are git-ignored: never commit or publish them. See [[Website look - dark hero, light page]].
 The old long version of this part: [[Roadmap history]].
 
 ## Code map (what exists right now)
@@ -74,7 +75,7 @@ The old long version of this part: [[Roadmap history]].
 | `src/components/NothingPhotosCard.tsx` | "Not an item" photos (Snap test, max 8). snap.ts: `NOTHING_ID` 0 in `scoreSnap`, `NOTHING_LEAD`, `SnapResult.nothing` / `.nothingScore`, `saveNothingEmbedding`, `forgetLearnedPhoto(id)` (Undo, via `learnedSaleRef`). db: `getNothingPhotos`, `addNothingPhoto`, `setNothingEmbedding`, `deleteNothingPhoto` (v18 `snap_nothing`) |
 | `src/components/LiveScanner.tsx` + `src/cameraFacing.ts` | VisionCamera v5 live camera for Scan to sell + Counter Mode (`onScanned`, `onFrame(LiveFrame)`, `handsFree`, `paused`, `overlay`); frames → `embedLiveFrame` → `findTopForLook` / `HandsFreeSnap.lookAt`. Loaded with `require` only outside Expo Go. `cameraFacing.ts`: `knownFacing`, `loadFacing`, `saveFacing` (shared with BarcodeScanner) | Camera runs only while the screen shows + app in front (`useIsFocused` + `AppState`), `onError` skips "Camera is not active"; only a real barcode pauses hands-free. Sarry Dev readout: `frameInfo` (light · spread) + `scoresNote`.
 | `src/components/SnapChoices.tsx` | 3 big Snap tiles under the camera (`result`, `onPick`, `onNone`), Scan to sell + Counter Mode. snap.ts 1.8: `embedImage(uri, knownSize)`, `prepareSnap(db)`, memory cache, `learnFromSnap`, `SnapResult.clearWinner` / `.snap`, `SNAP_AUTO_*`, `HABIT_BONUS`, `LEARNED_MAX`. db: `getLearnedSnapPhotos`, `countLearnedSnapPhotos`, `getSalesAroundThisHour`, `addSnapPhoto(…, learned)` |
-| `website/` | Store-owner website (plain HTML + CSS, not part of the app): `index.html`, `privacy.html`, `styles.css` (DESIGN.md colors as CSS variables, dark via `prefers-color-scheme`), `icons/` made by `scripts/make-icons.mjs` from `cartoonIcons.ts`, `images/` (logo, mascot). `website/.claude/skills/impeccable` = web-only design skill |
+| `website/` | Store-owner website (plain HTML + CSS + JS, no build, not part of the app): `index.html`, `privacy.html`, `404.html`, `styles.css`, `site.js`, `images/sarry/` (moves, from `scripts/make-sarry-moves.py`), `images/art/` (shelf, sky and flag art, from `scripts/make-website-art.py`), `icons/`, `screens/`. Light only. History: [[Website look - dark hero, light page]] |
 | `src/search.ts` | `productMatches(product, searchText)`: name or any of `otherNames` contains the text (Home search, Catalogue, ProductPicker) |
 | `src/components/PaymentQr.tsx` | `<PaymentQr wallet amount size emptyText />`: my QR with the amount inside (qrph `withAmount` + react-native-qrcode-svg), else the QR picture. In `ReceiptModal` and the customer screen's big QR |
 | `src/qrph.ts` | QR Ph text (GCash / Maya): `readQrPh(text)` → `QrPhResult` (union: ok + pieces, or reason; checksum must match), `withAmount(text, amount)` → new text with piece 54 + `01`=`12` + new CRC-16 checksum, or null |

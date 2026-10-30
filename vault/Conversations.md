@@ -1,5 +1,5 @@
 ---
-updated: 2026-10-30
+updated: 2026-10-31
 ---
 # Conversations
 
@@ -21,7 +21,7 @@ updated: 2026-10-30
 ## Parked (not a conversation yet)
 Bundle prices (3 for ₱25), price history, profit per product, expiry dates, "Help & words" screen
 (waiting for an OK), APK size trim ([[Phase 6 - APK Size Trim]]), two phones sharing data, new skills
-to check. **A new idea that comes up in the middle of a conversation goes here; it isn't built then.**
+to check; website: test on a real cheap Android phone, keep or remove the shelf's hanging sachets, seals at 34% if 40% hides the products too much, show the shelf to real store owners. **A new idea that comes up in the middle of a conversation goes here; it isn't built then.**
 
 ## Rules
 - One row per conversation. Don't mix app work and website work.

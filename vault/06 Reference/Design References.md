@@ -53,3 +53,14 @@ Desktop (1280) + phone (390) full-page screenshots, taken with Playwright for [[
 | `reference-4.webp` Banky (dark fintech) | Big type, one phone at an angle. Skipped: dark purple mood, "+12K users" style made-up numbers |
 Mikkei picked all four ideas + slight phone tilt; no reviews until there are real ones → [[Website references round 2]]
 - 2026-10-30 · Stitch · project "Sarry App Marketing Site" (desktop + mobile from [[Stitch prompt - website]]) · took the day cards, 4 promise cards, 3 step cards, FAQ cards, 2 x 2 "easy" grid; skipped its made-up numbers and Taglish (for now) → [[Website ideas from Stitch]]
+
+## Web research (2026-10-30, 30-minute pass, patterns only, nothing copied)
+- Duolingo shape language (blog.duolingo.com/shape-language-duolingos-art-style): few bold rounded shapes, clear silhouettes, exaggeration, space around art, illustrations that tell a small story. Used for the Sarry-style sky.
+- Headspace (blakecrosley.com/guides/design/headspace): warm off-white instead of pure white, color-tinted shadows, big color blocks, characters always doing something. Used: warm page color, tinted shadows, colored sections.
+- App landing pages (applaunchflow.com/blog/mobile-app-landing-page-examples-2026): one primary action, screens as an ordered story, proof only if verifiable; with no reviews, use workflow demos and a clear maker identity. Used: Made behind a real counter card.
+- Conversion examples (klientboost.com/cro/mobile-app-landing-page): repeat the CTA near the end, desktop QR (Cash App) once a link exists. Used: phone bottom button; QR waits for the download link.
+- Round 2 (same day): budget Android + slow data (odphp.health.gov digital deserts; simonwillison.net web performance budgets): load only what shows first, test on cheap phones. Used: trimmed first load ~800 KB -> ~510 KB.
+- Share previews (developers.facebook.com sharing images): 1200 x 630, og:image width/height tags, full https address once online. Used: images/share.jpg + og tags (scripts/make-share-image.py).
+- Carousels (smashingmagazine.com carousel UX; baymard.com carousel on mobile): manual control, swipe on touch, arrow keys, labeled buttons, no autoplay. Used: swipe + arrow keys on the feature fan.
+- GCash / Maya: no homepage teardown found, only app case studies (theuxda.com); takeaway is to stay with patterns people already know, so nothing new was added.
+- Mikkei's SVGator Sarry moves (`assets/sarry-animations/sarry-svgator.zip`, 2026-10-30): eight small moves of her real model, now the website's only Sarry animations. Mikkei asked for less whitespace, fewer repeated patterns and better shelf products in the same message.
