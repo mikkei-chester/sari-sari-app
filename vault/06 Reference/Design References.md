@@ -44,7 +44,7 @@ Desktop (1280) + phone (390) full-page screenshots, taken with Playwright for [[
 | GrowSari (`growsari-*`) | Closest audience (sari-sari owners): the cartoon tindera is the brand, "Super Tindera" pride, store-owner testimonials. Too busy and orange-heavy to copy |
 | Square POS (`square-pos-*`) | Calm: big headline, lots of white space, rows divided by thin lines with "Learn more +" |
 
-## From Mikkei: website references (2026-10-30, `website/reference/`)
+## From Mikkei: website references (2026-10-30, `design/references/website/from-mikkei/`)
 | File | What we took |
 |---|---|
 | `reference-1.webp` Curely (full app landing page) | Floating info cards around the hero phone, bento feature grid (tall colored card with a phone in the middle), closing download band with a QR, fuller footer with columns. Skipped: pricing, stock-photo testimonials |

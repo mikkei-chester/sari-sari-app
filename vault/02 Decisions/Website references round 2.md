@@ -4,7 +4,7 @@ date: 2026-10-30
 # Website references round 2
 
 ## Question
-Mikkei sent 4 website references (`website/reference/`: Curely, Fluxor, Elara, Banky). What do we take from them?
+Mikkei sent 4 website references (`design/references/website/from-mikkei/`: Curely, Fluxor, Elara, Banky). What do we take from them?
 
 ## Options
 Floating info cards, bento feature grid, illustrated sky + grain, closing download band + footer (all from the references); tilted phones or straight; a reviews section.
