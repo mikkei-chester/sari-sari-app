@@ -242,8 +242,8 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   if (!permission.granted) {
     return (
       <View style={styles.center}>
-        <Text style={styles.message}>The camera is needed to scan barcodes.</Text>
-        <Button title="Allow camera" cartoon="camera" color="blue" onPress={requestPermission} />
+        <Text style={styles.message}>{t("scanner.needCamera")}</Text>
+        <Button title={t("scanner.allowCamera")} cartoon="camera" color="blue" onPress={requestPermission} />
       </View>
     );
   }
@@ -258,7 +258,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
   let frameHeight = FRAME_SIZE * 0.7;
   if (box !== null) {
     const sideRoom = hasSnap ? 70 : 16; // the buttons' column on the right (both sides, to stay centered)
-    const bottomRoom = hasSnap ? 58 : 16; // the Snap pill (top too, to stay centered)
+    const bottomRoom = 16; // Snap and the buttons stand in the side columns now
     frameWidth = Math.max(100, Math.min(FRAME_SIZE, box.width - sideRoom * 2));
     frameHeight = Math.max(60, Math.min(FRAME_SIZE * 0.7, box.height - bottomRoom * 2));
   }
@@ -301,29 +301,36 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
         ) : null}
       </View>
 
-      {/* Snap: a small white pill in the bottom-left corner, for items with
-          no barcode (the middle stays clear for the item and the hint) */}
+      {/* Snap: a round button on the left, across from the controls, so
+          nothing sits on the frame's corners */}
       {props.onSnap !== undefined ? (
-        <View style={styles.snapRow} pointerEvents="box-none">
+        <View style={styles.snapColumn} pointerEvents="box-none">
           <Pressable
-            style={({ pressed }) => [styles.snapPill, pressed || snapping ? styles.snapPressed : null]}
+            style={({ pressed }) => [styles.snapRound, pressed || snapping ? styles.snapPressed : null]}
             onPress={handleSnap}
             disabled={snapping || found}
-            hitSlop={10} // a bigger tap area than it looks
+            hitSlop={8} // a bigger tap area than it looks
             accessibilityRole="button"
             accessibilityLabel={t("scanner.snapLabel")}
           >
-            <SarryIcon name="camera" size={font(18)} />
-            <Text style={styles.snapText}>{t("scanner.snap")}</Text>
+            <SarryIcon name="camera" size={24} />
           </Pressable>
+          <Text style={styles.snapLabel} numberOfLines={1} pointerEvents="none">
+            {t("scanner.snap")}
+          </Text>
         </View>
       ) : null}
 
       {/* Round buttons on the camera: zoom and flashlight */}
       {/* With Snap, the round buttons stand in a column on the right, away
           from the frame and the Snap pill */}
-      <View style={[styles.controls, hasSnap ? styles.controlsSide : null]}>
-        <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)}>
+      <View style={[styles.controls, hasSnap ? styles.controlsSide : null]} pointerEvents="box-none">
+        <Pressable
+          style={styles.control}
+          onPress={() => setZoomed(!zoomed)}
+          accessibilityRole="button"
+          accessibilityLabel={t("scanner.zoom")}
+        >
           <Text style={styles.controlText}>{zoomed ? "2×" : "1×"}</Text>
         </Pressable>
         {facing === "back" ? (
@@ -331,7 +338,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
             style={styles.control}
             onPress={() => setTorchOn(!torchOn)}
             accessibilityRole="button"
-            accessibilityLabel="Flashlight"
+            accessibilityLabel={t("scanner.flashlight")}
           >
             <Icon name={torchOn ? "flashlight-on" : "flashlight-off"} size={20} color={colors.white} />
           </Pressable>
@@ -412,36 +419,41 @@ function makeStyles({ colors, font }: Theme) {
       textShadowColor: "rgba(0, 0, 0, 0.6)", // readable on any background
       textShadowRadius: 4,
     },
-    snapRow: {
+    // Snap's column on the left, the same height as the controls on the right
+    snapColumn: {
       position: "absolute",
-      left: 12,
-      right: 12,
-      bottom: 12,
-      flexDirection: "row",
+      left: 6,
+      top: 0,
+      bottom: 0,
       alignItems: "center",
-      gap: 10,
+      justifyContent: "center",
     },
-    snapPill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      minHeight: 36, // grows with Large / Extra large text
-      paddingHorizontal: 12,
-      borderRadius: 999,
+    snapRound: {
+      width: 46,
+      height: 46,
+      borderRadius: 23,
       backgroundColor: colors.white, // white on the camera, like a phone's buttons
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    snapLabel: {
+      marginTop: 3,
+      color: colors.white,
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      textShadowColor: "rgba(0, 0, 0, 0.7)",
+      textShadowRadius: 4,
     },
     snapPressed: {
       opacity: 0.6,
     },
-    snapText: {
-      color: colors.black, // on the white pill (stays dark in dark mode)
-      fontSize: font(13),
-      fontFamily: fonts.label,
-    },
     controlsSide: {
-      bottom: undefined,
-      top: 12,
+      right: 8,
+      top: 0,
+      bottom: 0,
       flexDirection: "column",
+      justifyContent: "center",
+      gap: 6,
     },
     controls: {
       position: "absolute",

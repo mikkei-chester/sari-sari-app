@@ -347,9 +347,13 @@ export default function LiveScanner(props: LiveScannerProps) {
   // square of the camera picture, and the preview fills the area's width,
   // so that square is as wide as the area. (Never taller than the area.)
   const boxSide = Math.min(area.width * SNAP_BOX, area.height * 0.95);
-  // The hint needs ~24 px free under the box; a short camera (Counter Mode)
-  // doesn't have it, and there the message under the camera says it anyway
-  const roomForHint = (area.height - boxSide) / 2 >= 24;
+  // A long label (the guided camera's "Take it now") is a pill under the box;
+  // otherwise Snap is a round button on the left, across from the controls
+  const pillBelow = props.pillLabel !== undefined;
+  // The hint needs room under the box (and above that pill); a short camera
+  // (Counter Mode) doesn't have it, and there the message under the camera says it
+  const spaceBelowBox = (area.height - boxSide) / 2;
+  const roomForHint = spaceBelowBox >= (pillBelow ? 84 : 24);
 
   return (
     <View
@@ -377,30 +381,52 @@ export default function LiveScanner(props: LiveScannerProps) {
         </View>
       </View>
 
-      {/* Bottom row: Snap + the hint beside it. In one row, the hint can't
-          fall off the bottom of a short camera (Counter Mode) */}
-      <View style={styles.bottomRow} pointerEvents="box-none">
-        {/* Snap: the next frame goes to Snap at once (no photo is taken) */}
-        <Pressable
-          style={({ pressed }) => [styles.snapPill, pressed ? styles.pressed : null]}
-          onPress={() => shared.snapWanted.setBlocking(true)}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={t("scanner.snapLabel")}
+      {/* The hint, centered under the box */}
+      {roomForHint ? (
+        <Text
+          style={[styles.aimText, { top: (area.height + boxSide) / 2 + 4 }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          pointerEvents="none"
         >
-          <SarryIcon name="camera" size={font(18)} />
-          <Text style={styles.snapText}>{props.pillLabel ?? t("scanner.snap")}</Text>
-        </Pressable>
-        {roomForHint ? (
-          <Text style={styles.aimText} numberOfLines={1} adjustsFontSizeToFit pointerEvents="none">
-            {found ? t("scanner.found") : t("scanner.holdHere")}
+          {found ? t("scanner.found") : t("scanner.holdHere")}
+        </Text>
+      ) : null}
+
+      {/* Snap: the next frame goes to Snap at once (no photo is taken) */}
+      {pillBelow ? (
+        <View style={styles.pillRow} pointerEvents="box-none">
+          <Pressable
+            style={({ pressed }) => [styles.snapPill, pressed ? styles.pressed : null]}
+            onPress={() => shared.snapWanted.setBlocking(true)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={props.pillLabel}
+          >
+            <SarryIcon name="camera" size={font(18)} />
+            <Text style={styles.snapText}>{props.pillLabel}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.snapColumn} pointerEvents="box-none">
+          <Pressable
+            style={({ pressed }) => [styles.snapRound, pressed ? styles.pressed : null]}
+            onPress={() => shared.snapWanted.setBlocking(true)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("scanner.snapLabel")}
+          >
+            <SarryIcon name="camera" size={24} />
+          </Pressable>
+          <Text style={styles.snapLabel} numberOfLines={1} pointerEvents="none">
+            {t("scanner.snap")}
           </Text>
-        ) : null}
-      </View>
+        </View>
+      )}
 
       {/* Zoom, flashlight, front / back: a column on the right */}
-      <View style={styles.controls}>
-        <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Zoom">
+      <View style={styles.controls} pointerEvents="box-none">
+        <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("scanner.zoom")}>
           <Text style={styles.controlText}>{zoomed ? "2×" : "1×"}</Text>
         </Pressable>
         {facing === "back" ? (
@@ -409,7 +435,7 @@ export default function LiveScanner(props: LiveScannerProps) {
             hitSlop={6}
             onPress={() => setTorchOn(!torchOn)}
             accessibilityRole="button"
-            accessibilityLabel="Flashlight"
+            accessibilityLabel={t("scanner.flashlight")}
           >
             <Icon name={torchOn ? "flashlight-on" : "flashlight-off"} size={20} color={colors.white} />
           </Pressable>
@@ -483,7 +509,9 @@ function makeStyles({ colors, font }: Theme) {
       borderBottomRightRadius: 12,
     },
     aimText: {
-      flex: 1,
+      position: "absolute",
+      left: 0,
+      right: 0,
       textAlign: "center",
       color: colors.white,
       fontSize: font(13),
@@ -491,14 +519,12 @@ function makeStyles({ colors, font }: Theme) {
       textShadowColor: "rgba(0, 0, 0, 0.6)",
       textShadowRadius: 4,
     },
-    bottomRow: {
+    pillRow: {
       position: "absolute",
-      left: 12,
-      right: 12,
+      left: 0,
+      right: 0,
       bottom: 12,
-      flexDirection: "row",
       alignItems: "center",
-      gap: 8,
     },
     snapPill: {
       flexDirection: "row",
@@ -508,6 +534,31 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 12,
       borderRadius: 999,
       backgroundColor: colors.white,
+    },
+    // Snap's column on the left, the same height as the controls on the right
+    snapColumn: {
+      position: "absolute",
+      left: 6,
+      top: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    snapRound: {
+      width: 46,
+      height: 46,
+      borderRadius: 23,
+      backgroundColor: colors.white,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    snapLabel: {
+      marginTop: 3,
+      color: colors.white,
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      textShadowColor: "rgba(0, 0, 0, 0.7)",
+      textShadowRadius: 4,
     },
     pressed: {
       opacity: 0.6,
@@ -522,8 +573,10 @@ function makeStyles({ colors, font }: Theme) {
     controls: {
       position: "absolute",
       right: 8,
-      top: 8,
-      gap: 8,
+      top: 0,
+      bottom: 0,
+      justifyContent: "center",
+      gap: 6,
     },
     control: {
       width: 36,

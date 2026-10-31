@@ -37,6 +37,7 @@ import Gradient from "@/components/Gradient";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import Icon, { MIconName } from "@/components/Icon";
+import { useAskStartCounter } from "@/components/AppLock";
 import LastSaleBar from "@/components/LastSaleBar";
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
@@ -666,6 +667,7 @@ export default function Index() {
   // The sale that toast is about, for its UNDO button (null = no button)
   const [toastSale, setToastSale] = useState<RecentSale | null>(null);
   // Sales close together, added up for the toast (a ref: it never redraws by itself)
+  const askStartCounter = useAskStartCounter();
   const runningRef = useRef({ total: 0, count: 0, at: 0, lastAmount: 0 });
   // The waiting refresh after a sale (see refreshAfterSale)
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1488,7 +1490,7 @@ export default function Index() {
       title: t("home.counterTile"),
       subtitle: t("home.counterSub"),
       tone: "green",
-      onPress: () => router.push("/security"),
+      onPress: askStartCounter,
     },
     {
       icon: "qr-code-2",

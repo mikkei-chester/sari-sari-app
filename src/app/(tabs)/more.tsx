@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
-import Icon, { MIconName } from "@/components/Icon";
+import { useAskStartCounter } from "@/components/AppLock";
+import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import PressableScale from "@/components/PressableScale";
@@ -14,118 +15,61 @@ import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting } f
 import { daysSince, localDateText } from "@/dates";
 import { hasPin, isLockEnabled } from "@/lock";
 import { logSpeed } from "@/speedLog";
-import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { snapNeedsDevBuild } from "@/snap";
 
-// The soft color pairs for the icon tiles
-type Tone = "green" | "blue" | "purple" | "yellow" | "red" | "grey";
-
-function toneColors(colors: Colors, tone: Tone): { background: string; color: string } {
-  if (tone === "green") return { background: colors.greenBg, color: colors.green };
-  if (tone === "blue") return { background: colors.blueBg, color: colors.blue };
-  if (tone === "purple") return { background: colors.purpleBg, color: colors.purple };
-  if (tone === "yellow") return { background: colors.yellowBg, color: colors.orange };
-  if (tone === "red") return { background: colors.redBg, color: colors.red };
-  return { background: colors.greyBg, color: colors.textSoft };
-}
-
-// One tool card in the 2-column grid (Stitch "Iba Pa"): an icon tile and an
-// arrow on top, the name, one line about it, and maybe a status line
-type ToolProps = {
-  icon: MIconName;
-  cartoon?: CartoonIconName; // Sarry's cartoon icon (used instead of `icon`)
-  tone: Tone;
+// One row: its cartoon, its name, one line about it, and maybe a warning line
+// or a small on / off on the right
+type RowProps = {
+  cartoon: CartoonIconName;
   title: string;
   description: string;
-  status?: string;
-  statusTone?: "red" | "green" | "purple";
-  onPress: () => void;
-};
-
-function Tool(props: ToolProps) {
-  const { colors, font } = useTheme();
-  const styles = useStyles(makeStyles);
-  const tone = toneColors(colors, props.tone);
-  let statusColor = colors.textSoft;
-  if (props.statusTone === "red") statusColor = colors.red;
-  if (props.statusTone === "green") statusColor = colors.green;
-  if (props.statusTone === "purple") statusColor = colors.purple;
-  return (
-    <PressableScale style={styles.tool} onPress={props.onPress} accessibilityLabel={`${props.title}. ${props.description}`}>
-      <View style={styles.toolTop}>
-        <View style={[styles.toolIcon, { backgroundColor: tone.background }]}>
-          {props.cartoon !== undefined ? (
-            <SarryIcon name={props.cartoon} size={font(26)} />
-          ) : (
-            <Icon name={props.icon} size={font(20)} color={tone.color} />
-          )}
-        </View>
-        <Icon name="arrow-forward" size={font(18)} color={colors.textMuted} />
-      </View>
-      <Text style={styles.toolTitle} numberOfLines={1}>
-        {props.title}
-      </Text>
-      <Text style={styles.toolDescription} numberOfLines={2}>
-        {props.description}
-      </Text>
-      {props.status !== undefined ? (
-        <View style={styles.statusRow}>
-          <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-          <Text style={[styles.statusText, { color: statusColor }]} numberOfLines={1}>
-            {props.status}
-          </Text>
-        </View>
-      ) : null}
-    </PressableScale>
-  );
-}
-
-// One row of the Settings card: icon, name, one line, and something on the right
-type SettingRowProps = {
-  icon: MIconName;
-  cartoon?: CartoonIconName; // Sarry's cartoon icon (used instead of `icon`)
-  title: string;
-  description: string;
+  status?: string; // a dot and a short line, e.g. "Never backed up"
+  statusTone?: "red" | "green";
   right?: string; // e.g. "On"
-  last?: boolean;
+  last?: boolean; // the last row in a card has no line under it
   onPress: () => void;
 };
 
-function SettingRow(props: SettingRowProps) {
+function Row(props: RowProps) {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
+  const statusColor = props.statusTone === "green" ? colors.green : colors.red;
   return (
     <PressableScale
-      style={[styles.settingRow, props.last ? null : styles.settingLine]}
+      style={[styles.row, props.last ? null : styles.rowLine]}
       onPress={props.onPress}
-      accessibilityLabel={`${props.title}. ${props.description}`}
+      accessibilityLabel={`${props.title}. ${props.description}${props.status !== undefined ? ". " + props.status : ""}`}
     >
-      <View style={styles.settingIcon}>
-        {props.cartoon !== undefined ? (
-          <SarryIcon name={props.cartoon} size={font(24)} />
-        ) : (
-          <Icon name={props.icon} size={font(18)} color={colors.textSoft} />
-        )}
+      <View style={styles.rowIcon}>
+        <SarryIcon name={props.cartoon} size={font(24)} />
       </View>
       <View style={styles.flex1}>
-        <Text style={styles.settingTitle}>{props.title}</Text>
-        <Text style={styles.settingDescription}>{props.description}</Text>
+        <Text style={styles.rowTitle}>{props.title}</Text>
+        <Text style={styles.rowDescription}>{props.description}</Text>
+        {props.status !== undefined ? (
+          <View style={styles.statusRow}>
+            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+            <Text style={[styles.statusText, { color: statusColor }]}>{props.status}</Text>
+          </View>
+        ) : null}
       </View>
-      {props.right !== undefined ? <Text style={styles.settingRight}>{props.right}</Text> : null}
+      {props.right !== undefined ? <Text style={styles.rowRight}>{props.right}</Text> : null}
       <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
     </PressableScale>
   );
 }
 
 // This file is the route "/more" ("Iba Pa"), laid out like the Stitch design
-// (design/stitch/v2/more.png): a store card with today's numbers, the store
-// tools as a 2-column grid of cards, then the settings.
+// (design/stitch/v2/more.png): a store card with today's numbers, then rows
+// grouped by job, so a tool is found by what it's for.
 export default function MoreScreen() {
   const { colors, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
+  const askStartCounter = useAskStartCounter();
 
   // The numbers and statuses the cards show
   const [salesToday, setSalesToday] = useState(0);
@@ -239,118 +183,117 @@ export default function MoreScreen() {
         </View>
       </View>
 
-      {/* Store tools: a 2-column grid of cards */}
-      <View style={styles.sectionRow}>
-        <Text style={styles.sectionCaps}>{t("more.tools")}</Text>
-        <Text style={styles.sectionHint}>{t("more.toolsCount", { count: simpleMode ? 7 : 10 })}</Text>
+      {/* Money. Simple mode hides what's about reports and tubo */}
+      <Text style={styles.sectionCaps}>{t("more.groupMoney")}</Text>
+      <View style={styles.card}>
+        {simpleMode ? null : (
+          <Row
+            cartoon="history"
+            title={t("more.transactions")}
+            description={t("more.transactionsDesc")}
+            onPress={() => router.push("/transactions")}
+          />
+        )}
+        <Row
+          cartoon="receipts"
+          title={t("more.receipts")}
+          description={t("more.receiptsDesc")}
+          last={simpleMode}
+          onPress={() => router.push("/receipts")}
+        />
+        {simpleMode ? null : (
+          <>
+            <Row
+              cartoon="expenses"
+              title={t("home.tileExpenses")}
+              description={t("more.expensesDesc")}
+              onPress={() => router.push("/expenses")}
+            />
+            <Row
+              cartoon="close-day"
+              title={t("more.closings")}
+              description={t("more.closingsDesc")}
+              onPress={() => router.push("/closings")}
+            />
+            <Row
+              cartoon="insights"
+              title={t("more.insights")}
+              description={t("more.insightsDesc")}
+              status={lowCount > 0 ? t("more.lowCount", { count: lowCount }) : undefined}
+              last
+              onPress={() => router.push("/insights")}
+            />
+          </>
+        )}
       </View>
-      <View style={styles.toolGrid}>
-        <Tool
-          icon="cloud-upload"
+
+      {/* Products */}
+      <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.groupProducts")}</Text>
+      <View style={styles.card}>
+        <Row
+          cartoon="shopping-list"
+          title={t("more.shopping")}
+          description={t("more.shoppingDesc")}
+          onPress={() => router.push("/shopping-list")}
+        />
+        <Row
+          cartoon="essentials"
+          title={t("more.essentials")}
+          description={t("more.essentialsDesc")}
+          onPress={() => router.push("/essentials")}
+        />
+        <Row
+          cartoon="price-check"
+          title={t("more.labels")}
+          description={t("more.labelsHint")}
+          onPress={() => router.push("/labels")}
+        />
+        <Row
+          cartoon="archive"
+          title={t("more.removed")}
+          description={t("more.removedDesc")}
+          last
+          onPress={() => router.push("/removed")}
+        />
+      </View>
+
+      {/* Safety and helpers */}
+      <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.groupSafety")}</Text>
+      <View style={styles.card}>
+        <Row
           cartoon="backup"
-          tone="blue"
           title={t("more.backup")}
           description={t("more.backupDesc")}
           status={backupStatus}
           statusTone={backupOld ? "red" : "green"}
           onPress={() => router.push("/backup")}
         />
-        {simpleMode ? null : (
-          <Tool
-            icon="receipt"
-            cartoon="history"
-            tone="green"
-            title={t("more.transactions")}
-            description={t("more.transactionsDesc")}
-            onPress={() => router.push("/transactions")}
-          />
-        )}
-        <Tool
-          icon="receipt-long"
-          cartoon="receipts"
-          tone="blue"
-          title={t("more.receipts")}
-          description={t("more.receiptsDesc")}
-          onPress={() => router.push("/receipts")}
-        />
-        {simpleMode ? null : (
-          <Tool
-            icon="insights"
-            cartoon="insights"
-            tone="purple"
-            title={t("more.insights")}
-            description={t("more.insightsDesc")}
-            status={lowCount > 0 ? t("more.lowCount", { count: lowCount }) : undefined}
-            statusTone="red"
-            onPress={() => router.push("/insights")}
-          />
-        )}
-        {simpleMode ? null : (
-          <Tool
-            icon="account-balance-wallet"
-            cartoon="close-day"
-            tone="yellow"
-            title={t("more.closings")}
-            description={t("more.closingsDesc")}
-            onPress={() => router.push("/closings")}
-          />
-        )}
-        <Tool
-          icon="shopping-basket"
-          cartoon="essentials"
-          tone="green"
-          title={t("more.essentials")}
-          description={t("more.essentialsDesc")}
-          onPress={() => router.push("/essentials")}
-        />
-        <Tool
-          icon="qr-code-2"
-          cartoon="price-check"
-          tone="green"
-          title={t("more.labels")}
-          description={t("more.labelsHint")}
-          onPress={() => router.push("/labels")}
-        />
-        <Tool
-          icon="archive"
-          cartoon="archive"
-          tone="grey"
-          title={t("more.removed")}
-          description={t("more.removedDesc")}
-          onPress={() => router.push("/removed")}
-        />
-        <Tool
-          icon="qr-code-2"
+        <Row
           cartoon="qr"
-          tone="blue"
           title={t("more.qr")}
           description={t("more.qrDesc")}
           onPress={() => router.push("/payment-qr")}
         />
-        <Tool
-          icon="point-of-sale"
+        <Row
           cartoon="counter"
-          tone="green"
           title={t("more.counter")}
           description={t("more.counterDesc")}
           status={pinSet ? undefined : t("more.needsPin")}
-          statusTone="red"
-          onPress={() => router.push("/security")}
+          last
+          onPress={askStartCounter}
         />
       </View>
 
       {/* Settings */}
-      <Text style={styles.sectionCaps}>{t("more.settingsGroup")}</Text>
-      <View style={styles.settingsCard}>
-        <SettingRow
-          icon="tune"
+      <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.settingsGroup")}</Text>
+      <View style={styles.card}>
+        <Row
           cartoon="settings"
           title={t("more.settings")}
           description={t("more.settingsHint")}
           onPress={() => router.push("/settings")}
         />
-        <SettingRow
-          icon="lock"
+        <Row
           cartoon="pin-lock"
           title={t("more.pin")}
           description={t("more.pinHint")}
@@ -363,18 +306,16 @@ export default function MoreScreen() {
       {/* For troubleshooting: tools to find problems, not for running the
           store, so they sit at the bottom instead of among the store tools */}
       <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.troubleshootGroup")}</Text>
-      <View style={styles.settingsCard}>
+      <View style={styles.card}>
         {/* For testing in the store: problems the app wrote down */}
-        <SettingRow
-          icon="bug-report"
+        <Row
           cartoon="bug"
           title={t("more.errorLog")}
           description={t("more.errorLogDesc")}
           onPress={() => router.push("/error-log")}
         />
         {/* How fast it is on this phone (also in the real app) */}
-        <SettingRow
-          icon="speed"
+        <Row
           cartoon="speed"
           title={t("more.speedTest")}
           description={t("more.speedTestDesc")}
@@ -382,8 +323,7 @@ export default function MoreScreen() {
           onPress={() => router.push("/speed-test")}
         />
         {showSnapTest ? (
-          <SettingRow
-            icon="photo-camera"
+          <Row
             cartoon="camera"
             title={t("more.snapTest")}
             description={t("more.snapTestDesc")}
@@ -476,11 +416,6 @@ function makeStyles({ colors, font }: Theme) {
     },
 
     // Section titles
-    sectionRow: {
-      flexDirection: "row",
-      alignItems: "baseline",
-      justifyContent: "space-between",
-    },
     sectionCaps: {
       fontSize: font(12),
       fontFamily: fonts.label,
@@ -490,57 +425,11 @@ function makeStyles({ colors, font }: Theme) {
       marginBottom: 8,
       marginLeft: 2,
     },
-    sectionHint: {
-      fontSize: font(12),
-      fontFamily: fonts.body,
-      color: colors.textMuted,
-    },
-
-    // Tool cards, 2 per row
-    toolGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      justifyContent: "space-between",
-      rowGap: 8,
-      marginBottom: 18,
-    },
-    tool: {
-      width: "49%",
-      padding: 12,
-      borderRadius: radius.medium,
-      backgroundColor: colors.card,
-      ...cardShadow, // a soft shadow instead of a border
-    },
-    toolTop: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: 10,
-    },
-    toolIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    toolTitle: {
-      fontSize: font(14),
-      fontFamily: fonts.label,
-      color: colors.text,
-    },
-    toolDescription: {
-      fontSize: font(12),
-      fontFamily: fonts.body,
-      color: colors.textMuted,
-      marginTop: 2,
-      minHeight: font(12) * 2.7, // 2 lines, so the cards line up
-    },
     statusRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
-      marginTop: 6,
+      marginTop: 3,
     },
     statusDot: {
       width: 6,
@@ -553,25 +442,25 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
     },
 
-    // Settings card
-    settingsCard: {
+    // A group's card and its rows
+    card: {
       paddingHorizontal: 12,
       borderRadius: radius.medium,
       backgroundColor: colors.card,
       ...cardShadow, // a soft shadow instead of a border
     },
-    settingRow: {
+    row: {
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
       minHeight: 60,
       paddingVertical: 10,
     },
-    settingLine: {
+    rowLine: {
       borderBottomWidth: 1,
       borderBottomColor: colors.divider,
     },
-    settingIcon: {
+    rowIcon: {
       width: 34,
       height: 34,
       borderRadius: 10,
@@ -579,18 +468,18 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
     },
-    settingTitle: {
+    rowTitle: {
       fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
     },
-    settingDescription: {
+    rowDescription: {
       fontSize: font(12),
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 1,
     },
-    settingRight: {
+    rowRight: {
       fontSize: font(12),
       fontFamily: fonts.label,
       color: colors.green,

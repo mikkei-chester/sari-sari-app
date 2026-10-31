@@ -2,12 +2,13 @@ import { useSQLiteContext } from "expo-sqlite";
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
 
 import Button from "@/components/Button";
 import PinPad from "@/components/PinPad";
 import Mascot from "@/components/Mascot";
 import Logo from "@/components/Logo";
-import {
+import { hasPin,
   askBiometrics,
   canUseBiometrics,
   checkPin,
@@ -302,4 +303,31 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.blue,
     },
   });
+}
+
+// The Counter Mode tile (Home, More): start it from wherever you are. It locks
+// the phone to selling, so it asks first. No PIN yet: nobody could get out
+// again, so it offers to set one.
+export function useAskStartCounter(): () => void {
+  const { startCounterMode } = useAppLock();
+  const { t } = useTranslation();
+
+  return async function askStartCounter() {
+    if (!(await hasPin())) {
+      sarryAlert(t("security.needPinFirst"), t("security.needPinFirstMessage"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("more.setPin"), onPress: () => router.push("/security") },
+      ]);
+      return;
+    }
+    sarryAlert(t("more.counterStartTitle"), t("more.counterStartMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("more.counterStart"),
+        onPress: () => {
+          startCounterMode().catch((error) => sarryAlert(t("security.couldntSave"), String(error)));
+        },
+      },
+    ]);
+  };
 }

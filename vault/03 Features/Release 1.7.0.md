@@ -100,6 +100,9 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Pick and Restock: confirm button and total are green; Utang's Choose products stays purple; − / + look the same as elsewhere
 - [ ] Closing History, Receipts: dates read "Oct 31, 2026"; no red ₱0.00
 - [ ] Shopping list: ticking and − / + feel instant; long totals aren't cut off
+- [ ] Cameras (Scan to sell, Counter Mode, Find from Home's search): round Snap on the left, controls on the right, nothing touching the box. Snap still works; flashlight, zoom and flip still work; small phone and Extra large text. Guided Snap camera: Take it now under the box
+- [ ] More: Money, Products, Safety & helpers, Settings, Troubleshooting; every row opens the right screen; Expenses and Shopping list there; Never backed up and running low still show. Simple mode hides Transactions, Expenses, Closing history, Insights
+- [ ] Counter Mode from More and Home: with a PIN, asks then starts; Cancel stays. No PIN: offers Set a PIN. Exit still needs the PIN
 
 ## Sunday checklist
 - [ ] Back up on both phones (More → Backup), send the files somewhere safe (Drive)

@@ -215,3 +215,6 @@ Reanimated only.
 - Don't add borders to cards, or a second hero.
 - Don't add a UI library (no gluestack, NativeWind, Skia) or any dependency without asking.
 - Don't link out of Counter Mode (it's locked to one screen).
+
+- **Camera layout (2026-10-31, Mikkei picked it):** the box stays centered; Snap is round in a left column, zoom / flashlight / flip in a right column, both vertically centered; the hint sits under the box when there is room. A long label (Take it now) is a pill under the box.
+- **More (2026-10-31, Mikkei picked it):** one-line rows grouped by job with neutral icon tiles, not a card grid.
