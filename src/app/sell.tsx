@@ -9,6 +9,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
+import Input from "@/components/Input";
+import KeyboardSafe from "@/components/KeyboardSafe";
+import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import SarryIcon from "@/components/SarryIcon";
 import Money from "@/components/Money";
 import ReceiptModal from "@/components/ReceiptModal";
@@ -45,9 +48,12 @@ import { afterSale } from "@/celebrate";
 import { saleDone, scanError, scanOk } from "@/feedback";
 import { isOverLimit } from "@/utang";
 import {
+  addCustomer,
   addUtangEntry,
+  countStock,
   CustomerWithBalance,
   getActiveProductByBarcode,
+  getProductById,
   getSetting,
   getCustomersWithBalance,
   saveReceipt,
@@ -66,6 +72,7 @@ type SoldItem = {
   productId: number;
   name: string;
   price: number;
+  quantity: number; // 1 from a scan; more from Pick
 };
 
 // How long the camera rests after each scan (milliseconds). 2000 = 2 seconds.
@@ -102,10 +109,24 @@ export default function SellScreen() {
   const [messageIsError, setMessageIsError] = useState(false);
   // An unknown code we can offer to add. null = none.
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
+  // The app says 0 left: offer to fix the stock and sell. null = none.
+  const [outProduct, setOutProduct] = useState<Product | null>(null);
   // Everything sold to the current customer
   const [items, setItems] = useState<SoldItem[]>([]);
+  // The last product sold, for "+1 again" (many of the same: no rescanning)
+  const [lastProduct, setLastProduct] = useState<Product | null>(null);
+  // "Pick": choose products that have no barcode
+  const [productPickerOpen, setProductPickerOpen] = useState(false);
   // The "Put on utang" customer list: open or not, and who's on it
   const [pickerOpen, setPickerOpen] = useState(false);
+  // What's typed in that list's box: it searches, or names a new customer
+  const [customerSearch, setCustomerSearch] = useState("");
+  // True while saving, so a double tap saves only once. A ref, not state: it
+  // changes at once, without waiting for a redraw.
+  const savingRef = useRef(false);
+  // Counts barcodes, so a hands-free answer that started before one is thrown
+  // away instead of selling the same item twice
+  const barcodeCountRef = useRef(0);
   // Snap (the shutter on the camera): true while the model looks at the
   // photo, then the best 3 products (null = sheet closed)
   const [snapLooking, setSnapLooking] = useState(false);
@@ -237,10 +258,11 @@ export default function SellScreen() {
     }
     if (handsFree && !tapRunningRef.current) {
       const tapsBefore = tapCountRef.current;
+      const barcodesBefore = barcodeCountRef.current;
       // The cheap "still?" check first; the model only runs on a still box
       const checked = await handsFreeRef.current.lookAtFrame(db, frame);
-      // Snap was tapped meanwhile: the tap decides, not this older frame
-      if (tapCountRef.current !== tapsBefore) {
+      // Snap was tapped or a barcode read meanwhile: that decides, not this older frame
+      if (tapCountRef.current !== tapsBefore || barcodeCountRef.current !== barcodesBefore) {
         return;
       }
       await applyHandsFreeLook(checked.look, checked.info);
@@ -258,14 +280,23 @@ export default function SellScreen() {
   // meanwhile (the event loop runs it when the time is up).
   // The `return` function runs if the screen closes first, so the timer is cancelled.
   useEffect(() => {
-    if (scanning || unknownCode !== null || pickerOpen || receiptOpen || snapLooking || snapResult !== null) {
+    if (
+      scanning ||
+      unknownCode !== null ||
+      outProduct !== null ||
+      pickerOpen ||
+      productPickerOpen ||
+      receiptOpen ||
+      snapLooking ||
+      snapResult !== null
+    ) {
       return; // camera already on, or waiting for the user to decide
     }
     const timer = setTimeout(() => {
       setScanning(true);
     }, PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [scanning, unknownCode, pickerOpen, receiptOpen, snapLooking, snapResult]);
+  }, [scanning, unknownCode, outProduct, pickerOpen, productPickerOpen, receiptOpen, snapLooking, snapResult]);
 
   // Snap: the camera took a picture of an item with no barcode
   async function handleSnap(uri: string, size: { width: number; height: number }) {
@@ -308,6 +339,19 @@ export default function SellScreen() {
       snapWasWrong(db, snapResult.choices[0].product.id);
     }
     setSnapResult(null);
+    // Nothing was sold, so no ✓ rest: back to scanning, with the normal hint
+    showScanHint();
+    setScanning(true);
+  }
+
+  // The message pill's normal words for the current mode
+  function showScanHint() {
+    if (mode === "price") {
+      setMessage(t("price.scanHint"));
+    } else {
+      setMessage(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
+    }
+    setMessageIsError(false);
   }
 
   // A product tapped in the Snap choices: sell it (or show its price), and
@@ -336,6 +380,7 @@ export default function SellScreen() {
   }
 
   async function handleScanned(code: string) {
+    barcodeCountRef.current = barcodeCountRef.current + 1;
     setScanning(false); // rest the camera (the effect above turns it back on)
     try {
       const product = await getActiveProductByBarcode(db, code);
@@ -372,19 +417,25 @@ export default function SellScreen() {
       const saleId = await sell(db, product, 1);
       if (saleId === null) {
         scanError();
+        setScanning(false); // waits for "Sell it" or Skip
+        setOutProduct(product);
         setMessage(t("scanSell.outOfStock", { name: product.name }));
         setMessageIsError(true);
         return null;
       }
 
-      // Add to this customer's list: a NEW array with the new item at the end
+      // Add to this customer's list: a NEW array with the new item at the end.
+      // (current) => ... uses the newest list, even if another sale finished
+      // just before this one and the screen hasn't redrawn yet.
       const newItem: SoldItem = {
         saleId: saleId,
         productId: product.id,
         name: product.name,
         price: product.price,
+        quantity: 1,
       };
-      setItems([...items, newItem]);
+      setItems((current) => [...current, newItem]);
+      setLastProduct(product);
       afterSale(db); // Sarry: first sale / milestone / goal? (no await)
       scanOk();
       if (product.trackStock) {
@@ -416,25 +467,103 @@ export default function SellScreen() {
   function chooseMode(next: "sell" | "price") {
     setMode(next);
     setChecked(null);
-    setMessage(next === "price" ? t("price.scanHint") : "Scan an item to sell it.");
+    if (next === "price") {
+      setMessage(t("price.scanHint"));
+    } else {
+      setMessage(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
+    }
     setMessageIsError(false);
+  }
+
+  // "+1 again": sell one more of the last product, without scanning it.
+  // Read it fresh, so the "N left" message counts this sale too.
+  async function handleAgain() {
+    if (lastProduct === null) {
+      return;
+    }
+    try {
+      const fresh = await getProductById(db, lastProduct.id);
+      if (fresh !== null) {
+        await sellOne(fresh);
+      }
+    } catch (error) {
+      setMessage(t("counter.couldntSell", { error: String(error) }));
+      setMessageIsError(true);
+    }
+  }
+
+  // "Pick": products without a barcode, each with how many
+  async function handlePicked(picked: PickedItem[]) {
+    setProductPickerOpen(false);
+    try {
+      for (const item of picked) {
+        const saleId = await sell(db, item.product, item.quantity);
+        if (saleId === null) {
+          sarryAlert(t("counter.outOfStock", { name: item.product.name }));
+          continue;
+        }
+        const newItem: SoldItem = {
+          saleId: saleId,
+          productId: item.product.id,
+          name: item.product.name,
+          price: item.product.price,
+          quantity: item.quantity,
+        };
+        setItems((current) => [...current, newItem]);
+        setLastProduct(item.product);
+        afterSale(db); // no await
+      }
+      scanOk();
+    } catch (error) {
+      sarryAlert(t("counter.couldntSell", { error: String(error) }));
+    }
+  }
+
+  // The app said 0 left, but the item is in the customer's hand: the shelf
+  // count was off. Save that as a shelf count (so it shows in the records),
+  // then sell it. Undo puts it back, because it really is on the shelf.
+  async function fixStockAndSell() {
+    if (outProduct === null || savingRef.current) {
+      return;
+    }
+    savingRef.current = true;
+    const product = outProduct;
+    setOutProduct(null);
+    try {
+      const fresh = await getProductById(db, product.id);
+      if (fresh !== null) {
+        const newStock = fresh.stock + 1;
+        await countStock(db, fresh.id, newStock);
+        await sellOne({ ...fresh, stock: newStock });
+      }
+    } catch (error) {
+      setMessage(t("counter.couldntSell", { error: String(error) }));
+      setMessageIsError(true);
+    }
+    savingRef.current = false;
+  }
+
+  function skipOutProduct() {
+    setOutProduct(null); // the effect turns the camera back on after the pause
+    showScanHint();
   }
 
   // Undo the last item on this customer's list
   async function handleUndo() {
-    if (items.length === 0) {
+    if (items.length === 0 || savingRef.current) {
       return;
     }
+    savingRef.current = true;
     const last = items[items.length - 1];
     try {
       await undoSale(db, {
         id: last.saleId,
         productId: last.productId,
         productName: last.name,
-        quantity: 1,
+        quantity: last.quantity,
       });
       // .slice(0, -1) = a new array without the last item
-      setItems(items.slice(0, -1));
+      setItems((current) => current.slice(0, -1));
       if (last.saleId === handsFreeSaleRef.current) {
         // Hands-free got it wrong: that view now counts as "nothing here"
         handsFreeRef.current.wasWrong();
@@ -458,28 +587,36 @@ export default function SellScreen() {
     } catch (error) {
       sarryAlert(t("scanSell.couldntUndo"), String(error));
     }
+    savingRef.current = false;
   }
 
   function newCustomer() {
     setItems([]);
+    setLastProduct(null);
     setMessage(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
     setMessageIsError(false);
   }
 
   // "Done": save the receipt and show it (if anything was sold), then start over
   async function finishCustomer() {
+    if (savingRef.current) {
+      return;
+    }
     if (items.length === 0) {
       newCustomer();
       return;
     }
+    savingRef.current = true;
     try {
       // Paid in cash unless they tap GCash / Maya on the receipt
       const id = await saveReceipt(db, items.map((item) => item.saleId), "cash");
       setReceiptId(id);
     } catch (error) {
+      savingRef.current = false;
       sarryAlert("Couldn't save the receipt", String(error));
       return;
     }
+    savingRef.current = false;
     // The time on the receipt, e.g. "Oct 18, 2026, 2:05 PM"
     setReceiptTime(
       new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })
@@ -499,10 +636,39 @@ export default function SellScreen() {
     try {
       const loaded = await getCustomersWithBalance(db);
       setCustomers(loaded);
+      setCustomerSearch("");
       setScanning(false);
       setPickerOpen(true);
     } catch (error) {
       sarryAlert(t("scanSell.couldntLoadCustomers"), String(error));
+    }
+  }
+
+  // Close the customer list without choosing: nothing happened, so no ✓ rest
+  function closePicker() {
+    setPickerOpen(false);
+    setScanning(true);
+  }
+
+  // A new name typed in the customer list: add the person, and put this
+  // basket on their utang in the same tap
+  async function addCustomerAndPutOnUtang(name: string) {
+    if (savingRef.current) {
+      return;
+    }
+    savingRef.current = true;
+    let added: CustomerWithBalance | undefined;
+    try {
+      await addCustomer(db, name);
+      const loaded = await getCustomersWithBalance(db);
+      setCustomers(loaded);
+      added = loaded.find((customer) => customer.name === name);
+    } catch (error) {
+      sarryAlert(t("scanSell.couldntSaveUtang"), String(error));
+    }
+    savingRef.current = false;
+    if (added !== undefined) {
+      await putOnUtang(added);
     }
   }
 
@@ -515,9 +681,9 @@ export default function SellScreen() {
       // .find gives the first match, or undefined if there is none
       const existing = counts.find((c) => c.name === item.name);
       if (existing !== undefined) {
-        existing.count = existing.count + 1;
+        existing.count = existing.count + item.quantity;
       } else {
-        counts.push({ name: item.name, count: 1, price: item.price });
+        counts.push({ name: item.name, count: item.quantity, price: item.price });
       }
     }
     return counts;
@@ -532,10 +698,10 @@ export default function SellScreen() {
       const item = items[i];
       const existing = rows.find((r) => r.name === item.name);
       if (existing !== undefined) {
-        existing.count = existing.count + 1;
-        existing.amount = existing.amount + item.price;
+        existing.count = existing.count + item.quantity;
+        existing.amount = existing.amount + item.price * item.quantity;
       } else {
-        rows.push({ name: item.name, count: 1, amount: item.price });
+        rows.push({ name: item.name, count: item.quantity, amount: item.price * item.quantity });
       }
     }
     return rows;
@@ -551,6 +717,11 @@ export default function SellScreen() {
   }
 
   async function putOnUtang(customer: CustomerWithBalance) {
+    // A double tap writes the utang only once (and an emptied list writes nothing)
+    if (savingRef.current || items.length === 0) {
+      return;
+    }
+    savingRef.current = true;
     // Over their utang limit? Ask first.
     if (isOverLimit(customer.balance, total, customer.utangLimit)) {
       const ok = await askYesNo(
@@ -564,6 +735,7 @@ export default function SellScreen() {
         t("common.cancel")
       );
       if (!ok) {
+        savingRef.current = false;
         return;
       }
     }
@@ -583,6 +755,7 @@ export default function SellScreen() {
     } catch (error) {
       sarryAlert(t("scanSell.couldntSaveUtang"), String(error));
     }
+    savingRef.current = false;
   }
 
   // Leaving this screen (back button, swipe, ←) while the list has items
@@ -593,7 +766,7 @@ export default function SellScreen() {
   // Where the user was going; after the list is emptied, we go there
   const [leaveAction, setLeaveAction] = useState<NavigationAction | null>(null);
   usePreventRemove(items.length > 0 && leaveAction === null, ({ data }) => {
-    sarryAlert(t("leaveSale.title"), t("leaveSale.message", { count: items.length, total: formatPeso(total) }), [
+    sarryAlert(t("leaveSale.title"), t("leaveSale.message", { count: pieces, total: formatPeso(total) }), [
       { text: t("leaveSale.stay"), style: "cancel" },
       { text: t("leaveSale.dontSell"), style: "destructive", onPress: () => cancelAndLeave(data.action) },
       { text: t("leaveSale.sold"), onPress: () => keepAndLeave(data.action) },
@@ -612,7 +785,7 @@ export default function SellScreen() {
   async function cancelAndLeave(action: NavigationAction) {
     try {
       for (const item of items) {
-        await undoSale(db, { id: item.saleId, productId: item.productId, productName: item.name, quantity: 1 });
+        await undoSale(db, { id: item.saleId, productId: item.productId, productName: item.name, quantity: item.quantity });
       }
     } catch (error) {
       sarryAlert(t("scanSell.couldntUndo"), String(error));
@@ -640,12 +813,24 @@ export default function SellScreen() {
     setMessageIsError(false);
   }
 
-  // Add up this customer's total
+  // Add up this customer's total and how many pieces
   let total = 0;
+  let pieces = 0;
   for (const item of items) {
-    total = total + item.price;
+    total = total + item.price * item.quantity;
+    pieces = pieces + item.quantity;
   }
 
+  // The customer list: names containing what's typed (capital letters don't matter)
+  const typedName = customerSearch.trim();
+  const shownCustomers = customers.filter((customer) =>
+    customer.name.toLowerCase().includes(typedName.toLowerCase())
+  );
+  // Offer "add" only when that exact name isn't on the list yet
+  const nameIsNew =
+    typedName !== "" && !customers.some((customer) => customer.name.toLowerCase() === typedName.toLowerCase());
+  // Waiting for a decision: tapping the camera mustn't skip it
+  const waitingForChoice = unknownCode !== null || outProduct !== null;
 
   return (
     <View style={[styles.screen, { paddingBottom: 16 + insets.bottom }]}>
@@ -680,20 +865,28 @@ export default function SellScreen() {
             onScanned={handleScanned}
             onFrame={handleLiveFrame}
             handsFree={handsFree}
-            paused={!scanning}
+            paused={!scanning || productPickerOpen}
             overlay={
-              !scanning ? (
-                <View style={styles.pausedBox}>
+              // Not while Snap is asking: nothing is sold yet, so no ✓
+              !scanning && snapResult === null ? (
+                <Pressable
+                  style={styles.pausedBox}
+                  onPress={() => setScanning(true)}
+                  disabled={waitingForChoice}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("counter.scanNow")}
+                >
                   <Icon
                     name={messageIsError ? "cancel" : "check-circle"}
                     size={64}
                     color={messageIsError ? colors.red : colors.green}
                   />
-                </View>
+                  {waitingForChoice ? null : <Text style={styles.scanNow}>{t("counter.scanNow")}</Text>}
+                </Pressable>
               ) : undefined
             }
           />
-        ) : scanning ? (
+        ) : scanning && !productPickerOpen ? (
           <BarcodeScanner
             onScanned={handleScanned}
             onSnap={snapNeedsDevBuild() ? undefined : handleSnap}
@@ -744,6 +937,20 @@ export default function SellScreen() {
             }}
           />
           <Button title={t("scanSell.skip")} color="grey" outline style={styles.flex1} onPress={skipUnknown} />
+        </View>
+      ) : null}
+
+      {/* The app says 0 left, but the item may be right here: fix it and sell */}
+      {outProduct !== null ? (
+        <View style={styles.buttons}>
+          <Button
+            title={t("scanSell.fixStockSell")}
+            cartoon="sell"
+            color="green"
+            style={styles.flex1}
+            onPress={fixStockAndSell}
+          />
+          <Button title={t("scanSell.skip")} color="grey" outline style={styles.flex1} onPress={skipOutProduct} />
         </View>
       ) : null}
 
@@ -798,7 +1005,7 @@ export default function SellScreen() {
           <View>
             <Text style={styles.sheetLabel}>{t("scanSell.thisCustomer")}</Text>
             <Text style={styles.sheetCount}>
-              {t("scanSell.items", { count: items.length })}
+              {t("scanSell.items", { count: pieces })}
             </Text>
           </View>
           <Text style={styles.total}>{formatPeso(total)}</Text>
@@ -821,7 +1028,31 @@ export default function SellScreen() {
           )}
         />
 
+        {/* Adding to the list: the same row as Counter Mode */}
         <View style={styles.buttons}>
+          <Button
+            title={t("counter.pick")}
+            cartoon="catalogue"
+            color="blue"
+            outline
+            size="small"
+            disabled={mode === "price"}
+            style={styles.flex1}
+            onPress={() => setProductPickerOpen(true)}
+          />
+          <Button
+            title={t("counter.again")}
+            cartoon="sell"
+            color="green"
+            outline
+            size="small"
+            disabled={mode === "price" || lastProduct === null}
+            accessibilityLabel={
+              lastProduct !== null ? t("counter.againLabel", { name: lastProduct.name }) : t("counter.again")
+            }
+            style={styles.flex1}
+            onPress={handleAgain}
+          />
           <Button
             title={t("scanSell.undo")}
             mIcon="undo"
@@ -832,6 +1063,10 @@ export default function SellScreen() {
             style={styles.flex1}
             onPress={handleUndo}
           />
+        </View>
+
+        {/* Finishing this customer */}
+        <View style={styles.finishButtons}>
           <Button
             title={t("scanSell.utang")}
             cartoon="utang"
@@ -864,19 +1099,45 @@ export default function SellScreen() {
         onDone={closeReceipt}
       />
 
+      {/* "Pick": products without a barcode (the same popup as Counter Mode) */}
+      <ProductPicker
+        visible={productPickerOpen}
+        title={t("counter.pickTitle")}
+        confirmLabel={t("counter.pickConfirm")}
+        onCancel={() => setProductPickerOpen(false)}
+        onConfirm={handlePicked}
+      />
+
       {/* Pick who takes these items on utang */}
       <Modal
         visible={pickerOpen}
         animationType="slide"
-        onRequestClose={() => setPickerOpen(false)}
+        onRequestClose={closePicker}
       >
-        <View style={[styles.picker, { paddingBottom: 16 + insets.bottom }]}>
+        <KeyboardSafe style={[styles.picker, { paddingBottom: 16 + insets.bottom }]}>
           <Text style={styles.pickerTitle}>{t("scanSell.whoseUtang", { total: formatPeso(total) })}</Text>
+          <Input
+            label={t("scanSell.customerName")}
+            placeholder={t("scanSell.customerNameHint")}
+            value={customerSearch}
+            onChangeText={setCustomerSearch}
+          />
+          {nameIsNew ? (
+            <Button
+              title={t("scanSell.addAndPutOnUtang", { name: typedName })}
+              cartoon="utang"
+              color="purple"
+              style={styles.addCustomer}
+              onPress={() => addCustomerAndPutOnUtang(typedName)}
+            />
+          ) : null}
           <FlatList
-            data={customers}
+            data={shownCustomers}
             keyExtractor={(customer) => customer.id.toString()}
+            // Tapping a row works with the keyboard open, on the first tap
+            keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
-              <Text style={styles.empty}>{t("scanSell.noCustomers")}</Text>
+              customers.length === 0 ? <Text style={styles.empty}>{t("scanSell.noCustomers")}</Text> : null
             }
             renderItem={({ item }) => (
               <Pressable
@@ -894,8 +1155,8 @@ export default function SellScreen() {
               </Pressable>
             )}
           />
-          <Button title={t("scanSell.cancel")} color="grey" size="big" onPress={() => setPickerOpen(false)} />
-        </View>
+          <Button title={t("scanSell.cancel")} color="grey" size="big" onPress={closePicker} />
+        </KeyboardSafe>
       </Modal>
 
     </View>
@@ -1025,14 +1286,28 @@ function makeStyles({ colors, font }: Theme) {
       gap: 8,
       marginTop: 10,
     },
+    finishButtons: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 8,
+    },
+    addCustomer: {
+      marginBottom: 12,
+    },
+    scanNow: {
+      marginTop: 6,
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
     flex1: {
       flex: 1,
     },
     sheet: {
       flex: 1,
-      // Always room for the total, one line and the 3 buttons (grows with
+      // Always room for the total, one line and the 2 button rows (grows with
       // the text size), so the buttons never stick out of the card
-      minHeight: font(180),
+      minHeight: font(230),
       marginTop: 12,
       padding: 14,
       borderRadius: radius.large,

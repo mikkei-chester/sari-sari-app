@@ -18,6 +18,7 @@ import {
   HistoryItem,
   PAYMENT_METHODS,
   PaymentMethod,
+  renameCustomer,
   saveReceipt,
   sell,
   setCustomerPromise,
@@ -93,6 +94,7 @@ export default function CustomerScreen() {
   // The Bawas Utang receipt (after a Bayad, or a payment tapped in the history)
   const [bayadInfo, setBayadInfo] = useState<BayadInfo | null>(null);
   // The Details sheet: phone number and utang limit, as typed
+  const [nameText, setNameText] = useState("");
   const [phoneText, setPhoneText] = useState("");
   const [limitText, setLimitText] = useState("");
 
@@ -639,15 +641,24 @@ export default function CustomerScreen() {
     if (customer === null) {
       return;
     }
+    setNameText(customer.name);
     setPhoneText(customer.phone ?? "");
     setLimitText(customer.utangLimit !== null ? String(customer.utangLimit) : "");
     setSheet("details");
   }
 
   async function saveDetails() {
+    const name = nameText.trim();
     const phone = phoneText.trim();
     const limit = parseFloat(limitText);
+    if (name === "") {
+      sarryAlert(t("customer.nameMissing"));
+      return;
+    }
     try {
+      if (customer !== null && name !== customer.name) {
+        await renameCustomer(db, id, name);
+      }
       await updateCustomerDetails(
         db,
         id,
@@ -1094,6 +1105,7 @@ export default function CustomerScreen() {
       </Sheet>
 
       <Sheet visible={sheet === "details"} title={t("customer.details")} onClose={() => setSheet(null)}>
+        <Input label={t("customer.nameLabel")} value={nameText} onChangeText={setNameText} />
         <Input
           label={t("customer.phone")}
           placeholder="09171234567"

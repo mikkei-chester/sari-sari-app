@@ -989,6 +989,19 @@ export async function getCustomerById(
   );
 }
 
+// Fix a customer's name. Their history stays: it's linked by id, not by name.
+export async function renameCustomer(db: SQLiteDatabase, id: number, name: string) {
+  const existing = await db.getFirstAsync<{ id: number }>(
+    "SELECT id FROM customers WHERE name = ? COLLATE NOCASE AND id != ?",
+    name,
+    id
+  );
+  if (existing !== null) {
+    throw new Error(`"${name}" is already on the list.`);
+  }
+  await db.runAsync("UPDATE customers SET name = ? WHERE id = ?", name, id);
+}
+
 // Save a customer's phone number and utang limit (null = clear it)
 export async function updateCustomerDetails(
   db: SQLiteDatabase,

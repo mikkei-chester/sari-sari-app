@@ -18,7 +18,7 @@ version: 1.7.0
 
 **Also in 1.7.0 (built 2026-10-28 to 2026-10-29, first planned as "1.8", see [[Version 1.8 plan]]):**
 - **Live camera** (VisionCamera) in Scan to sell, Counter Mode and Find: no photos taken, instant next scan, the Snap model runs on the camera's own thread.
-- **Snap:** hands-free, ask mode, auto-sell earned per item (5 right picks), "Not an item" photos (Settings → Scanning), learned photos visible + Forget, the "Looks like Salt" answer card, guided auto-snap photos, photo coach. ([[Snap that calibrates itself]], [[Snap speed and accuracy]])
+- **Snap:** hands-free, ask mode, auto-sell earned per item (3 right picks), "Not an item" photos (Settings → Scanning), learned photos visible + Forget, the "Looks like Salt" answer card, guided auto-snap photos, photo coach. ([[Snap that calibrates itself]], [[Snap speed and accuracy]])
 - **Selling:** Counter Mode and Scan to sell ask before leaving with unsold items; amount QR on the receipt, Bayad and in chat.
 - **Look:** Home polish, mint glow in every header, Sarry's fonts everywhere, empty states, [[UX audit 2026-10-29]].
 - **Testers:** Error log, Speed test (More → For troubleshooting).
@@ -48,6 +48,21 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Sarry marks (round 4): search glass, Hide eye, ⋯ on cards, A–Z, ＋ / −, Share, Undo, ✕, arrows all look hand-drawn like the cartoons; white on green buttons, light + dark; nothing shows a blank square
 - [ ] Shopping list: swipe a row right / left → the button is as tall as the row and the row above stays whole; Home money card: "items sold" / "person owes" under the amounts
 - [ ] Father: can he sell with Snap without being told how? (what he hesitates on)
+
+### Audit fixes ([[UX audit 2026-10-31]])
+- [ ] Scan to sell layout: two button rows (Pick, +1 again, Undo / Utang, Done) fit on your phone and at Extra large text; the list still shows
+- [ ] Pick: add 3 of a no-barcode item → total and receipt right; Undo takes back all 3; stock back
+- [ ] +1 again: scan an item, tap twice → 3 on the list, "N left" counts down; double tap fast → the list and the report still agree
+- [ ] After a sale: tap the ✓ → the camera scans at once
+- [ ] Put on utang: type part of a name → list filters; type a new name → "Add … + put on utang" → the person exists and owes the total; double tap a person → utang written once
+- [ ] Snap asking "Is this Salt?": no green ✓ on the camera; None → hint comes back and the camera scans
+- [ ] Set an item's stock to 0, scan it → "It's here: sell it" sells it, product screen shows the count, stock 0; Undo → stock 1; Skip → nothing sold. Same in Counter Mode and on Snap's sold-out card
+- [ ] Transactions: tap a sale that was put on utang → Open Receipts message, no Void. A normal sale still has Void / Change payment
+- [ ] Customer: delete a utang line from Scan to sell → popup says it cancels the sale; stock back, Report sales and Cash both go down. A hand-typed line deletes as before
+- [ ] Customer: Choose products → it appears in Receipts with the Utang badge; void it there → utang gone, stock back
+- [ ] Bayad: double tap Save bayad → one payment. Add utang: double tap → one line. Low stock: double tap +N → one restock
+- [ ] Customer → Details: rename → name changes, history stays; a name already taken says so
+- [ ] Settings: Snap hint says 3 picks; Welcome's language step says most words stay in English
 
 ## Sunday checklist
 - [ ] Back up on both phones (More → Backup), send the files somewhere safe (Drive)

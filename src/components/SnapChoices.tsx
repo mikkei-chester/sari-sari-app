@@ -45,8 +45,9 @@ export default function SnapChoices(props: SnapChoicesProps) {
       {/* The best guess: one big card */}
       <PressableScale
         style={[styles.card, bestSoldOut ? styles.soldOut : null]}
+        // Sold out in the app can still be tapped: the screen then offers to
+        // fix the stock and sell, because the item is right there
         onPress={() => props.onPick(best.product)}
-        disabled={bestSoldOut}
         accessibilityLabel={`${best.product.name}, ${formatPeso(best.product.price)}`}
       >
         {best.product.photo !== null ? (
@@ -81,7 +82,6 @@ export default function SnapChoices(props: SnapChoicesProps) {
               key={choice.product.id}
               style={({ pressed }) => [styles.chip, soldOut ? styles.soldOut : null, pressed ? styles.pressed : null]}
               onPress={() => props.onPick(choice.product)}
-              disabled={soldOut}
               hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`${choice.product.name}, ${formatPeso(choice.product.price)}`}

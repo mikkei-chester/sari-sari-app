@@ -19,7 +19,9 @@ import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import { afterSale } from "@/celebrate";
 import {
+  countStock,
   getActiveProductByBarcode,
+  getProductById,
   getSetting,
   PAYMENT_METHODS,
   PaymentMethod,
@@ -88,6 +90,14 @@ export default function CounterMode() {
   const [message, setMessage] = useState(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
   const [messageIsError, setMessageIsError] = useState(false);
   const [items, setItems] = useState<CounterItem[]>([]);
+  // The app says 0 left: offer to fix the stock and sell. null = none.
+  const [outProduct, setOutProduct] = useState<Product | null>(null);
+  // True while saving, so a double tap saves only once. A ref, not state: it
+  // changes at once, without waiting for a redraw.
+  const savingRef = useRef(false);
+  // Counts barcodes, so a hands-free answer that started before one is thrown
+  // away instead of selling the same item twice
+  const barcodeCountRef = useRef(0);
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [pickerOpen, setPickerOpen] = useState(false);
   // The change calculator sheet (cash only)
@@ -227,10 +237,11 @@ export default function CounterMode() {
     }
     if (handsFree && !tapRunningRef.current) {
       const tapsBefore = tapCountRef.current;
+      const barcodesBefore = barcodeCountRef.current;
       // The cheap "still?" check first; the model only runs on a still box
       const checked = await handsFreeRef.current.lookAtFrame(db, frame);
-      // Snap was tapped meanwhile: the tap decides, not this older frame
-      if (tapCountRef.current !== tapsBefore) {
+      // Snap was tapped or a barcode read meanwhile: that decides, not this older frame
+      if (tapCountRef.current !== tapsBefore || barcodeCountRef.current !== barcodesBefore) {
         return;
       }
       await applyHandsFreeLook(checked.look, checked.info);
@@ -263,15 +274,17 @@ export default function CounterMode() {
 
   // After a pause, turn the camera back on (same as Scan to sell)
   useEffect(() => {
-    if (scanning || pickerOpen || snapPaused) {
+    if (scanning || pickerOpen || snapPaused || outProduct !== null) {
       return;
     }
     const timer = setTimeout(() => setScanning(true), PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [scanning, pickerOpen, snapPaused]);
+  }, [scanning, pickerOpen, snapPaused, outProduct]);
 
-  // Sell, and add a line to the list. Gives back false if there was no stock.
-  async function sellAndAdd(product: Product, quantity: number, list: CounterItem[]): Promise<CounterItem[] | null> {
+  // Sell, and add a line to the list. Gives back the new line, or null if
+  // there was no stock. (current) => ... uses the newest list, even if another
+  // sale finished just before this one and the screen hasn't redrawn yet.
+  async function sellAndAdd(product: Product, quantity: number): Promise<CounterItem | null> {
     const saleId = await sell(db, product, quantity);
     if (saleId === null) {
       return null;
@@ -284,10 +297,61 @@ export default function CounterMode() {
       price: product.price,
       quantity: quantity,
     };
-    return [...list, line];
+    setItems((current) => [...current, line]);
+    return line;
+  }
+
+  // The app says 0 left: say so, and offer to fix the stock and sell
+  function sayOutOfStock(product: Product) {
+    scanError();
+    setScanning(false); // waits for "Sell it" or Skip
+    setOutProduct(product);
+    setMessage(t("counter.outOfStock", { name: product.name }));
+    setMessageIsError(true);
+  }
+
+  // The app said 0 left, but the item is right here: the shelf count was off.
+  // Save that as a shelf count (so it shows in the records), then sell it.
+  async function fixStockAndSell() {
+    if (outProduct === null || savingRef.current) {
+      return;
+    }
+    savingRef.current = true;
+    const product = outProduct;
+    setOutProduct(null);
+    try {
+      const fresh = await getProductById(db, product.id);
+      if (fresh !== null) {
+        const newStock = fresh.stock + 1;
+        await countStock(db, fresh.id, newStock);
+        const line = await sellAndAdd({ ...fresh, stock: newStock }, 1);
+        if (line !== null) {
+          scanOk();
+          setLastProduct(fresh);
+          setMessage(t("counter.sold", { name: fresh.name }));
+          setMessageIsError(false);
+        }
+      }
+    } catch (error) {
+      setMessage(t("counter.couldntSell", { error: String(error) }));
+      setMessageIsError(true);
+    }
+    savingRef.current = false;
+  }
+
+  function skipOutProduct() {
+    setOutProduct(null); // the effect turns the camera back on after the pause
+    showScanHint();
+  }
+
+  // The message pill's normal words
+  function showScanHint() {
+    setMessage(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
+    setMessageIsError(false);
   }
 
   async function handleScanned(code: string) {
+    barcodeCountRef.current = barcodeCountRef.current + 1;
     setScanning(false); // rest the camera (the effect turns it back on)
     try {
       const product = await getActiveProductByBarcode(db, code);
@@ -297,14 +361,11 @@ export default function CounterMode() {
         setMessageIsError(true);
         return;
       }
-      const newList = await sellAndAdd(product, 1, items);
-      if (newList === null) {
-        scanError();
-        setMessage(t("counter.outOfStock", { name: product.name }));
-        setMessageIsError(true);
+      const line = await sellAndAdd(product, 1);
+      if (line === null) {
+        sayOutOfStock(product);
         return;
       }
-      setItems(newList);
       scanOk();
       setLastProduct(product);
       setMessage(t("counter.sold", { name: product.name }));
@@ -318,17 +379,15 @@ export default function CounterMode() {
   // "Pick product" for things without a barcode
   async function handlePicked(picked: PickedItem[]) {
     setPickerOpen(false);
-    let list = items;
     try {
       for (const item of picked) {
-        const newList = await sellAndAdd(item.product, item.quantity, list);
-        if (newList === null) {
+        const line = await sellAndAdd(item.product, item.quantity);
+        if (line === null) {
           sarryAlert(t("counter.outOfStock", { name: item.product.name }));
         } else {
-          list = newList;
+          setLastProduct(item.product);
         }
       }
-      setItems(list);
     } catch (error) {
       sarryAlert(t("counter.couldntSell", { error: String(error) }));
     }
@@ -363,6 +422,9 @@ export default function CounterMode() {
       snapWasWrong(db, snapResult.choices[0].product.id);
     }
     closeSnap();
+    // Nothing was sold, so no ✓ rest: back to scanning, with the normal hint
+    showScanHint();
+    setScanning(true);
   }
 
   // A product tapped in the Snap choices: Snap learns from this snap (no
@@ -387,18 +449,16 @@ export default function CounterMode() {
   // Gives back the new sale's id (null = not sold)
   async function sellSnapped(product: Product): Promise<number | null> {
     try {
-      const newList = await sellAndAdd(product, 1, items);
-      if (newList === null) {
-        setMessage(t("counter.outOfStock", { name: product.name }));
-        setMessageIsError(true);
+      const line = await sellAndAdd(product, 1);
+      if (line === null) {
+        sayOutOfStock(product);
         return null;
       }
-      setItems(newList);
       scanOk();
       setLastProduct(product);
       setMessage(t("counter.sold", { name: product.name }));
       setMessageIsError(false);
-      return newList[newList.length - 1].saleId;
+      return line.saleId;
     } catch (error) {
       setMessage(t("counter.couldntSell", { error: String(error) }));
       setMessageIsError(true);
@@ -412,13 +472,11 @@ export default function CounterMode() {
       return;
     }
     try {
-      const newList = await sellAndAdd(lastProduct, 1, items);
-      if (newList === null) {
-        setMessage(t("counter.outOfStock", { name: lastProduct.name }));
-        setMessageIsError(true);
+      const line = await sellAndAdd(lastProduct, 1);
+      if (line === null) {
+        sayOutOfStock(lastProduct);
         return;
       }
-      setItems(newList);
       setMessage(t("counter.sold", { name: lastProduct.name }));
       setMessageIsError(false);
     } catch (error) {
@@ -428,9 +486,10 @@ export default function CounterMode() {
   }
 
   async function handleUndo() {
-    if (items.length === 0) {
+    if (items.length === 0 || savingRef.current) {
       return;
     }
+    savingRef.current = true;
     const last = items[items.length - 1];
     try {
       await undoSale(db, {
@@ -439,7 +498,7 @@ export default function CounterMode() {
         productName: last.name,
         quantity: last.quantity,
       });
-      setItems(items.slice(0, -1)); // a new list without the last line
+      setItems((current) => current.slice(0, -1)); // a new list without the last line
       if (last.saleId === handsFreeSaleRef.current) {
         // Hands-free got it wrong: that view now counts as "nothing here"
         handsFreeRef.current.wasWrong();
@@ -463,16 +522,21 @@ export default function CounterMode() {
     } catch (error) {
       sarryAlert(String(error));
     }
+    savingRef.current = false;
   }
 
   // Save this customer's basket as a receipt (with how they paid), then start over
   // Save this basket as a receipt and SHOW it; the counter starts over
   // when the receipt's "Next customer" is tapped (startOver)
   async function handleNext() {
+    if (savingRef.current) {
+      return; // a double tap saves one receipt
+    }
     if (items.length === 0) {
       startOver();
       return;
     }
+    savingRef.current = true;
     try {
       const id = await saveReceipt(db, items.map((item) => item.saleId), method);
       // Same name twice → one line with the counts added up
@@ -494,6 +558,7 @@ export default function CounterMode() {
     } catch (error) {
       sarryAlert(String(error));
     }
+    savingRef.current = false;
   }
 
   // The receipt's "Next customer": close it and clear the counter
@@ -502,8 +567,8 @@ export default function CounterMode() {
     setItems([]);
     setLastProduct(null);
     setMethod("cash");
-    setMessage(t("counter.scanHint"));
-    setMessageIsError(false);
+    setOutProduct(null);
+    showScanHint();
   }
 
   // Leaving Counter Mode ALWAYS needs the owner's PIN (or fingerprint),
@@ -622,10 +687,12 @@ export default function CounterMode() {
             handsFree={handsFree}
             paused={!scanning || pickerOpen || snapPaused}
             overlay={
-              !scanning || snapPaused ? (
+              // Not while Snap is looking or asking: nothing is sold yet, so no ✓
+              !scanning && !snapPaused ? (
                 <Pressable
                   style={styles.pausedBox}
                   onPress={() => setScanning(true)}
+                  disabled={outProduct !== null}
                   accessibilityRole="button"
                   accessibilityLabel={t("counter.scanNow")}
                 >
@@ -634,7 +701,7 @@ export default function CounterMode() {
                     size={56}
                     color={messageIsError ? colors.red : colors.green}
                   />
-                  <Text style={styles.scanNow}>{t("counter.scanNow")}</Text>
+                  {outProduct !== null ? null : <Text style={styles.scanNow}>{t("counter.scanNow")}</Text>}
                 </Pressable>
               ) : undefined
             }
@@ -675,6 +742,28 @@ export default function CounterMode() {
           </Text>
         </View>
       )}
+
+      {/* The app says 0 left, but the item may be right here: fix it and sell */}
+      {outProduct !== null ? (
+        <View style={styles.buttonRow}>
+          <Button
+            title={t("scanSell.fixStockSell")}
+            cartoon="sell"
+            color="green"
+            size="small"
+            style={styles.flex1}
+            onPress={fixStockAndSell}
+          />
+          <Button
+            title={t("scanSell.skip")}
+            color="grey"
+            outline
+            size="small"
+            style={styles.flex1}
+            onPress={skipOutProduct}
+          />
+        </View>
+      ) : null}
 
       {/* The big total */}
       <Gradient tone="green" style={styles.totalCard}>
