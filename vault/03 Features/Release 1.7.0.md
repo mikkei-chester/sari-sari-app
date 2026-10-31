@@ -88,7 +88,7 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 
 ### From the screenshots (round 4)
 - [ ] Close: Close on Home's quantity sheet, × on Last sale, Done on the receipt, Cancel in Pick all go at once. Compare on the real APK: is any still slow? Which?
-- [ ] Press feel: Scan button, Save, Next customer, Done sink softly, and the next screen still opens without waiting. Too slow, or right?
+- [ ] Press feel: tabs (Home, Utang, Report, More), Scan, Home tiles, More tools, every button and list row sink softly, and the next screen still opens without waiting. Too slow, or right? Tapping a product card to sell still feels instant. Simple mode: Report tab stays hidden
 - [ ] Home: tap to sell → stock and toast change at once; UNDO appears; sell a sold-out item from a stale card → error toast, stock back
 - [ ] Receipt: white Done stands out, Share is clear, ✓ clear of the status bar, with QR too. Dark mode as well
 - [ ] Transactions: swipe left on a utang sale → the Open Receipts message; a normal sale still voids

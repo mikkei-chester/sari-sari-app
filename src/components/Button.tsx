@@ -76,7 +76,7 @@ export default function Button(props: ButtonProps) {
   return (
     <PressableScale
       onPress={props.onPress}
-      soft={size === "big"} // the main button of a screen feels soft and heavy
+      soft={size === "big"} // the main button of a screen sinks a bit deeper
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel ?? props.title}
       style={[

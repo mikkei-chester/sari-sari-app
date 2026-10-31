@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
-import { useEffect, useRef } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
+import { ColorValue, GestureResponderEvent, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,6 +28,32 @@ function tabIcon(name: CartoonIconName) {
   // Tabs calls this with `focused` (is this tab open?) and the color to use.
   // ColorValue = React Native's type for "any color" (not only text like "#fff")
   return (props: { focused: boolean; color: ColorValue }) => <SarryIcon name={name} size={28} off={!props.focused} />;
+}
+
+// Home, Utang, Report, More: the same soft press as the rest of the app,
+// instead of the tab bar's own. These are the parts of what the bar gives it
+// that matter here.
+type TabButtonProps = {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  onPress?: (event: GestureResponderEvent) => void;
+  "aria-label"?: string;
+  "aria-selected"?: boolean;
+};
+
+function TabButton(props: TabButtonProps) {
+  return (
+    <PressableScale
+      soft
+      style={props.style}
+      onPress={props.onPress}
+      accessibilityRole="tab"
+      accessibilityLabel={props["aria-label"]}
+      selected={props["aria-selected"] === true}
+    >
+      {props.children}
+    </PressableScale>
+  );
 }
 
 // The big round button in the middle. It doesn't open a tab:
@@ -95,6 +121,7 @@ export default function TabsLayout() {
         ),
         tabBarLabelStyle: styles.tabLabel,
         tabBarHideOnKeyboard: true, // the bar hides while typing (Android)
+        tabBarButton: (props) => <TabButton {...props} />,
       }}
     >
       <Tabs.Screen
@@ -168,9 +195,6 @@ function makeStyles({ colors, font }: Theme) {
       shadowRadius: 10,
       shadowOffset: { width: 0, height: 6 },
       elevation: 8,
-    },
-    pressed: {
-      opacity: 0.8,
     },
     scanGradient: {
     width: "100%",

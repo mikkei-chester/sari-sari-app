@@ -180,7 +180,7 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 ## 8. Motion
 
 Reanimated only.
-- Feedback 150–250 ms; sheets up to 300 ms; ease-out in. No springs. Main buttons press softly (`soft`: in 140 ms, out 240 ms; the action never waits). Popups close at once (`useQuickClose`). Popups and the receipt ✓ use `popIn`, list rows `listFade` (`src/motion.ts`). Things seen many times a day stay quick.
+- Feedback 150–250 ms; sheets up to 300 ms; ease-out in. No springs. Everything using `PressableScale` presses softly: in 130 ms, out 240 ms, and the action never waits. Main buttons and tabs (`soft`) sink to 0.95, the rest to 0.97. Cards you can hold keep the quick release. Popups close at once (`useQuickClose`). Popups and the receipt ✓ use `popIn`, list rows `listFade` (`src/motion.ts`). Things seen many times a day stay quick.
 - Only `transform` and `opacity`.
 - **Hold** (long-press) fires after 350 ms (`HOLD_MS` in `PressableScale`); while held the item keeps shrinking slowly (0.97 → 0.92) so the hold shows it's working.
 - Lists fade in the first screen only (≤ 12 items, 25–40 ms stagger), nothing while scrolling.
