@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
 
+import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import EmptyState from "@/components/EmptyState";
 import { getAllProducts } from "@/db";
@@ -71,15 +72,21 @@ export default function EssentialsScreen() {
       stickySectionHeadersEnabled={false}
       ListHeaderComponent={
         <View>
-          <Text style={styles.intro}>
-            Common sari-sari products. Tap one to add it: the name and category are filled in,
-            you type your own price and stock. (No prices here: they differ per store.)
-          </Text>
+          <Text style={styles.intro}>{t("essentials.intro")}</Text>
+          {/* Not on this list? The setup guide starts here, so the empty form is one tap away */}
+          <Button
+            title={t("essentials.addOwn")}
+            cartoon="add-product"
+            color="green"
+            outline
+            style={styles.addOwn}
+            onPress={() => router.push("/add")}
+          />
           <View style={styles.searchBar}>
             <Icon name="search" size={18} color={colors.textMuted} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Search…"
+              placeholder={t("essentials.search")}
               placeholderTextColor={colors.textMuted}
               value={search}
               onChangeText={setSearch}
@@ -88,7 +95,16 @@ export default function EssentialsScreen() {
         </View>
       }
       renderSectionHeader={({ section }) => <Text style={styles.sectionTitle}>{section.title}</Text>}
-      ListEmptyComponent={<EmptyState icon="search-outline" title={t("empty.noMatchTitle")} message={t("empty.noMatchMessage")} />}
+      // Nothing found: add what was searched, with the name filled in
+      ListEmptyComponent={
+        <EmptyState
+          icon="search-outline"
+          title={t("empty.noMatchTitle")}
+          message={t("empty.noMatchMessage")}
+          actionLabel={t("home.addAsProduct", { name: search.trim() })}
+          onAction={() => router.push({ pathname: "/add", params: { name: search.trim() } })}
+        />
+      }
       renderItem={({ item }) => {
         const have = haveNames.includes(item.name.toLowerCase());
         return (
@@ -118,6 +134,9 @@ function makeStyles({ colors, font }: Theme) {
     content: {
       padding: 12,
       paddingBottom: 32,
+    },
+    addOwn: {
+      marginBottom: 10,
     },
     intro: {
       fontSize: font(13),

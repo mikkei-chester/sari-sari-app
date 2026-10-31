@@ -2,7 +2,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { popIn } from "@/motion";
 
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
@@ -84,13 +85,13 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   }
 
   return (
-    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onDone}>
+    <Modal visible={props.visible} animationType="fade" onRequestClose={props.onDone}>
       {/* Green gradient behind; the receipt scrolls if the QR makes it tall */}
       <Gradient tone="green" style={styles.flex1}>
         <ScrollView contentContainerStyle={styles.receiptScreen}>
           <View style={styles.receiptCard}>
             {/* The ✓ pops in: grows, goes a bit too big, settles (a "spring") */}
-            <Animated.View entering={ZoomIn.springify().damping(9).delay(150)} style={styles.checkCircle}>
+            <Animated.View entering={popIn} style={styles.checkCircle}>
               <Icon name="check" size={34} color={colors.green} />
             </Animated.View>
             <Text style={styles.receiptTitle}>{t("receipt.sold")}</Text>

@@ -18,6 +18,7 @@ import {
   SalesTotals,
 } from "@/db";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { listFade } from "@/motion";
 
 import EmptyState from "@/components/EmptyState";
 import BarChart, { Bar } from "@/components/BarChart";
@@ -35,7 +36,7 @@ import { localDateText } from "@/dates";
 import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
 
 // One line of a receipt-style list: label on the left, amount on the right.
 // A small component used only on this screen.
@@ -198,7 +199,7 @@ export default function TodayScreen() {
       // .join("\n") glues the lines into one text, one line each
       await Share.share({ message: lines.join("\n") });
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -247,14 +248,14 @@ export default function TodayScreen() {
   // The result line, e.g. "Closed 20:05 · ₱15.00 short"
   let closingText = "";
   if (closing !== null) {
-    let result = "matches";
+    let result = t("report.closedMatches");
     if (closing.difference < 0) {
-      result = `${formatPeso(-closing.difference)} short`;
+      result = t("report.closedShort", { amount: formatPeso(-closing.difference) });
     } else if (closing.difference > 0) {
-      result = `${formatPeso(closing.difference)} over`;
+      result = t("report.closedOver", { amount: formatPeso(closing.difference) });
     }
     // characters 11–15 of "2026-10-18 20:05:00" = "20:05"
-    closingText = `Closed ${closing.countedAt.slice(11, 16)} · ${result}`;
+    closingText = t("report.closedLine", { time: closing.countedAt.slice(11, 16), result: result });
   }
 
   // In the close form: what the whole drawer should have = starting change + cash expected
@@ -339,7 +340,7 @@ export default function TodayScreen() {
             );
           })}
         </View>
-        <Pressable onPress={explainNumbers} hitSlop={10} accessibilityRole="button" accessibilityLabel="What the numbers mean">
+        <Pressable onPress={explainNumbers} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("report.numbersTitle")}>
           <Icon name="info-outline" size={font(24)} color={colors.textMuted} />
         </Pressable>
       </View>
@@ -491,7 +492,7 @@ export default function TodayScreen() {
         <View style={styles.closeRow}>
           <Pressable style={styles.flex1} onPress={() => router.push("/closings")} accessibilityRole="link">
             <Text style={closing === null ? styles.closeHint : closing.difference < 0 ? styles.closeShort : styles.closeOk}>
-              {closing !== null ? closingText : "Not closed yet"}
+              {closing !== null ? closingText : t("report.notClosed")}
             </Text>
             <Text style={styles.link}>History ›</Text>
           </Pressable>
@@ -571,7 +572,7 @@ export default function TodayScreen() {
         ListEmptyComponent={<EmptyState icon="bar-chart-outline" title={t("empty.noSalesTitle")} message={t("empty.noSalesMessage")} />}
         contentContainerStyle={styles.content}
         renderItem={({ item, index }) => (
-          <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 30).duration(240)} style={styles.row}>
+          <Animated.View entering={listFade(index)} style={styles.row}>
             {/* index = the row's position (0, 1, 2...), so +1 gives the rank.
                 Number 1 gets a filled green circle */}
             <View style={[styles.rankCircle, index === 0 ? styles.rankFirst : null]}>

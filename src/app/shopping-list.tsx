@@ -4,7 +4,8 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { listFade } from "@/motion";
 
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -36,7 +37,7 @@ import { localDateText } from "@/dates";
 import { photoUri } from "@/photos";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
 import { showUndo } from "@/undo";
 
 // This file is the route "/shopping-list" (Home → Shopping tile):
@@ -93,7 +94,7 @@ export default function ShoppingListScreen() {
       await load();
       setToast(added > 0 ? t("shopping.addedLow", { count: added }) : t("shopping.addLowNone"));
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -102,7 +103,7 @@ export default function ShoppingListScreen() {
       await setShoppingChecked(db, item.id, !item.checked);
       await load();
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -111,7 +112,7 @@ export default function ShoppingListScreen() {
       await setShoppingQuantity(db, item.id, item.quantity + by);
       await load();
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -127,7 +128,7 @@ export default function ShoppingListScreen() {
         });
       }
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -141,7 +142,7 @@ export default function ShoppingListScreen() {
       }
       await load();
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -170,7 +171,7 @@ export default function ShoppingListScreen() {
       setAddOpen(false);
       await load();
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -191,7 +192,7 @@ export default function ShoppingListScreen() {
       setPriceItem(null);
       await load();
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -238,7 +239,7 @@ export default function ShoppingListScreen() {
         askWhereNext(t("shopping.stockedDone", { count: count }));
       }
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -268,7 +269,7 @@ export default function ShoppingListScreen() {
             await load();
             askWhereNext(t("shopping.tripSaved"));
           } catch (error) {
-            sarryAlert(String(error));
+            sarryError(error);
           }
         },
       },
@@ -283,7 +284,7 @@ export default function ShoppingListScreen() {
         message: `${t("shopping.shareTitle", { date: localDateText(new Date()) })}\n\n${lines.join("\n")}`,
       });
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -430,7 +431,7 @@ export default function ShoppingListScreen() {
           // (No `layout` slide any more: inside a FlatList it left rows on
           // top of each other after ticking / swiping, Mikkei 2026-10-29.)
           // The gap between rows is on this wrapper, outside the swipe area.
-          <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 30).duration(240)} style={styles.rowGap}>
+          <Animated.View entering={listFade(index)} style={styles.rowGap}>
             {/* Swipe right = tick (or untick), left = delete */}
             <SwipeRow
               left={{

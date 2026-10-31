@@ -64,6 +64,20 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Customer → Details: rename → name changes, history stays; a name already taken says so
 - [ ] Settings: Snap hint says 3 picks; Welcome's language step says most words stay in English
 
+### Audit fixes, round 2
+- [ ] Add product: type a name, press Back → asks Keep editing / Discard. Save → leaves without asking. A barcode already taken → stays, nothing lost. Edit: open and Back with no change → doesn't ask
+- [ ] Basket: scan A, B, C, tap × on A → only A leaves, stock back, total right. Same in Counter Mode. × on a hands-free or Snap sale: Snap asks again next time
+- [ ] Unknown barcode → Add product → Save → back on Scan to sell it's sold 1. Back without saving → nothing sold
+- [ ] Put on utang → the result shows in the pill, no popup
+- [ ] Feel: receipt, Pick, customer list open by fading; ✓, popups and hold menu appear quick with no bounce; Welcome Sarry stays still; first opening of the day has no bounce. Say if anything now feels too sudden
+- [ ] Scroll Utang and Catalogue: rows don't fade in while scrolling. Alerts open quickly
+- [ ] Home: sell the same item 3 times slowly → UNDO stays 4.5 s after the last tap and undoes one
+- [ ] Product screen and Low stock → Restock all: toast with UNDO; UNDO takes the stock back
+- [ ] Setup guide: Add products opens Essentials; Add my own product works; search nothing → Add it
+- [ ] Welcome: I have a backup file opens Backup, and Back returns to Welcome
+- [ ] Low stock → Share: says how many to buy ("buy 2 cases")
+- [ ] Guided Snap camera: "blurry" isn't green
+
 ## Sunday checklist
 - [ ] Back up on both phones (More → Backup), send the files somewhere safe (Drive)
 - [ ] Stop `npx expo start`; `git status` clean on `feature/1.8`

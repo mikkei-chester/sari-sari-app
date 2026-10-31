@@ -21,6 +21,9 @@ type ToastProps = {
   onHide: () => void;
   tone?: "success" | "error"; // default success (green)
   action?: { label: string; onPress: () => void };
+  // Changes for each new event, so the same words shown again still get their
+  // full time (sell the same item twice: the UNDO doesn't vanish early)
+  stamp?: number;
 };
 
 const SHOW_MS = 2500;
@@ -42,7 +45,7 @@ export default function Toast(props: ToastProps) {
     const showFor = props.action !== undefined ? SHOW_WITH_ACTION_MS : SHOW_MS;
     const timer = setTimeout(() => onHideRef.current(), showFor);
     return () => clearTimeout(timer);
-  }, [props.message]);
+  }, [props.message, props.stamp]);
 
   if (props.message === null) {
     return null;

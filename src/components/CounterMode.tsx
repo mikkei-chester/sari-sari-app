@@ -32,7 +32,7 @@ import {
 } from "@/db";
 import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
 import SnapChoices from "@/components/SnapChoices";
 import {
   embedLiveFrame,
@@ -486,11 +486,27 @@ export default function CounterMode() {
   }
 
   async function handleUndo() {
-    if (items.length === 0 || savingRef.current) {
+    if (items.length > 0) {
+      await removeItem(items[items.length - 1]);
+    }
+  }
+
+  // The × on a row: takes back the newest of that item, whatever came after it
+  async function removeByName(name: string) {
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (items[i].name === name) {
+        await removeItem(items[i]);
+        return;
+      }
+    }
+  }
+
+  // Take one line off the list: stock back, sale gone
+  async function removeItem(last: CounterItem) {
+    if (savingRef.current) {
       return;
     }
     savingRef.current = true;
-    const last = items[items.length - 1];
     try {
       await undoSale(db, {
         id: last.saleId,
@@ -498,7 +514,7 @@ export default function CounterMode() {
         productName: last.name,
         quantity: last.quantity,
       });
-      setItems((current) => current.slice(0, -1)); // a new list without the last line
+      setItems((current) => current.filter((item) => item.saleId !== last.saleId)); // a new list without that line
       if (last.saleId === handsFreeSaleRef.current) {
         // Hands-free got it wrong: that view now counts as "nothing here"
         handsFreeRef.current.wasWrong();
@@ -520,7 +536,7 @@ export default function CounterMode() {
       setMessage(t("counter.undone", { name: last.name }));
       setMessageIsError(false);
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
     savingRef.current = false;
   }
@@ -556,7 +572,7 @@ export default function CounterMode() {
       setReceiptId(id);
       saleDone();
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
     savingRef.current = false;
   }
@@ -600,7 +616,7 @@ export default function CounterMode() {
   }
 
   function leaveCounter() {
-    exitCounterMode().catch((error) => sarryAlert(String(error)));
+    exitCounterMode().catch((error) => sarryError(error));
   }
 
   // "Don't sell": undo every line (stock back, cash back), then leave.
@@ -617,7 +633,7 @@ export default function CounterMode() {
         });
       }
     } catch (error) {
-      sarryAlert("Couldn't undo", String(error));
+      sarryAlert(t("scanSell.couldntUndo"), String(error));
       return;
     }
     setItems([]);
@@ -629,7 +645,7 @@ export default function CounterMode() {
     try {
       await saveReceipt(db, items.map((item) => item.saleId), method);
     } catch (error) {
-      sarryAlert("Couldn't save the receipt", String(error));
+      sarryAlert(t("scanSell.couldntSaveReceipt"), String(error));
       return;
     }
     setItems([]);
@@ -800,6 +816,15 @@ export default function CounterMode() {
               {item.name}
             </Text>
             <Text style={styles.itemPrice}>{formatPeso(item.amount)}</Text>
+            <Pressable
+              style={styles.removeItem}
+              onPress={() => removeByName(item.name)}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={t("scanSell.removeItem", { name: item.name })}
+            >
+              <Icon name="close" size={font(18)} color={colors.textMuted} />
+            </Pressable>
           </View>
         )}
       />
@@ -1009,6 +1034,9 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.textMuted,
       textAlign: "center",
       marginTop: 16,
+    },
+    removeItem: {
+      marginLeft: 10,
     },
     row: {
       flexDirection: "row",

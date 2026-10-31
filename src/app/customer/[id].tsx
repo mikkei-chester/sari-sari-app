@@ -669,7 +669,9 @@ export default function CustomerScreen() {
       setSheet(null);
       await loadAll();
     } catch (error) {
-      sarryAlert(t("customer.couldntSave"), String(error));
+      // Just the message ("... is already on the list."), no "Error:" in front
+      const message = error instanceof Error ? error.message : String(error);
+      sarryAlert(t("customer.couldntSave"), message);
     }
   }
 

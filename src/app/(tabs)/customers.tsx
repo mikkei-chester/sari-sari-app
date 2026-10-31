@@ -3,7 +3,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { listFade } from "@/motion";
 
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -24,7 +25,7 @@ import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { promiseDateLabel, promiseStatus } from "@/promise";
 import { daysOld, OLD_UTANG_DAYS, payerBadge, shortDate, smsLink } from "@/utang";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
 
 // Every customer gets their own avatar color, picked from their name
 function avatarColors(colors: Colors, name: string): { background: string; color: string } {
@@ -124,7 +125,7 @@ export default function CustomersScreen() {
         await Share.share({ message: message });
       }
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -329,7 +330,7 @@ export default function CustomersScreen() {
 
           return (
             // Fade in one after another; the press-shrink is on the row inside
-            <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 35).duration(260)}>
+            <Animated.View entering={listFade(index)}>
               {/* Swipe right = quick Bayad, left = 💬 reminder (only when they owe) */}
               <SwipeRow
                 left={

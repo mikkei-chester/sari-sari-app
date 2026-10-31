@@ -131,7 +131,12 @@ export default function SnapCapture(props: SnapCaptureProps) {
         </View>
 
         {/* What's happening, the photos taken, Done */}
-        {done ? null : <Text style={styles.status}>{t(STATUS_WORDS[status])}</Text>}
+        {/* Green only when it's going well; a problem like "blurry" isn't green */}
+        {done ? null : (
+          <Text style={[styles.status, status === "hold" || status === "take" ? null : styles.statusWaiting]}>
+            {t(STATUS_WORDS[status])}
+          </Text>
+        )}
         <View style={styles.thumbs}>
           {taken.map((file) => (
             <Image key={file} source={{ uri: photoUri(file) }} style={styles.thumb} />
@@ -191,6 +196,9 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.green,
       textAlign: "center",
+    },
+    statusWaiting: {
+      color: colors.textSoft,
     },
     thumbs: {
       flexDirection: "row",

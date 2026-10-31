@@ -10,7 +10,15 @@
 // (Everyone at the store already uses these words.)
 
 export const en = {
+  essentials: {
+    intro: "Common sari-sari products. Tap one to add it: the name and category are filled in, you type your own price and stock. (No prices here: they differ per store.)",
+    addOwn: "Add my own product",
+    search: "Search…",
+  },
+
   common: {
+    somethingWrong: "Something went wrong",
+    somethingWrongMessage: "That didn't finish. Please check and try again. If it keeps happening, look in More → Error log.",
     cancel: "Cancel",
     delete: "Delete",
     done: "Done",
@@ -70,6 +78,10 @@ export const en = {
   },
 
   form: {
+    leaveTitle: "Leave without saving?",
+    leaveMessage: "What you typed here will be lost.",
+    keepEditing: "Keep editing",
+    discard: "Discard",
     addPhoto: "Add photo",
     retake: "Retake",
     removePhoto: "Remove photo",
@@ -168,6 +180,7 @@ export const en = {
 
   // First-time setup (src/app/welcome.tsx)
   welcome: {
+    haveBackup: "I have a backup file",
     skip: "Skip",
     back: "Back",
     next: "Next",
@@ -190,6 +203,8 @@ export const en = {
   },
 
   lowStock: {
+    shareLine: "- {{name}}: {{left}}, buy {{amount}}",
+    shareTitle: "Shopping list, {{date}}:",
     restockAll: "Restock all low ({{count}})",
     share: "Share",
     restock: "Restock",
@@ -720,6 +735,11 @@ export const en = {
   },
 
   report: {
+    closedMatches: "matches",
+    closedShort: "{{amount}} short",
+    closedOver: "{{amount}} over",
+    closedLine: "Closed {{time}} · {{result}}",
+    notClosed: "Not closed yet",
     addPuhunan: "Add puhunan to see tubo",
     today: "Today",
     week: "7 days",
@@ -1374,6 +1394,8 @@ export const en = {
     customerNameHint: "Type a name",
     addAndPutOnUtang: "Add {{name}} + put on utang",
     fixStockSell: "It's here: sell it",
+    removeItem: "Take {{name}} off the list",
+    couldntSaveReceipt: "Couldn't save the receipt",
     owes: "owes {{amount}}",
     cancel: "Cancel",
   },

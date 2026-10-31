@@ -19,7 +19,7 @@ type MoneyProps = {
   style?: StyleProp<TextStyle>;
 };
 
-const DURATION_MS = 500;
+const DURATION_MS = 300;
 
 export default function Money(props: MoneyProps) {
   const { colors, font } = useTheme();

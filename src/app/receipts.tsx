@@ -25,7 +25,7 @@ import {
 } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
 
 // Badge color for each way of paying
 const METHOD_TONE: Record<PaymentMethod, "green" | "blue" | "purple"> = {
@@ -77,7 +77,7 @@ export default function ReceiptsScreen() {
       setLines(await getReceiptLines(db, receipt.id));
       setOpen(receipt);
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -91,7 +91,7 @@ export default function ReceiptsScreen() {
       setOpen({ ...open, method: method });
       await load();
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -109,7 +109,7 @@ export default function ReceiptsScreen() {
     try {
       await Share.share({ message: message });
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -129,7 +129,7 @@ export default function ReceiptsScreen() {
             setOpen(null);
             await load();
           } catch (error) {
-            sarryAlert(String(error));
+            sarryError(error);
           }
         },
       },

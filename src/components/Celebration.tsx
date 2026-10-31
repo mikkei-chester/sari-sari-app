@@ -7,12 +7,12 @@ import Animated, {
   useSharedValue,
   withDelay,
   withTiming,
-  ZoomIn,
   ZoomOut,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Mascot from "@/components/Mascot";
+import { popIn } from "@/motion";
 import { Celebration as CelebrationData, onCelebrate } from "@/celebrate";
 import { saleDone } from "@/feedback";
 import { fonts, radius } from "@/theme";
@@ -94,7 +94,7 @@ export default function Celebration() {
       ))}
       <Animated.View
         key={round}
-        entering={ZoomIn.springify().damping(12)}
+        entering={popIn}
         exiting={ZoomOut.duration(150)}
         style={{
           position: "absolute",

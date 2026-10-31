@@ -13,7 +13,7 @@ import Sheet from "@/components/Sheet";
 import { copyTripToList, getShoppingTripItems, getShoppingTrips, ShoppingTrip, ShoppingTripItem } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
 
 // This file is the route "/shopping-trips" (Shopping list → Past trips):
 // every finished trip to the supplier, newest first. Tap one to see what
@@ -48,7 +48,7 @@ export default function ShoppingTripsScreen() {
       setItems(await getShoppingTripItems(db, trip.id));
       setOpen(trip);
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -70,7 +70,7 @@ export default function ShoppingTripsScreen() {
         { text: t("trips.goToList"), onPress: () => router.navigate("/shopping-list") },
       ]);
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -88,7 +88,7 @@ export default function ShoppingTripsScreen() {
     try {
       await Share.share({ message: message });
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 

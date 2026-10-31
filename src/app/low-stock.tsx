@@ -90,12 +90,19 @@ export default function LowStockScreen() {
     setPickerOpen(false);
     try {
       let pieces = 0;
+      const restockIds: number[] = [];
       for (const item of items) {
-        await restock(db, item.product.id, item.quantity); // quantity is in pieces
+        restockIds.push(await restock(db, item.product.id, item.quantity)); // quantity is in pieces
         pieces = pieces + item.quantity;
       }
       await loadProducts(); // restocked products leave the list
-      sarryAlert(t("home.addedToStock"), t("home.addedToStockMessage", { pieces: pieces, count: items.length }));
+      // A toast with UNDO, like the +1 button (was a popup you had to tap OK on)
+      showUndo(t("home.addedToStockMessage", { pieces: pieces, count: items.length }), async () => {
+        for (const restockId of restockIds) {
+          await undoRestock(db, restockId);
+        }
+        await loadProducts();
+      });
     } catch (error) {
       sarryAlert(t("home.couldntRestock"), String(error));
     }
@@ -104,14 +111,15 @@ export default function LowStockScreen() {
   // Send the list as a text message (Messenger, SMS...) for the supplier trip.
   // Share is built into React Native: it shares TEXT, no file needed.
   async function handleShare() {
-    // One line per product, e.g. "- Coke Mismo: 1 left (alert at 6)"
+    // One line per product, e.g. "- Coke Mismo: 1 left, buy 11" or "buy 2 cases"
     const lines = products.map((product) => {
-      const left = product.stock === 0 ? "OUT" : `${product.stock} left`;
-      return `- ${product.name}: ${left} (alert at ${product.lowStockLevel})`;
+      const left = product.stock === 0 ? t("lowStock.out") : t("home.left", { count: product.stock });
+      const amount = presetText(product, suggestRestock(product)).replace("+", "");
+      return t("lowStock.shareLine", { name: product.name, left: left, amount: amount });
     });
     const today = new Date().toLocaleDateString("en-PH", { month: "long", day: "numeric" });
     // "\n" = a new line inside the text
-    const message = `Shopping list, ${today}:\n${lines.join("\n")}`;
+    const message = `${t("lowStock.shareTitle", { date: today })}\n${lines.join("\n")}`;
 
     try {
       await Share.share({ message: message });

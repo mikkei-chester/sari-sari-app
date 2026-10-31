@@ -105,8 +105,8 @@ export default function WelcomeScreen() {
         <Animated.View key={step} entering={FadeInRight.duration(250)}>
           {step === 0 ? (
             <View>
-              {/* Sarry waves hello */}
-              <Mascot pose="hello" size={150} bounce talk style={styles.mascot} />
+              {/* Sarry waves hello (she stays still: no looping animations on her) */}
+              <Mascot pose="hello" size={150} talk style={styles.mascot} />
               <Text style={styles.title}>{t("welcome.helloTitle")}</Text>
               <Text style={styles.text}>{t("welcome.helloText")}</Text>
               <Input
@@ -116,6 +116,14 @@ export default function WelcomeScreen() {
                 onChangeText={setStoreName}
                 returnKeyType="next"
                 onSubmitEditing={next}
+              />
+              {/* A new or reset phone: bring the store back from a backup file */}
+              <Button
+                title={t("welcome.haveBackup")}
+                cartoon="backup"
+                color="blue"
+                outline
+                onPress={() => router.push("/backup")}
               />
             </View>
           ) : null}

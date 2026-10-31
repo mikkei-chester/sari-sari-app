@@ -26,7 +26,7 @@ export async function getSetupSteps(db: SQLiteDatabase): Promise<SetupStep[]> {
 
   return [
     { key: "store", icon: "home", done: (await getSetting(db, "store_name")) !== null, route: "/settings" },
-    { key: "products", icon: "add-product", done: products.length >= PRODUCTS_GOAL, route: "/add" },
+    { key: "products", icon: "add-product", done: products.length >= PRODUCTS_GOAL, route: "/essentials" },
     { key: "photos", icon: "camera", done: withPhoto >= PHOTOS_GOAL, route: "/catalogue" },
     { key: "pin", icon: "pin-lock", done: await hasPin(), route: "/security" },
     { key: "qr", icon: "qr", done: qrGcash !== null || qrMaya !== null, route: "/payment-qr" },

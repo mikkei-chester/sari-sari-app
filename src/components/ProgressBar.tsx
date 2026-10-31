@@ -20,7 +20,7 @@ export default function ProgressBar(props: ProgressBarProps) {
   useEffect(() => {
     // Keep it between 0 and 1, whatever comes in
     const clamped = Math.max(0, Math.min(1, props.value));
-    fill.value = withTiming(clamped, { duration: 600 });
+    fill.value = withTiming(clamped, { duration: 250 });
   }, [props.value]);
 
   const fillStyle = useAnimatedStyle(() => ({

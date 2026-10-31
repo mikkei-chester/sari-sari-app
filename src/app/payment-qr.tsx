@@ -193,6 +193,7 @@ export default function PaymentQrScreen() {
                   mIcon="delete"
                   color="red"
                   outline
+                  accessibilityLabel={t("common.delete")}
                   onPress={() => askPin(() => remove(wallet.key))}
                 />
               ) : null}

@@ -1,5 +1,7 @@
+import { useNavigation } from "expo-router";
+import { NavigationAction, usePreventRemove } from "expo-router/react-navigation";
 import { useSQLiteContext } from "expo-sqlite";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -193,6 +195,40 @@ export default function ProductForm(props: ProductFormProps) {
       ? Math.round((packPrice / packPieces) * 100) / 100
       : null;
 
+  // ─── Leaving without saving ─────────────────────────────────────────
+
+  // Everything typed or chosen, as one text. Different from when the form
+  // opened = there's something to lose. (useRef keeps the first one.)
+  const formNow = JSON.stringify([
+    name, otherNames, priceText, costText, category, stockText, lowStockText, barcode, trackStock, photo,
+    pendingSnap.length, packOpen, packName, packPriceText, packSellText, packPiecesText,
+  ]);
+  const formAtStart = useRef(formNow);
+  const navigation = useNavigation();
+  // True from Save on: going back after saving must not ask
+  const [saving, setSaving] = useState(false);
+  // Where the user was going, after choosing Discard
+  const [leaveAction, setLeaveAction] = useState<NavigationAction | null>(null);
+  usePreventRemove(formNow !== formAtStart.current && !saving && leaveAction === null, ({ data }) => {
+    sarryAlert(t("form.leaveTitle"), t("form.leaveMessage"), [
+      { text: t("form.keepEditing"), style: "cancel" },
+      {
+        text: t("form.discard"),
+        style: "destructive",
+        onPress: () => {
+          forgetUnsavedPhoto();
+          setLeaveAction(data.action);
+        },
+      },
+    ]);
+  });
+  // Really leave, after the redraw (or usePreventRemove would stop us again)
+  useEffect(() => {
+    if (leaveAction !== null) {
+      navigation.dispatch(leaveAction);
+    }
+  }, [leaveAction]);
+
   async function handleSave() {
     // .trim() removes spaces at the start and end, so "   " counts as empty
     const cleanName = name.trim();
@@ -253,6 +289,7 @@ export default function ProductForm(props: ProductFormProps) {
       }
     }
 
+    setSaving(true);
     try {
       await props.onSave({
         name: cleanName,
@@ -271,6 +308,7 @@ export default function ProductForm(props: ProductFormProps) {
         otherNames: cleanOtherNames(otherNames),
       }, pendingSnap);
     } catch (error) {
+      setSaving(false); // not saved: leaving asks again
       // `instanceof Error` checks it's a real Error object, so we can show
       // just its message ("This barcode is already on ...") without "Error:" in front
       const message = error instanceof Error ? error.message : String(error);

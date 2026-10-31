@@ -3,7 +3,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { listFade } from "@/motion";
 
 import Badge from "@/components/Badge";
 import EmptyState from "@/components/EmptyState";
@@ -59,7 +60,7 @@ function ProductCard(props: CardProps) {
   const isSoldOut = product.trackStock && product.stock === 0;
 
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(props.index, 10) * 40).duration(280)} style={styles.card}>
+    <Animated.View entering={listFade(props.index)} style={styles.card}>
       <Pressable
         onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id } })}
         accessibilityRole="button"

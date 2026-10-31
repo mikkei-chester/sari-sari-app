@@ -172,7 +172,7 @@ export default function ProductPicker(props: ProductPickerProps) {
   }
 
   return (
-    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onCancel}>
+    <Modal visible={props.visible} animationType="fade" onRequestClose={props.onCancel}>
       <View style={styles.screen}>
         <Text style={styles.title}>{props.title}</Text>
         {/* Restocking: Sarry carrying a box */}

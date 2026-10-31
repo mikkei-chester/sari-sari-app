@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { popIn } from "@/motion";
 
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
@@ -49,11 +50,11 @@ export default function BayadReceipt(props: BayadReceiptProps) {
             {/* The ✓ pops in (Reanimated skips it when the phone asks for less motion) */}
             {fullyPaid ? (
               // All paid: Sarry celebrates (pops in)
-              <Animated.View entering={ZoomIn.springify().damping(10)}>
+              <Animated.View entering={popIn}>
                 <Mascot pose="celebrate" size={110} />
               </Animated.View>
             ) : (
-              <Animated.View entering={ZoomIn.springify().damping(10)} style={styles.check}>
+              <Animated.View entering={popIn} style={styles.check}>
                 <Icon name="check" size={28} color={colors.white} />
               </Animated.View>
             )}

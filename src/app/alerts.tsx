@@ -3,7 +3,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { listFade } from "@/motion";
 
 import { AppAlert, getAlerts } from "@/alerts";
 import Icon, { MIconName } from "@/components/Icon";
@@ -84,7 +85,7 @@ export default function AlertsScreen() {
         const isLast = index === alerts.length - 1;
         return (
           <Animated.View
-            entering={FadeInDown.delay(index * 40).duration(240)}
+            entering={listFade(index)}
             style={[styles.boxPart, isFirst ? styles.boxTop : null, isLast ? styles.boxBottom : null]}
           >
             <PressableScale

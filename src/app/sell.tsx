@@ -1,7 +1,7 @@
-import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { NavigationAction, usePreventRemove } from "expo-router/react-navigation";
 import { useSQLiteContext } from "expo-sqlite";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -127,6 +127,8 @@ export default function SellScreen() {
   // Counts barcodes, so a hands-free answer that started before one is thrown
   // away instead of selling the same item twice
   const barcodeCountRef = useRef(0);
+  // A scanned code that went to "Add product" (null = none)
+  const addedBarcodeRef = useRef<string | null>(null);
   // Snap (the shutter on the camera): true while the model looks at the
   // photo, then the best 3 products (null = sheet closed)
   const [snapLooking, setSnapLooking] = useState(false);
@@ -274,6 +276,30 @@ export default function SellScreen() {
   const [receiptTime, setReceiptTime] = useState("");
   // The saved receipt's id (More → Receipts). null = not saved yet.
   const [receiptId, setReceiptId] = useState<number | null>(null);
+
+  // Back from "Add product" for a scanned code: the customer is still holding
+  // it, so sell 1 without scanning again. Not saved (back without adding) =
+  // no product with that code, and nothing happens.
+  async function sellAddedProduct() {
+    const code = addedBarcodeRef.current;
+    if (code === null) {
+      return;
+    }
+    addedBarcodeRef.current = null;
+    try {
+      const product = await getActiveProductByBarcode(db, code);
+      if (product !== null) {
+        setScanning(false);
+        await sellOne(product);
+      }
+    } catch (error) {
+      setMessage(t("counter.couldntSell", { error: String(error) }));
+      setMessageIsError(true);
+    }
+  }
+  useFocusEffect(useCallback(() => {
+    sellAddedProduct();
+  }, []));
 
   // After a pause, turn the camera back on.
   // setTimeout(fn, ms) asks JavaScript to run fn later. The app keeps running
@@ -550,11 +576,28 @@ export default function SellScreen() {
 
   // Undo the last item on this customer's list
   async function handleUndo() {
-    if (items.length === 0 || savingRef.current) {
+    if (items.length > 0) {
+      await removeItem(items[items.length - 1]);
+    }
+  }
+
+  // The × on a row ("wag na yung Coke"): takes back the newest of that item,
+  // whatever was sold after it
+  async function removeByName(name: string) {
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (items[i].name === name) {
+        await removeItem(items[i]);
+        return;
+      }
+    }
+  }
+
+  // Take one line off the list: stock back, sale gone
+  async function removeItem(last: SoldItem) {
+    if (savingRef.current) {
       return;
     }
     savingRef.current = true;
-    const last = items[items.length - 1];
     try {
       await undoSale(db, {
         id: last.saleId,
@@ -562,8 +605,8 @@ export default function SellScreen() {
         productName: last.name,
         quantity: last.quantity,
       });
-      // .slice(0, -1) = a new array without the last item
-      setItems((current) => current.slice(0, -1));
+      // .filter = a new array without that line
+      setItems((current) => current.filter((item) => item.saleId !== last.saleId));
       if (last.saleId === handsFreeSaleRef.current) {
         // Hands-free got it wrong: that view now counts as "nothing here"
         handsFreeRef.current.wasWrong();
@@ -613,7 +656,7 @@ export default function SellScreen() {
       setReceiptId(id);
     } catch (error) {
       savingRef.current = false;
-      sarryAlert("Couldn't save the receipt", String(error));
+      sarryAlert(t("scanSell.couldntSaveReceipt"), String(error));
       return;
     }
     savingRef.current = false;
@@ -747,11 +790,11 @@ export default function SellScreen() {
       const receiptId = await saveReceipt(db, items.map((item) => item.saleId), "cash", customer.id);
       await addUtangEntry(db, customer.id, describeItems(), total, true, receiptId); // from a sale
       setPickerOpen(false);
-      sarryAlert(
-        t("scanSell.putOnUtangTitle"),
-        t("scanSell.putOnUtangDone", { total: formatPeso(total), name: customer.name })
-      );
       newCustomer();
+      // Said in the pill, with the done buzz: no popup to dismiss at the counter
+      saleDone();
+      setMessage(t("scanSell.putOnUtangDone", { total: formatPeso(total), name: customer.name }));
+      setMessageIsError(false);
     } catch (error) {
       sarryAlert(t("scanSell.couldntSaveUtang"), String(error));
     }
@@ -800,7 +843,7 @@ export default function SellScreen() {
     try {
       await saveReceipt(db, items.map((item) => item.saleId), "cash");
     } catch (error) {
-      sarryAlert("Couldn't save the receipt", String(error));
+      sarryAlert(t("scanSell.couldntSaveReceipt"), String(error));
       return;
     }
     setItems([]);
@@ -933,6 +976,9 @@ export default function SellScreen() {
             onPress={() => {
               const code = unknownCode;
               skipUnknown();
+              if (mode === "sell") {
+                addedBarcodeRef.current = code; // sold when we come back (below)
+              }
               router.push({ pathname: "/add", params: { barcode: code } });
             }}
           />
@@ -1024,6 +1070,15 @@ export default function SellScreen() {
                 {item.name}
               </Text>
               <Text style={styles.itemPrice}>{formatPeso(item.amount)}</Text>
+              <Pressable
+                style={styles.removeItem}
+                onPress={() => removeByName(item.name)}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={t("scanSell.removeItem", { name: item.name })}
+              >
+                <Icon name="close" size={font(18)} color={colors.textMuted} />
+              </Pressable>
             </View>
           )}
         />
@@ -1339,9 +1394,13 @@ function makeStyles({ colors, font }: Theme) {
     list: {
       flex: 1,
     },
+    removeItem: {
+      marginLeft: 10,
+    },
     row: {
       flexDirection: "row",
       justifyContent: "space-between",
+      alignItems: "center",
       paddingVertical: 8,
       borderBottomWidth: 1,
       borderBottomColor: colors.dividerLight,

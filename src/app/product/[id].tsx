@@ -16,6 +16,7 @@ import {
   setFavorite,
   unarchiveProduct,
   sellPack,
+  undoRestock,
   undoSale,
 } from "@/db";
 import Badge from "@/components/Badge";
@@ -147,6 +148,8 @@ export default function ProductDetailScreen() {
           sold,
           t("home.soldManyToast", { quantity: sold, name: product.name, price: formatPeso(product.price * sold) })
         );
+      } else {
+        sarryAlert(t("counter.outOfStock", { name: product.name }));
       }
     } catch (error) {
       sarryAlert(t("product.couldntSell"), String(error));
@@ -169,6 +172,8 @@ export default function ProductDetailScreen() {
           product.packSize,
           t("home.soldPackToast", { pack: pack, name: product.name, price: formatPeso(product.packPrice) })
         );
+      } else {
+        sarryAlert(t("counter.outOfStock", { name: product.name }));
       }
     } catch (error) {
       sarryAlert(t("product.couldntSell"), String(error));
@@ -231,10 +236,20 @@ export default function ProductDetailScreen() {
   async function handleRestockPicked(items: PickedItem[]) {
     setRestockPreset(null);
     try {
+      const restockIds: number[] = [];
+      let pieces = 0;
       for (const item of items) {
-        await restock(db, item.product.id, item.quantity); // quantity is in pieces
+        restockIds.push(await restock(db, item.product.id, item.quantity)); // quantity is in pieces
+        pieces = pieces + item.quantity;
       }
       await loadProduct();
+      // Say it worked, with UNDO (before, only the number changed)
+      showUndo(t("home.addedToStockMessage", { pieces: pieces, count: items.length }), async () => {
+        for (const restockId of restockIds) {
+          await undoRestock(db, restockId);
+        }
+        await loadProduct();
+      });
     } catch (error) {
       sarryAlert(t("home.couldntRestock"), String(error));
     }
@@ -463,7 +478,15 @@ export default function ProductDetailScreen() {
                     containerStyle={styles.flex1}
                   />
                   <Button title={t("product.save")} color="blue" style={styles.amountButton} onPress={handleSaveCount} />
-                  <Button title="" mIcon="close" color="grey" outline style={styles.amountButton} onPress={() => setCounting(false)} />
+                  <Button
+                    title=""
+                    mIcon="close"
+                    color="grey"
+                    outline
+                    accessibilityLabel={t("common.cancel")}
+                    style={styles.amountButton}
+                    onPress={() => setCounting(false)}
+                  />
                 </View>
               ) : (
                 <View style={styles.stockButtons}>

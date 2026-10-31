@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { popIn } from "@/motion";
 
 import Icon, { MIconName } from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
@@ -67,7 +68,7 @@ export default function HoldMenu(props: HoldMenuProps) {
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={props.onClose}>
       <Pressable style={styles.backdrop} onPress={props.onClose} accessibilityLabel="Close">
         <Animated.View
-          entering={ZoomIn.duration(160)}
+          entering={popIn}
           // Invisible until measured, so it never jumps
           style={[styles.menu, { left: left, top: top, opacity: height > 0 ? 1 : 0 }]}
           onLayout={(event) => setHeight(event.nativeEvent.layout.height)}

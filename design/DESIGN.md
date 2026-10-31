@@ -180,11 +180,11 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 ## 8. Motion
 
 Reanimated only.
-- Feedback 150–250 ms; sheets up to 350 ms; ease-out in, ease-in out; springs for press and the receipt ✓ pop (`ZoomIn.springify().damping(9)`).
+- Feedback 150–250 ms; sheets up to 300 ms; ease-out in. No springs. Popups and the receipt ✓ use `popIn`, list rows `listFade` (`src/motion.ts`). Things seen many times a day stay quick.
 - Only `transform` and `opacity`.
 - **Hold** (long-press) fires after 350 ms (`HOLD_MS` in `PressableScale`); while held the item keeps shrinking slowly (0.97 → 0.92) so the hold shows it's working.
 - Lists fade in the first screen only (≤ 12 items, 25–40 ms stagger), nothing while scrolling.
-- Money counts up when it changes (`Money countUp`, 500 ms).
+- Money counts up when it changes (`Money countUp`, 300 ms).
 - Delight only at peaks (sale done ✓ + haptic, goal reached).
 - **Sarry's hops are quick: ~240 ms total (up 8 px in 90 ms, down in 150 ms), no spring, no wobble.** Mikkei (2026-10-24): the springy hop felt "prolonged". No looping idle animations on Sarry either (removed 2026-10-24: "weird").
 - Reduce motion: every Reanimated animation skips itself when the phone's "Remove animations" is on (Reanimated's default `ReduceMotion.System`); Android does the same for screen changes and popups. Hand-made animations (like `Money`'s count-up) check `useReducedMotion()` themselves.

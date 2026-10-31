@@ -7,7 +7,7 @@ description: Use for any design work on Sarry (the sari-sari store app) - review
 
 Sarry is a POS + inventory app for a real sari-sari store. Users: Mikkei and their parents (18–50), **one shared phone**, often one hand, bright light, busy counter. **When looks and speed at the counter conflict, the counter wins.**
 
-The **website** (`website/`) also uses the Impeccable skill (`website/.claude/skills/impeccable`, web only). For the app's screens this skill wins.
+The **website** (`website/`) also uses the Impeccable and Emil Kowalski skills (`website/.claude/skills/`). For the app's screens this skill wins: read their checklists when asked, skip what conflicts (Material 3 components, Dynamic Color, tablet layouts), and never run Impeccable's program on the app. See [[Impeccable and Emil as read-only checklists for the app]].
 
 ## Golden rules (never break)
 1. **Evolve, never redesign.** The current look (Direction A "Clean & light", Stitch v2) is the baseline.
@@ -63,7 +63,7 @@ The **website** (`website/`) also uses the Impeccable skill (`website/.claude/sk
 - Reduce motion: Reanimated animations skip themselves (default `ReduceMotion.System`; don't override it with `Never`). Anything animated by hand (timers, `requestAnimationFrame`) must check `useReducedMotion()` and show the end state at once (see `Money`).
 
 ## Motion (Reanimated only, already installed)
-- 150–250 ms for feedback, up to 350 ms for sheets; ease-out in, ease-in out; springs for press and the receipt ✓ pop.
+- 150–250 ms for feedback, up to 300 ms for sheets; ease-out in. No springs. Things people see many times a day stay quick. Popups and ✓ use `popIn`, list rows use `listFade` (`src/motion.ts`).
 - Animate `transform` and `opacity` only. `entering` animations go on a wrapper `Animated.View`, never on the pressable that shrinks (they fight over `transform`).
 - Sarry's hops: quick (~240 ms, no spring/wobble); no looping idle animations on her (Mikkei found both "weird" / "prolonged").
 - **No emojis in app text** (Mikkei dislikes them): poses, bubble shapes and cartoon icons carry feeling. ✓ / ☑ / ☐ / ₱ are fine.

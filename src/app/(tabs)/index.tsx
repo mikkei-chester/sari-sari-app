@@ -81,7 +81,7 @@ import { logSpeed } from "@/speedLog";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
 import { productMatches } from "@/search";
 
 // ─── Small helpers ────────────────────────────────────────────────────
@@ -1181,6 +1181,13 @@ export default function Index() {
             price: formatPeso(product.price * quantity),
           })
         );
+      } else {
+        // Not enough on the shelf: say so, nothing was sold
+        scanError();
+        setToastSale(null);
+        setToastRestock(product);
+        setToastTone("error");
+        setToast(t("home.outToast", { name: product.name }));
       }
     } catch (error) {
       sarryAlert(t("home.couldntSell"), String(error));
@@ -1207,7 +1214,7 @@ export default function Index() {
         current.map((p) => (p.id === product.id ? { ...p, favorite: !product.favorite } : p))
       );
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -2288,6 +2295,7 @@ export default function Index() {
       <Toast
         message={toast}
         tone={toastTone}
+        stamp={toastSale !== null ? toastSale.id : undefined}
         onHide={() => {
           setToast(null);
           setToastSale(null);
