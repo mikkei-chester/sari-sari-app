@@ -26,6 +26,7 @@ import {
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
+import { dayTitle } from "@/dates";
 
 // Badge color for each way of paying
 const METHOD_TONE: Record<PaymentMethod, "green" | "blue" | "purple"> = {
@@ -85,12 +86,15 @@ export default function ReceiptsScreen() {
     if (open === null) {
       return;
     }
+    // Optimistic: the chip changes at once; if saving fails, it goes back
+    const before = open;
+    // { ...open, method } = a copy of the receipt with the new method
+    setOpen({ ...open, method: method });
     try {
-      await changeReceiptMethod(db, open.id, method);
-      // { ...open, method } = a copy of the receipt with the new method
-      setOpen({ ...open, method: method });
+      await changeReceiptMethod(db, before.id, method);
       await load();
     } catch (error) {
+      setOpen(before);
       sarryError(error);
     }
   }
@@ -154,7 +158,7 @@ export default function ReceiptsScreen() {
             accessibilityState={{ selected: days === d }}
           >
             <Text style={[styles.chipText, days === d ? styles.chipTextActive : null]}>
-              {d === 1 ? t("common.today") : t("receipts.daysChip", { count: d })}
+              {d === 1 ? t("report.today") : t("receipts.daysChip", { count: d })}
             </Text>
           </Pressable>
         ))}
@@ -183,7 +187,7 @@ export default function ReceiptsScreen() {
           const newDay = index === 0 || receipts[index - 1].at.slice(0, 10) !== day;
           return (
             <View>
-              {newDay ? <Text style={styles.dayHeader}>{day}</Text> : null}
+              {newDay ? <Text style={styles.dayHeader}>{dayTitle(day)}</Text> : null}
               <PressableScale
                 style={styles.row}
                 onPress={() => openReceipt(item)}

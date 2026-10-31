@@ -37,6 +37,7 @@ import Gradient from "@/components/Gradient";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import Icon, { MIconName } from "@/components/Icon";
+import LastSaleBar from "@/components/LastSaleBar";
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import KeyboardSafe from "@/components/KeyboardSafe";
@@ -666,8 +667,9 @@ export default function Index() {
   const [toastSale, setToastSale] = useState<RecentSale | null>(null);
   // Sales close together, added up for the toast (a ref: it never redraws by itself)
   const runningRef = useRef({ total: 0, count: 0, at: 0, lastAmount: 0 });
+  // The waiting refresh after a sale (see refreshAfterSale)
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The last-sale pill's × : the sale it was closed for (a newer sale shows it again)
-  const [closedUndoId, setClosedUndoId] = useState<number | null>(null);
   // Cards fade in only the first time Home shows products. After that (a chip,
   // a search) they just appear: replaying the fade on every chip felt slow.
   // A ref, not state: changing it must not redraw the screen.
@@ -994,6 +996,14 @@ export default function Index() {
     return message;
   }
 
+  // The last sale didn't happen after all: it leaves the running total
+  function takeLastOutOfRunningTotal() {
+    const running = runningRef.current;
+    running.total = Math.round((running.total - running.lastAmount) * 100) / 100;
+    running.count = Math.max(0, running.count - 1);
+    running.lastAmount = 0;
+  }
+
   async function handleUndo(sale: RecentSale) {
     runningRef.current.total = 0; // an older sale may be undone here: start over
     runningRef.current.count = 0;
@@ -1010,11 +1020,7 @@ export default function Index() {
   async function undoFromToast(sale: RecentSale) {
     setToast(null);
     setToastSale(null);
-    // That sale leaves the running total
-    const running = runningRef.current;
-    running.total = Math.round((running.total - running.lastAmount) * 100) / 100;
-    running.count = Math.max(0, running.count - 1);
-    running.lastAmount = 0;
+    takeLastOutOfRunningTotal();
     try {
       await undoSale(db, sale);
       await loadAll();
@@ -1187,71 +1193,90 @@ export default function Index() {
     }
   }
 
+  // Optimistic: the stock and the toast change the moment you tap, and the
+  // database catches up a few milliseconds later. If it refuses (the shelf ran
+  // out) or fails, everything goes back and the toast says so.
   async function handleSell(product: Product, quantity: number) {
     keyTap(); // a tiny tick right away, like the PIN pad keys
     const started = Date.now();
+    // A NEW object for this one product (so its card redraws); the other
+    // products stay the same objects (so their cards don't)
+    function changeStock(by: number) {
+      if (product.trackStock) {
+        setProducts((current) => current.map((p) => (p.id === product.id ? { ...p, stock: p.stock + by } : p)));
+      }
+    }
+    changeStock(-quantity);
+    setToastRestock(null);
+    setToastTone("success");
+    setToast(
+      withRunningTotal(
+        t("home.soldManyToast", {
+          quantity: quantity,
+          name: product.name,
+          price: formatPeso(product.price * quantity),
+        }),
+        product.price * quantity
+      )
+    );
     try {
       // sell() gives back null if there isn't enough stock
       const saleId = await sell(db, product, quantity);
       logSpeed("homeSale", Date.now() - started);
-      if (saleId !== null) {
-        // Show the new stock right away: a NEW object for this one product
-        // (so its card redraws); the other products stay the same objects
-        // (so their cards don't). No need to reload all products.
-        if (product.trackStock) {
-          setProducts((current) =>
-            current.map((p) => (p.id === product.id ? { ...p, stock: p.stock - quantity } : p))
-          );
-        }
-        // The rest (today's money, undo bar, 🔔) in the background: no await
-        refreshAfterSale();
-        afterSale(db); // Sarry: first sale / milestone / goal? (no await)
-        setToastRestock(null);
-        setToastTone("success");
-        setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
-        setToast(
-          withRunningTotal(
-            t("home.soldManyToast", {
-              quantity: quantity,
-              name: product.name,
-              price: formatPeso(product.price * quantity),
-            }),
-            product.price * quantity
-          )
-        );
-      } else {
-        // Not enough on the shelf: say so, nothing was sold
+      if (saleId === null) {
+        changeStock(quantity);
+        takeLastOutOfRunningTotal();
         scanError();
         setToastSale(null);
         setToastRestock(product);
         setToastTone("error");
         setToast(t("home.outToast", { name: product.name }));
+        return;
       }
+      setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
+      // The rest (today's money, undo bar, 🔔) in the background: no await
+      refreshAfterSale();
+      afterSale(db); // Sarry: first sale / milestone / goal? (no await)
     } catch (error) {
+      changeStock(quantity);
+      takeLastOutOfRunningTotal();
+      setToast(null);
+      setToastSale(null);
       sarryAlert(t("home.couldntSell"), String(error));
     }
   }
 
   // After a sale: only what a sale changes besides the stock
-  async function refreshAfterSale() {
-    try {
-      setRecentSale(await getRecentSale(db));
-      setToday(await getSalesTotals(db, 1));
-      setAlertCount((await getAlerts(db)).length);
-    } catch (error) {
-      console.log("Couldn't refresh after the sale:", error);
+  // It waits a moment, so 3 quick taps refresh once, not 3 times, and all the
+  // numbers change in one redraw (Home is big: each redraw costs time).
+  function refreshAfterSale() {
+    if (refreshTimerRef.current !== null) {
+      clearTimeout(refreshTimerRef.current);
     }
+    refreshTimerRef.current = setTimeout(async () => {
+      try {
+        const [sale, totals, alerts] = await Promise.all([getRecentSale(db), getSalesTotals(db, 1), getAlerts(db)]);
+        setRecentSale(sale);
+        setToday(totals);
+        setAlertCount(alerts.length);
+      } catch (error) {
+        console.log("Couldn't refresh after the sale:", error);
+      }
+    }, 250);
   }
 
   // ☆ from the hold menu: in / out of Quick sell. Only this product's object
   // changes (like after a sale), so only its card redraws.
   async function toggleFavorite(product: Product) {
+    // Optimistic: the star changes at once; if saving fails, it goes back
+    function setStar(favorite: boolean) {
+      setProducts((current) => current.map((p) => (p.id === product.id ? { ...p, favorite: favorite } : p)));
+    }
+    setStar(!product.favorite);
     try {
       await setFavorite(db, product.id, !product.favorite);
-      setProducts((current) =>
-        current.map((p) => (p.id === product.id ? { ...p, favorite: !product.favorite } : p))
-      );
     } catch (error) {
+      setStar(product.favorite);
       sarryError(error);
     }
   }
@@ -1966,7 +1991,7 @@ export default function Index() {
   // bar, NOT in the list. In the list it pushed every card down ~44 px right
   // after a sale, so the next quick tap could land on the wrong product.
   // Hidden while typing a search (the keyboard would lift it over the results).
-  const showUndoPill = recentSale !== null && recentSale.id !== closedUndoId && search === "";
+  const showUndoPill = recentSale !== null && search === "";
 
   // Under the list: the person who owes the most, as a gentle reminder
   const footer =
@@ -2177,36 +2202,7 @@ export default function Index() {
 
       {/* "Last sale: 1 × Coke · UNDO · ×" floating above the tab bar */}
       {showUndoPill && recentSale !== null ? (
-        <Animated.View
-          entering={FadeInDown.duration(200)}
-          exiting={FadeOut.duration(150)}
-          style={styles.undoDock}
-          pointerEvents="box-none"
-        >
-          <View style={styles.undoPill}>
-            <SarryIcon name="history" size={font(22)} />
-            <Text style={styles.undoText} numberOfLines={1}>
-              {t("home.lastSale", { quantity: recentSale.quantity, name: recentSale.productName })}
-            </Text>
-            <Pressable
-              style={({ pressed }) => [styles.undoButton, pressed ? styles.pressed : null]}
-              onPress={() => confirmUndo(recentSale)}
-              hitSlop={8}
-              accessibilityRole="button"
-            >
-              <Text style={styles.undoButtonText}>{t("home.undo")}</Text>
-            </Pressable>
-            <Pressable
-              style={({ pressed }) => [styles.undoClose, pressed ? styles.pressed : null]}
-              onPress={() => setClosedUndoId(recentSale.id)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t("common.close")}
-            >
-              <Icon name="close" size={font(18)} color={colors.textMuted} />
-            </Pressable>
-          </View>
-        </Animated.View>
+        <LastSaleBar sale={recentSale} onUndo={confirmUndo} style={styles.undoDock} />
       ) : null}
 
       {/* Long-press / ⋯ on a card: how many, then Sell (or open the product) */}
@@ -2767,33 +2763,6 @@ function makeStyles({ colors, font }: Theme) {
       right: 14,
       bottom: 34,
     },
-    undoPill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      minHeight: 44, // grows with Large / Extra large text
-      paddingLeft: 12,
-      paddingRight: 4,
-      borderRadius: 999,
-      backgroundColor: colors.card,
-      // It floats over the cards, so a bit more shadow than a card
-      ...cardShadow,
-      shadowOpacity: 0.16,
-      elevation: 6,
-    },
-    undoButton: {
-      paddingHorizontal: 10,
-      paddingVertical: 8,
-    },
-    undoButtonText: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      // Blue (a normal action): orange on white was too faint to read (3:1)
-      color: colors.blue,
-    },
-    undoClose: {
-      padding: 6,
-    },
     // The sticky search + chips bar over the list's top edge. A card-colored
     // strip with a shadow: it also gives the fixed header a clean bottom edge
     // (before, the tiles were cut off sharply under it).
@@ -2827,12 +2796,6 @@ function makeStyles({ colors, font }: Theme) {
     // Room for the pill (44) + its gap, on top of the usual tab bar room
     contentWithPill: {
       paddingBottom: tabBarClearance + 56,
-    },
-    undoText: {
-      flex: 1,
-      fontSize: font(13),
-      fontFamily: fonts.body,
-      color: colors.text,
     },
 
     // Section titles

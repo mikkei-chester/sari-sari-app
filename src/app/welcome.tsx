@@ -123,6 +123,7 @@ export default function WelcomeScreen() {
                 cartoon="backup"
                 color="blue"
                 outline
+                style={styles.haveBackup}
                 onPress={() => router.push("/backup")}
               />
             </View>
@@ -242,6 +243,9 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       paddingHorizontal: 20,
       backgroundColor: colors.background,
+    },
+    haveBackup: {
+      marginTop: 12,
     },
     flex1: {
       flex: 1,

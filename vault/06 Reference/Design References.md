@@ -64,3 +64,6 @@ Mikkei picked all four ideas + slight phone tilt; no reviews until there are rea
 - Carousels (smashingmagazine.com carousel UX; baymard.com carousel on mobile): manual control, swipe on touch, arrow keys, labeled buttons, no autoplay. Used: swipe + arrow keys on the feature fan.
 - GCash / Maya: no homepage teardown found, only app case studies (theuxda.com); takeaway is to stay with patterns people already know, so nothing new was added.
 - Mikkei's SVGator Sarry moves (`assets/sarry-animations/sarry-svgator.zip`, 2026-10-30): eight small moves of her real model, now the website's only Sarry animations. Mikkei asked for less whitespace, fewer repeated patterns and better shelf products in the same message.
+
+## 2026-10-31: phone screenshots from Mikkei
+56 screenshots of nearly every screen (kept out of Git in `sarry_pics/`: they show the QR and store data). Asked for: consistent icons, faster Close, a soft press on main buttons, optimistic updates. Findings: [[UX audit 2026-10-31]] round 4.

@@ -9,7 +9,8 @@ import EmptyState from "@/components/EmptyState";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
-import { getLowStockProducts, getProductMovement, Product, restock, undoRestock } from "@/db";
+import { daysSince, speedDaysOf } from "@/dates";
+import { getFirstSaleDate, getLowStockProducts, getProductMovement, Product, restock, undoRestock } from "@/db";
 import { keyTap } from "@/feedback";
 import { presetPieces, presetText, RestockPreset, suggestRestock } from "@/packs";
 import { showUndo } from "@/undo";
@@ -26,6 +27,8 @@ export default function LowStockScreen() {
   const [products, setProducts] = useState<Product[]>([]);
   // Pieces sold in the last 14 days: { productId: pieces }
   const [sold14, setSold14] = useState<Record<number, number>>({});
+  // Over how many days those sales happened (a new store has fewer than 14)
+  const [speedDays, setSpeedDays] = useState(14);
   const tipShowing = useTipShowing("lowStock");
   // The restock picker: open or not, and what's already picked in it
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -35,7 +38,12 @@ export default function LowStockScreen() {
 
   async function loadProducts() {
     try {
-      const [loaded, movement] = await Promise.all([getLowStockProducts(db), getProductMovement(db)]);
+      const [loaded, movement, firstSale] = await Promise.all([
+        getLowStockProducts(db),
+        getProductMovement(db),
+        getFirstSaleDate(db),
+      ]);
+      setSpeedDays(speedDaysOf(firstSale !== null ? daysSince(firstSale) : 0));
       const soldById: Record<number, number> = {};
       for (const row of movement) {
         soldById[row.id] = row.sold14;
@@ -54,15 +62,16 @@ export default function LowStockScreen() {
     }, [])
   );
 
-  // At the speed of the last 14 days, how long the shelf lasts. null = can't
-  // say (nothing sold lately, or already out).
-  function daysLeftOf(product: Product): number | null {
+  // At the recent selling speed, how long the shelf lasts, worked out like
+  // Insights' "Running out soon". null = can't say (nothing sold lately, or
+  // already out).
+  function daysLeftText(product: Product): string | null {
     const sold = sold14[product.id] ?? 0;
     if (sold === 0 || product.stock === 0) {
       return null;
     }
-    const perDay = sold / 14;
-    return Math.max(1, Math.round(product.stock / perDay));
+    const days = Math.floor(product.stock / (sold / speedDays));
+    return days < 1 ? t("lowStock.daysLeftToday") : t("lowStock.daysLeft", { count: days });
   }
 
   // One product → the picker with just that one picked
@@ -203,9 +212,7 @@ export default function LowStockScreen() {
                 {"  ·  "}
                 {t("lowStock.alertAt", { count: item.lowStockLevel })}
               </Text>
-              {daysLeftOf(item) !== null ? (
-                <Text style={styles.level}>{t("lowStock.daysLeft", { count: daysLeftOf(item) ?? 0 })}</Text>
-              ) : null}
+              {daysLeftText(item) !== null ? <Text style={styles.level}>{daysLeftText(item)}</Text> : null}
             </View>
             <Button
               title={presetText(item, suggestRestock(item))}

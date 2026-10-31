@@ -98,22 +98,30 @@ export default function ShoppingListScreen() {
     }
   }
 
+  // Optimistic: the tick and the number change at once, then the database and
+  // a fresh load catch up. If saving fails, the load puts back what's saved.
+  function changeRow(id: number, change: Partial<ShoppingItem>) {
+    setItems((current) => current.map((row) => (row.id === id ? { ...row, ...change } : row)));
+  }
+
   async function toggle(item: ShoppingItem) {
+    changeRow(item.id, { checked: !item.checked });
     try {
       await setShoppingChecked(db, item.id, !item.checked);
-      await load();
     } catch (error) {
       sarryError(error);
     }
+    await load();
   }
 
   async function changeQuantity(item: ShoppingItem, by: number) {
+    changeRow(item.id, { quantity: Math.max(1, item.quantity + by) });
     try {
       await setShoppingQuantity(db, item.id, item.quantity + by);
-      await load();
     } catch (error) {
       sarryError(error);
     }
+    await load();
   }
 
   // Deleted at once (no "sure?"); the toast's UNDO puts it back
@@ -489,7 +497,7 @@ export default function ShoppingListScreen() {
                   accessibilityLabel={t("shopping.priceTitle")}
                 >
                   {item.priceEach !== null ? (
-                    <Text style={styles.priceLine} numberOfLines={1}>
+                    <Text style={styles.priceLine} numberOfLines={2}>
                       {t("shopping.eachAndTotal", {
                         each: formatPeso(item.priceEach),
                         total: formatPeso(item.priceEach * item.quantity),

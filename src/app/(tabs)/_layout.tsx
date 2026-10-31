@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "@/components/Gradient";
 import HeaderGlow from "@/components/HeaderGlow";
+import PressableScale from "@/components/PressableScale";
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import { cardShadow, fonts } from "@/theme";
@@ -40,21 +41,22 @@ function ScanButton() {
   return (
     <View style={styles.scanWrap}>
       {/* The tour lights up the round button itself (it sticks out above its frame) */}
-      <Pressable
-        ref={ref}
-        style={({ pressed }) => [styles.scanButton, pressed ? styles.pressed : null]}
-        onPress={() => router.push("/sell")}
-        accessibilityRole="button"
-        accessibilityLabel={t("tabs.scanToSell")}
-      >
-        {/* Sarry's cartoon scanner on a light disc (its green body would
-            disappear straight on the green button) */}
-        <Gradient tone="green" style={styles.scanGradient}>
-          <View style={styles.scanDisc}>
-            <SarryIcon name="scan" size={28} />
-          </View>
-        </Gradient>
-      </Pressable>
+      <View ref={ref} collapsable={false}>
+        <PressableScale
+          soft
+          style={styles.scanButton}
+          onPress={() => router.push("/sell")}
+          accessibilityLabel={t("tabs.scanToSell")}
+        >
+          {/* Sarry's cartoon scanner on a light disc (its green body would
+              disappear straight on the green button) */}
+          <Gradient tone="green" style={styles.scanGradient}>
+            <View style={styles.scanDisc}>
+              <SarryIcon name="scan" size={28} />
+            </View>
+          </Gradient>
+        </PressableScale>
+      </View>
       <Text style={styles.scanLabel}>{t("tabs.scan")}</Text>
     </View>
   );

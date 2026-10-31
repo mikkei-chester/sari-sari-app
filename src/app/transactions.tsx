@@ -63,14 +63,18 @@ export default function TransactionsScreen() {
   );
 
   // ── Tapping a row ──
+  // Changing a utang sale here would make the sale and the utang disagree, and
+  // the drawer's Cash expected would be wrong. The receipt handles both.
+  function explainOnUtang() {
+    sarryAlert(t("transactions.onUtangTitle"), t("transactions.onUtangMessage"), [
+      { text: t("common.close"), style: "cancel" },
+      { text: t("transactions.openReceipts"), onPress: () => router.push("/receipts") },
+    ]);
+  }
+
   function openActions(item: Transaction) {
     if (item.kind === "sale" && item.onUtang) {
-      // Changing it here would make the sale and the utang disagree, and the
-      // drawer's Cash expected would be wrong. The receipt handles both.
-      sarryAlert(t("transactions.onUtangTitle"), t("transactions.onUtangMessage"), [
-        { text: t("common.close"), style: "cancel" },
-        { text: t("transactions.openReceipts"), onPress: () => router.push("/receipts") },
-      ]);
+      explainOnUtang();
     } else if (item.kind === "sale") {
       sarryAlert(
         `${item.quantity} × ${item.title}`,
@@ -226,10 +230,17 @@ export default function TransactionsScreen() {
               <SwipeRow
                 right={{
                   icon: isSale ? "undo" : "delete",
-                  label: isSale ? "Void" : "Delete",
+                  label: isSale ? t("transactions.void") : t("common.delete"),
                   tone: "red",
-                  onPress: () =>
-                    isSale ? askPin(() => confirmVoid(item)) : askPin(() => confirmDeletePayment(item)),
+                  onPress: () => {
+                    if (isSale && item.onUtang) {
+                      explainOnUtang();
+                    } else if (isSale) {
+                      askPin(() => confirmVoid(item));
+                    } else {
+                      askPin(() => confirmDeletePayment(item));
+                    }
+                  },
                 }}
               >
                 <Pressable

@@ -37,7 +37,7 @@ The **website** (`website/`) also uses the Impeccable and Emil Kowalski skills (
 - **Radius:** `radius.small` 8, `radius.medium` 12, `radius.large` 18; pills = 999.
 - **Depth:** `...cardShadow` and **no border** on cards, tiles, rows ([[Cards without borders]]). Borders only on things you type in or choose: inputs, search bars, unselected chips.
 - **Hero:** each screen has one: the green `Gradient` money card (Home), the total (Counter Mode, receipt), the balance card (customer). Peso amounts via `Money` (bold, `countUp` for live totals, `smallCents`, `hidden` for 👁).
-- **Icons:** `Icon` = filled MaterialIcons (`MIconName`). Products without a photo show their category icon (`src/categoryIcon.ts`) on a tinted tile, never initials. Scan = `barcode-reader`, not a QR icon.
+- **Icons:** a cartoon (`SarryIcon`) names a thing, on a white disc on filled buttons; a mark (`Icon`) does a generic action in the button's text color; − / + are rounded squares, grey less, green more ([[Icon rule - cartoon names a thing, mark does an action]]). Products without a photo show their category icon (`src/categoryIcon.ts`) on a tinted tile, never initials. Scan = `barcode-reader`, not a QR icon.
 - **Spacing:** 4 · 6 · 8 · 10 · 12 · 14 · 16 · 24 (screens pad 14–16; gaps 6–10).
 
 ## Building blocks (reuse before writing new UI)

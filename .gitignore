@@ -60,3 +60,6 @@ assets/imgs/sarry-cartoon-assets/products/product-kopiko.png
 assets/imgs/sarry-cartoon-assets/products/product-piattos.png
 # Website: throwaway review screenshots
 website/.impeccable/review/
+
+# Phone screenshots shared for design review (show the QR, names and store data, never commit)
+sarry_pics/

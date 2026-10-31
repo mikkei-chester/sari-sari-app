@@ -8,7 +8,7 @@ import Icon from "@/components/Icon";
 import BarChart, { Bar } from "@/components/BarChart";
 import Card from "@/components/Card";
 import SarrySays from "@/components/SarrySays";
-import { daysAgo, daysSince, localDateText } from "@/dates";
+import { daysAgo, daysSince, localDateText, speedDaysOf } from "@/dates";
 import {
   getFirstSaleDate,
   getProductMovement,
@@ -89,7 +89,7 @@ export default function InsightsScreen() {
       // ── Running out soon / slow movers ──
       const movement = await getProductMovement(db);
       // The selling speed uses the last 14 days, or fewer if the app is newer
-      const speedDays = Math.max(1, Math.min(14, history));
+      const speedDays = speedDaysOf(history);
       setRunningOut(findRunningOut(movement, speedDays));
       // "Hasn't sold in 14 days" only means something after a week of history
       setSlowMovers(history >= 7 ? findSlowMovers(movement) : []);

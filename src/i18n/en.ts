@@ -10,6 +10,14 @@
 // (Everyone at the store already uses these words.)
 
 export const en = {
+  closings: {
+    totalShort: "Short in total: {{amount}}",
+    totalOver: "Over in total: {{amount}}",
+    allMatched: "Every closed day matched",
+    empty: "No closed days yet. Use Close the day on the Report.",
+    detail: "closed {{time}} · expected {{expected}} · counted {{counted}}",
+  },
+
   essentials: {
     intro: "Common sari-sari products. Tap one to add it: the name and category are filled in, you type your own price and stock. (No prices here: they differ per store.)",
     addOwn: "Add my own product",
@@ -203,6 +211,7 @@ export const en = {
   },
 
   lowStock: {
+    daysLeftToday: "at this speed, may run out today",
     daysLeft: "at this speed, about {{count}} days left",
     daysLeft_one: "at this speed, about 1 day left",
     shareLine: "- {{name}}: {{left}}, buy {{amount}}",
@@ -648,6 +657,8 @@ export const en = {
     learnedHint: "Not this item (a hand, a face)? Tap the photo to remove it.",
     knows: "Snap knows this item and sells it without asking.",
     asks: "Snap still asks: {{count}} of {{needed}} right picks.",
+    seeLearned: "See them",
+    hideLearned: "Hide them",
     forget: "Forget learned photos",
     forgetTitle: "Forget learned photos?",
     forgetMessage: "Remove the {{count}} photos Snap learned from sales? Your own photos stay.",

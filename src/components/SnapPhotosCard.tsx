@@ -49,6 +49,8 @@ type SnapPhotosCardProps = {
 // "Photos for Snap (2 of 5)": the reference photos Snap recognizes an item
 // by. Used on the product screen, in Edit Product and in Add Product.
 export default function SnapPhotosCard(props: SnapPhotosCardProps) {
+  // The photos Snap learned stay folded: they're long, and rarely needed
+  const [learnedOpen, setLearnedOpen] = useState(false);
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
@@ -280,7 +282,18 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
       ) : null}
       {learnedCount > 0 ? (
         <>
-          <Text style={styles.small}>{t("snap.learned", { count: learnedCount })}</Text>
+          <Pressable
+            style={styles.learnedRow}
+            onPress={() => setLearnedOpen(!learnedOpen)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: learnedOpen }}
+          >
+            <Text style={styles.small}>{t("snap.learned", { count: learnedCount })}</Text>
+            <Text style={styles.learnedLink}>{learnedOpen ? t("snap.hideLearned") : t("snap.seeLearned")}</Text>
+          </Pressable>
+          {learnedOpen ? (
+            <>
           <View style={styles.row}>
             {learned.map((photo) => (
               <Pressable
@@ -302,6 +315,8 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
             onPress={askForget}
             style={styles.forget}
           />
+            </>
+          ) : null}
         </>
       ) : null}
     </Card>
@@ -310,6 +325,17 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    learnedRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    learnedLink: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.blue,
+    },
     coach: {
       flexDirection: "row",
       alignItems: "flex-start",

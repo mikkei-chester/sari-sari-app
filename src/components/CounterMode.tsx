@@ -969,9 +969,10 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.card,
     },
     scanNow: {
-      fontSize: font(14),
+      marginTop: 10,
+      fontSize: font(13),
       fontFamily: fonts.label,
-      color: colors.blue,
+      color: colors.textSoft,
     },
     messagePill: {
       alignSelf: "center",

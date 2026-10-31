@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { AccessibilityRole, GestureResponderEvent, Insets, Pressable, StyleProp, ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 // Something you can press that shrinks a tiny bit while your finger is on it
 // (the "press feedback" from the Design Brief). Button, ListRow and Card use it.
@@ -23,6 +23,9 @@ type PressableScaleProps = {
   // Extra tap area around it (default 6 on every side), so a small-looking
   // button is still easy to hit (Design Brief: 48px to TAP)
   hitSlop?: number | Insets;
+  // A main button: it sinks and comes back more slowly, so it feels soft and
+  // heavy. Only the look is slower: the action still runs the moment you let go.
+  soft?: boolean;
 };
 
 // A Pressable that Reanimated can animate (made once, outside the component)
@@ -60,12 +63,14 @@ export default function PressableScale(props: PressableScaleProps) {
             withTiming(0.97, { duration: 80 }),
             withTiming(0.92, { duration: HOLD_MS - 80 })
           );
+        } else if (props.soft) {
+          scale.value = withTiming(0.95, { duration: 140, easing: Easing.out(Easing.quad) });
         } else {
           scale.value = withTiming(0.97, { duration: 80 });
         }
       }}
       onPressOut={() => {
-        scale.value = withTiming(1, { duration: 120 });
+        scale.value = withTiming(1, { duration: props.soft ? 240 : 120, easing: Easing.out(Easing.cubic) });
       }}
       accessibilityRole={props.accessibilityRole ?? "button"}
       accessibilityLabel={props.accessibilityLabel}

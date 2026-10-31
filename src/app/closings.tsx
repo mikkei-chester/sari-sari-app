@@ -1,8 +1,10 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
+import { dayTitle } from "@/dates";
 import { DrawerCount, getClosingHistory } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -10,6 +12,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 // This file is the route "/closings": every closed day, short / over / matches.
 export default function ClosingsScreen() {
   const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
   const db = useSQLiteContext();
   const [closings, setClosings] = useState<DrawerCount[]>([]);
 
@@ -41,37 +44,48 @@ export default function ClosingsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.totals}>
-        <Text style={styles.totalShort}>Short in total: {formatPeso(totalShort)}</Text>
-        <Text style={styles.totalOver}>Over in total: {formatPeso(totalOver)}</Text>
-      </View>
+      {/* Only what's really there: a red "Short: ₱0.00" looked like a problem */}
+      {closings.length > 0 ? (
+        <View style={styles.totals}>
+          {totalShort > 0 ? (
+            <Text style={styles.totalShort}>{t("closings.totalShort", { amount: formatPeso(totalShort) })}</Text>
+          ) : null}
+          {totalOver > 0 ? (
+            <Text style={styles.totalOver}>{t("closings.totalOver", { amount: formatPeso(totalOver) })}</Text>
+          ) : null}
+          {totalShort === 0 && totalOver === 0 ? <Text style={styles.totalOver}>{t("closings.allMatched")}</Text> : null}
+        </View>
+      ) : null}
 
       <FlatList
         data={closings}
         keyExtractor={(item) => item.countedAt}
         ListEmptyComponent={
           <Text style={styles.empty}>
-            No closed days yet. Use "Close the day" on the Today report.
+            {t("closings.empty")}
           </Text>
         }
         renderItem={({ item }) => {
-          let result = "matches";
+          let result = t("report.closedMatches");
           let resultStyle = styles.ok;
           if (item.difference < 0) {
-            result = `${formatPeso((-item.difference))} short`;
+            result = t("report.closedShort", { amount: formatPeso(-item.difference) });
             resultStyle = styles.short;
           } else if (item.difference > 0) {
-            result = `${formatPeso(item.difference)} over`;
+            result = t("report.closedOver", { amount: formatPeso(item.difference) });
           }
 
           return (
             <View style={styles.row}>
               <View style={styles.rowText}>
                 {/* "2026-10-18 20:05:00" → date and time */}
-                <Text style={styles.day}>{item.countedAt.slice(0, 10)}</Text>
+                <Text style={styles.day}>{dayTitle(item.countedAt)}</Text>
                 <Text style={styles.detail}>
-                  closed {item.countedAt.slice(11, 16)} · expected {formatPeso(item.expected)} ·
-                  counted {formatPeso((item.counted - item.startingChange))}
+                  {t("closings.detail", {
+                    time: item.countedAt.slice(11, 16),
+                    expected: formatPeso(item.expected),
+                    counted: formatPeso(item.counted - item.startingChange),
+                  })}
                 </Text>
               </View>
               <Text style={resultStyle}>{result}</Text>

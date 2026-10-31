@@ -86,6 +86,21 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Sheets (Bayad, More, Sukli, quantity): drag the title down → closes; short drag → returns; flick → closes. Text boxes, lists and swipe rows inside still work, with the keyboard open too. Close and tapping outside still work. Reopen: it's in the normal place
 - [ ] Taller sheets (Bayad with QR, Details at Extra large): nothing cut off, still scrolls
 
+### From the screenshots (round 4)
+- [ ] Close: Close on Home's quantity sheet, × on Last sale, Done on the receipt, Cancel in Pick all go at once. Compare on the real APK: is any still slow? Which?
+- [ ] Press feel: Scan button, Save, Next customer, Done sink softly, and the next screen still opens without waiting. Too slow, or right?
+- [ ] Home: tap to sell → stock and toast change at once; UNDO appears; sell a sold-out item from a stale card → error toast, stock back
+- [ ] Receipt: white Done stands out, Share is clear, ✓ clear of the status bar, with QR too. Dark mode as well
+- [ ] Transactions: swipe left on a utang sale → the Open Receipts message; a normal sale still voids
+- [ ] Report → Busy hours shows plain numbers; Low stock and Insights agree on days left
+- [ ] Last sale: full for 8 seconds, then a small Undo in the corner; Undo still names the sale; × stays closed
+- [ ] Add product: price comes right after the name; Snap photos at the end. Edit too. Unsaved Snap photos still save with the product
+- [ ] Product screen: Learned from N sales → See them / Hide them; removing and Forget still work
+- [ ] Icons: Add item, Restock, Low stock easy to tell apart on Home, light + dark; truck wherever Restock is; Bayad's bill; Print a label's tag. Tour still lights up the Scan button
+- [ ] Pick and Restock: confirm button and total are green; Utang's Choose products stays purple; − / + look the same as elsewhere
+- [ ] Closing History, Receipts: dates read "Oct 31, 2026"; no red ₱0.00
+- [ ] Shopping list: ticking and − / + feel instant; long totals aren't cut off
+
 ## Sunday checklist
 - [ ] Back up on both phones (More → Backup), send the files somewhere safe (Drive)
 - [ ] Stop `npx expo start`; `git status` clean on `feature/1.8`

@@ -64,8 +64,14 @@ export const CARTOON_ICONS = {
 
   // ── Stock: the same box, a different badge ──
   "add-product": BOX + badge("G", `<path d="M17.5 15.6 V19.4 M15.6 17.5 H19.4" ${WHITE_LINE}/>`),
-  restock: BOX + badge("G", `<path d="M17.5 19.5 V15.7 M15.9 17.2 L17.5 15.6 L19.1 17.2" ${WHITE_LINE}/>`),
-  "low-stock": BOX + badge("R", `<path d="M17.5 15.4 V17.8 M17.5 19.6 V19.65" ${WHITE_LINE}/>`),
+  // A delivery truck: Restock = what arrived. (Add item, Restock and Low stock
+  // were the same box with a tiny badge, too alike side by side on Home.)
+  restock:
+    `<rect x="2.5" y="6.5" width="11.5" height="10" rx="1.4" fill="{T}" ${S}/>` +
+    `<path d="M14 10 H17.8 L21.5 13.6 V16.5 H14 Z" fill="{L}" ${S}/>` +
+    `<circle cx="7" cy="17.8" r="1.9" fill="{O}" ${S}/><circle cx="17.2" cy="17.8" r="1.9" fill="{O}" ${S}/>`,
+  // A pale, nearly empty box with a red mark
+  "low-stock": BOX.split("{T}").join("{C}") + badge("R", `<path d="M17.5 15.4 V17.8 M17.5 19.6 V19.65" ${WHITE_LINE}/>`),
   // A yellow price tag with a ₱
   "price-check":
     `<path d="M3.5 12.4 V5 a1.5 1.5 0 0 1 1.5-1.5 H12.4 L20.5 11.6 a1.6 1.6 0 0 1 0 2.2 L13.8 20.5 a1.6 1.6 0 0 1 -2.2 0 Z" fill="{Y}" ${S}/>` +
@@ -79,6 +85,11 @@ export const CARTOON_ICONS = {
 
   // ── Money ──
   // A green wallet with a gold coin
+  // A green bill: money coming in (Bayad)
+  cash:
+    `<rect x="2.5" y="6.5" width="19" height="11" rx="2" fill="{L}" ${S}/>` +
+    `<circle cx="12" cy="12" r="3" fill="{C}" ${S}/>` +
+    `<path d="M6 10 V10.05 M18 14 V14.05" fill="none" ${S}/>`,
   expenses:
     `<rect x="3" y="7" width="18" height="13" rx="2.3" fill="{G}" ${S}/>` +
     `<path d="M5.5 7 L15.5 3.8 a1 1 0 0 1 1.3 .9 V7" fill="{L}" ${S}/>` +

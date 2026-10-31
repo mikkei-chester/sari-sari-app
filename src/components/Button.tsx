@@ -33,6 +33,9 @@ type ButtonProps = {
   color?: "green" | "blue" | "red" | "purple" | "orange" | "grey";
   size?: "big" | "normal" | "small"; // default: normal
   outline?: boolean; // card-colored inside with a colored border (less important actions)
+  // On a colored background (the receipt): "solid" = white with green words,
+  // the main button; "ghost" = see-through with white words and border
+  onColor?: "solid" | "ghost";
   disabled?: boolean; // grey and can't be pressed
   // Extra layout from the screen, e.g. { flex: 1 } or { marginLeft: 8 }.
   // StyleProp<ViewStyle> = "any style a View accepts" (one style or a list).
@@ -58,14 +61,22 @@ export default function Button(props: ButtonProps) {
   // `??` = "if the left side is null or undefined, use the right side".
   // So a button without `size` is "normal".
   const size = props.size ?? "normal";
-  const textColor = props.outline ? color : colors.white;
+  let textColor = props.outline ? color : colors.white;
+  if (props.onColor === "solid") {
+    textColor = colors.green;
+  } else if (props.onColor === "ghost") {
+    textColor = colors.white;
+  }
   // Filled green / purple buttons get a soft gradient behind the label
   const gradientTone =
-    !props.outline && !props.disabled && (props.color === "green" || props.color === "purple") ? props.color : null;
+    !props.outline && !props.disabled && props.onColor === undefined && (props.color === "green" || props.color === "purple")
+      ? props.color
+      : null;
 
   return (
     <PressableScale
       onPress={props.onPress}
+      soft={size === "big"} // the main button of a screen feels soft and heavy
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel ?? props.title}
       style={[
@@ -76,6 +87,8 @@ export default function Button(props: ButtonProps) {
           ? { backgroundColor: colors.card, borderColor: color }
           : { backgroundColor: color, borderColor: gradientTone !== null ? "transparent" : color },
         gradientTone !== null ? styles.clip : null,
+        props.onColor === "solid" ? { backgroundColor: colors.white, borderColor: colors.white } : null,
+        props.onColor === "ghost" ? { backgroundColor: "transparent", borderColor: colors.white } : null,
         props.style,
       ]}
     >

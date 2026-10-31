@@ -2,7 +2,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { popIn } from "@/motion";
 
 import Icon from "@/components/Icon";
@@ -43,6 +44,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
+  const insets = useSafeAreaInsets(); // the ✓ stays clear of the status bar
   const [method, setMethod] = useState<PaymentMethod>(props.startMethod);
 
   // Every new receipt starts with the method it was paid with
@@ -57,10 +59,13 @@ export default function ReceiptModal(props: ReceiptModalProps) {
     if (props.receiptId === null) {
       return;
     }
+    // Optimistic: the chip changes at once; if saving fails, it goes back
+    const before = method;
+    setMethod(chosen);
     try {
       await changeReceiptMethod(db, props.receiptId, chosen);
-      setMethod(chosen);
     } catch (error) {
+      setMethod(before);
       sarryAlert(t("receipt.couldntSaveMethod"), String(error));
     }
   }
@@ -85,10 +90,17 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   }
 
   return (
-    <Modal visible={props.visible} animationType="fade" onRequestClose={props.onDone}>
-      {/* Green gradient behind; the receipt scrolls if the QR makes it tall */}
+    <Modal visible={props.visible} animationType="none" onRequestClose={props.onDone}>
+      {/* Fades in quickly; Done closes it at once, the next customer is waiting.
+          Green gradient behind; the receipt scrolls if the QR makes it tall */}
+      <Animated.View entering={FadeIn.duration(120)} style={styles.flex1}>
       <Gradient tone="green" style={styles.flex1}>
-        <ScrollView contentContainerStyle={styles.receiptScreen}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.receiptScreen,
+            { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 20 },
+          ]}
+        >
           <View style={styles.receiptCard}>
             {/* The ✓ pops in: grows, goes a bit too big, settles (a "spring") */}
             <Animated.View entering={popIn} style={styles.checkCircle}>
@@ -150,16 +162,17 @@ export default function ReceiptModal(props: ReceiptModalProps) {
             <Button
               title={t("receipt.share")}
               mIcon="share"
-              color="green"
-              outline
+              onColor="ghost"
               size="big"
               style={styles.flex1}
               onPress={shareReceipt}
             />
-            <Button title={props.doneLabel} color="green" size="big" style={styles.flex1} onPress={props.onDone} />
+            {/* White on the green: the one thing to tap next */}
+            <Button title={props.doneLabel} onColor="solid" size="big" style={styles.flex1} onPress={props.onDone} />
           </View>
         </ScrollView>
       </Gradient>
+      </Animated.View>
     </Modal>
   );
 }

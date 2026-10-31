@@ -406,16 +406,6 @@ export default function ProductForm(props: ProductFormProps) {
           <Text style={styles.otherNamesHint}>{t("form.otherNamesHint")}</Text>
         </View>
 
-        {/* ── No factory barcode: photos for Snap (recognized by the camera) ── */}
-        {barcode.trim() === "" || isStoreCode(barcode.trim()) ? (
-          <SnapPhotosCard
-            productId={props.productId ?? null}
-            pending={pendingSnap}
-            onPendingChange={setPendingSnap}
-            style={styles.snapCard}
-          />
-        ) : null}
-
         {/* ── Money: selling price, puhunan, the tubo line, the pack helper ── */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t("form.money")}</Text>
@@ -663,6 +653,16 @@ export default function ProductForm(props: ProductFormProps) {
             </>
           ) : null}
         </View>
+
+        {/* ── No factory barcode: photos for Snap (recognized by the camera) ── */}
+        {barcode.trim() === "" || isStoreCode(barcode.trim()) ? (
+          <SnapPhotosCard
+            productId={props.productId ?? null}
+            pending={pendingSnap}
+            onPendingChange={setPendingSnap}
+            style={styles.snapCard}
+          />
+        ) : null}
       </ScrollView>
 
       {/* Save stays at the bottom of the screen, always in reach */}

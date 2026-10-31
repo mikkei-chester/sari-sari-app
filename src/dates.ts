@@ -24,3 +24,19 @@ export function daysSince(dateText: string): number {
   const msPerDay = 24 * 60 * 60 * 1000;
   return Math.round((today.getTime() - start.getTime()) / msPerDay) + 1;
 }
+
+// How many days a product's selling speed is worked out over: the last 14, or
+// fewer if the store's sales history is newer. Low stock and Insights both use
+// this, so they say the same thing.
+export function speedDaysOf(historyDays: number): number {
+  return Math.max(1, Math.min(14, historyDays));
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "2026-10-18" (or with a time after it) → "Oct 18, 2026"
+export function dayTitle(at: string): string {
+  const month = parseInt(at.slice(5, 7), 10);
+  const day = parseInt(at.slice(8, 10), 10);
+  return `${MONTHS[month - 1]} ${day}, ${at.slice(0, 4)}`;
+}

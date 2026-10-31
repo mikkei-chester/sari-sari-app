@@ -458,7 +458,7 @@ export default function TodayScreen() {
         <Animated.View entering={FadeInDown.delay(180).duration(260)} style={styles.card}>
           <Text style={styles.cardTitle}>{t("report.busyHours")}</Text>
           <View style={styles.gapTop}>
-            <BarChart bars={hours} />
+            <BarChart bars={hours} money={false} />
           </View>
         </Animated.View>
       ) : null}

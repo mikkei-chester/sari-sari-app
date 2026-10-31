@@ -741,7 +741,7 @@ export default function CustomerScreen() {
                 <>
                   <Button
                     title={t("customer.bayadShort")}
-                    mIcon="payments"
+                    cartoon="cash"
                     color="green"
                     style={styles.flex1}
                     onPress={openBayad}
@@ -1185,6 +1185,7 @@ export default function CustomerScreen() {
       </Modal>
 
       <ProductPicker
+        accent="purple"
         visible={pickerOpen}
         title={t("customer.whatDidTake", { name: customer.name })}
         confirmLabel={t("customer.putOnUtang")}

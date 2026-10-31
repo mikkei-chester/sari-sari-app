@@ -4,6 +4,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
@@ -1175,9 +1176,10 @@ export default function SellScreen() {
       {/* Pick who takes these items on utang */}
       <Modal
         visible={pickerOpen}
-        animationType="slide"
+        animationType="none"
         onRequestClose={closePicker}
       >
+        <Animated.View entering={FadeIn.duration(120)} style={styles.flex1}>
         <KeyboardSafe style={[styles.picker, { paddingBottom: 16 + insets.bottom }]}>
           <Text style={styles.pickerTitle}>{t("scanSell.whoseUtang", { total: formatPeso(total) })}</Text>
           <Input
@@ -1221,6 +1223,7 @@ export default function SellScreen() {
           />
           <Button title={t("scanSell.cancel")} color="grey" size="big" onPress={closePicker} />
         </KeyboardSafe>
+        </Animated.View>
       </Modal>
 
     </View>

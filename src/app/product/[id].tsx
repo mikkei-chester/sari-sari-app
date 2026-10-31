@@ -224,10 +224,13 @@ export default function ProductDetailScreen() {
     if (product === null) {
       return;
     }
+    // Optimistic: the star changes at once; if saving fails, it goes back
+    const before = product;
+    setProduct({ ...product, favorite: !product.favorite });
     try {
-      await setFavorite(db, product.id, !product.favorite);
-      await loadProduct(); // the star changes
+      await setFavorite(db, before.id, !before.favorite);
     } catch (error) {
+      setProduct(before);
       sarryAlert(t("product.couldntSave"), String(error));
     }
   }
@@ -521,7 +524,7 @@ export default function ProductDetailScreen() {
         {needsSnap ? (
           <Button
             title={t("labels.makeLabel")}
-            mIcon="label"
+            cartoon="price-check"
             color="green"
             outline
             style={styles.labelButton}

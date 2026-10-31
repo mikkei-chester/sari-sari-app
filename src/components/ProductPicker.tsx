@@ -2,6 +2,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import Icon from "@/components/Icon";
 import EmptyState from "@/components/EmptyState";
@@ -32,6 +33,8 @@ type ProductPickerProps = {
   // Restock: products already picked when it opens (Low stock → Restock).
   // They're shown first. Without it the picker starts empty.
   preselect?: RestockPreset[];
+  // The color of its job: green for selling and restocking (default), purple for utang
+  accent?: "green" | "purple";
 };
 
 // A popup to choose products and quantities, like a small shopping cart.
@@ -41,6 +44,8 @@ export default function ProductPicker(props: ProductPickerProps) {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
+  const accent = props.accent ?? "green";
+  const accentColor = accent === "purple" ? colors.purple : colors.green;
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   // How many of each product: { productId: quantity }.
@@ -172,8 +177,9 @@ export default function ProductPicker(props: ProductPickerProps) {
   }
 
   return (
-    <Modal visible={props.visible} animationType="fade" onRequestClose={props.onCancel}>
-      <View style={styles.screen}>
+    <Modal visible={props.visible} animationType="none" onRequestClose={props.onCancel}>
+      {/* Fades in quickly; Cancel closes it at once */}
+      <Animated.View entering={FadeIn.duration(120)} style={styles.screen}>
         <Text style={styles.title}>{props.title}</Text>
         {/* Restocking: Sarry carrying a box */}
         {isRestock ? <SarrySays pose="restocking" size={52} text={t("sarrySays.restockHint")} /> : null}
@@ -182,7 +188,7 @@ export default function ProductPicker(props: ProductPickerProps) {
           <Icon name="search" size={18} color={colors.textMuted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search products…"
+            placeholder={t("essentials.search")}
             placeholderTextColor={colors.textMuted}
             value={search}
             onChangeText={setSearch}
@@ -198,7 +204,7 @@ export default function ProductPicker(props: ProductPickerProps) {
             const quantity = quantityOf(item);
             const soldOut = !isRestock && item.trackStock && item.stock === 0;
             return (
-              <View style={[styles.row, quantity > 0 ? styles.rowPicked : null]}>
+              <View style={[styles.row, quantity > 0 ? [styles.rowPicked, { borderColor: accentColor }] : null]}>
                 <View style={styles.flex1}>
                   <Text style={styles.name} numberOfLines={1}>
                     {item.name}
@@ -269,6 +275,7 @@ export default function ProductPicker(props: ProductPickerProps) {
                   <Text style={styles.out}>out</Text>
                 ) : (
                   <View style={styles.stepper}>
+                    {/* The same − / + as the rest of the app: grey less, green more */}
                     <Pressable
                       style={styles.stepButton}
                       onPress={() => change(item, -1)}
@@ -276,17 +283,17 @@ export default function ProductPicker(props: ProductPickerProps) {
                       accessibilityRole="button"
                       accessibilityLabel={t("home.less")}
                     >
-                      <Icon name="remove" size={20} color={colors.text} />
+                      <Icon name="remove" size={20} color={colors.textSoft} />
                     </Pressable>
                     <Text style={styles.quantity}>{quantity}</Text>
                     <Pressable
-                      style={styles.stepButton}
+                      style={[styles.stepButton, styles.stepPlus]}
                       onPress={() => change(item, 1)}
                       hitSlop={6}
                       accessibilityRole="button"
                       accessibilityLabel={t("home.more")}
                     >
-                      <Icon name="add" size={20} color={colors.text} />
+                      <Icon name="add" size={20} color={colors.green} />
                     </Pressable>
                   </View>
                 )}
@@ -300,19 +307,19 @@ export default function ProductPicker(props: ProductPickerProps) {
           <Text style={styles.footerText}>
             {picked.length} product{picked.length === 1 ? "" : "s"}
           </Text>
-          <Text style={styles.total}>{isRestock ? `+${pieces} pcs` : formatPeso(total)}</Text>
+          <Text style={[styles.total, { color: accentColor }]}>{isRestock ? `+${pieces} pcs` : formatPeso(total)}</Text>
         </View>
         <View style={styles.buttons}>
-          <Button title="Cancel" color="grey" outline style={styles.flex1} onPress={props.onCancel} />
+          <Button title={t("common.cancel")} color="grey" outline style={styles.flex1} onPress={props.onCancel} />
           <Button
             title={props.confirmLabel}
-            color={isRestock ? "blue" : "purple"}
+            color={accent}
             disabled={picked.length === 0}
             style={styles.flex1}
             onPress={() => props.onConfirm(picked)}
           />
         </View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
@@ -402,7 +409,6 @@ function makeStyles({ colors, font }: Theme) {
     },
     rowPicked: {
       borderWidth: 2,
-      borderColor: colors.purple,
     },
     flex1: {
       flex: 1,
@@ -429,10 +435,13 @@ function makeStyles({ colors, font }: Theme) {
     stepButton: {
       width: 34,
       height: 34,
-      borderRadius: 17,
+      borderRadius: radius.small,
       backgroundColor: colors.greyBg,
       alignItems: "center",
       justifyContent: "center",
+    },
+    stepPlus: {
+      backgroundColor: colors.greenBg,
     },
     quantity: {
       fontSize: font(17),
@@ -456,7 +465,6 @@ function makeStyles({ colors, font }: Theme) {
     total: {
       fontSize: font(24),
       fontFamily: fonts.money,
-      color: colors.purple,
     },
     buttons: {
       flexDirection: "row",

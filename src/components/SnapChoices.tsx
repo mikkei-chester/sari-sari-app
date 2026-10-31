@@ -187,8 +187,11 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.text,
     },
     noneButton: {
-      paddingHorizontal: 4,
+      paddingHorizontal: 12,
       paddingVertical: 8,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     none: {
       fontSize: font(13),

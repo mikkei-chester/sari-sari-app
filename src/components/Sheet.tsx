@@ -13,6 +13,8 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { useQuickClose } from "@/useQuickClose";
+
 import Button from "@/components/Button";
 import { fonts, radius } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
@@ -52,9 +54,8 @@ export default function Sheet(props: SheetProps) {
     }
   }, [props.visible]);
 
-  function close() {
-    props.onClose();
-  }
+  // Close hides the sheet first, so it goes at once even over a big screen
+  const { shown, close } = useQuickClose(props.visible, props.onClose);
 
   // Drag the top of the panel down to close it. Far enough OR a quick flick
   // both count. Dragging up barely moves it, like pulling against a wall.
@@ -79,10 +80,10 @@ export default function Sheet(props: SheetProps) {
 
   return (
     <Modal
-      visible={props.visible}
+      visible={shown}
       transparent // see the screen behind (dimmed)
       animationType="none" // Reanimated does the animation instead
-      onRequestClose={props.onClose} // Android back button
+      onRequestClose={close} // Android back button
       statusBarTranslucent
     >
       {/* A Modal is its own little window on Android, so gestures need their
@@ -94,7 +95,7 @@ export default function Sheet(props: SheetProps) {
           {/* Tapping the dim area closes the sheet */}
           <Pressable
             style={styles.flex1}
-            onPress={props.onClose}
+            onPress={close}
             accessibilityRole="button"
             accessibilityLabel={t("common.close")}
           />
@@ -110,7 +111,7 @@ export default function Sheet(props: SheetProps) {
                     <Text style={styles.title} accessibilityRole="header">
                       {props.title}
                     </Text>
-                    <Button title={t("common.close")} color="grey" outline size="small" onPress={props.onClose} />
+                    <Button title={t("common.close")} color="grey" outline size="small" onPress={close} />
                   </View>
                 </View>
               </GestureDetector>

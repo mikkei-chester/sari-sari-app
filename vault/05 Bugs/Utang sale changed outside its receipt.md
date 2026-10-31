@@ -21,6 +21,8 @@ Choose products on the customer screen also saved no receipt, so nothing linked 
 - Choose products saves a receipt marked with the customer and links the utang line to it.
 - Older lines from Choose products have no receipt: the delete popup warns to void the sale in Transactions too.
 
+The first fix missed swiping left on a sale, found from the screenshot's "Swipe left to void" hint. Swipe now shows the same message.
+
 ⚠ Not tested on the phone yet.
 
 ## Lesson
