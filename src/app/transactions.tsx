@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
@@ -64,7 +64,14 @@ export default function TransactionsScreen() {
 
   // ── Tapping a row ──
   function openActions(item: Transaction) {
-    if (item.kind === "sale") {
+    if (item.kind === "sale" && item.onUtang) {
+      // Changing it here would make the sale and the utang disagree, and the
+      // drawer's Cash expected would be wrong. The receipt handles both.
+      sarryAlert(t("transactions.onUtangTitle"), t("transactions.onUtangMessage"), [
+        { text: t("common.close"), style: "cancel" },
+        { text: t("transactions.openReceipts"), onPress: () => router.push("/receipts") },
+      ]);
+    } else if (item.kind === "sale") {
       sarryAlert(
         `${item.quantity} × ${item.title}`,
         `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label} · ${item.at.slice(0, 16)}`,

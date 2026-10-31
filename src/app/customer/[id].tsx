@@ -18,9 +18,11 @@ import {
   HistoryItem,
   PAYMENT_METHODS,
   PaymentMethod,
+  saveReceipt,
   sell,
   setCustomerPromise,
   updateCustomerDetails,
+  voidReceipt,
 } from "@/db";
 import { addDays, promiseChoices, promiseDateLabel, promiseStatus } from "@/promise";
 import { askYesNo } from "@/confirm";
@@ -75,6 +77,9 @@ export default function CustomerScreen() {
   const id = parseInt(params.id, 10);
   // So the Bayad sheet opens by itself only ONCE (not after every reload)
   const quickBayadDone = useRef(false);
+  // True while a utang or bayad is being saved, so a double tap saves only one.
+  // A ref, not state: it changes at once, without waiting for a redraw.
+  const savingRef = useRef(false);
 
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -214,6 +219,7 @@ export default function CustomerScreen() {
     }
     const parts: string[] = [];
     const failed: string[] = [];
+    const saleIds: number[] = [];
     let total = 0;
 
     try {
@@ -224,13 +230,17 @@ export default function CustomerScreen() {
           failed.push(item.product.name);
           continue;
         }
+        saleIds.push(saleId);
         parts.push(item.quantity > 1 ? `${item.product.name} ×${item.quantity}` : item.product.name);
         total = total + item.product.price * item.quantity;
       }
 
       if (parts.length > 0) {
+        // A receipt marked with who owes it, like Put on utang on Scan to
+        // sell: voiding it removes the sales AND the utang together
+        const receiptId = await saveReceipt(db, saleIds, "cash", id);
         // true = from a sale: these items are already counted as sales
-        await addUtangEntry(db, id, parts.join(", "), Math.round(total * 100) / 100, true);
+        await addUtangEntry(db, id, parts.join(", "), Math.round(total * 100) / 100, true, receiptId);
       }
       await loadAll();
 
@@ -243,6 +253,10 @@ export default function CustomerScreen() {
   }
 
   async function handleAddUtang() {
+    // A second tap while the sheet closes: already saved
+    if (sheet !== "utang" || savingRef.current) {
+      return;
+    }
     const cleanDescription = description.trim();
     const amount = parseFloat(amountText);
 
@@ -254,6 +268,7 @@ export default function CustomerScreen() {
       return;
     }
 
+    savingRef.current = true;
     try {
       await addUtangEntry(db, id, cleanDescription, amount, false); // typed by hand
       setDescription("");
@@ -263,6 +278,7 @@ export default function CustomerScreen() {
     } catch (error) {
       sarryAlert(t("customer.couldntSave"), String(error));
     }
+    savingRef.current = false;
   }
 
   // ─── Bayad (payment) ────────────────────────────────────────────────
@@ -283,6 +299,10 @@ export default function CustomerScreen() {
   }
 
   async function handlePayment() {
+    // A second tap while the sheet closes: already saved
+    if (sheet !== "bayad" || savingRef.current) {
+      return;
+    }
     const amount = parseFloat(paymentText);
 
     if (isNaN(amount) || amount <= 0) {
@@ -294,6 +314,7 @@ export default function CustomerScreen() {
       return;
     }
 
+    savingRef.current = true;
     try {
       const reference = referenceText.trim() === "" ? null : referenceText.trim();
       await addPayment(db, id, amount, payMethod, reference);
@@ -319,6 +340,7 @@ export default function CustomerScreen() {
     } catch (error) {
       sarryAlert(t("customer.couldntSave"), String(error));
     }
+    savingRef.current = false;
   }
 
   // "Oct 23, 2:05 PM"
@@ -519,9 +541,17 @@ export default function CustomerScreen() {
 
   // Tap a history row → ask first, then delete it
   function confirmDelete(item: HistoryItem) {
+    const details = { amount: formatPeso(item.amount), date: item.at.slice(0, 16) };
+    // Utang from a sale: the sale has to go too, or the report counts it as cash
+    let message = t("customer.deleteMessage", details);
+    if (item.fromSale && item.receiptId !== null) {
+      message = t("customer.deleteFromReceipt", details);
+    } else if (item.fromSale) {
+      message = t("customer.deleteFromOldSale", details);
+    }
     sarryAlert(
       item.kind === "payment" ? t("customer.deleteTitleBayad") : t("customer.deleteTitleUtang"),
-      t("customer.deleteMessage", { amount: formatPeso(item.amount), date: item.at.slice(0, 16) }),
+      message,
       [
         { text: t("common.cancel"), style: "cancel" },
         { text: t("common.delete"), style: "destructive", onPress: () => handleDelete(item) },
@@ -531,7 +561,12 @@ export default function CustomerScreen() {
 
   async function handleDelete(item: HistoryItem) {
     try {
-      await deleteHistoryItem(db, item.kind, item.id);
+      if (item.fromSale && item.receiptId !== null) {
+        // Removes the sales (stock back) and this utang together
+        await voidReceipt(db, item.receiptId);
+      } else {
+        await deleteHistoryItem(db, item.kind, item.id);
+      }
       await loadAll(); // the balance is worked out again from the new history
     } catch (error) {
       sarryAlert(t("common.couldntDelete"), String(error));

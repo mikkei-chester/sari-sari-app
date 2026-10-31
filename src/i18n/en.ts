@@ -1227,6 +1227,8 @@ export const en = {
     deleteTitleUtang: "Delete this utang?",
     deleteTitleBayad: "Delete this bayad?",
     deleteMessage: "{{amount}} on {{date}}. Only do this if it was a mistake.",
+    deleteFromReceipt: "{{amount}} on {{date}}. This also cancels the sale: the items go back to stock and leave the report.",
+    deleteFromOldSale: "{{amount}} on {{date}}. The sale stays in the report and would count as cash. If it didn't happen, void it in Transactions too.",
     someNotAdded: "Some items were not added",
     notEnoughStock: "Not enough stock: {{names}}.",
     couldntSave: "Couldn't save",
@@ -1417,6 +1419,9 @@ export const en = {
 
   // Transactions screen: tapping a row
   transactions: {
+    onUtangTitle: "This sale is on utang",
+    onUtangMessage: "To keep the sale and the utang matching, open its receipt in Receipts. Voiding it there removes both. You can then sell the items again.",
+    openReceipts: "Open Receipts",
     changePayment: "Change payment",
     voidSale: "Void sale",
     paymentTitle: "Payment · {{name}}",

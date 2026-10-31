@@ -10,6 +10,7 @@ updated: 2026-10-31
 | # | Conversation | End goal (done when) | Reads only |
 |---|---|---|---|
 | ▶ 1 | **Test pass 1.7.0** (Sat 10-31) | [ ] Every box in the "Saturday test pass" checklist ticked or turned into a fix; fixes built; code frozen | [[Release 1.7.0]], open bugs |
+| 1b | **App UX Audit and Features** (Sat 10-31, for 1.7.0) | [ ] [[UX audit 2026-10-31]] done; Mikkei picks; picked fixes built and tested on the phone | [[UX audit 2026-10-31]], [[Release 1.7.0]] |
 | 2 | **Ship 1.7.0** (Sun 11-01) | [ ] EAS APK installed on both phones, quick check OK, speed + APK size written down, tag `v1.7.0`, `feature/1.8` merged into `main`, pushed | [[Release 1.7.0]] (Sunday checklist) |
 | 3 | **Speed (1.8)** | [ ] Real APK numbers reviewed; Home header split only if Home is slow; measured again | [[Version 1.8 plan]] part 2 |
 | 4 | **Snap step 3: auto-calibrate** | [ ] Snap photos for 3–4 more loose items, auto-calibrate built + tested, accuracy test at least 25/30 | [[Snap that calibrates itself]], [[Snap speed and accuracy]] |

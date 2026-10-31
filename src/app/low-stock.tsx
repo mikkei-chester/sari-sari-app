@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
@@ -28,6 +28,8 @@ export default function LowStockScreen() {
   // The restock picker: open or not, and what's already picked in it
   const [pickerOpen, setPickerOpen] = useState(false);
   const [preset, setPreset] = useState<RestockPreset[]>([]);
+  // True while a +1 is being saved (a ref changes at once, without a redraw)
+  const savingRef = useRef(false);
 
   async function loadProducts() {
     try {
@@ -54,6 +56,11 @@ export default function LowStockScreen() {
   // The row's +1 button: restock the suggested amount at once (no picker),
   // with UNDO in case it was the wrong item or amount
   async function quickRestock(product: Product) {
+    // A double tap restocks only once
+    if (savingRef.current) {
+      return;
+    }
+    savingRef.current = true;
     keyTap();
     const preset = suggestRestock(product);
     const pieces = presetPieces(product, preset);
@@ -70,6 +77,7 @@ export default function LowStockScreen() {
     } catch (error) {
       sarryAlert(t("home.couldntRestock"), String(error));
     }
+    savingRef.current = false;
   }
 
   // Every low product → all picked, each with its suggested amount

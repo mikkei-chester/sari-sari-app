@@ -10,7 +10,7 @@ last_commit: 94d852e (Website: Sarry-style art, clean shelf products), branch fe
 
 ## Where we are
 **Version:** 1.7.0 / versionCode 11, never built yet. Branch `feature/1.8` (the name only; it ships as 1.7.0 on Sun 2026-11-01). Last shipped: 1.5.0.
-**▶ Current conversation: Test pass 1.7.0** → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
+**▶ Current conversation: App UX Audit and Features** (for 1.7.0: [[UX audit 2026-10-31]] written, waiting for Mikkei's picks). Test pass 1.7.0 still hasn't started → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features (all listed in [[Release 1.7.0]]).
 **Pushed to GitHub:** `feature/1.8`, up to date (2026-10-31). Rotate the Stitch API key (pasted in a chat 2026-10-30).
 Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).

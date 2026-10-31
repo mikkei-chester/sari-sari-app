@@ -1024,6 +1024,8 @@ export type HistoryItem = {
   at: string; // local time as text, e.g. "2026-10-18 14:05:00"
   method: PaymentMethod | null; // payments only: cash / GCash / Maya
   reference: string | null; // payments only: GCash / Maya reference number
+  fromSale: boolean; // utang only: these items are already counted as sales
+  receiptId: number | null; // utang only: the receipt it came from, if any
 };
 
 // A customer's utang AND payments in one list, newest first.
@@ -1041,15 +1043,17 @@ export async function getUtangHistory(
     at: string;
     method: string | null;
     reference: string | null;
+    from_sale: number;
+    receipt_id: number | null;
   }>(
     `SELECT 'utang' AS kind, id, description, amount,
             datetime(created_at, 'localtime') AS at,
-            NULL AS method, NULL AS reference
+            NULL AS method, NULL AS reference, from_sale, receipt_id
      FROM utang_entries WHERE customer_id = ?
      UNION ALL
      SELECT 'payment' AS kind, id, '' AS description, amount,
             datetime(paid_at, 'localtime') AS at,
-            method, reference
+            method, reference, 0 AS from_sale, NULL AS receipt_id
      FROM utang_payments WHERE customer_id = ?
      ORDER BY at DESC, kind`,
     customerId,
@@ -1067,6 +1071,8 @@ export async function getUtangHistory(
       at: row.at,
       method: row.method !== null ? toMethod(row.method) : null,
       reference: row.reference,
+      fromSale: row.from_sale === 1,
+      receiptId: row.receipt_id,
     };
   });
 }
@@ -1831,6 +1837,7 @@ export type Transaction = {
   at: string; // local time, e.g. "2026-10-19 14:05:00"
   otherId: number; // the product's id (sale) or the customer's id (payment)
   reference: string | null; // GCash/Maya reference number (payments only)
+  onUtang: boolean; // a sale on a receipt that was put on someone's utang
 };
 
 // Text from the database → a PaymentMethod (anything unknown counts as cash)
@@ -1854,11 +1861,14 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
     at: string;
     other_id: number;
     reference: string | null;
+    on_utang: number;
   }>(
     `SELECT 'sale' AS kind, sales.id, products.name AS title, sales.quantity,
             sales.quantity * sales.price_each AS amount, sales.method,
             datetime(sales.sold_at, 'localtime') AS at, sales.product_id AS other_id,
-            NULL AS reference
+            NULL AS reference,
+            (SELECT COUNT(*) FROM receipts
+             WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang
      FROM sales
      JOIN products ON products.id = sales.product_id
      WHERE date(sales.sold_at, 'localtime') >= date('now', 'localtime', ?)
@@ -1866,7 +1876,7 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
      SELECT 'payment', utang_payments.id, customers.name, 0,
             utang_payments.amount, utang_payments.method,
             datetime(utang_payments.paid_at, 'localtime'), utang_payments.customer_id,
-            utang_payments.reference
+            utang_payments.reference, 0
      FROM utang_payments
      JOIN customers ON customers.id = utang_payments.customer_id
      WHERE date(utang_payments.paid_at, 'localtime') >= date('now', 'localtime', ?)
@@ -1887,6 +1897,7 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
       at: row.at,
       otherId: row.other_id,
       reference: row.reference,
+      onUtang: row.on_utang > 0,
     };
   });
 }
