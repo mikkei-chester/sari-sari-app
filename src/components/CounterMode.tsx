@@ -34,6 +34,7 @@ import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 import SnapChoices from "@/components/SnapChoices";
+import SoldMark from "@/components/SoldMark";
 import {
   embedLiveFrame,
   findTopForLook,
@@ -90,6 +91,8 @@ export default function CounterMode() {
   const [message, setMessage] = useState(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
   const [messageIsError, setMessageIsError] = useState(false);
   const [items, setItems] = useState<CounterItem[]>([]);
+  // What the resting camera shows as just sold (null = nothing just sold)
+  const [soldMark, setSoldMark] = useState<Product | null>(null);
   // The app says 0 left: offer to fix the stock and sell. null = none.
   const [outProduct, setOutProduct] = useState<Product | null>(null);
   // True while saving, so a double tap saves only once. A ref, not state: it
@@ -298,6 +301,7 @@ export default function CounterMode() {
       quantity: quantity,
     };
     setItems((current) => [...current, line]);
+    setSoldMark(product);
     return line;
   }
 
@@ -507,6 +511,7 @@ export default function CounterMode() {
       return;
     }
     savingRef.current = true;
+    setSoldMark(null); // it's not sold any more: no ✓ on the camera
     try {
       await undoSale(db, {
         id: last.saleId,
@@ -584,6 +589,7 @@ export default function CounterMode() {
     setLastProduct(null);
     setMethod("cash");
     setOutProduct(null);
+    setSoldMark(null);
     showScanHint();
   }
 
@@ -712,11 +718,11 @@ export default function CounterMode() {
                   accessibilityRole="button"
                   accessibilityLabel={t("counter.scanNow")}
                 >
-                  <Icon
-                    name={messageIsError ? "cancel" : "check-circle"}
-                    size={56}
-                    color={messageIsError ? colors.red : colors.green}
-                  />
+                  {messageIsError ? (
+                    <Icon name="cancel" size={56} color={colors.red} />
+                  ) : soldMark !== null ? (
+                    <SoldMark product={soldMark} />
+                  ) : null}
                   {outProduct !== null ? null : <Text style={styles.scanNow}>{t("counter.scanNow")}</Text>}
                 </Pressable>
               ) : undefined

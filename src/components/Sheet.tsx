@@ -1,8 +1,17 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, SlideInDown } from "react-native-reanimated";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated, {
+  Easing,
+  FadeIn,
+  SlideInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 
 import Button from "@/components/Button";
 import { fonts, radius } from "@/theme";
@@ -24,11 +33,49 @@ type SheetProps = {
   children: ReactNode;
 };
 
+// How far (px) or how fast (px per second) a drag closes the sheet
+const DRAG_TO_CLOSE = 90;
+const FLICK_TO_CLOSE = 800;
+
 export default function Sheet(props: SheetProps) {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   // Room for the phone's own bottom bar (◁ ○ □), see the Safe area note
   const insets = useSafeAreaInsets();
+  // How far the panel is dragged down right now (0 = in place)
+  const dragY = useSharedValue(0);
+
+  // Every time it opens, it starts in place
+  useEffect(() => {
+    if (props.visible) {
+      dragY.value = 0;
+    }
+  }, [props.visible]);
+
+  function close() {
+    props.onClose();
+  }
+
+  // Drag the top of the panel down to close it. Far enough OR a quick flick
+  // both count. Dragging up barely moves it, like pulling against a wall.
+  // These functions run on the UI thread (smooth even when JavaScript is
+  // busy), so closing goes back to JavaScript through scheduleOnRN.
+  const drag = Gesture.Pan()
+    .activeOffsetY(8)
+    .onUpdate((event) => {
+      dragY.value = event.translationY > 0 ? event.translationY : event.translationY * 0.15;
+    })
+    .onEnd((event) => {
+      if (event.translationY > DRAG_TO_CLOSE || event.velocityY > FLICK_TO_CLOSE) {
+        dragY.value = withTiming(800, { duration: 160, easing: Easing.out(Easing.cubic) }, () => {
+          scheduleOnRN(close);
+        });
+      } else {
+        dragY.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
+      }
+    });
+
+  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: dragY.value }] }));
 
   return (
     <Modal
@@ -38,6 +85,9 @@ export default function Sheet(props: SheetProps) {
       onRequestClose={props.onClose} // Android back button
       statusBarTranslucent
     >
+      {/* A Modal is its own little window on Android, so gestures need their
+          own root here (the one in _layout.tsx doesn't reach inside) */}
+      <GestureHandlerRootView style={styles.flex1}>
       {/* KeyboardAvoidingView: the panel moves up when the keyboard opens */}
       <KeyboardAvoidingView behavior="padding" style={styles.flex1}>
         <Animated.View entering={FadeIn.duration(150)} style={styles.backdrop}>
@@ -48,21 +98,28 @@ export default function Sheet(props: SheetProps) {
             accessibilityRole="button"
             accessibilityLabel={t("common.close")}
           />
-          <Animated.View
-            entering={SlideInDown.duration(250)}
-            style={[styles.panel, { paddingBottom: 16 + insets.bottom }]}
-          >
-            <View style={styles.handle} />
-            <View style={styles.titleRow}>
-              <Text style={styles.title} accessibilityRole="header">
-                {props.title}
-              </Text>
-              <Button title={t("common.close")} color="grey" outline size="small" onPress={props.onClose} />
-            </View>
-            {props.children}
+          {/* The slide-in is on this wrapper, the drag on the panel inside:
+              two animations on one view's transform would fight */}
+          <Animated.View entering={SlideInDown.duration(250)} style={styles.panelWrap}>
+            <Animated.View style={[styles.panel, { paddingBottom: 16 + insets.bottom }, dragStyle]}>
+              {/* Only the top part drags, so lists and text boxes inside keep working */}
+              <GestureDetector gesture={drag}>
+                <View style={styles.dragArea}>
+                  <View style={styles.handle} />
+                  <View style={styles.titleRow}>
+                    <Text style={styles.title} accessibilityRole="header">
+                      {props.title}
+                    </Text>
+                    <Button title={t("common.close")} color="grey" outline size="small" onPress={props.onClose} />
+                  </View>
+                </View>
+              </GestureDetector>
+              {props.children}
+            </Animated.View>
           </Animated.View>
         </Animated.View>
       </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -76,13 +133,18 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       backgroundColor: "rgba(0, 0, 0, 0.45)", // the dim layer
     },
+    panelWrap: {
+      maxHeight: "90%",
+    },
+    dragArea: {
+      paddingTop: 8,
+    },
     panel: {
+      flexShrink: 1,
       backgroundColor: colors.background,
       borderTopLeftRadius: radius.large,
       borderTopRightRadius: radius.large,
       paddingHorizontal: 16,
-      paddingTop: 8,
-      maxHeight: "90%",
     },
     handle: {
       alignSelf: "center",

@@ -18,6 +18,7 @@ import ReceiptModal from "@/components/ReceiptModal";
 import ScreenTip from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
 import SnapChoices from "@/components/SnapChoices";
+import SoldMark from "@/components/SoldMark";
 import {
   embedLiveFrame,
   findTopForLook,
@@ -115,6 +116,8 @@ export default function SellScreen() {
   const [items, setItems] = useState<SoldItem[]>([]);
   // The last product sold, for "+1 again" (many of the same: no rescanning)
   const [lastProduct, setLastProduct] = useState<Product | null>(null);
+  // What the resting camera shows as just sold (null = nothing just sold)
+  const [soldMark, setSoldMark] = useState<Product | null>(null);
   // "Pick": choose products that have no barcode
   const [productPickerOpen, setProductPickerOpen] = useState(false);
   // The "Put on utang" customer list: open or not, and who's on it
@@ -462,6 +465,7 @@ export default function SellScreen() {
       };
       setItems((current) => [...current, newItem]);
       setLastProduct(product);
+      setSoldMark(product);
       afterSale(db); // Sarry: first sale / milestone / goal? (no await)
       scanOk();
       if (product.trackStock) {
@@ -493,6 +497,7 @@ export default function SellScreen() {
   function chooseMode(next: "sell" | "price") {
     setMode(next);
     setChecked(null);
+    setSoldMark(null);
     if (next === "price") {
       setMessage(t("price.scanHint"));
     } else {
@@ -598,6 +603,7 @@ export default function SellScreen() {
       return;
     }
     savingRef.current = true;
+    setSoldMark(null); // it's not sold any more: no ✓ on the camera
     try {
       await undoSale(db, {
         id: last.saleId,
@@ -636,6 +642,7 @@ export default function SellScreen() {
   function newCustomer() {
     setItems([]);
     setLastProduct(null);
+    setSoldMark(null);
     setMessage(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
     setMessageIsError(false);
   }
@@ -866,9 +873,11 @@ export default function SellScreen() {
 
   // The customer list: names containing what's typed (capital letters don't matter)
   const typedName = customerSearch.trim();
-  const shownCustomers = customers.filter((customer) =>
-    customer.name.toLowerCase().includes(typedName.toLowerCase())
-  );
+  // People who already owe come first: they're the ones who usually take utang.
+  // The list from the database is A to Z, and sort keeps that order within each group.
+  const shownCustomers = customers
+    .filter((customer) => customer.name.toLowerCase().includes(typedName.toLowerCase()))
+    .sort((a, b) => (b.balance > 0 ? 1 : 0) - (a.balance > 0 ? 1 : 0));
   // Offer "add" only when that exact name isn't on the list yet
   const nameIsNew =
     typedName !== "" && !customers.some((customer) => customer.name.toLowerCase() === typedName.toLowerCase());
@@ -919,11 +928,11 @@ export default function SellScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t("counter.scanNow")}
                 >
-                  <Icon
-                    name={messageIsError ? "cancel" : "check-circle"}
-                    size={64}
-                    color={messageIsError ? colors.red : colors.green}
-                  />
+                  {messageIsError ? (
+                    <Icon name="cancel" size={64} color={colors.red} />
+                  ) : soldMark !== null ? (
+                    <SoldMark product={soldMark} />
+                  ) : null}
                   {waitingForChoice ? null : <Text style={styles.scanNow}>{t("counter.scanNow")}</Text>}
                 </Pressable>
               ) : undefined
@@ -1350,7 +1359,7 @@ function makeStyles({ colors, font }: Theme) {
       marginBottom: 12,
     },
     scanNow: {
-      marginTop: 6,
+      marginTop: 10,
       fontSize: font(13),
       fontFamily: fonts.label,
       color: colors.textSoft,

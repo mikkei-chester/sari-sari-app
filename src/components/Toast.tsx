@@ -53,9 +53,9 @@ export default function Toast(props: ToastProps) {
 
   const isError = props.tone === "error";
   return (
-    // key = the message: a new message makes a new toast, so it slides in again
+    // It slides in once. A new message while it shows only changes the words:
+    // selling is tapped many times a day and shouldn't replay the slide.
     <Animated.View
-      key={props.message}
       entering={SlideInUp.duration(220)}
       exiting={SlideOutUp.duration(180)}
       style={[styles.wrap, { top: insets.top + 8 }]}

@@ -9,7 +9,7 @@ import EmptyState from "@/components/EmptyState";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
-import { getLowStockProducts, Product, restock, undoRestock } from "@/db";
+import { getLowStockProducts, getProductMovement, Product, restock, undoRestock } from "@/db";
 import { keyTap } from "@/feedback";
 import { presetPieces, presetText, RestockPreset, suggestRestock } from "@/packs";
 import { showUndo } from "@/undo";
@@ -24,6 +24,8 @@ export default function LowStockScreen() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const [products, setProducts] = useState<Product[]>([]);
+  // Pieces sold in the last 14 days: { productId: pieces }
+  const [sold14, setSold14] = useState<Record<number, number>>({});
   const tipShowing = useTipShowing("lowStock");
   // The restock picker: open or not, and what's already picked in it
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -33,7 +35,12 @@ export default function LowStockScreen() {
 
   async function loadProducts() {
     try {
-      const loaded = await getLowStockProducts(db);
+      const [loaded, movement] = await Promise.all([getLowStockProducts(db), getProductMovement(db)]);
+      const soldById: Record<number, number> = {};
+      for (const row of movement) {
+        soldById[row.id] = row.sold14;
+      }
+      setSold14(soldById);
       setProducts(loaded);
     } catch (error) {
       console.log("Couldn't load low-stock products:", error);
@@ -46,6 +53,17 @@ export default function LowStockScreen() {
       loadProducts();
     }, [])
   );
+
+  // At the speed of the last 14 days, how long the shelf lasts. null = can't
+  // say (nothing sold lately, or already out).
+  function daysLeftOf(product: Product): number | null {
+    const sold = sold14[product.id] ?? 0;
+    if (sold === 0 || product.stock === 0) {
+      return null;
+    }
+    const perDay = sold / 14;
+    return Math.max(1, Math.round(product.stock / perDay));
+  }
 
   // One product → the picker with just that one picked
   function restockOne(product: Product) {
@@ -185,6 +203,9 @@ export default function LowStockScreen() {
                 {"  ·  "}
                 {t("lowStock.alertAt", { count: item.lowStockLevel })}
               </Text>
+              {daysLeftOf(item) !== null ? (
+                <Text style={styles.level}>{t("lowStock.daysLeft", { count: daysLeftOf(item) ?? 0 })}</Text>
+              ) : null}
             </View>
             <Button
               title={presetText(item, suggestRestock(item))}

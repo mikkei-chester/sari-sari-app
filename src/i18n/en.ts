@@ -203,6 +203,8 @@ export const en = {
   },
 
   lowStock: {
+    daysLeft: "at this speed, about {{count}} days left",
+    daysLeft_one: "at this speed, about 1 day left",
     shareLine: "- {{name}}: {{left}}, buy {{amount}}",
     shareTitle: "Shopping list, {{date}}:",
     restockAll: "Restock all low ({{count}})",
@@ -1055,6 +1057,7 @@ export const en = {
     quickSellLabel: "Sell 1 {{name}}, {{price}}",
     out: "out",
     soldManyToast: "Sold {{quantity}} × {{name}} · {{price}}",
+    runningTotal: "Total {{total}} · {{message}}",
     undoCaps: "UNDO",
     undoneToast: "Undone: {{quantity}} × {{name}}",
     goalProgress: "{{sold}} of {{goal}} goal today",

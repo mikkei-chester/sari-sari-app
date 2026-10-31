@@ -78,6 +78,14 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Low stock → Share: says how many to buy ("buy 2 cases")
 - [ ] Guided Snap camera: "blurry" isn't green
 
+### Small moments (round 3)
+- [ ] Scan an item: the camera shows its photo or icon, name and ✓ during the rest, on a small phone and at Extra large text too. Undo during the rest: the ✓ and name go away
+- [ ] Home: sell 3 items quickly → from the 2nd, the toast starts with "Total", and the total is right. UNDO → total goes down on the next sale. Wait 45 seconds → starts over. The toast doesn't slide again for each sale
+- [ ] Put on utang: people who owe are on top
+- [ ] Low stock: "about N days left" looks believable; no line for items with no recent sales
+- [ ] Sheets (Bayad, More, Sukli, quantity): drag the title down → closes; short drag → returns; flick → closes. Text boxes, lists and swipe rows inside still work, with the keyboard open too. Close and tapping outside still work. Reopen: it's in the normal place
+- [ ] Taller sheets (Bayad with QR, Details at Extra large): nothing cut off, still scrolls
+
 ## Sunday checklist
 - [ ] Back up on both phones (More → Backup), send the files somewhere safe (Drive)
 - [ ] Stop `npx expo start`; `git status` clean on `feature/1.8`
