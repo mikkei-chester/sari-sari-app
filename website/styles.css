@@ -694,9 +694,10 @@ a {
   transition: transform 300ms var(--ease-in-out);
 }
 
+/* The phone in front can be tapped too: Sell and Utang have more screens to show */
 .fan-phone[data-pos="0"] {
   z-index: 5;
-  cursor: default;
+  cursor: pointer;
   transform: translateY(-6px);
   box-shadow: inset 0 0 0 1.5px #2c3a33, 0 30px 60px rgba(10, 21, 16, 0.3);
 }

@@ -125,13 +125,22 @@ function softSwap(element) {
 
 // ---------- 2. The feature fan, with Sarry as the guide ----------
 
-// What Sarry says and which move she does for each screen: [move, words]
+// The demo: real screens in the order you'd see them. Sell and Utang are short walk-throughs.
+// Each step: the picture in screens/, Sarry's move and what she says.
 const guideSteps = {
-  sell: ["point", "Tap a product's photo, or scan it. I take it off the stock for you."],
-  utang: ["write", "I keep every suki's utang here, and write a polite reminder you can send."],
-  low: ["magnify", "When something runs low, it shows up here, with a +5 restock button."],
-  list: ["search", "Your shopping list: what to buy at the market and how much you'll spend."],
-  report: ["money", "At closing I count it all up: sales, tubo and your best sellers."]
+  sell: [
+    { screen: "home-products", move: "point", words: "Tap a product's photo to sell it, or scan it. Tap the phone to see what's next." },
+    { screen: "scan-to-sell", move: "search", words: "Each item joins this customer's basket, and the stock goes down by itself." },
+    { screen: "sold", move: "money", words: "Pick how they paid and what they gave. I work out the sukli." }
+  ],
+  utang: [
+    { screen: "utang", move: "write", words: "Every suki who owes is here, with how long they've owed. Tap the phone to see what's next." },
+    { screen: "utang-person", move: "magnify", words: "Open a name to see what they took and when, and what they've paid." },
+    { screen: "bayad", move: "celebrate", words: "They paid a little? Tap Bayad, and I show what they still owe." }
+  ],
+  low: [{ screen: "low-stock", move: "magnify", words: "When something runs low, it shows up here, with a +5 restock button." }],
+  list: [{ screen: "shopping-list", move: "search", words: "Your shopping list: what to buy at the market and how much you'll spend." }],
+  report: [{ screen: "sales-report", move: "money", words: "At closing I count it all up: sales, tubo and how customers paid." }]
 };
 
 const show = document.querySelector(".show");
@@ -147,6 +156,32 @@ if (show) {
   const guideText = show.querySelector(".guide-text");
   const tourCount = show.querySelector(".tour-count");
   let currentKey = "sell";
+  let currentStep = 0;
+  const allSteps = keys.reduce(function (total, key) {
+    return total + guideSteps[key].length;
+  }, 0);
+
+  function phoneFor(key) {
+    return phones.find(function (phone) {
+      return phone.dataset.screen === key;
+    });
+  }
+
+  // Put a screen in a phone. slideFrom: which way it slides in (1 from the right, -1 from the
+  // left, 0 no slide), like moving between screens in the real app.
+  function showScreen(key, stepIndex, slideFrom) {
+    const picture = phoneFor(key).querySelector(".screen img");
+    picture.src = "screens/" + guideSteps[key][stepIndex].screen + ".webp";
+    if (slideFrom !== 0 && !reduceMotion) {
+      picture.animate(
+        [
+          { opacity: 0, transform: "translateX(" + slideFrom * 18 + "px)" },
+          { opacity: 1, transform: "none" }
+        ],
+        { duration: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
+      );
+    }
+  }
 
   // Give every phone a place in the fan: 0 in front, then 1 / -1, 2 / -2 behind
   function placePhones(key) {
@@ -168,12 +203,17 @@ if (show) {
 
   // Sarry gets the move and the words for this screen
   function updateGuide(key, play) {
-    const [move, words] = guideSteps[key];
+    const { move, words } = guideSteps[key][currentStep];
     guideText.textContent = words;
     if (play) {
       softSwap(guideText);
     }
-    tourCount.textContent = keys.indexOf(key) + 1 + " of " + keys.length;
+    // Which step of the whole tour this is: the steps of the features before it, plus this one
+    let stepsBefore = 0;
+    keys.slice(0, keys.indexOf(key)).forEach(function (earlierKey) {
+      stepsBefore = stepsBefore + guideSteps[earlierKey].length;
+    });
+    tourCount.textContent = stepsBefore + currentStep + 1 + " of " + allSteps;
     setMove(guideSarry, move);
     if (reduceMotion) {
       guideSarry.src = guideSarry.dataset.end;
@@ -181,6 +221,33 @@ if (show) {
       playSarry(guideSarry, true);
     }
   }
+
+  // Sarry's lines have different lengths. Keep her bubble tall enough for the longest one at
+  // this screen width, so nothing on the page moves when the words change. The measuring is
+  // done on a hidden copy, so screen readers don't hear every line.
+  function reserveGuideHeight() {
+    const ruler = guideText.cloneNode(false);
+    ruler.removeAttribute("aria-live");
+    ruler.style.position = "absolute";
+    ruler.style.visibility = "hidden";
+    ruler.style.minHeight = "0";
+    ruler.style.width = guideText.offsetWidth + "px";
+    guideText.parentElement.appendChild(ruler);
+    let tallest = 0;
+    keys.forEach(function (key) {
+      guideSteps[key].forEach(function (step) {
+        ruler.textContent = step.words;
+        tallest = Math.max(tallest, ruler.offsetHeight);
+      });
+    });
+    ruler.remove();
+    guideText.style.minHeight = tallest + "px";
+  }
+
+  reserveGuideHeight();
+  window.addEventListener("resize", reserveGuideHeight);
+  // The real font changes where the lines wrap, so measure again once it has loaded
+  document.fonts.ready.then(reserveGuideHeight);
 
   // On phones the feature buttons are one row that slides sideways: center the picked one.
   // (On laptops nothing overflows, so this does nothing.)
@@ -190,11 +257,18 @@ if (show) {
     list.scrollTo({ left: left, behavior: reduceMotion ? "auto" : "smooth" });
   }
 
-  function activate(key) {
+  // startStep is only used by Back, which lands on the last step of the feature before
+  function activate(key, startStep) {
     if (key === currentKey) {
       return;
     }
+    // The phone going to the back starts over next time
+    showScreen(currentKey, 0, 0);
     currentKey = key;
+    currentStep = startStep || 0;
+    if (currentStep > 0) {
+      showScreen(key, currentStep, 0);
+    }
     placePhones(key);
     items.forEach(function (item) {
       const isThis = item.dataset.screen === key;
@@ -207,10 +281,29 @@ if (show) {
     updateGuide(key, true);
   }
 
-  // Next / Back go around the five screens in the list's order
-  function step(by) {
+  // Swipes and arrow keys go around the five features in the list's order
+  function stepFeature(by) {
     const index = keys.indexOf(currentKey);
     activate(keys[(index + by + keys.length) % keys.length]);
+  }
+
+  // Move to another screen of the feature in front
+  function goToStep(stepIndex, slideFrom) {
+    currentStep = stepIndex;
+    showScreen(currentKey, stepIndex, slideFrom);
+    updateGuide(currentKey, true);
+  }
+
+  // Next / Back walk through every screen: the steps of this feature, then the next feature
+  function walk(by) {
+    const nextStep = currentStep + by;
+    if (nextStep >= 0 && nextStep < guideSteps[currentKey].length) {
+      goToStep(nextStep, by);
+      return;
+    }
+    const index = keys.indexOf(currentKey);
+    const nextKey = keys[(index + by + keys.length) % keys.length];
+    activate(nextKey, by < 0 ? guideSteps[nextKey].length - 1 : 0);
   }
 
   items.forEach(function (item) {
@@ -239,9 +332,38 @@ if (show) {
         justSwiped = false;
         return;
       }
+      // Tapping the phone in front moves through its screens, then starts over
+      if (phone.dataset.screen === currentKey) {
+        const stepCount = guideSteps[currentKey].length;
+        if (stepCount > 1) {
+          goToStep((currentStep + 1) % stepCount, 1);
+        }
+        return;
+      }
       activate(phone.dataset.screen);
     });
   });
+
+  // The walk-through's screens download once the fan is close, so tapping shows them at once
+  function loadStepScreens() {
+    keys.forEach(function (key) {
+      guideSteps[key].forEach(function (step) {
+        new Image().src = "screens/" + step.screen + ".webp";
+      });
+    });
+  }
+
+  if (canObserve) {
+    const watchFan = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) {
+        loadStepScreens();
+        watchFan.disconnect();
+      }
+    }, { rootMargin: "300px" });
+    watchFan.observe(show);
+  } else {
+    loadStepScreens();
+  }
 
   // Swipe the fan left or right with a finger, like a stack of cards
   const fan = show.querySelector(".fan");
@@ -264,7 +386,7 @@ if (show) {
     const isSwipe = Math.abs(moved) >= 40 || (Math.abs(moved) >= 10 && speed > 0.11);
     if (isSwipe) {
       justSwiped = true;
-      step(moved < 0 ? 1 : -1);
+      stepFeature(moved < 0 ? 1 : -1);
     }
   });
   // Let the page still scroll up and down on a phone, but the fan takes left / right swipes
@@ -282,15 +404,15 @@ if (show) {
       return;
     }
     event.preventDefault(); // don't scroll the page
-    step(by);
+    stepFeature(by);
     show.querySelector(".show-item.is-active").focus();
   });
 
   show.querySelector(".tour-next").addEventListener("click", function () {
-    step(1);
+    walk(1);
   });
   show.querySelector(".tour-back").addEventListener("click", function () {
-    step(-1);
+    walk(-1);
   });
 
   placePhones("sell");
