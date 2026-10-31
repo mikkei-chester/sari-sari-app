@@ -101,6 +101,8 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Closing History, Receipts: dates read "Oct 31, 2026"; no red ₱0.00
 - [ ] Shopping list: ticking and − / + feel instant; long totals aren't cut off
 - [ ] Cameras (Scan to sell, Counter Mode, Find from Home's search): round Snap on the left, controls on the right, nothing touching the box. Snap still works; flashlight, zoom and flip still work; small phone and Extra large text. Guided Snap camera: Take it now under the box
+- [ ] Snap asking: None of these is beside the title, 2 customer rows show, and it doesn't touch Counter Mode's total. Snap's button hides until you choose
+- [ ] Price check: scan an item → camera stays visible, its photo on the card, the whole basket card fits above the phone's bottom bar with Utang and Done working. Back to Sell: list, Pick, +1 again and Undo return
 - [ ] More: Money, Products, Safety & helpers, Settings, Troubleshooting; every row opens the right screen; Expenses and Shopping list there; Never backed up and running low still show. Simple mode hides Transactions, Expenses, Closing history, Insights
 - [ ] Counter Mode from More and Home: with a PIN, asks then starts; Cancel stays. No PIN: offers Set a PIN. Exit still needs the PIN
 

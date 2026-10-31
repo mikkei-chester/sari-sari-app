@@ -38,9 +38,15 @@ export default function SnapChoices(props: SnapChoicesProps) {
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title} numberOfLines={1}>
-        {title}
-      </Text>
+      {/* None beside the title: on its own row it took the customer's list's room */}
+      <View style={styles.titleRow}>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
+        <Pressable onPress={props.onNone} hitSlop={10} accessibilityRole="button" style={styles.noneButton}>
+          <Text style={styles.none}>{t("snapResults.none")}</Text>
+        </Pressable>
+      </View>
 
       {/* The best guess: one big card */}
       <PressableScale
@@ -92,9 +98,6 @@ export default function SnapChoices(props: SnapChoicesProps) {
             </Pressable>
           );
         })}
-        <Pressable onPress={props.onNone} hitSlop={10} accessibilityRole="button" style={styles.noneButton}>
-          <Text style={styles.none}>{t("snapResults.none")}</Text>
-        </Pressable>
       </View>
     </View>
   );
@@ -105,11 +108,17 @@ function makeStyles({ colors, font }: Theme) {
     box: {
       marginTop: 10,
     },
+    titleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 8,
+    },
     title: {
+      flex: 1,
       fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
-      marginBottom: 8,
     },
     card: {
       flexDirection: "row",
@@ -188,7 +197,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     noneButton: {
       paddingHorizontal: 12,
-      paddingVertical: 8,
+      paddingVertical: 6,
       borderRadius: 999,
       borderWidth: 1,
       borderColor: colors.border,

@@ -709,8 +709,9 @@ export default function CounterMode() {
             handsFree={handsFree}
             paused={!scanning || pickerOpen || snapPaused}
             overlay={
-              // Not while Snap is looking or asking: nothing is sold yet, so no ✓
-              !scanning && !snapPaused ? (
+              // Only with something to say: what just sold, or a problem. Otherwise
+              // the camera stays in view (not while Snap looks or asks: nothing is sold yet)
+              !scanning && !snapPaused && (messageIsError || soldMark !== null) ? (
                 <Pressable
                   style={styles.pausedBox}
                   onPress={() => setScanning(true)}

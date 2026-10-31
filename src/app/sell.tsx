@@ -3,7 +3,7 @@ import { NavigationAction, usePreventRemove } from "expo-router/react-navigation
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -43,6 +43,7 @@ import {
 import { LiveScanner } from "@/liveCamera";
 
 import { categoryIcon } from "@/categoryIcon";
+import { photoUri } from "@/photos";
 import { packBreakdown } from "@/packs";
 
 import { askYesNo } from "@/confirm";
@@ -882,6 +883,9 @@ export default function SellScreen() {
   // Offer "add" only when that exact name isn't on the list yet
   const nameIsNew =
     typedName !== "" && !customers.some((customer) => customer.name.toLowerCase() === typedName.toLowerCase());
+  // A price is showing: it's the hero, and the basket shrinks to its total and
+  // its finish buttons so everything fits (Sell mode brings the rest back)
+  const showingPrice = mode === "price" && checked !== null;
   // Waiting for a decision: tapping the camera mustn't skip it
   const waitingForChoice = unknownCode !== null || outProduct !== null;
 
@@ -920,8 +924,9 @@ export default function SellScreen() {
             handsFree={handsFree}
             paused={!scanning || productPickerOpen}
             overlay={
-              // Not while Snap is asking: nothing is sold yet, so no ✓
-              !scanning && snapResult === null ? (
+              // Only with something to say: what just sold, or a problem. Otherwise
+              // the camera stays in view (not while Snap asks: nothing is sold yet)
+              !scanning && snapResult === null && (messageIsError || soldMark !== null) ? (
                 <Pressable
                   style={styles.pausedBox}
                   onPress={() => setScanning(true)}
@@ -1019,9 +1024,14 @@ export default function SellScreen() {
       {mode === "price" && checked !== null ? (
         <View style={styles.priceCard}>
           <View style={styles.priceTop}>
-            <View style={styles.priceIcon}>
-              <SarryIcon name={categoryIcon(checked.category)} size={28} />
-            </View>
+            {/* Its own photo, like Snap's card; the category's icon without one */}
+            {checked.photo !== null ? (
+              <Image source={{ uri: photoUri(checked.photo) }} style={styles.priceIcon} />
+            ) : (
+              <View style={styles.priceIcon}>
+                <SarryIcon name={categoryIcon(checked.category)} size={28} />
+              </View>
+            )}
             <Text style={styles.priceName} numberOfLines={2}>
               {checked.name}
             </Text>
@@ -1056,7 +1066,7 @@ export default function SellScreen() {
       ) : null}
 
       {/* "This customer": like a bottom sheet with the total and the items */}
-      <View style={[styles.sheet, mode === "price" ? styles.sheetQuiet : null]}>
+      <View style={[styles.sheet, mode === "price" ? styles.sheetQuiet : null, showingPrice ? styles.sheetCompact : null]}>
         <View style={styles.sheetTop}>
           <View>
             <Text style={styles.sheetLabel}>{t("scanSell.thisCustomer")}</Text>
@@ -1067,6 +1077,8 @@ export default function SellScreen() {
           <Text style={styles.total}>{formatPeso(total)}</Text>
         </View>
 
+        {showingPrice ? null : (
+          <>
         <FlatList
           style={styles.list}
           // The same item in one row, newest on top
@@ -1129,6 +1141,8 @@ export default function SellScreen() {
             onPress={handleUndo}
           />
         </View>
+          </>
+        )}
 
         {/* Finishing this customer */}
         <View style={styles.finishButtons}>
@@ -1270,6 +1284,7 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 4,
       padding: 16,
+      marginTop: 10,
       marginBottom: 10,
       borderRadius: radius.large,
       backgroundColor: colors.card,
@@ -1300,6 +1315,10 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.body,
       color: colors.textSoft,
       marginBottom: 6,
+    },
+    sheetCompact: {
+      flex: 0,
+      minHeight: 0,
     },
     sheetQuiet: {
       opacity: 0.6, // the basket is still there, but the price is the hero now

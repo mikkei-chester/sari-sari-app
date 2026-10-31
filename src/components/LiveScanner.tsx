@@ -407,7 +407,8 @@ export default function LiveScanner(props: LiveScannerProps) {
             <Text style={styles.snapText}>{props.pillLabel}</Text>
           </Pressable>
         </View>
-      ) : (
+      ) : props.paused ? null : (
+        // Hidden while resting or while Snap is asking: it couldn't do anything then
         <View style={styles.snapColumn} pointerEvents="box-none">
           <Pressable
             style={({ pressed }) => [styles.snapRound, pressed ? styles.pressed : null]}
@@ -552,13 +553,17 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
     },
+    // Its own dark backing, like the controls: readable on a bright picture
     snapLabel: {
-      marginTop: 3,
+      marginTop: 4,
+      paddingHorizontal: 7,
+      paddingVertical: 1,
+      borderRadius: 999,
+      overflow: "hidden",
+      backgroundColor: "rgba(0, 0, 0, 0.5)",
       color: colors.white,
       fontSize: font(12),
       fontFamily: fonts.label,
-      textShadowColor: "rgba(0, 0, 0, 0.7)",
-      textShadowRadius: 4,
     },
     pressed: {
       opacity: 0.6,

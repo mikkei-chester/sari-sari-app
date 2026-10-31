@@ -436,13 +436,17 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
     },
+    // Its own dark backing, like the controls: readable on a bright picture
     snapLabel: {
-      marginTop: 3,
+      marginTop: 4,
+      paddingHorizontal: 7,
+      paddingVertical: 1,
+      borderRadius: 999,
+      overflow: "hidden",
+      backgroundColor: "rgba(0, 0, 0, 0.5)",
       color: colors.white,
       fontSize: font(12),
       fontFamily: fonts.label,
-      textShadowColor: "rgba(0, 0, 0, 0.7)",
-      textShadowRadius: 4,
     },
     snapPressed: {
       opacity: 0.6,
