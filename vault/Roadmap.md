@@ -1,6 +1,6 @@
 ---
 updated: 2026-10-31
-last_commit: 94d852e (Website: Sarry-style art, clean shelf products), branch feature/1.8
+last_commit: 96a844d (Website screens + demo; app: b56fc6e, camera screenshot fixes), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
@@ -9,12 +9,13 @@ last_commit: 94d852e (Website: Sarry-style art, clean shelf products), branch fe
 > **Update it after every finished step** (tick the box, move the ▶ marker, fix the code map).
 
 ## Where we are
-**Version:** 1.7.0 / versionCode 11, never built yet. Branch `feature/1.8` (the name only; it ships as 1.7.0 on Sun 2026-11-01). Last shipped: 1.5.0.
-**▶ Current conversation: Test pass 1.7.0**, now with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) (fixes from [[UX audit 2026-10-31]] built, ⚠ not tested) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
-**Not tested on the phone yet:** most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features (all listed in [[Release 1.7.0]]).
-**Pushed to GitHub:** `feature/1.8`, up to date (2026-10-31). Rotate the Stitch API key (pasted in a chat 2026-10-30).
-Open bugs: [[APK is 188 MB]], [[Cannot connect to Expo CLI]] (dev-only).
-**Website: paused for now (Mikkei, 2026-10-31).** Good enough for the moment, more changes will come later. Next session is about the **app**. Committed and pushed. The six originals with real brand logos in `assets/imgs/sarry-cartoon-assets/products/` are git-ignored: never commit or publish them. See [[Website look - dark hero, light page]].
+**Version:** 1.7.0 / versionCode 11, never built yet. Branch `feature/1.8` (the name only; it ships as 1.7.0, build date to be picked). Last shipped: 1.5.0.
+**Next: Mikkei plans something big on Mon 2026-11-02. Not known yet: ask first.**
+**▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
+**Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
+**Pushed to GitHub:** `feature/1.8`, up to date (2026-10-31). Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.
+Open bugs (all dev-only): [[Cannot connect to Expo CLI]], [[ngrok tunnel took too long to connect]], [[Can't perform a React state update on a component that hasn't mounted yet]].
+**Website: paused for now.** Screens and a tappable demo added 2026-10-31, more changes later. Committed and pushed. The six originals with real brand logos in `assets/imgs/sarry-cartoon-assets/products/` are git-ignored: never commit or publish them. See [[Website look - dark hero, light page]].
 The old long version of this part: [[Roadmap history]].
 
 ## Code map (what exists right now)

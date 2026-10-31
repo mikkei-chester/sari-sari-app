@@ -11,18 +11,18 @@ updated: 2026-10-31
 |---|---|---|---|
 | ▶ 1 | **Test pass 1.7.0** (Sat 10-31) | [ ] Every box in the "Saturday test pass" checklist ticked or turned into a fix; fixes built; code frozen | [[Release 1.7.0]], open bugs |
 | 1b | **App UX Audit and Features** (Sat 10-31, for 1.7.0) | [ ] [[UX audit 2026-10-31]] done ✓; fixes picked ✓ and built ✓; tested on the phone (the Audit fixes box in [[Release 1.7.0]]) | [[UX audit 2026-10-31]], [[Release 1.7.0]] |
-| 2 | **Ship 1.7.0** (Sun 11-01) | [ ] EAS APK installed on both phones, quick check OK, speed + APK size written down, tag `v1.7.0`, `feature/1.8` merged into `main`, pushed | [[Release 1.7.0]] (Sunday checklist) |
+| 2 | **Ship 1.7.0** (was Sun 11-01, needs a new date) | [ ] EAS APK installed on both phones, quick check OK, speed + APK size written down, tag `v1.7.0`, `feature/1.8` merged into `main`, pushed | [[Release 1.7.0]] (Sunday checklist) |
 | 3 | **Speed (1.8)** | [ ] Real APK numbers reviewed; Home header split only if Home is slow; measured again | [[Version 1.8 plan]] part 2 |
 | 4 | **Snap step 3: auto-calibrate** | [ ] Snap photos for 3–4 more loose items, auto-calibrate built + tested, accuracy test at least 25/30 | [[Snap that calibrates itself]], [[Snap speed and accuracy]] |
-| 5 | **Visual review** | [ ] Product screen + receipt reviewed (problem / fix table, 2 directions, Mikkei picks, built); [[UX audit 2026-10-29]] #1b + #4 / #6 leftovers in `sell.tsx` / Counter Mode | [[Polish and launch plan]] part 3, [[UX audit 2026-10-29]], sarry-design skill |
+| 5 | **Visual review** | [ ] Product screen + receipt reviewed and fixed ✓ ([[UX audit 2026-10-31]] round 4, not tested); left: More on the phone, dark mode, Extra large, Settings, lock screen; [[UX audit 2026-10-29]] #1b + #4 / #6 leftovers in `sell.tsx` / Counter Mode | [[Polish and launch plan]] part 3, [[UX audit 2026-10-29]], sarry-design skill |
 | 6 | **Website launch** | [ ] Download link + contact, every sentence true for 1.7.0, hosted (+ decision note), thumbnails / phone mockups | [[Website]], [[Polish and launch plan]] part 5 |
 | 7 | **Monthly report** | [ ] Step 1 of the agreed spec built and tested | [[Monthly report]] |
 | 8 | **Tagalog / Bisaya** | [ ] `tl.ts` / `ceb.ts` filled, the language switch works | [[Phase 5 - Translations and Accessibility]] |
 
 ## Parked (not a conversation yet)
-Bundle prices (3 for ₱25), price history, profit per product, expiry dates, "Help & words" screen
+**Mikkei's "something big" on 2026-11-02 (not known yet: ask first).** Bundle prices (3 for ₱25), price history, profit per product, expiry dates, "Help & words" screen
 (waiting for an OK), APK size trim ([[Phase 6 - APK Size Trim]]), two phones sharing data, new skills
-to check; website: test on a real cheap Android phone, keep or remove the shelf's hanging sachets, seals at 34% if 40% hides the products too much, show the shelf to real store owners. **A new idea that comes up in the middle of a conversation goes here; it isn't built then.**
+to check; a real basket on Home (needs 2 directions), new puhunan when restocking from Low stock, deleting a customer, freezing the camera picture while Snap asks, the balance going below zero when a partly paid utang sale is cancelled; website: test on a real cheap Android phone, keep or remove the shelf's hanging sachets, seals at 34% if 40% hides the products too much, show the shelf to real store owners. **A new idea that comes up in the middle of a conversation goes here; it isn't built then.**
 
 ## Rules
 - One row per conversation. Don't mix app work and website work.
