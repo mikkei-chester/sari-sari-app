@@ -560,6 +560,41 @@ export async function getProductPhotoNames(db: SQLiteDatabase): Promise<string[]
   return rows.map((row) => row.photo);
 }
 
+// Start fresh: how many products (removed ones too) and sales would go
+export async function countForDeleteAll(db: SQLiteDatabase): Promise<{ products: number; sales: number }> {
+  const products = await db.getFirstAsync<{ total: number }>("SELECT COUNT(*) AS total FROM products");
+  const sales = await db.getFirstAsync<{ total: number }>("SELECT COUNT(*) AS total FROM sales");
+  return { products: products?.total ?? 0, sales: sales?.total ?? 0 };
+}
+
+// Start fresh: every product and everything made from products goes.
+// What people owe stays: their utang is real, even if the sale is gone. It
+// stops counting as "from a sale", or the report would subtract it from sales
+// that aren't there any more. Customers, payments, expenses, closing history,
+// settings and "Not an item" photos stay too.
+// (Call through deleteAllProductsSafely in backup.ts: that saves a copy first.)
+export async function deleteAllProducts(db: SQLiteDatabase) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync("UPDATE utang_entries SET from_sale = 0, receipt_id = NULL");
+    for (const table of [
+      "sales",
+      "receipts",
+      "restocks",
+      "stock_counts",
+      "shopping_list",
+      "shopping_trip_items",
+      "shopping_trips",
+      "snap_photos",
+      "snap_trust",
+      "products",
+    ]) {
+      await db.runAsync(`DELETE FROM ${table}`);
+    }
+    // The streak's record came from those sales
+    await db.runAsync("DELETE FROM settings WHERE key IN ('streak_record', 'streak_asked')");
+  });
+}
+
 // Save a new photo for a product (the Catalogue's "Take photo" button).
 // `photo` = the file name from takeProductPhoto() in src/photos.ts.
 // Give a product a barcode (e.g. its printed label's code, src/labels.ts)

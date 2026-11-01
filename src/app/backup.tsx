@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
@@ -11,6 +11,7 @@ import {
   shareBackupFile,
   backUpDatabase,
   BackupPreview,
+  deleteAllProductsSafely,
   hasUndoRestore,
   pickBackupFile,
   readBackupPreview,
@@ -20,9 +21,11 @@ import {
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import Input from "@/components/Input";
+import Sheet from "@/components/Sheet";
 import SarrySays from "@/components/SarrySays";
 import { usePinGate } from "@/components/PinGate";
-import { getProductPhotoNames, getSetting, setSetting } from "@/db";
+import { countForDeleteAll, getProductPhotoNames, getSetting, setSetting } from "@/db";
 import { shrinkOldPhotos } from "@/photos";
 import { daysSince, localDateText } from "@/dates";
 import { exportDailySummaryCsv, exportProductsCsv, exportSalesCsv } from "@/export";
@@ -100,6 +103,10 @@ export default function BackupScreen() {
   // The daily automatic backups: on/off, and the copies on this phone
   const [autoOn, setAutoOn] = useState(true);
   const [autoBackups, setAutoBackups] = useState<AutoBackup[]>([]);
+  // Start fresh: what would go (null = sheet closed), and the word as typed
+  const [wipeCounts, setWipeCounts] = useState<{ products: number; sales: number } | null>(null);
+  const [wipeText, setWipeText] = useState("");
+  const wipingRef = useRef(false); // a double tap deletes only once
 
   async function load() {
     try {
@@ -150,6 +157,32 @@ export default function BackupScreen() {
       const message = error instanceof Error ? error.message : String(error);
       sarryAlert(t("backup.couldntOpenBackup"), message);
     }
+  }
+
+  // Start fresh: open the sheet with what would go
+  async function openWipe() {
+    try {
+      setWipeText("");
+      setWipeCounts(await countForDeleteAll(db));
+    } catch (error) {
+      sarryAlert(t("backup.wipeCouldnt"), String(error));
+    }
+  }
+
+  async function doWipe() {
+    if (wipingRef.current) {
+      return;
+    }
+    wipingRef.current = true;
+    try {
+      await deleteAllProductsSafely(db);
+      setWipeCounts(null);
+      await load(); // Undo shows now
+      sarryAlert(t("backup.wipeDoneTitle"), t("backup.wipeDoneMessage"));
+    } catch (error) {
+      sarryAlert(t("backup.wipeCouldnt"), String(error));
+    }
+    wipingRef.current = false;
   }
 
   // Make big old product photos small (one time; new ones are small already)
@@ -370,7 +403,7 @@ export default function BackupScreen() {
         />
         {canUndo ? (
           <Button
-            title="Undo last restore"
+            title={t("backup.undoButton")}
             mIcon="undo"
             color="grey"
             outline
@@ -398,6 +431,48 @@ export default function BackupScreen() {
         <Button title="Export to spreadsheet" mIcon="description" outline onPress={chooseExport} />
       </Card>
 
+      {/* The most final thing in the app: the PIN every time, then typing a word */}
+      <Text style={styles.group}>{t("backup.wipeGroup")}</Text>
+      <Card>
+        <Text style={styles.explain}>{t("backup.wipeExplain")}</Text>
+        <Button
+          title={t("backup.wipeButton")}
+          mIcon="delete"
+          color="red"
+          outline
+          onPress={() => askPin(openWipe, { always: true })}
+        />
+      </Card>
+
+      <Sheet visible={wipeCounts !== null} title={t("backup.wipeTitle")} onClose={() => setWipeCounts(null)}>
+        {wipeCounts !== null ? (
+          <View>
+            <Text style={styles.wipeWarning}>
+              {t("backup.wipeCounts", { products: wipeCounts.products, sales: wipeCounts.sales })}
+            </Text>
+            <Text style={styles.explain}>{t("backup.wipeGoes")}</Text>
+            <Text style={styles.explain}>{t("backup.wipeStays")}</Text>
+            <Button title={t("backup.backUpFirst")} cartoon="backup" color="blue" outline onPress={handleBackup} />
+            <Input
+              label={t("backup.wipeType")}
+              value={wipeText}
+              onChangeText={setWipeText}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              containerStyle={styles.gapTop}
+            />
+            <Button
+              title={t("backup.wipeConfirm")}
+              mIcon="delete"
+              color="red"
+              disabled={wipeText.trim().toUpperCase() !== t("backup.wipeWord")}
+              style={styles.gapTop}
+              onPress={doWipe}
+            />
+          </View>
+        ) : null}
+      </Sheet>
+
       {pinModal}
     </ScrollView>
   );
@@ -405,6 +480,12 @@ export default function BackupScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    wipeWarning: {
+      marginBottom: 8,
+      fontSize: font(16),
+      fontFamily: fonts.label,
+      color: colors.red,
+    },
     autoRow: {
       flexDirection: "row",
       alignItems: "center",

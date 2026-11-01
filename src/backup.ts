@@ -7,7 +7,7 @@ import * as Sharing from "expo-sharing";
 import { backupDatabaseAsync, deserializeDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
 
 import { localDateText } from "@/dates";
-import { getSetting, setSetting, setUpDatabase } from "@/db";
+import { getSetting, setSetting, setUpDatabase, deleteAllProducts } from "@/db";
 import { readPhotoBytes, savePhotoBytes } from "@/photos";
 import { forgetSnapMemory } from "@/snap";
 
@@ -302,6 +302,26 @@ function safetyCopyFile(): File {
   return new File(Paths.document, "before-restore.db");
 }
 
+// Save the app's current data as the safety copy
+async function saveSafetyCopy(db: SQLiteDatabase) {
+  const currentBytes = await db.serializeAsync();
+  const safety = safetyCopyFile();
+  if (safety.exists) {
+    safety.delete();
+  }
+  safety.create();
+  safety.write(currentBytes);
+}
+
+// Start fresh: a safety copy first, so Undo on the Backup screen can bring it
+// all back, then everything made from products goes. The photo files stay on
+// the phone: the safety copy holds only the data, not the pictures.
+export async function deleteAllProductsSafely(db: SQLiteDatabase) {
+  await saveSafetyCopy(db);
+  await deleteAllProducts(db);
+  forgetSnapMemory(); // Snap keeps photo numbers in memory
+}
+
 // Is there a safety copy to go back to?
 export function hasUndoRestore(): boolean {
   return safetyCopyFile().exists;
@@ -340,13 +360,7 @@ export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
     // 3a. Save the app's CURRENT data as the safety copy, so a wrong restore
     //     can be undone. (The file's bytes were already read in step 1, so
     //     this is safe even when undoing from this same file.)
-    const currentBytes = await db.serializeAsync();
-    const safety = safetyCopyFile();
-    if (safety.exists) {
-      safety.delete();
-    }
-    safety.create();
-    safety.write(currentBytes);
+    await saveSafetyCopy(db);
 
     // 3b. Put the photos back in the photo folder (older backups have no
     //     backup_photos table: then there's simply nothing to put back)

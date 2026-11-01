@@ -111,6 +111,7 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] "Were you closed?": skip a day (or change the phone's date), open Home → asks once. Yes, closed → streak continues; We were open → asks no more today
 - [ ] 500 test products: flame shows your real streak, not 31. Home shows 12 and "See all N products", with Biggest utang right under; Home scrolls and sells smoothly. Search finds Test item 300. Each chip keeps its filter in See all. Catalogue: fling far, how long is blank? Compare on the real APK. Then Remove test products
 - [ ] Home: type a search, press back (once to close the keyboard, again) → the search clears, you stay in the app; back with no search leaves as usual. Does the (tabs) error show? Back from a pushed screen still works
+- [ ] Start fresh (Sarry Dev, back up first): Backup → Delete all products asks the PIN every time; counts look right; the button stays off until DELETE is typed. After: Home, Report, Low stock empty, no errors; customers still owe the same, and the Report isn't negative. Undo last restore or delete brings everything back, photos too
 - [ ] More: Money, Products, Safety & helpers, Settings, Troubleshooting; every row opens the right screen; Expenses and Shopping list there; Never backed up and running low still show. Simple mode hides Transactions, Expenses, Closing history, Insights
 - [ ] Counter Mode from More and Home: with a PIN, asks then starts; Cancel stays. No PIN: offers Set a PIN. Exit still needs the PIN
 
