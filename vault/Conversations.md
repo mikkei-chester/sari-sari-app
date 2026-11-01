@@ -15,7 +15,7 @@ updated: 2026-10-31
 | 3 | **Speed (1.8)** | [ ] Real APK numbers reviewed; Home header split only if Home is slow; measured again | [[Version 1.8 plan]] part 2 |
 | 4 | **Snap step 3: auto-calibrate** | [ ] Snap photos for 3–4 more loose items, auto-calibrate built + tested, accuracy test at least 25/30 | [[Snap that calibrates itself]], [[Snap speed and accuracy]] |
 | 5 | **Visual review** | [ ] Product screen + receipt reviewed and fixed ✓ ([[UX audit 2026-10-31]] round 4, not tested); left: More on the phone, dark mode, Extra large, Settings, lock screen; [[UX audit 2026-10-29]] #1b + #4 / #6 leftovers in `sell.tsx` / Counter Mode | [[Polish and launch plan]] part 3, [[UX audit 2026-10-29]], sarry-design skill |
-| 6 | **Website launch** | [ ] Download link + contact, every sentence true for 1.7.0, hosted (+ decision note), thumbnails / phone mockups | [[Website]], [[Polish and launch plan]] part 5 |
+| 6 | **Website launch** (after the limited test: [[APK download for limited testers]]) | [ ] Download link + contact, every sentence true for 1.7.0, hosted (+ decision note), thumbnails / phone mockups | [[Website]], [[Polish and launch plan]] part 5 |
 | 7 | **Monthly report** | [ ] Step 1 of the agreed spec built and tested | [[Monthly report]] |
 | 8 | **Tagalog / Bisaya** | [ ] `tl.ts` / `ceb.ts` filled, the language switch works | [[Phase 5 - Translations and Accessibility]] |
 

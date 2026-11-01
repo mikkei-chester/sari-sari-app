@@ -11,6 +11,7 @@ last_commit: 96a844d (Website screens + demo; app: b56fc6e, camera screenshot fi
 ## Where we are
 **Version:** 1.7.0 / versionCode 11, never built yet. Branch `feature/1.8` (the name only; it ships as 1.7.0, build date to be picked). Last shipped: 1.5.0.
 **Next: Mikkei plans something big on Mon 2026-11-02. Not known yet: ask first.**
+**Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
 **Pushed to GitHub:** `feature/1.8`, up to date (2026-10-31). Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.
