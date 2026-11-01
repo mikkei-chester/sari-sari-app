@@ -2,7 +2,7 @@ import { Href, router, useFocusEffect, useScrollToTop } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { BackHandler, FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -888,6 +888,22 @@ export default function Index() {
 
   // useFocusEffect runs EVERY time this screen comes into view: when the app
   // opens, and when you come back from another screen.
+  // The phone's back button while searching: clear the search, don't close the
+  // app. (return true = "handled"; false = let it do what it normally does.)
+  // Only while Home is the screen in front.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (search !== "") {
+          setSearch("");
+          return true;
+        }
+        return false;
+      });
+      return () => subscription.remove();
+    }, [search])
+  );
+
   useFocusEffect(
     useCallback(() => {
       loadAll();
