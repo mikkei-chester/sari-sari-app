@@ -105,6 +105,8 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Price check: scan an item → camera stays visible, its photo on the card, the whole basket card fits above the phone's bottom bar with Utang and Done working. Back to Sell: list, Pick, +1 again and Undo return
 - [ ] Counter Mode: set a PIN, then start it right away from Home, More and Lock & PIN → asks the PIN or fingerprint every time; wrong PIN or cancel stays out; Exit still asks
 - [ ] Graphs (Report + Insights): a sentence above Best days and Busy hours; numbers only on the marked and biggest bars; tap a bar → its number, tap again → gone; Busy hours has the same 8 bars on both screens; How customers paid shows only the ways used; category % adds up about right. Light + dark, Extra large
+- [ ] Snap asking: a small picture of what Snap saw beside "Looks like…"; no delay before the answer. Hold the item, tap Snap, move it away: the picture still shows the item. Counter Mode: no empty white strip, chips don't touch Total; the list returns after choosing
+- [ ] Report: ⓘ opens a sheet with three parts; before any sale today it says "Nothing sold yet" with yesterday; after a sale, the expenses line returns; Sales · last 7 days says the total. Receipt: sukli reads ₱20 × 2, ₱5, ₱1 × 3
 - [ ] More: Money, Products, Safety & helpers, Settings, Troubleshooting; every row opens the right screen; Expenses and Shopping list there; Never backed up and running low still show. Simple mode hides Transactions, Expenses, Closing history, Insights
 - [ ] Counter Mode from More and Home: with a PIN, asks then starts; Cancel stays. No PIN: offers Set a PIN. Exit still needs the PIN
 

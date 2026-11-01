@@ -88,6 +88,8 @@ export default function TodayScreen() {
   const [drawerText, setDrawerText] = useState("");
   // The receipt-style details are hidden until "Show details" is tapped
   const [showDetails, setShowDetails] = useState(false);
+  // The ⓘ sheet: what the numbers mean
+  const [numbersOpen, setNumbersOpen] = useState(false);
   // The last 7 days for the chart (oldest first, today last)
   const [week, setWeek] = useState<Bar[]>([]);
 
@@ -290,7 +292,7 @@ export default function TodayScreen() {
 
   // The ⓘ button: the explanations, only when asked for
   function explainNumbers() {
-    sarryAlert(t("report.numbersTitle"), t("report.numbersMessage"));
+    setNumbersOpen(true);
   }
 
   // Everything above the best-sellers list. It goes in the FlatList's
@@ -367,7 +369,17 @@ export default function TodayScreen() {
           ) : (
             <Money value={totals.netProfit} size={32} color={colors.white} countUp smallCents />
           )}
-          <Text style={styles.heroSub}>{t("report.afterExpenses", { amount: formatPeso(totals.expenses) })}</Text>
+          {/* First thing in the morning: all zeros say nothing, so compare
+              with yesterday (the next-to-last bar of the week's chart) */}
+          {isToday && totals.pesos === 0 && totals.expenses === 0 ? (
+            <Text style={styles.heroSub}>
+              {week.length >= 2 && week[week.length - 2].value > 0
+                ? t("report.noSalesYesterday", { amount: formatPeso(week[week.length - 2].value) })
+                : t("report.noSalesYet")}
+            </Text>
+          ) : (
+            <Text style={styles.heroSub}>{t("report.afterExpenses", { amount: formatPeso(totals.expenses) })}</Text>
+          )}
           <View style={styles.heroMiniRow}>
             <View style={styles.heroMini}>
               <Text style={styles.heroMiniLabel}>{t("report.totalSales")}</Text>
@@ -427,6 +439,11 @@ export default function TodayScreen() {
       {/* Sales per day, last 7 days */}
       <Animated.View entering={FadeInDown.delay(120).duration(260)} style={styles.card}>
         <Text style={styles.cardTitle}>{t("report.salesChart")}</Text>
+        {week.some((bar) => bar.value > 0) ? (
+          <Text style={styles.chartLine}>
+            {t("report.weekTotal", { amount: formatPeso(week.reduce((sum, bar) => sum + bar.value, 0)) })}
+          </Text>
+        ) : null}
         <View style={styles.gapTop}>
           <BarChart bars={week} />
         </View>
@@ -570,6 +587,18 @@ export default function TodayScreen() {
       />
 
       {/* The closing form pops up over the report */}
+
+      {/* The ⓘ: one part per number, so it can be scanned */}
+      <Sheet visible={numbersOpen} title={t("report.numbersTitle")} onClose={() => setNumbersOpen(false)}>
+        <Text style={styles.numbersName}>{t("report.totalSales")}</Text>
+        <Text style={styles.numbersText}>{t("report.numbersSales")}</Text>
+        <Text style={styles.numbersName}>{t("report.cashDrawer")}</Text>
+        <Text style={styles.numbersText}>{t("report.numbersCash")}</Text>
+        <Text style={styles.numbersSum}>{t("report.numbersCashSum")}</Text>
+        <Text style={styles.numbersName}>{t("report.netTubo")}</Text>
+        <Text style={styles.numbersText}>{t("report.numbersTubo")}</Text>
+        <Text style={styles.numbersSum}>{t("report.numbersTuboSum")}</Text>
+      </Sheet>
       <Modal
         visible={closeOpen}
         animationType="slide"
@@ -818,6 +847,24 @@ function makeStyles({ colors, font }: Theme) {
       overflow: "hidden",
       marginTop: 12,
       backgroundColor: colors.greyBg,
+    },
+    numbersName: {
+      marginTop: 12,
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    numbersText: {
+      marginTop: 2,
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+    },
+    numbersSum: {
+      marginTop: 2,
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
     },
     chartLine: {
       marginTop: 2,

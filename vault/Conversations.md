@@ -22,7 +22,7 @@ updated: 2026-10-31
 ## Parked (not a conversation yet)
 **Mikkei's "something big" on 2026-11-02 (not known yet: ask first).** Bundle prices (3 for ₱25), price history, profit per product, expiry dates, "Help & words" screen
 (waiting for an OK), APK size trim ([[Phase 6 - APK Size Trim]]), two phones sharing data, new skills
-to check; a real basket on Home (needs 2 directions), new puhunan when restocking from Low stock, deleting a customer, freezing the camera picture while Snap asks, the balance going below zero when a partly paid utang sale is cancelled; website: test on a real cheap Android phone, keep or remove the shelf's hanging sachets, seals at 34% if 40% hides the products too much, show the shelf to real store owners. **A new idea that comes up in the middle of a conversation goes here; it isn't built then.**
+to check; **after the test pass:** new puhunan when restocking from Low stock, the balance going below zero when a partly paid utang sale is cancelled; **after 1.7.0 ships:** streak page + "Were you closed yesterday?" + badges (later: habit streaks, monthly family card, Sarry outfits), one shared code path for Scan to sell and Counter Mode, Home loading less; a real basket on Home (needs 2 directions), deleting a customer; website: test on a real cheap Android phone, keep or remove the shelf's hanging sachets, seals at 34% if 40% hides the products too much, show the shelf to real store owners. **A new idea that comes up in the middle of a conversation goes here; it isn't built then.**
 
 ## Rules
 - One row per conversation. Don't mix app work and website work.

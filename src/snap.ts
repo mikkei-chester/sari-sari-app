@@ -9,7 +9,7 @@
 // in the Sarry Dev build and real builds, NOT in Expo Go.
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { SQLiteDatabase } from "expo-sqlite";
-import { File } from "expo-file-system";
+import { File, Paths } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { decode, encode } from "jpeg-js";
 // `import type` only brings in the TYPE (for TypeScript). It adds no code,
@@ -1316,6 +1316,30 @@ export function saveCapturedBox(look: CameraLook): CapturedPhoto {
   const fileName = "snap-" + Date.now() + ".jpg";
   savePhotoBytes(fileName, jpegFromPixels(pixels));
   return { file: fileName, embedding: look.main.embedding };
+}
+
+// The small picture Snap looked at, as something an <Image> can show: the
+// camera keeps moving, so without it a right answer can look wrong. One file
+// at a time in the cache. null = there's no picture to show.
+let lastPreviewFile: File | null = null;
+
+export function snapPreviewUri(result: SnapResult): string | null {
+  const snap = result.snap;
+  if (snap.smallUri !== "") {
+    return snap.smallUri;
+  }
+  if (snap.pixels === undefined) {
+    return null;
+  }
+  if (lastPreviewFile !== null && lastPreviewFile.exists) {
+    lastPreviewFile.delete();
+  }
+  // A new name each time, or <Image> would keep showing the old picture
+  const file = new File(Paths.cache, "snap-preview-" + Date.now() + ".jpg");
+  file.create();
+  file.write(jpegFromPixels(snap.pixels));
+  lastPreviewFile = file;
+  return file.uri;
 }
 
 // A saved product: add the photo with its numbers at once (no re-reading)

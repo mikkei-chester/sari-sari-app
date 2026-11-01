@@ -587,6 +587,7 @@ export const en = {
   snapResults: {
     looksLike: "Looks like {{name}}",
     isThis: "Is this {{name}}?",
+    whatSnapSaw: "The picture Snap looked at",
     tapToSell: "Tap to sell",
     tapForPrice: "Tap for price",
     notIt: "Not it?",
@@ -786,7 +787,14 @@ export const en = {
     invalidStartMessage: "Type 0 or more (or leave it empty for 0).",
     invalidCountMessage: "Type how much cash is in the drawer now.",
     numbersTitle: "What the numbers mean",
-    numbersMessage: "SALES: everything customers bought, cash or utang.  CASH: the money that should be in the drawer (sales − utang − GCash/Maya + utang paid in cash − drawer expenses), not counting the starting change.  NET TUBO: what the store really earned (price − puhunan − expenses).",
+    numbersSales: "Everything customers bought, cash or utang.",
+    numbersCash: "The money that should be in the drawer, not counting your starting change.",
+    numbersCashSum: "Sales − utang − GCash / Maya + utang paid in cash − drawer expenses",
+    numbersTubo: "What the store really earned.",
+    numbersTuboSum: "Price − puhunan − expenses",
+    noSalesYet: "Nothing sold yet today",
+    noSalesYesterday: "Nothing sold yet today · yesterday {{amount}}",
+    weekTotal: "{{amount}} in all",
   },
 
   receipts: {

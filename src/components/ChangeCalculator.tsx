@@ -128,10 +128,12 @@ export default function ChangeCalculator(props: ChangeCalculatorProps) {
             <Text style={styles.pieces}>{t("sukli.none")}</Text>
           ) : (
             <View style={styles.pieceRow}>
-              {split.pieces.map((piece, index) => (
-                // Same bill twice → the index keeps the keys different
-                <View key={index} style={styles.piece}>
-                  <Text style={styles.pieceText}>₱{piece}</Text>
+              {groupPieces(split.pieces).map((group) => (
+                <View key={group.value} style={styles.piece}>
+                  <Text style={styles.pieceText}>
+                    ₱{group.value}
+                    {group.count > 1 ? ` × ${group.count}` : ""}
+                  </Text>
                 </View>
               ))}
               {split.cents > 0 ? (
@@ -145,6 +147,21 @@ export default function ChangeCalculator(props: ChangeCalculatorProps) {
       ) : null}
     </View>
   );
+}
+
+// The same bill together: [20, 20, 5, 1, 1, 1] → ₱20 × 2, ₱5, ₱1 × 3. Quicker
+// to count out, and it takes less room.
+function groupPieces(pieces: number[]): { value: number; count: number }[] {
+  const groups: { value: number; count: number }[] = [];
+  for (const piece of pieces) {
+    const existing = groups.find((group) => group.value === piece);
+    if (existing !== undefined) {
+      existing.count = existing.count + 1;
+    } else {
+      groups.push({ value: piece, count: 1 });
+    }
+  }
+  return groups;
 }
 
 // One tappable chip. Small component in the same file: only used here.

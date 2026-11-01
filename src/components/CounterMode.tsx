@@ -811,30 +811,36 @@ export default function CounterMode() {
       </Gradient>
 
       {/* This customer's list: the same item in one row, newest on top */}
-      <FlatList
-        style={styles.list}
-        data={rows}
-        keyExtractor={(row) => row.name}
-        ListEmptyComponent={<Text style={styles.empty}>{t("counter.empty")}</Text>}
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <Text style={styles.itemName} numberOfLines={1}>
-              {item.count > 1 ? `${item.count} × ` : ""}
-              {item.name}
-            </Text>
-            <Text style={styles.itemPrice}>{formatPeso(item.amount)}</Text>
-            <Pressable
-              style={styles.removeItem}
-              onPress={() => removeByName(item.name)}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel={t("scanSell.removeItem", { name: item.name })}
-            >
-              <Icon name="close" size={font(18)} color={colors.textMuted} />
-            </Pressable>
-          </View>
-        )}
-      />
+      {/* While Snap asks, its answer takes the room: squeezed, the list was only
+          an empty strip, and the total above already says the amount */}
+      {snapResult !== null ? (
+        <View style={styles.flex1} />
+      ) : (
+        <FlatList
+          style={styles.list}
+          data={rows}
+          keyExtractor={(row) => row.name}
+          ListEmptyComponent={<Text style={styles.empty}>{t("counter.empty")}</Text>}
+          renderItem={({ item }) => (
+            <View style={styles.row}>
+              <Text style={styles.itemName} numberOfLines={1}>
+                {item.count > 1 ? `${item.count} × ` : ""}
+                {item.name}
+              </Text>
+              <Text style={styles.itemPrice}>{formatPeso(item.amount)}</Text>
+              <Pressable
+                style={styles.removeItem}
+                onPress={() => removeByName(item.name)}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={t("scanSell.removeItem", { name: item.name })}
+              >
+                <Icon name="close" size={font(18)} color={colors.textMuted} />
+              </Pressable>
+            </View>
+          )}
+        />
+      )}
 
       <View style={styles.buttonRow}>
         <Button

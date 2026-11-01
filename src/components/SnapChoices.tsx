@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -6,7 +7,7 @@ import SarryIcon from "@/components/SarryIcon";
 import { categoryIcon } from "@/categoryIcon";
 import { Product } from "@/db";
 import { photoUri } from "@/photos";
-import { SnapResult } from "@/snap";
+import { SnapResult, snapPreviewUri } from "@/snap";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -28,6 +29,21 @@ export default function SnapChoices(props: SnapChoicesProps) {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
 
+  // The small picture Snap looked at, beside its answer
+  const [seenUri, setSeenUri] = useState<string | null>(null);
+  useEffect(() => {
+    setSeenUri(null);
+    // Just after the answer is on screen: making the picture must not delay it
+    const timer = setTimeout(() => {
+      try {
+        setSeenUri(snapPreviewUri(props.result));
+      } catch (error) {
+        console.log("Couldn't show what Snap saw:", error);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [props.result]);
+
   const best = props.result.choices[0];
   const others = props.result.choices.slice(1);
   const bestSoldOut = best.product.trackStock && best.product.stock === 0;
@@ -40,6 +56,9 @@ export default function SnapChoices(props: SnapChoicesProps) {
     <View style={styles.box}>
       {/* None beside the title: on its own row it took the customer's list's room */}
       <View style={styles.titleRow}>
+        {seenUri !== null ? (
+          <Image source={{ uri: seenUri }} style={styles.seen} accessibilityLabel={t("snapResults.whatSnapSaw")} />
+        ) : null}
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
@@ -107,6 +126,13 @@ function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     box: {
       marginTop: 10,
+      marginBottom: 6, // never touching the card under it
+    },
+    seen: {
+      width: 32,
+      height: 32,
+      borderRadius: radius.small,
+      backgroundColor: colors.greyBg,
     },
     titleRow: {
       flexDirection: "row",
