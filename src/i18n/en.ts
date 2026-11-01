@@ -562,6 +562,7 @@ export const en = {
     homeSale: "Selling from Home",
     snapTap: "Snap tap to answer",
     details: "{{count}} times · average {{average}} ms · slowest {{slowest}} ms",
+    details_one: "1 time · {{average}} ms",
     ms: "{{ms}} ms",
     clear: "Clear the times",
     emptyTitle: "No times yet",
