@@ -1,6 +1,6 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -19,6 +19,7 @@ import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { productMatches } from "@/search";
+import { isStoreCode } from "@/labels";
 
 // Each product without a photo gets the same soft color, picked from its name
 function paleFor(colors: Colors, name: string): { background: string; color: string } {
@@ -45,7 +46,8 @@ type CardProps = {
   onTakePhoto: (product: Product) => void;
 };
 
-function ProductCard(props: CardProps) {
+// memo: a card only redraws when its own product changes, not with the list
+const ProductCard = memo(function ProductCard(props: CardProps) {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
@@ -125,7 +127,7 @@ function ProductCard(props: CardProps) {
       </Pressable>
     </Animated.View>
   );
-}
+});
 
 // This file is the route "/catalogue": every product as a big picture card,
 // 2 per row, with search and category chips. For finding things by sight.
@@ -139,8 +141,10 @@ export default function CatalogueScreen() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [search, setSearch] = useState("");
-  // null = All, "__low" = Low stock, or a category name
-  const [chip, setChip] = useState<string | null>(null);
+  // null = All, "__low" / "__loose" / "__nobarcode", or a category name.
+  // Starts on the chip Home's See all came from.
+  const params = useLocalSearchParams<{ chip?: string }>();
+  const [chip, setChip] = useState<string | null>(params.chip ?? null);
   const [toast, setToast] = useState<string | null>(null);
 
   async function load() {
@@ -173,20 +177,38 @@ export default function CatalogueScreen() {
     }
   }
 
-  // Search text first (it looks in ALL products), otherwise the chip
-  const searchText = search.trim().toLowerCase();
-  const shown = products.filter((product) => {
-    if (searchText !== "") {
-      return productMatches(product, searchText);
-    }
-    if (chip === "__low") {
-      return product.trackStock && product.stock <= product.lowStockLevel;
-    }
-    if (chip !== null) {
-      return product.category === chip;
-    }
-    return true;
-  });
+  // Search text first (it looks in ALL products), otherwise the chip.
+  // Deferred: the box updates at once, the list follows when there's time.
+  const deferredSearch = useDeferredValue(search);
+  const searchText = deferredSearch.trim().toLowerCase();
+  const shown = useMemo(
+    () =>
+      products.filter((product) => {
+        if (searchText !== "") {
+          return productMatches(product, searchText);
+        }
+        if (chip === "__low") {
+          return product.trackStock && product.stock <= product.lowStockLevel;
+        }
+        if (chip === "__loose") {
+          return !product.trackStock;
+        }
+        if (chip === "__nobarcode") {
+          return product.barcode === null || product.barcode === "" || isStoreCode(product.barcode);
+        }
+        if (chip !== null) {
+          return product.category === chip;
+        }
+        return true;
+      }),
+    [products, searchText, chip]
+  );
+
+  // The card's photo button: one function that never changes, so memo works.
+  // The ref always holds the newest handleTakePhoto.
+  const takePhotoRef = useRef(handleTakePhoto);
+  takePhotoRef.current = handleTakePhoto;
+  const onTakePhoto = useCallback((product: Product) => takePhotoRef.current(product), []);
 
   // A chip: green when chosen
   function chipView(key: string | null, label: string) {
@@ -230,6 +252,8 @@ export default function CatalogueScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           {chipView(null, t("catalogue.all"))}
           {chipView("__low", t("catalogue.lowStock"))}
+          {chipView("__loose", t("catalogue.loose"))}
+          {chipView("__nobarcode", t("catalogue.noBarcode"))}
           {categories.map((name) => chipView(name, name))}
         </ScrollView>
       ) : null}
@@ -250,7 +274,14 @@ export default function CatalogueScreen() {
         ListEmptyComponent={
           <EmptyState icon="grid-outline" title={t("catalogue.empty")} message={t("catalogue.emptyMessage")} />
         }
-        renderItem={({ item, index }) => <ProductCard product={item} index={index} onTakePhoto={handleTakePhoto} />}
+        renderItem={({ item, index }) => <ProductCard product={item} index={index} onTakePhoto={onTakePhoto} />}
+        // A few at first, small batches, and enough drawn ahead that a fast
+        // scroll shows blank space less often; far-off cards are let go
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        updateCellsBatchingPeriod={30}
+        windowSize={11}
+        removeClippedSubviews
       />
       <Toast message={toast} onHide={() => setToast(null)} />
     </View>

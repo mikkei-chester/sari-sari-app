@@ -1,6 +1,6 @@
 import { Href, router, useFocusEffect, useScrollToTop } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
+import { memo, RefObject, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -118,6 +118,11 @@ function toneForName(name: string): Tone {
 // How many fast operations sit on Home (the 6th tile is "More")
 // A longer pause between sales than this (45 seconds) starts a new running total
 const RUNNING_MS = 45000;
+// How many products Home shows (4 rows); the rest are one tap away in See all,
+// and search always finds all of them. Home is for today's work, and a store's
+// best sellers are most of its sales. Hundreds of cards here made Home slow
+// and pushed everything under them out of reach.
+const HOME_PRODUCT_LIMIT = 12;
 const HOME_TILES = 5;
 
 // Loose items (ice, kakanin) sold by peso amount: the quick amounts, in pesos
@@ -813,7 +818,6 @@ export default function Index() {
         closed,
         streakDays,
         bestSellers,
-        steps,
       ] = await Promise.all([
         getAllProducts(db),
         getSnapPhotoCounts(db),
@@ -826,8 +830,8 @@ export default function Index() {
         getClosedState(db),
         getStreak(db),
         getSalesByProduct(db, 30), // for the Best sellers order
-        getSetupSteps(db),
       ]);
+      const steps = await getSetupSteps(db, allProducts);
       // The settings Home uses (each is text, or null if never set)
       const [hideText, storeText, goalText, homeText, moneyText, tilesText, sortText, setupText] = await Promise.all([
         getSetting(db, "hide_money"),
@@ -866,7 +870,8 @@ export default function Index() {
       setHomeProducts(homeText === "quick" || homeText === "hidden" ? homeText : "all");
       setShowMoney(moneyText !== "0");
       setShowTiles(tilesText !== "0");
-      setSortBest(sortText === "best");
+      // Best sellers first unless A–Z was chosen: Home only shows the first few
+      setSortBest(sortText !== "az");
       setSetupHidden(setupText === "1");
       setLoaded(true);
       logSpeed("home", Date.now() - started);
@@ -1584,27 +1589,50 @@ export default function Index() {
   // The grid shows when it's switched on, or while searching (search always
   // finds every product, whatever Home shows)
   const showGrid = isSearching || homeProducts === "all";
-  const shownProducts = chipProducts.filter((product) => {
-    if (!showGrid) {
-      return false;
-    }
-    if (!isSearching && categoryFilter !== null && product.category !== categoryFilter) {
-      return false;
-    }
-    return productMatches(product, searchText);
-  });
-  // Best sellers first: most pieces sold first; products with the same
-  // number (e.g. never sold) stay A–Z. (The list comes A–Z from the database,
-  // and filter() made a new array, so sorting it doesn't touch `products`.)
-  if (sortBest) {
-    shownProducts.sort((a, b) => {
-      const soldA = salesRank[a.id] ?? 0;
-      const soldB = salesRank[b.id] ?? 0;
-      if (soldA !== soldB) {
-        return soldB - soldA; // bigger first
+  // useMemo: worked out again only when one of these changes, not on every
+  // redraw (a toast, a tap), which with hundreds of products adds up
+  const matchingProducts = useMemo(() => {
+    const matching = chipProducts.filter((product) => {
+      if (!showGrid) {
+        return false;
       }
-      return a.name.localeCompare(b.name);
+      if (!isSearching && categoryFilter !== null && product.category !== categoryFilter) {
+        return false;
+      }
+      return productMatches(product, searchText);
     });
+    // Best sellers first: most pieces sold first; products with the same
+    // number (e.g. never sold) stay A–Z. (The list comes A–Z from the database,
+    // and filter() made a new array, so sorting it doesn't touch `products`.)
+    if (sortBest) {
+      matching.sort((a, b) => {
+        const soldA = salesRank[a.id] ?? 0;
+        const soldB = salesRank[b.id] ?? 0;
+        if (soldA !== soldB) {
+          return soldB - soldA; // bigger first
+        }
+        return a.name.localeCompare(b.name);
+      });
+    }
+    return matching;
+    // (the low / loose / no-barcode lists are made from `products`)
+  }, [products, filter, isSearching, showGrid, categoryFilter, searchText, sortBest, salesRank]);
+  // Browsing shows the first few; a search shows everything it found
+  const shownProducts = isSearching ? matchingProducts : matchingProducts.slice(0, HOME_PRODUCT_LIMIT);
+  const moreProducts = matchingProducts.length - shownProducts.length;
+
+  // See all opens the same products in the Catalogue: the chip that's on here
+  // is the chip that's on there
+  function openSeeAll() {
+    let chip = categoryFilter;
+    if (filter === "low") {
+      chip = "__low";
+    } else if (filter === "loose") {
+      chip = "__loose";
+    } else if (filter === "nobarcode") {
+      chip = "__nobarcode";
+    }
+    router.push({ pathname: "/catalogue", params: chip !== null ? { chip: chip } : {} });
   }
 
   // The sort chip: switch the order and remember it
@@ -1994,7 +2022,7 @@ export default function Index() {
               <Text style={[styles.sectionCaps, styles.flex1, styles.noMargin]}>{t("home.inventory")}</Text>
               {/* (No "Total: 5 items" here: the All (5) chip right under says it) */}
               {/* The Catalogue: all products as big picture cards */}
-              <Pressable onPress={() => router.push("/catalogue")} hitSlop={10} accessibilityRole="link">
+              <Pressable onPress={openSeeAll} hitSlop={10} accessibilityRole="link">
                 <Text style={styles.seeAll}>{t("home.seeAll")} ›</Text>
               </Pressable>
             </View>
@@ -2031,6 +2059,18 @@ export default function Index() {
   const showUndoPill = recentSale !== null && search === "";
 
   // Under the list: the person who owes the most, as a gentle reminder
+  const seeAllRow =
+    !isSearching && moreProducts > 0 ? (
+      <PressableScale
+        style={styles.seeAllRow}
+        onPress={openSeeAll}
+        accessibilityLabel={t("home.seeAllCount", { count: matchingProducts.length })}
+      >
+        <Text style={styles.seeAllRowText}>{t("home.seeAllCount", { count: matchingProducts.length })}</Text>
+        <Icon name="chevron-right" size={font(20)} color={colors.green} />
+      </PressableScale>
+    ) : null;
+
   const footer =
     !isSearching && biggest !== null ? (
       <PressableScale
@@ -2143,6 +2183,7 @@ export default function Index() {
               contentEnd.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
             }}
           >
+            {seeAllRow}
             {footer}
           </View>
         }
@@ -3330,6 +3371,22 @@ function makeStyles({ colors, font }: Theme) {
     },
     closedButtonTextMain: {
       color: colors.white,
+    },
+    seeAllRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      minHeight: 44,
+      marginTop: 2,
+      marginBottom: 8,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greenBg,
+    },
+    seeAllRowText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.green,
     },
     productsLink: {
       flexDirection: "row",

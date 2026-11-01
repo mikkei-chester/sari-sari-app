@@ -1,9 +1,10 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useMemo } from "react";
 import { ColorValue } from "react-native";
-import { SvgXml } from "react-native-svg";
+import { SvgAst } from "react-native-svg";
 
 import { SARRY_MARKS } from "@/icons/sarryMarks";
+import { parsedSvg } from "@/svgCache";
 import { useTheme } from "@/useTheme";
 
 // The app's small icons, drawn in Sarry's style (src/icons/sarryMarks.ts:
@@ -39,5 +40,5 @@ export default function Icon(props: IconProps) {
   if (xml === null) {
     return <MaterialIcons name={props.name} size={size} color={props.color} />;
   }
-  return <SvgXml xml={xml} width={size} height={size} />;
+  return <SvgAst ast={parsedSvg(xml)} override={{ width: size, height: size }} />;
 }

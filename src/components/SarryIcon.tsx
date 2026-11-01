@@ -1,13 +1,14 @@
 import { useMemo } from "react";
-import { SvgXml } from "react-native-svg";
+import { SvgAst } from "react-native-svg";
 
 import { CARTOON_ICONS, CartoonIconName, ICON_COLORS } from "@/icons/cartoonIcons";
+import { parsedSvg } from "@/svgCache";
 import { useTheme } from "@/useTheme";
 
 // One of Sarry's cartoon icons (src/icons/cartoonIcons.ts).
 //   <SarryIcon name="restock" size={28} />
 //   <SarryIcon name="home" off />   ← greyed out (a tab that isn't chosen)
-// SvgXml (react-native-svg) draws an SVG from text.
+// SvgAst (react-native-svg) draws an SVG; parsedSvg keeps it worked out.
 type SarryIconProps = {
   name: CartoonIconName;
   size?: number;
@@ -34,5 +35,5 @@ export default function SarryIcon(props: SarryIconProps) {
   }, [props.name, mode]);
 
   const size = props.size ?? 24;
-  return <SvgXml xml={xml} width={size} height={size} />;
+  return <SvgAst ast={parsedSvg(xml)} override={{ width: size, height: size }} />;
 }

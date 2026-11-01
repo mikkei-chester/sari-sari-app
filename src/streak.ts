@@ -9,7 +9,7 @@ import { SQLiteDatabase } from "expo-sqlite";
 
 import { getClosedDays } from "@/closed";
 import { localDateText } from "@/dates";
-import { getSetting, setSetting } from "@/db";
+import { getSetting, setSetting, TEST_PRODUCT_MARK } from "@/db";
 
 // Streaks Sarry celebrates (once each, on the day they're reached)
 export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365];
@@ -19,7 +19,9 @@ async function getSaleDays(db: SQLiteDatabase): Promise<Set<string>> {
   const rows = await db.getAllAsync<{ day: string }>(
     `SELECT DISTINCT date(sold_at, 'localtime') AS day
      FROM sales
-     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', '-400 days')`
+     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', '-400 days')
+       AND product_id NOT IN (SELECT id FROM products WHERE other_names = ?)`,
+    TEST_PRODUCT_MARK // the Speed test's made-up sales aren't real store days
   );
   // A Set: a list where "is this day in it?" is instant
   return new Set(rows.map((row) => row.day));
@@ -72,11 +74,16 @@ export type StreakDetails = {
 };
 
 // Everything for the streak page. The best is also saved (setting
-// "streak_best"), so it never drops: only the newest closed days are kept, so
+// "streak_record"; the older "streak_best" could hold a number from the Speed
+// test's made-up sales, so it isn't used), so it never drops: only the newest closed days are kept, so
 // working it out again later could give a lower number.
 export async function getStreakDetails(db: SQLiteDatabase): Promise<StreakDetails> {
   const rows = await db.getAllAsync<{ day: string }>(
-    `SELECT DISTINCT date(sold_at, 'localtime') AS day FROM sales ORDER BY day`
+    `SELECT DISTINCT date(sold_at, 'localtime') AS day
+     FROM sales
+     WHERE product_id NOT IN (SELECT id FROM products WHERE other_names = ?)
+     ORDER BY day`,
+    TEST_PRODUCT_MARK
   );
   const saleDays = new Set(rows.map((row) => row.day));
   const closedDays = await getClosedDays(db);
@@ -100,9 +107,9 @@ export async function getStreakDetails(db: SQLiteDatabase): Promise<StreakDetail
       day.setDate(day.getDate() + 1);
     }
   }
-  const saved = Number((await getSetting(db, "streak_best")) ?? "0");
+  const saved = Number((await getSetting(db, "streak_record")) ?? "0");
   if (best > saved) {
-    await setSetting(db, "streak_best", String(best));
+    await setSetting(db, "streak_record", String(best));
   } else {
     best = saved;
   }

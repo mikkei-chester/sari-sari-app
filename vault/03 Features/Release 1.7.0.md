@@ -109,6 +109,7 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Report: ⓘ opens a sheet with three parts; before any sale today it says "Nothing sold yet" with yesterday; after a sale, the expenses line returns; Sales · last 7 days says the total. Receipt: sukli reads ₱20 × 2, ₱5, ₱1 × 3
 - [ ] Streak: flame → page; More → Streak & badges too. Numbers right; months go back to the first sale, not past this month. Tap a past day with no sales → closed ring, the streak updates; tap again → gone. Days with sales can't be changed. Earned badges in color, others grey with a lock. Dark mode, Extra large, Simple mode
 - [ ] "Were you closed?": skip a day (or change the phone's date), open Home → asks once. Yes, closed → streak continues; We were open → asks no more today
+- [ ] 500 test products: flame shows your real streak, not 31. Home shows 12 and "See all N products", with Biggest utang right under; Home scrolls and sells smoothly. Search finds Test item 300. Each chip keeps its filter in See all. Catalogue: fling far, how long is blank? Compare on the real APK. Then Remove test products
 - [ ] More: Money, Products, Safety & helpers, Settings, Troubleshooting; every row opens the right screen; Expenses and Shopping list there; Never backed up and running low still show. Simple mode hides Transactions, Expenses, Closing history, Insights
 - [ ] Counter Mode from More and Home: with a PIN, asks then starts; Cancel stays. No PIN: offers Set a PIN. Exit still needs the PIN
 

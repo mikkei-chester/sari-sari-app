@@ -4,7 +4,7 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
 import { CartoonIconName } from "@/icons/cartoonIcons";
-import { getAllProducts, getSetting } from "@/db";
+import { getSetting, Product } from "@/db";
 import { hasPin } from "@/lock";
 
 export type SetupStep = {
@@ -18,8 +18,8 @@ export type SetupStep = {
 const PRODUCTS_GOAL = 5;
 const PHOTOS_GOAL = 3;
 
-export async function getSetupSteps(db: SQLiteDatabase): Promise<SetupStep[]> {
-  const products = await getAllProducts(db);
+// `products`: the list the screen already read (no need to read it twice)
+export async function getSetupSteps(db: SQLiteDatabase, products: Product[]): Promise<SetupStep[]> {
   const withPhoto = products.filter((product) => product.photo !== null).length;
   const qrGcash = await getSetting(db, "qr_gcash");
   const qrMaya = await getSetting(db, "qr_maya");
