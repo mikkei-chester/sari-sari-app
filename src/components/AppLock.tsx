@@ -305,10 +305,14 @@ function makeStyles({ colors, font }: Theme) {
   });
 }
 
-// The Counter Mode tile (Home, More): start it from wherever you are. It locks
-// the phone to selling, so it asks first. No PIN yet: nobody could get out
-// again, so it offers to set one.
-export function useAskStartCounter(): () => void {
+// The Counter Mode tile (Home, More) and its button in Lock & PIN. Starting it
+// always asks for the owner's PIN (or fingerprint), even right after setting
+// the PIN, the same as leaving it: only the owner changes what the phone can
+// do. No PIN yet: nobody could get out again, so it offers to set one.
+// The screen passes its own askPin (usePinGate) and shows its {pinModal}.
+export function useAskStartCounter(
+  askPin: (action: () => void, options?: { always?: boolean }) => void | Promise<void>
+): () => void {
   const { startCounterMode } = useAppLock();
   const { t } = useTranslation();
 
@@ -320,14 +324,11 @@ export function useAskStartCounter(): () => void {
       ]);
       return;
     }
-    sarryAlert(t("more.counterStartTitle"), t("more.counterStartMessage"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("more.counterStart"),
-        onPress: () => {
-          startCounterMode().catch((error) => sarryAlert(t("security.couldntSave"), String(error)));
-        },
+    askPin(
+      () => {
+        startCounterMode().catch((error) => sarryAlert(t("security.couldntSave"), String(error)));
       },
-    ]);
+      { always: true }
+    );
   };
 }

@@ -32,6 +32,7 @@ import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
 import Mascot from "@/components/Mascot";
 import SarrySays from "@/components/SarrySays";
 import Sheet from "@/components/Sheet";
+import { busiestRange, busyHourBars } from "@/busyHours";
 import { localDateText } from "@/dates";
 import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
@@ -282,31 +283,9 @@ export default function TodayScreen() {
     return bars;
   }
 
-  // Busy hours: sales counted per 2-hour block from 6 AM to 10 PM
+  // Busy hours: the same 2-hour blocks as Insights (src/busyHours.ts)
   async function loadHours(): Promise<Bar[]> {
-    const perHour = await getSalesByHour(db);
-    const bars: Bar[] = [];
-    let best = -1;
-    let bestIndex = -1;
-    for (let start = 6; start < 22; start = start + 2) {
-      let count = 0;
-      for (const row of perHour) {
-        if (row.hour >= start && row.hour < start + 2) {
-          count = count + row.sales;
-        }
-      }
-      // "6", "8", … "12", "2", … in 12-hour time with AM / PM on a few
-      const shown = start > 12 ? start - 12 : start;
-      bars.push({ label: `${shown}${start < 12 ? "a" : "p"}`, value: count });
-      if (count > best) {
-        best = count;
-        bestIndex = bars.length - 1;
-      }
-    }
-    if (best > 0) {
-      bars[bestIndex].highlight = true; // the busiest block in the strong color
-    }
-    return bars;
+    return busyHourBars(await getSalesByHour(db));
   }
 
   // The ⓘ button: the explanations, only when asked for
@@ -410,25 +389,25 @@ export default function TodayScreen() {
           <Text style={styles.cardTitle}>{t("report.paymentFlow")}</Text>
           {(() => {
             const cash = Math.max(0, totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya);
+            // Only the ways really used, biggest first: "Maya 0%" says nothing
             const parts = [
               { label: t("report.cash"), amount: cash, color: colors.green },
               { label: "GCash", amount: totals.salesGcash, color: colors.blue },
               { label: "Maya", amount: totals.salesMaya, color: colors.purple },
               { label: t("report.utang"), amount: totals.putOnUtang, color: colors.orange },
-            ];
+            ]
+              .filter((part) => part.amount > 0)
+              .sort((a, b) => b.amount - a.amount);
             return (
               <>
                 <View style={styles.flowBar}>
-                  {parts.map((part) =>
-                    part.amount > 0 ? (
-                      <View key={part.label} style={{ flex: part.amount, backgroundColor: part.color }} />
-                    ) : null
-                  )}
+                  {parts.map((part) => (
+                    <View key={part.label} style={{ flex: part.amount, backgroundColor: part.color }} />
+                  ))}
                 </View>
                 <View style={styles.flowLegend}>
                   {parts.map((part) => (
-                    // Nothing paid this way → dimmed, so the real ones stand out
-                    <View key={part.label} style={[styles.flowItem, part.amount === 0 ? styles.flowItemZero : null]}>
+                    <View key={part.label} style={styles.flowItem}>
                       <View style={[styles.flowDot, { backgroundColor: part.color }]} />
                       <View>
                         <Text style={styles.flowLabel}>
@@ -457,6 +436,7 @@ export default function TodayScreen() {
       {hours.some((bar) => bar.value > 0) ? (
         <Animated.View entering={FadeInDown.delay(180).duration(260)} style={styles.card}>
           <Text style={styles.cardTitle}>{t("report.busyHours")}</Text>
+          <Text style={styles.chartLine}>{t("report.busiestLine", { range: busiestRange(hours) ?? "" })}</Text>
           <View style={styles.gapTop}>
             <BarChart bars={hours} money={false} />
           </View>
@@ -705,9 +685,6 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 14,
       alignSelf: "stretch",
     },
-    flowItemZero: {
-      opacity: 0.4,
-    },
     noTubo: {
       fontSize: font(17),
       fontFamily: fonts.label,
@@ -835,11 +812,18 @@ function makeStyles({ colors, font }: Theme) {
     },
     flowBar: {
       flexDirection: "row",
-      height: 12,
+      height: 16,
+      gap: 2, // a small gap, so neighbouring colors stay apart
       borderRadius: 6,
       overflow: "hidden",
       marginTop: 12,
       backgroundColor: colors.greyBg,
+    },
+    chartLine: {
+      marginTop: 2,
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
     },
     flowLegend: {
       flexDirection: "row",

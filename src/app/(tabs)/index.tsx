@@ -667,7 +667,7 @@ export default function Index() {
   // The sale that toast is about, for its UNDO button (null = no button)
   const [toastSale, setToastSale] = useState<RecentSale | null>(null);
   // Sales close together, added up for the toast (a ref: it never redraws by itself)
-  const askStartCounter = useAskStartCounter();
+  const askStartCounter = useAskStartCounter(askPin);
   const runningRef = useRef({ total: 0, count: 0, at: 0, lastAmount: 0 });
   // The waiting refresh after a sale (see refreshAfterSale)
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

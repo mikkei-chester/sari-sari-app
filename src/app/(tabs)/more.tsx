@@ -8,6 +8,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 
 import { useAskStartCounter } from "@/components/AppLock";
 import Icon from "@/components/Icon";
+import { usePinGate } from "@/components/PinGate";
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import PressableScale from "@/components/PressableScale";
@@ -69,7 +70,8 @@ export default function MoreScreen() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
-  const askStartCounter = useAskStartCounter();
+  const { askPin, pinModal } = usePinGate();
+  const askStartCounter = useAskStartCounter(askPin);
 
   // The numbers and statuses the cards show
   const [salesToday, setSalesToday] = useState(0);
@@ -336,6 +338,7 @@ export default function MoreScreen() {
       {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
       <Text style={styles.version}>{t("more.version", { version: Constants.expoConfig?.version ?? "?" })}</Text>
     </ScrollView>
+    {pinModal}
     </Animated.View>
   );
 }

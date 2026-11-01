@@ -20,6 +20,7 @@ import {
   ProductMovement,
   ProductTubo,
 } from "@/db";
+import { busiestRange, busyHourBars } from "@/busyHours";
 import { logSpeed } from "@/speedLog";
 import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -114,25 +115,8 @@ export default function InsightsScreen() {
       setWeekdayBars(dayBars);
       setBestWeekday(bestDay);
 
-      // ── Busy hours: 6 AM to 10 PM ──
-      const byHour = await getSalesByHour(db);
-      const hours: Bar[] = [];
-      let busiest = -1;
-      let busiestCount = 0;
-      for (let hour = 6; hour <= 22; hour++) {
-        const found = byHour.find((h) => h.hour === hour);
-        const count = found !== undefined ? found.sales : 0;
-        if (count > busiestCount) {
-          busiestCount = count;
-          busiest = hour;
-        }
-        // A label every 3 hours, so they fit: "6a", "9a", "12p", "3p", "6p", "9p"
-        hours.push({ label: hour % 3 === 0 ? hourLabel(hour) : "", value: count, highlight: false });
-      }
-      if (busiest >= 0) {
-        hours[busiest - 6].highlight = true; // bar 0 is 6 AM
-      }
-      setHourBars(hours);
+      // ── Busy hours: the same 2-hour blocks as the Report ──
+      setHourBars(busyHourBars(await getSalesByHour(db)));
 
       // ── Sales by category ──
       setCategories(await getSalesByCategory(db));
@@ -165,8 +149,10 @@ export default function InsightsScreen() {
 
   // For the category bars: the biggest category = a full-width bar
   let biggestCategory = 1;
+  let categoryTotal = 0;
   for (const c of categories) {
     biggestCategory = Math.max(biggestCategory, c.pesos);
+    categoryTotal = categoryTotal + c.pesos;
   }
 
   return (
@@ -238,8 +224,13 @@ export default function InsightsScreen() {
 
       {/* ── Best days of the week ── */}
       <Card>
-        <Text style={styles.cardTitle}>Best days</Text>
-        <Text style={styles.hint}>Average sales per weekday, last 8 weeks</Text>
+        <Text style={styles.cardTitle}>{t("report.bestDaysTitle")}</Text>
+        {bestWeekday >= 0 ? (
+          <Text style={styles.chartLine}>
+            {t("report.bestDayLine", { day: WEEKDAYS[bestWeekday], amount: formatPeso(weekdayBars[bestWeekday].value) })}
+          </Text>
+        ) : null}
+        <Text style={styles.hint}>{t("report.bestDaysHint")}</Text>
         <View style={styles.chart}>
           <BarChart bars={weekdayBars} height={90} />
         </View>
@@ -247,10 +238,13 @@ export default function InsightsScreen() {
 
       {/* ── Busy hours ── */}
       <Card>
-        <Text style={styles.cardTitle}>Busy hours</Text>
-        <Text style={styles.hint}>Number of sales per hour, last 30 days · dark = busiest</Text>
+        <Text style={styles.cardTitle}>{t("report.busyHours")}</Text>
+        {busiestRange(hourBars) !== null ? (
+          <Text style={styles.chartLine}>{t("report.busiestLine", { range: busiestRange(hourBars) ?? "" })}</Text>
+        ) : null}
+        <Text style={styles.hint}>{t("report.busyHint")}</Text>
         <View style={styles.chart}>
-          <BarChart bars={hourBars} height={80} showValues={false} />
+          <BarChart bars={hourBars} height={80} money={false} />
         </View>
       </Card>
 
@@ -267,6 +261,8 @@ export default function InsightsScreen() {
                 <Text style={styles.rowName} numberOfLines={1}>
                   {c.category}
                 </Text>
+                {/* Its share of all the category sales, then the amount */}
+                <Text style={styles.small}>{Math.round((c.pesos / categoryTotal) * 100)}%</Text>
                 <Text style={styles.categoryPesos}>{formatPeso(c.pesos)}</Text>
               </View>
               {/* A bar as wide as this category's share of the biggest one */}
@@ -425,6 +421,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     cardTitle: {
       fontSize: font(16),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    chartLine: {
+      marginTop: 2,
+      fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
     },

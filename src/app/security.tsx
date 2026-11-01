@@ -198,7 +198,13 @@ export default function SecurityScreen() {
       sarryAlert(t("security.needPinFirst"), t("security.needPinFirstMessage"));
       return;
     }
-    startCounterMode().catch((error) => sarryAlert(t("security.couldntSave"), String(error)));
+    // The PIN every time, even if it was just set (see useAskStartCounter)
+    askPin(
+      () => {
+        startCounterMode().catch((error) => sarryAlert(t("security.couldntSave"), String(error)));
+      },
+      { always: true }
+    );
   }
 
   return (
