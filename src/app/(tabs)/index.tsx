@@ -3380,8 +3380,11 @@ function makeStyles({ colors, font }: Theme) {
       minHeight: 44,
       marginTop: 2,
       marginBottom: 8,
+      // A white card like the ones around it: on the mint glow, a pale green
+      // button had no edge and looked washed out
       borderRadius: radius.medium,
-      backgroundColor: colors.greenBg,
+      backgroundColor: colors.card,
+      ...cardShadow,
     },
     seeAllRowText: {
       fontSize: font(14),

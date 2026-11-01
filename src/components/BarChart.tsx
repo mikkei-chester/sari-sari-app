@@ -40,7 +40,8 @@ export default function BarChart(props: BarChartProps) {
     <View style={styles.chart}>
       {props.bars.map((bar, index) => {
         const barHeight = (bar.value / biggest) * height;
-        const amount = money ? formatPeso(bar.value).replace(".00", "") : String(bar.value);
+        // Whole pesos: centavos don't fit over a bar, and don't matter on a chart
+        const amount = money ? formatPeso(Math.round(bar.value)).replace(".00", "") : String(bar.value);
         const isPicked = picked === index;
         const strong = bar.highlight === true || isPicked;
         const showValue = showValues && bar.value > 0 && (strong || bar.value === biggest);
