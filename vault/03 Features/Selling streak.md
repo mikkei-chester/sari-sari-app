@@ -18,6 +18,14 @@ Mikkei ([[Feedback 2026-10-24]] idea 5): something rewarding so the family keeps
 - Milestones 3, 7, 14, 30, 60, 100, 200, 365 → a celebration ("7 days in a row!") instead of the first-sale one that day (`celebrate.ts`).
 - No emojis: the flame is Sarry's cartoon icon `streak`.
 
+## Expanded 2026-11-01 ([[Streak on its own page]])
+- `/streak`: current + best, next milestone, month calendar, badges. Flame on Home opens it, also More → Streak & badges.
+- Tap a past day without sales to mark it closed (`setDayClosed`).
+- Home asks "Were you closed?" once a day when missed days (up to a week) would end a streak of 2 or more (`getMissedDaysToAsk`, setting `streak_asked`).
+- Best is saved in `streak_best` and never drops; badges come from it, so they stay.
+- Later: habit streaks, monthly family card, Sarry outfits (new art).
+
 ## Done when
 - [x] Built (⚠ NOT TESTED)
+- [ ] Page: everything in the Streak box of [[Release 1.7.0]]
 - [ ] Phone: sell on two days → flame "2"; tap it; close the store a day, sell again → streak continues

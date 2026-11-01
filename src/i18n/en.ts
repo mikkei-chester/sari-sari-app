@@ -10,6 +10,33 @@
 // (Everyone at the store already uses these words.)
 
 export const en = {
+  streakPage: {
+    days: "{{count}} days",
+    days_one: "1 day",
+    best: "Best: {{count}} days",
+    best_one: "Best: 1 day",
+    toNext: "{{count}} more days to {{next}}",
+    toNext_one: "1 more day to {{next}}",
+    sayGoing: "Ang galing! Keep it going, one store day at a time.",
+    sayStart: "Your next sale starts a new streak. Your badges stay yours.",
+    weekdays: "S,M,T,W,T,F,S",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    stateSold: "Sold",
+    stateClosed: "Closed",
+    stateNone: "No sales",
+    markHint: "Tap a past day without sales to mark it closed, or tap again to undo.",
+    badges: "Badges",
+    earned: "earned",
+    notYet: "not yet",
+    about: "A store day counts when there's at least one sale. Today counts after your first sale. Days marked closed are skipped, so a day off never breaks your streak.",
+    askTitle: "Were you closed?",
+    askYesterday: "There were no sales yesterday. If the store was closed, your {{count}}-day streak continues.",
+    askSince: "There were no sales since {{date}}. If the store was closed, your {{count}}-day streak continues.",
+    askOpen: "We were open",
+    askClosed: "Yes, closed",
+  },
+
   closings: {
     totalShort: "Short in total: {{amount}}",
     totalOver: "Over in total: {{amount}}",
@@ -57,6 +84,7 @@ export const en = {
 
   // Screen titles at the top (header)
   titles: {
+    streak: "Your streak",
     addProduct: "Add Product",
     labels: "Print labels",
     lowStock: "Low Stock",
@@ -1020,6 +1048,8 @@ export const en = {
     salesToday: "Sales today",
     utangOut: "Utang",
     drawerCash: "Drawer cash",
+    streak: "Streak & badges",
+    streakDesc: "Your store days in a row",
     groupMoney: "Money",
     groupProducts: "Products",
     groupSafety: "Safety & helpers",

@@ -17,10 +17,11 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getAlerts } from "@/alerts";
-import { ClosedState, getClosedState, openStore } from "@/closed";
+import { ClosedState, getClosedState, openStore, rememberClosedDays } from "@/closed";
 import { categoryIcon } from "@/categoryIcon";
 import { afterSale } from "@/celebrate";
-import { getStreak } from "@/streak";
+import { dayTitle } from "@/dates";
+import { getMissedDaysToAsk, getStreak } from "@/streak";
 import { isStoreCode } from "@/labels";
 import { planReminders } from "@/notify";
 import { keyTap, scanError } from "@/feedback";
@@ -762,6 +763,39 @@ export default function Index() {
   //   ALL are done; it gives back their results in the same order.
   //   The set...() calls after it all run in one go, and React draws ONCE
   //   for them (it groups state changes that happen together: "batching").
+  // A day with no sales would break the streak. If the store was really closed
+  // and nobody marked it, one tap keeps the streak. Asked once a day at most.
+  async function askAboutMissedDays() {
+    try {
+      const missed = await getMissedDaysToAsk(db);
+      if (missed === null) {
+        return;
+      }
+      sarryAlert(
+        t("streakPage.askTitle"),
+        missed.count === 1
+          ? t("streakPage.askYesterday", { count: missed.streak })
+          : t("streakPage.askSince", { count: missed.streak, date: dayTitle(missed.from) }),
+        [
+          { text: t("streakPage.askOpen"), style: "cancel" },
+          {
+            text: t("streakPage.askClosed"),
+            onPress: async () => {
+              try {
+                await rememberClosedDays(db, missed.from, missed.to);
+                await loadAll();
+              } catch (error) {
+                sarryError(error);
+              }
+            },
+          },
+        ]
+      );
+    } catch (error) {
+      console.log("Couldn't check the streak:", error);
+    }
+  }
+
   async function loadAll() {
     // How long Home took to load, in the Expo terminal (to find slow screens
     // on a slow phone before adding any loading screens)
@@ -823,6 +857,7 @@ export default function Index() {
       setClosedToday(drawerCount !== null);
       setClosedState(closed);
       setStreak(streakDays);
+      askAboutMissedDays(); // no await: Home doesn't wait for it
       setSalesRank(rank);
       setSetupSteps(steps);
       setHideMoney(hideText === "1");
@@ -2048,7 +2083,7 @@ export default function Index() {
         {streak >= 2 ? (
           <Pressable
             style={({ pressed }) => [styles.streakPill, pressed ? styles.pressed : null]}
-            onPress={() => sarryAlert(t("home.streakTitle"), t("home.streakAbout", { count: streak }))}
+            onPress={() => router.push("/streak")}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={t("home.streakLabel", { count: streak })}

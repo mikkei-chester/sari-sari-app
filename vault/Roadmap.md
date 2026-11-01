@@ -80,6 +80,7 @@ The old long version of this part: [[Roadmap history]].
 | `src/motion.ts`, `src/dialog.ts`, `src/useQuickClose.ts` | `popIn` (Keyframe), `listFade(index)`: the shared entrances. `sarryAlert`, `sarryError(error)`: plain words + the Error log. `useQuickClose(visible, onClose)`: a popup hides first, the screen hears one frame later |
 | `src/components/SoldMark.tsx`, `LastSaleBar.tsx` | What just sold on the resting camera. Last sale + Undo on Home (shrinks after 8 s, its own state). `PressableScale` has `soft`; `Button` has `onColor` ("solid" / "ghost") and is soft when big |
 | `src/busyHours.ts` | `busyHourBars(perHour)`, `busiestRange(bars)`: the 2-hour blocks for the Report and Insights. `BarChart`: tap a bar for its number |
+| `src/streak.ts` + `src/app/streak.tsx` | `getStreak`, `getStreakDetails`, `nextMilestone`, `getMissedDaysToAsk`; `/streak` page. closed.ts: `setDayClosed`, `rememberClosedDays` |
 | `src/search.ts` | `productMatches(product, searchText)`: name or any of `otherNames` contains the text (Home search, Catalogue, ProductPicker) |
 | `src/components/PaymentQr.tsx` | `<PaymentQr wallet amount size emptyText />`: my QR with the amount inside (qrph `withAmount` + react-native-qrcode-svg), else the QR picture. In `ReceiptModal` and the customer screen's big QR |
 | `src/qrph.ts` | QR Ph text (GCash / Maya): `readQrPh(text)` → `QrPhResult` (union: ok + pieces, or reason; checksum must match), `withAmount(text, amount)` → new text with piece 54 + `01`=`12` + new CRC-16 checksum, or null |

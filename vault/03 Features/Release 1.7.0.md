@@ -107,6 +107,8 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Graphs (Report + Insights): a sentence above Best days and Busy hours; numbers only on the marked and biggest bars; tap a bar → its number, tap again → gone; Busy hours has the same 8 bars on both screens; How customers paid shows only the ways used; category % adds up about right. Light + dark, Extra large
 - [ ] Snap asking: a small picture of what Snap saw beside "Looks like…"; no delay before the answer. Hold the item, tap Snap, move it away: the picture still shows the item. Counter Mode: no empty white strip, chips don't touch Total; the list returns after choosing
 - [ ] Report: ⓘ opens a sheet with three parts; before any sale today it says "Nothing sold yet" with yesterday; after a sale, the expenses line returns; Sales · last 7 days says the total. Receipt: sukli reads ₱20 × 2, ₱5, ₱1 × 3
+- [ ] Streak: flame → page; More → Streak & badges too. Numbers right; months go back to the first sale, not past this month. Tap a past day with no sales → closed ring, the streak updates; tap again → gone. Days with sales can't be changed. Earned badges in color, others grey with a lock. Dark mode, Extra large, Simple mode
+- [ ] "Were you closed?": skip a day (or change the phone's date), open Home → asks once. Yes, closed → streak continues; We were open → asks no more today
 - [ ] More: Money, Products, Safety & helpers, Settings, Troubleshooting; every row opens the right screen; Expenses and Shopping list there; Never backed up and running low still show. Simple mode hides Transactions, Expenses, Closing history, Insights
 - [ ] Counter Mode from More and Home: with a PIN, asks then starts; Cancel stays. No PIN: offers Set a PIN. Exit still needs the PIN
 

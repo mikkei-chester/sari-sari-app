@@ -188,6 +188,12 @@ export default function MoreScreen() {
       {/* Money. Simple mode hides what's about reports and tubo */}
       <Text style={styles.sectionCaps}>{t("more.groupMoney")}</Text>
       <View style={styles.card}>
+        <Row
+          cartoon="streak"
+          title={t("more.streak")}
+          description={t("more.streakDesc")}
+          onPress={() => router.push("/streak")}
+        />
         {simpleMode ? null : (
           <Row
             cartoon="history"
