@@ -4,7 +4,7 @@ version: 1.7.0
 ---
 # Release 1.7.0
 
-`app.json` 1.7.0 / versionCode 11. **Never built yet** (EAS free builds ran out 2026-10-28): it's built on **Sun 2026-11-01** from branch `feature/1.8` (the branch name only; the version stays 1.7.0, Mikkei 2026-10-29). Versions after it start at 1.8. Mikkei (2026-10-28): "we can ship this for now". Holds everything since 1.5.0 (the 1.6.0 build was never shipped as its own release).
+`app.json` 1.7.0 / versionCode 11. **An early build exists (EAS, 2026-10-28), not for release.** EAS free builds ran out that day; the real one was planned for **Sun 2026-11-01**, now needs a date, from branch `feature/1.8` (the branch name only; the version stays 1.7.0, Mikkei 2026-10-29). Versions after it start at 1.8. Mikkei (2026-10-28): "we can ship this for now". Holds everything since 1.5.0 (the 1.6.0 build was never shipped as its own release).
 
 ## What's in it
 **From 1.6 (2026-10-24 to 2026-10-27):** cartoon icons everywhere (tabs, tiles, Settings, Alerts, setup guide, category icons for products without a photo), bubbles with feelings, Sarry's tap reactions, close-the-day card, Products on Home choices, [[Sarado muna]], [[Selling streak]], weekly summary reminder, mint glow on top + tab bar, big-text fixes, one logo (Sarry's face badge) + splash, utang payer badges, Home screen switches, reminder icon, [[Printable labels for no-barcode items]], [[Fast photo grid for no-barcode items]], [[UX audit 2026-10-27]] fixes, no sample products on a new install, speech bubble fixes, bigger Sarry on Home + Report.
@@ -119,6 +119,7 @@ Write down anything that breaks or confuses; fix Saturday, then freeze (no new f
 - [ ] Stop `npx expo start`; `git status` clean on `feature/1.8`
 - [ ] `eas build -p android --profile preview` (Mikkei runs it). If it fails: paste the error; the local Sarry Dev build worked, so it's likely a release-only setting
 - [ ] Install over the old app on both phones; data stays (same EAS key). Never a locally built release APK
+- [ ] **Snap on the real APK:** Snap photos recognized, a Snap sale, More → Error log has no "no protocol" lines ([[no protocol assets_models_snapembedder]])
 - [ ] Quick check: a barcode sale, a Snap sale, Undo, the receipt QR, Report numbers
 - [ ] More → Speed test on the real app: Home, a sale, a Snap tap (the real numbers for [[Version 1.8 plan]] step 2b, now 1.8)
 - [ ] Tag `v1.7.0` on the shipped commit, merge `feature/1.8` into `main`, push (ask first)

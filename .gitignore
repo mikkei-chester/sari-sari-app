@@ -63,3 +63,5 @@ website/.impeccable/review/
 
 # Phone screenshots shared for design review (show the QR, names and store data, never commit)
 sarry_pics/
+# Error logs shared from phones
+error_logs/

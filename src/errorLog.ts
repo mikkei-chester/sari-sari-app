@@ -11,6 +11,7 @@ import * as Sharing from "expo-sharing";
 export type LoggedError = {
   at: string; // when, e.g. "2026-10-28 15:21:07" (phone time)
   message: string; // what happened
+  repeats?: number; // how many times in a row (left out = once)
 };
 
 const MAX_ENTRIES = 200; // the newest 200 are kept
@@ -70,6 +71,15 @@ export function logError(where: string, error?: unknown) {
   try {
     const list = loadEntries();
     const message = error === undefined ? where : `${where} ${describe(error)}`;
+    // The same problem again: count it, so one repeating problem can't push
+    // every other one out of the log
+    const newest = list.length > 0 ? list[list.length - 1] : null;
+    if (newest !== null && newest.message === message) {
+      newest.at = nowText();
+      newest.repeats = (newest.repeats ?? 1) + 1;
+      saveEntries(list);
+      return;
+    }
     list.push({ at: nowText(), message: message });
     // Keep only the newest MAX_ENTRIES
     while (list.length > MAX_ENTRIES) {
@@ -93,7 +103,10 @@ export function clearErrorLog() {
 
 // Share the log as a text file (with the app version, to know which build)
 export async function shareErrorLog() {
-  const lines = getErrorLog().map((entry) => `${entry.at}  ${entry.message}`);
+  const lines = getErrorLog().map((entry) => {
+    const repeated = entry.repeats !== undefined ? `(${entry.repeats} times) ` : "";
+    return `${entry.at}  ${repeated}${entry.message}`;
+  });
   const version = Constants.expoConfig?.version ?? "?";
   const text = `Sarry ${version} error log\n\n${lines.join("\n")}\n`;
   const file = new File(Paths.cache, "sarry-error-log.txt");

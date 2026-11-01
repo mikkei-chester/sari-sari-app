@@ -9,6 +9,7 @@
 // in the Sarry Dev build and real builds, NOT in Expo Go.
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { SQLiteDatabase } from "expo-sqlite";
+import { Asset } from "expo-asset";
 import { File, Paths } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { decode, encode } from "jpeg-js";
@@ -45,10 +46,16 @@ export function snapNeedsDevBuild(): boolean {
 
 // The model is loaded once and kept here (loading takes a moment)
 let loadedModel: TfliteModel | null = null;
+// Why it couldn't load. Trying again on every camera frame (many per second)
+// wouldn't help, and only slows the phone down.
+let modelError: unknown = null;
 
 export async function loadSnapModel(): Promise<TfliteModel> {
   if (loadedModel !== null) {
     return loadedModel;
+  }
+  if (modelError !== null) {
+    throw modelError;
   }
   if (snapNeedsDevBuild()) {
     throw new Error("Snap needs the Sarry Dev build. It can't run in Expo Go.");
@@ -57,7 +64,20 @@ export async function loadSnapModel(): Promise<TfliteModel> {
   // part the moment it's loaded, which would crash Expo Go. This way it's
   // only loaded when Snap is actually used.
   const tflite = require("react-native-fast-tflite");
-  loadedModel = await tflite.loadTensorflowModel(require("../assets/models/snap-embedder.tflite"), []);
+  try {
+    // Copied to a real file first. In a real APK the model is only a resource
+    // name ("assets_models_snapembedder"), which the library can't open; in
+    // Sarry Dev it comes from the computer, so the problem doesn't show there.
+    // See vault/05 Bugs/no protocol assets_models_snapembedder.md
+    const asset = await Asset.fromModule(require("../assets/models/snap-embedder.tflite")).downloadAsync();
+    if (asset.localUri === null) {
+      throw new Error("The Snap model file couldn't be opened.");
+    }
+    loadedModel = await tflite.loadTensorflowModel({ url: asset.localUri }, []);
+  } catch (error) {
+    modelError = error;
+    throw error;
+  }
   return loadedModel as TfliteModel;
 }
 

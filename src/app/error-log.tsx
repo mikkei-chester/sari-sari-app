@@ -68,7 +68,10 @@ export default function ErrorLogScreen() {
         }
         renderItem={({ item }) => (
           <View style={styles.row}>
-            <Text style={styles.at}>{item.at}</Text>
+            <Text style={styles.at}>
+              {item.at}
+              {item.repeats !== undefined ? ` · ${t("errorLog.repeats", { count: item.repeats })}` : ""}
+            </Text>
             <Text style={styles.message} selectable>
               {item.message}
             </Text>

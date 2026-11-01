@@ -546,6 +546,7 @@ export const en = {
 
   // The product screen (product/[id])
   errorLog: {
+    repeats: "{{count}} times",
     intro: "When something goes wrong, Sarry writes it down here (newest first). Share sends the list as a text file.",
     share: "Share",
     clear: "Clear",
