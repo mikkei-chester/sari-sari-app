@@ -17,3 +17,10 @@ Release item 7 ([[Release 1.2.0 - Ready for the store]]). `src/app/welcome.tsx`:
 ## Done when
 - [x] 4 steps, skippable, reopenable from Settings
 - [ ] Tested on the phone (fresh install: clear Expo Go's data, or Settings → Setup guide)
+
+## 2026-11-03: 2 steps, do first
+[[First run - do first, read less]]
+- [x] Step 1: store name, Just selling / Everything (Simple mode), where the data lives, I have a backup file
+- [x] Step 2: Scan your first item / Pick from common items / Later (+ how selling works)
+- [x] Language and PIN out of Welcome (Settings, setup checklist)
+- [ ] Tested on the phone (clear the app's data for a true first run)

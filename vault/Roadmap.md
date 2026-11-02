@@ -1,6 +1,6 @@
 ---
-updated: 2026-11-02
-last_commit: 90ccb88 (Tagalog / Bisaya coming soon), branch feature/1.8
+updated: 2026-11-03
+last_commit: 7b513e9 (simpler first run), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
@@ -12,6 +12,7 @@ last_commit: 90ccb88 (Tagalog / Bisaya coming soon), branch feature/1.8
 **Version:** 1.7.0 / versionCode 11. A new preview APK was started 2026-11-01 for testing, not a release yet. Branch `feature/1.8` (the name only; it ships as 1.7.0). Last shipped: 1.5.0.
 **2026-11-02: Mikkei's test feedback (6 points), all built, Add Item in 3 steps too (with a draft; restock has a draft too): Loose tag fix, Snap count, page slides + background saving (`src/pendingSave.ts`), streak week row, calmer product screen. NONE tested on the phone yet. See [[iOS principles, not the iOS look]].**
 **Also 2026-11-02: the audit's top 5 data-safety fixes are built ([[Sarry Audit 2026-11-02]]): utang-safe Last sale Undo, `parsePeso`, honest backups + separate Start fresh copy, unfinished basket comes back (`src/openBasket.ts`), restock toast; then credit instead of −₱ after a void, all-or-nothing Choose products, languages "coming soon". NOT tested on the phone yet. Left: audit risks 8, 10, 11.**
+**2026-11-03: simpler first run (2-step Welcome with Simple mode choice, empty Home with buttons, short first tour): [[First run - do first, read less]]. NOT tested on the phone yet. Next: the test pass on a new APK.**
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
