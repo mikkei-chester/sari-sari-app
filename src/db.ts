@@ -1645,6 +1645,34 @@ export async function getSetting(db: SQLiteDatabase, key: string): Promise<strin
   return row !== null ? row.value : null;
 }
 
+// The sales of an unfinished basket that still have no receipt (src/openBasket.ts).
+// Sales already in a receipt, or undone since, are left out.
+export async function getUnfinishedSales(
+  db: SQLiteDatabase,
+  saleIds: number[]
+): Promise<{ saleId: number; productId: number; name: string; price: number; quantity: number }[]> {
+  if (saleIds.length === 0) {
+    return [];
+  }
+  // One "?" per id: "?, ?, ?"
+  const marks = saleIds.map(() => "?").join(", ");
+  const rows = await db.getAllAsync<{ id: number; product_id: number; name: string; price_each: number; quantity: number }>(
+    `SELECT sales.id, sales.product_id, products.name, sales.price_each, sales.quantity
+     FROM sales
+     JOIN products ON products.id = sales.product_id
+     WHERE sales.id IN (${marks}) AND sales.receipt_id IS NULL
+     ORDER BY sales.id`,
+    ...saleIds
+  );
+  return rows.map((row) => ({
+    saleId: row.id,
+    productId: row.product_id,
+    name: row.name,
+    price: row.price_each,
+    quantity: row.quantity,
+  }));
+}
+
 // Save one setting. null = remove it.
 // INSERT OR REPLACE: add the row, or replace it if the key is already there.
 export async function setSetting(db: SQLiteDatabase, key: string, value: string | null) {

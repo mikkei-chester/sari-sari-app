@@ -69,6 +69,7 @@ import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { waitForSaves } from "@/pendingSave";
+import { useOpenBasket } from "@/openBasket";
 
 // One line on the "This customer" list
 type SoldItem = {
@@ -117,6 +118,17 @@ export default function SellScreen() {
   const [outProduct, setOutProduct] = useState<Product | null>(null);
   // Everything sold to the current customer
   const [items, setItems] = useState<SoldItem[]>([]);
+  // The app was killed with items on the list: they come back (src/openBasket.ts)
+  useOpenBasket(db, "open_basket_sell", items, (unfinished) => {
+    setItems(unfinished);
+    let pieces = 0;
+    let sum = 0;
+    for (const item of unfinished) {
+      pieces = pieces + item.quantity;
+      sum = sum + item.price * item.quantity;
+    }
+    sarryAlert(t("scanSell.unfinishedTitle"), t("scanSell.unfinishedMessage", { count: pieces, total: formatPeso(sum) }));
+  });
   // The last product sold, for "+1 again" (many of the same: no rescanning)
   const [lastProduct, setLastProduct] = useState<Product | null>(null);
   // What the resting camera shows as just sold (null = nothing just sold)

@@ -1446,6 +1446,9 @@ export const en = {
     sukliTitle: "Change (sukli)",
   },
   scanSell: {
+    unfinishedTitle: "Last customer wasn't finished",
+    unfinishedMessage: "{{count}} items, {{total}}, are back on the list. Tap Done if they paid, Put on utang if not, or Undo the ones that weren't sold.",
+    unfinishedMessage_one: "1 item, {{total}}, is back on the list. Tap Done if they paid, Put on utang if not, or Undo it if it wasn't sold.",
     unknownCode: "Unknown barcode: {{code}}",
     outOfStock: "{{name}} is OUT of stock in the app. Not sold.",
     soldLeft: "Sold 1 × {{name}} · {{count}} left",

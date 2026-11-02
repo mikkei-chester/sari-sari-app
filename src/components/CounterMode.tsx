@@ -56,6 +56,7 @@ import {
 } from "@/snap";
 // The live camera, if this build has it (null = the older BarcodeScanner)
 import { LiveScanner } from "@/liveCamera";
+import { useOpenBasket } from "@/openBasket";
 
 
 // One line of the current customer's list
@@ -91,6 +92,17 @@ export default function CounterMode() {
   const [message, setMessage] = useState(snapNeedsDevBuild() ? t("counter.scanHint") : t("counter.scanOrSnap"));
   const [messageIsError, setMessageIsError] = useState(false);
   const [items, setItems] = useState<CounterItem[]>([]);
+  // The app was killed with items on the list: they come back (src/openBasket.ts)
+  useOpenBasket(db, "open_basket_counter", items, (unfinished) => {
+    setItems(unfinished);
+    let pieces = 0;
+    let sum = 0;
+    for (const item of unfinished) {
+      pieces = pieces + item.quantity;
+      sum = sum + item.price * item.quantity;
+    }
+    sarryAlert(t("scanSell.unfinishedTitle"), t("scanSell.unfinishedMessage", { count: pieces, total: formatPeso(sum) }));
+  });
   // What the resting camera shows as just sold (null = nothing just sold)
   const [soldMark, setSoldMark] = useState<Product | null>(null);
   // The app says 0 left: offer to fix the stock and sell. null = none.
