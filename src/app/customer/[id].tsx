@@ -21,6 +21,7 @@ import {
   renameCustomer,
   saveReceipt,
   sell,
+  undoSale,
   setCustomerPromise,
   updateCustomerDetails,
   voidReceipt,
@@ -209,6 +210,10 @@ export default function CustomerScreen() {
   // Products chosen in the popup: sell each one (stock down, sale saved),
   // then write ONE utang entry with what they took and the total
   async function handlePicked(items: PickedItem[]) {
+    // A double tap on the picker's button sells only once
+    if (savingRef.current) {
+      return;
+    }
     setPickerOpen(false);
     setSheet(null);
     // Check the limit BEFORE selling anything
@@ -219,10 +224,12 @@ export default function CustomerScreen() {
     if (!(await okWithLimit(planned))) {
       return;
     }
+    savingRef.current = true;
     const parts: string[] = [];
     const failed: string[] = [];
-    const saleIds: number[] = [];
+    const sold: { saleId: number; item: PickedItem }[] = [];
     let total = 0;
+    let receiptId: number | null = null;
 
     try {
       for (const item of items) {
@@ -232,7 +239,7 @@ export default function CustomerScreen() {
           failed.push(item.product.name);
           continue;
         }
-        saleIds.push(saleId);
+        sold.push({ saleId: saleId, item: item });
         parts.push(item.quantity > 1 ? `${item.product.name} ×${item.quantity}` : item.product.name);
         total = total + item.product.price * item.quantity;
       }
@@ -240,7 +247,7 @@ export default function CustomerScreen() {
       if (parts.length > 0) {
         // A receipt marked with who owes it, like Put on utang on Scan to
         // sell: voiding it removes the sales AND the utang together
-        const receiptId = await saveReceipt(db, saleIds, "cash", id);
+        receiptId = await saveReceipt(db, sold.map((entry) => entry.saleId), "cash", id);
         // true = from a sale: these items are already counted as sales
         await addUtangEntry(db, id, parts.join(", "), Math.round(total * 100) / 100, true, receiptId);
       }
@@ -250,8 +257,28 @@ export default function CustomerScreen() {
         sarryAlert(t("customer.someNotAdded"), t("customer.notEnoughStock", { names: failed.join(", ") }));
       }
     } catch (error) {
+      // All or nothing: the utang wasn't written, so the sales go too.
+      // Otherwise they'd stay as cash sales nobody paid for.
+      try {
+        if (receiptId !== null) {
+          await voidReceipt(db, receiptId); // the sales and the receipt together
+        } else {
+          for (const entry of sold) {
+            await undoSale(db, {
+              id: entry.saleId,
+              productId: entry.item.product.id,
+              productName: entry.item.product.name,
+              quantity: entry.item.quantity,
+            });
+          }
+        }
+        await loadAll();
+      } catch (undoError) {
+        console.error("Couldn't take back the sales after a failed utang:", undoError);
+      }
       sarryAlert(t("customer.couldntSave"), String(error));
     }
+    savingRef.current = false;
   }
 
   async function handleAddUtang() {
