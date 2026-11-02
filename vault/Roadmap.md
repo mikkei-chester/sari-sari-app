@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-02
-last_commit: 70b1c70 (unfinished basket comes back), branch feature/1.8
+last_commit: d30eaf5 (restock draft), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
@@ -10,7 +10,7 @@ last_commit: 70b1c70 (unfinished basket comes back), branch feature/1.8
 
 ## Where we are
 **Version:** 1.7.0 / versionCode 11. A new preview APK was started 2026-11-01 for testing, not a release yet. Branch `feature/1.8` (the name only; it ships as 1.7.0). Last shipped: 1.5.0.
-**2026-11-02: Mikkei's test feedback (6 points), all built except Add Item in steps (next, camera first, 3 pages): Loose tag fix, Snap count, page slides + background saving (`src/pendingSave.ts`), streak week row, calmer product screen. NONE tested on the phone yet. See [[iOS principles, not the iOS look]].**
+**2026-11-02: Mikkei's test feedback (6 points), all built, Add Item in 3 steps too (with a draft; restock has a draft too): Loose tag fix, Snap count, page slides + background saving (`src/pendingSave.ts`), streak week row, calmer product screen. NONE tested on the phone yet. See [[iOS principles, not the iOS look]].**
 **Also 2026-11-02: the audit's top 5 data-safety fixes are built ([[Sarry Audit 2026-11-02]]): utang-safe Last sale Undo, `parsePeso`, honest backups + separate Start fresh copy, unfinished basket comes back (`src/openBasket.ts`), restock toast. NOT tested on the phone yet.**
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
@@ -45,7 +45,7 @@ The old long version of this part: [[Roadmap history]].
 | `scripts/make-icons.py`, `scripts/make-logo-files.py` | Draw the app icons (`assets/images/`) and the logo files (`design/logo/`) with Pillow |
 | `src/app/_layout.tsx` | `<SQLiteProvider databaseName="sari-sari.db" onInit={setUpDatabase}>` around a `<Stack>`; header titles per screen |
 | `src/app/(tabs)/index.tsx` | `/` Home (**Stitch version**, 2026-10-20; v10: `fastOps` list → 5 tiles + More `Sheet` with all 12, `HOME_TILES`; grid card = name 2 lines, − 1 + row, full-width Sell): search pill + round scan → `/scan`; green money card (● TODAY · date, Hide pill, Cash in the drawer count-up, Sales, Items sold); Scan to sell (`mIcon`); Undo bar; `Tile`s with filled `Icon`s in 56px rounded squares + count bubbles (Utang = people owing, Low stock); Quick sell cards; Products (N items); `Chip`s with counts; rows as one card (`Thumb` = photo or initials tile colored by name, bold price + `Badge`, grey round +, Sell); `Toast` after a sale. OLDER NOTES: green money card (Cash in the drawer as `Money countUp`, Sales + Items sold, Hide/Show = `hide_money` setting); big Scan to sell → `/sell`; Undo bar; 6 `Tile`s 3×2 (Add, Restock → `ProductPicker mode="restock"`, Utang, Expenses, Low stock (N), Report); Quick sell (★); `Header` Products; search bar + barcode circle → `/scan` (while typing the dashboard hides); `Chip`s All/Low/Loose + categories; product cards with `Badge`, Stock button → restock box (optional cost), Sell |
-| `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
+| `src/components/ProductForm.tsx` | Shared form (props: `initial?`, `showStock`, `saveLabel`, `onSave`, `steps?` = Add in 3 pages with the `add_draft` draft, inline BarcodeScanner on page 1, first Snap photo copied as the product photo). All form checks live here. Track stock `Switch` (off hides stock + alert boxes). Photo row (Take photo / Retake / Remove, `<Image>` preview). Barcode box + Scan button opens a `Modal` with BarcodeScanner. Shows `error.message` from onSave |
 | `src/components/Card.tsx` | `<Card style>children</Card>`: white rounded box with shadow (`children: ReactNode`) |
 | `src/components/Logo.tsx` | `<Logo size />`: price-tag S + "arry", only Views/Text |
 | `src/components/KeyboardSafe.tsx` | `<KeyboardSafe style>`: `KeyboardAvoidingView` (padding) so the keyboard doesn't cover text boxes |
