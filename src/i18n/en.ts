@@ -152,6 +152,7 @@ export const en = {
     category: "Category",
     other: "+ Other",
     newCategory: "New category, e.g. Frozen",
+    looseNote: "Count the stock is now off, so it shows under Loose on Home. Counting this one (like eggs)? Turn it back on below.",
     trackStock: "Count the stock",
     trackStockHint: "Turn off for loose items like ice or rice by the kilo: sales are saved, no count.",
     startingStock: "Pieces now",
@@ -677,7 +678,8 @@ export const en = {
     try: "Take a test photo",
   },
   snap: {
-    title: "Snap photos ({{count}} of {{max}})",
+    titleFew: "Snap photos: {{count}} of {{min}} needed",
+    titleReady: "Snap photos: {{count}}, ready. Up to {{max}} helps more.",
     hintFew: "Take {{min}} or more photos from different sides, where you sell. Then Snap can recognize this item.",
     hintEnough: "Enough. More sides help Snap tell look-alikes apart.",
     add: "Add photo",

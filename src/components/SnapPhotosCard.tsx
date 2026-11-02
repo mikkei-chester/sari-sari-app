@@ -236,7 +236,13 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
         onCaptured={handleCaptured}
         onClose={() => setCaptureOpen(false)}
       />
-      <Text style={styles.title}>{t("snap.title", { count: shown.length, max: SNAP_MAX })}</Text>
+      {/* Counts toward the 3 Snap needs (what the camera stops at), not the
+          5 it can hold, so "2 of 5" never looks unfinished after a full round */}
+      <Text style={styles.title}>
+        {shown.length < SNAP_MIN
+          ? t("snap.titleFew", { count: shown.length, min: SNAP_MIN })
+          : t("snap.titleReady", { count: shown.length, max: SNAP_MAX })}
+      </Text>
       <Text style={styles.small}>
         {shown.length < SNAP_MIN ? t("snap.hintFew", { min: SNAP_MIN }) : t("snap.hintEnough")}
       </Text>

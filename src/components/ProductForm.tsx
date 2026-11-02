@@ -13,7 +13,7 @@ import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import SnapPhotosCard from "@/components/SnapPhotosCard";
 import KeyboardSafe from "@/components/KeyboardSafe";
-import { DEFAULT_CATEGORIES, getUsedCategories, NewProduct } from "@/db";
+import { DEFAULT_CATEGORIES, getUsedCategories, LOOSE_CATEGORY, NewProduct } from "@/db";
 import { scanOk } from "@/feedback";
 import { isStoreCode } from "@/labels";
 import { PACK_NAMES } from "@/packs";
@@ -113,10 +113,24 @@ export default function ProductForm(props: ProductFormProps) {
     loadCategories();
   }, []);
 
-  // Tap a chip: choose it, or tap the chosen one again to clear it
+  // Shows a short note when choosing "Loose items" turned the stock count off
+  const [looseNote, setLooseNote] = useState(false);
+
+  // Tap a chip: choose it, or tap the chosen one again to clear it.
+  // Choosing "Loose items" also turns "Count the stock" off: Home's Loose chip
+  // lists the items that aren't counted, so a loose item should be one of them.
+  // (Done here in the tap, not in a useEffect, so it happens only when the
+  // owner picks the chip, never just because an old item has that category.)
   function chooseCategory(name: string) {
-    setCategory(category === name ? "" : name);
+    const choosing = category !== name;
+    setCategory(choosing ? name : "");
     setCustomOpen(false);
+    if (choosing && name === LOOSE_CATEGORY && trackStock) {
+      setTrackStock(false);
+      setLooseNote(true);
+    } else {
+      setLooseNote(false);
+    }
   }
 
   const [stockText, setStockText] = useState(props.initial ? String(props.initial.stock) : props.startStock ?? "");
@@ -602,6 +616,7 @@ export default function ProductForm(props: ProductFormProps) {
               onChangeText={setCategory}
             />
           ) : null}
+          {looseNote ? <Text style={styles.help}>{t("form.looseNote")}</Text> : null}
         </View>
 
         {/* ── Stock ── */}

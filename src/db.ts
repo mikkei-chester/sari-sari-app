@@ -1703,6 +1703,10 @@ export async function getSalesPerDay(db: SQLiteDatabase, days: number): Promise<
 
 // ─── v7: categories and favorites ────────────────────────────────────
 
+// The category for things sold loose (ice, rice by the kilo). Choosing it in
+// the form turns "Count the stock" off, so the item shows under Home's Loose chip.
+export const LOOSE_CATEGORY = "Loose items";
+
 // Categories shown in the form even before any product uses them
 export const DEFAULT_CATEGORIES = [
   "Drinks",
@@ -1714,7 +1718,7 @@ export const DEFAULT_CATEGORIES = [
   "Coffee & milk",
   "Household",
   "Personal care",
-  "Loose items",
+  LOOSE_CATEGORY,
 ];
 
 // Every category that a product in use has, A to Z (for the Home chips)
