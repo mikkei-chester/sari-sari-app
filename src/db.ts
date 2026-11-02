@@ -785,6 +785,9 @@ export type RecentSale = {
   productId: number;
   productName: string;
   quantity: number;
+  // true = this sale is in a basket put on someone's utang. The `?` means it
+  // can be left out (screens that just sold something leave it out = false).
+  onUtang?: boolean;
 };
 
 // Only sales from the last 5 minutes count, so Undo is for fixing a wrong tap,
@@ -796,8 +799,11 @@ export async function getRecentSale(db: SQLiteDatabase): Promise<RecentSale | nu
     product_id: number;
     name: string;
     quantity: number;
+    on_utang: number;
   }>(
-    `SELECT sales.id, sales.product_id, products.name, sales.quantity
+    `SELECT sales.id, sales.product_id, products.name, sales.quantity,
+            (SELECT COUNT(*) FROM receipts
+             WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang
      FROM sales
      JOIN products ON products.id = sales.product_id
      WHERE sales.sold_at >= datetime('now', '-5 minutes')
@@ -813,12 +819,24 @@ export async function getRecentSale(db: SQLiteDatabase): Promise<RecentSale | nu
     productId: row.product_id,
     productName: row.name,
     quantity: row.quantity,
+    onUtang: row.on_utang > 0,
   };
 }
 
 // Undo a sale: put the pieces back in stock and delete the sale row.
 // In a transaction so stock and sales stay in agreement.
+// A sale on someone's utang is refused: deleting only the sale would leave the
+// customer owing for it. Its receipt removes both ([[Utang sale changed outside its receipt]]).
 export async function undoSale(db: SQLiteDatabase, sale: RecentSale) {
+  const onUtang = await db.getFirstAsync<{ count: number }>(
+    `SELECT COUNT(*) AS count FROM sales
+     JOIN receipts ON receipts.id = sales.receipt_id
+     WHERE sales.id = ? AND receipts.customer_id IS NOT NULL`,
+    sale.id
+  );
+  if (onUtang !== null && onUtang.count > 0) {
+    throw new Error("This sale is on utang. Void its receipt in Receipts to remove the sale and the utang together.");
+  }
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       // Only products that track stock get pieces back

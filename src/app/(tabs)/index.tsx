@@ -1032,6 +1032,15 @@ export default function Index() {
 
   // Ask first, so the Undo button itself can't be a wrong tap
   function confirmUndo(sale: RecentSale) {
+    // Put on someone's utang: undoing only the sale would leave them owing for
+    // it, so point to the receipt instead (same message as Transactions)
+    if (sale.onUtang === true) {
+      sarryAlert(t("transactions.onUtangTitle"), t("transactions.onUtangMessage"), [
+        { text: t("common.close"), style: "cancel" },
+        { text: t("transactions.openReceipts"), onPress: () => router.push("/receipts") },
+      ]);
+      return;
+    }
     sarryAlert(t("home.undoTitle"), t("home.undoMessage", { quantity: sale.quantity, name: sale.productName }), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("home.undo"), style: "destructive", onPress: () => handleUndo(sale) },
