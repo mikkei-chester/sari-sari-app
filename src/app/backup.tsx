@@ -13,10 +13,13 @@ import {
   BackupPreview,
   deleteAllProductsSafely,
   hasUndoRestore,
+  hasUndoStartFresh,
+  markBackupSaved,
   pickBackupFile,
   readBackupPreview,
   restoreDatabase,
   undoLastRestore,
+  undoStartFresh,
 } from "@/backup";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
@@ -100,6 +103,7 @@ export default function BackupScreen() {
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   // Is there a safety copy from before the last restore?
   const [canUndo, setCanUndo] = useState(false);
+  const [canUndoWipe, setCanUndoWipe] = useState(false); // a Start fresh copy exists
   // The daily automatic backups: on/off, and the copies on this phone
   const [autoOn, setAutoOn] = useState(true);
   const [autoBackups, setAutoBackups] = useState<AutoBackup[]>([]);
@@ -112,6 +116,7 @@ export default function BackupScreen() {
     try {
       setLastBackupAt(await getSetting(db, "last_backup_at"));
       setCanUndo(hasUndoRestore());
+      setCanUndoWipe(hasUndoStartFresh());
       setAutoOn((await getSetting(db, "auto_backup")) !== "0");
       setAutoBackups(listAutoBackups());
     } catch (error) {
@@ -126,13 +131,43 @@ export default function BackupScreen() {
     }, [])
   );
 
-  async function handleBackup() {
+  // `after?` (optional) runs once the owner answered "Did it save?"
+  // (Back up first, in the restore warning, shows the warning again then)
+  async function handleBackup(after?: () => void) {
     try {
       await backUpDatabase(db);
-      await load(); // show the new "Last backup" time
+      askIfSaved(after);
     } catch (error) {
       sarryAlert(t("backup.couldntBackUp"), String(error));
     }
+  }
+
+  // Android doesn't say whether the share menu was cancelled, so ask.
+  // Only Yes counts as a backup: "Last backup" never says "today" when the
+  // file didn't leave the phone.
+  function askIfSaved(after?: () => void) {
+    sarryAlert(
+      t("backup.didItSaveTitle"),
+      t("backup.didItSaveMessage"),
+      [
+        { text: t("backup.notSaved"), style: "cancel", onPress: after },
+        {
+          text: t("backup.yesSaved"),
+          onPress: async () => {
+            try {
+              await markBackupSaved(db);
+              await load(); // show the new "Last backup" time
+            } catch (error) {
+              sarryAlert(t("common.couldntSave"), String(error));
+            }
+            if (after !== undefined) {
+              after();
+            }
+          },
+        },
+      ],
+      { cancelable: false }
+    );
   }
 
   async function toggleAuto(on: boolean) {
@@ -204,6 +239,7 @@ export default function BackupScreen() {
   async function saveAutoTo(backup: AutoBackup) {
     try {
       await shareBackupFile(backup.uri);
+      askIfSaved(); // a copy saved off the phone counts as a backup too
     } catch (error) {
       sarryAlert(t("common.couldntShare"), String(error));
     }
@@ -234,10 +270,7 @@ export default function BackupScreen() {
         {
           text: t("backup.backUpFirst"),
           // Make a backup, then show this same question again
-          onPress: async () => {
-            await handleBackup();
-            confirmRestore(uri, preview);
-          },
+          onPress: () => handleBackup(() => confirmRestore(uri, preview)),
         },
         { text: t("backup.replace"), style: "destructive", onPress: () => doRestore(uri) },
       ]
@@ -265,6 +298,25 @@ export default function BackupScreen() {
         { text: t("backup.undoRestore"), style: "destructive", onPress: doUndo },
       ]
     );
+  }
+
+  // Undo Start fresh: its own copy, so a restore since then didn't erase it
+  function confirmUndoWipe() {
+    sarryAlert(t("backup.undoWipeTitle"), t("backup.undoWipeMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("backup.undoWipeButton"), style: "destructive", onPress: doUndoWipe },
+    ]);
+  }
+
+  async function doUndoWipe() {
+    try {
+      await undoStartFresh(db);
+      await load();
+      sarryAlert(t("common.done"), t("backup.undoWipeDone"));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      sarryAlert(t("common.couldntUndo"), message);
+    }
   }
 
   async function doUndo() {
@@ -409,6 +461,16 @@ export default function BackupScreen() {
             outline
             style={styles.gapTop}
             onPress={() => askPin(confirmUndo)}
+          />
+        ) : null}
+        {canUndoWipe ? (
+          <Button
+            title={t("backup.undoWipeButton")}
+            mIcon="undo"
+            color="grey"
+            outline
+            style={styles.gapTop}
+            onPress={() => askPin(confirmUndoWipe)}
           />
         ) : null}
       </Card>

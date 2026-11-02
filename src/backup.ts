@@ -120,9 +120,14 @@ export async function backUpDatabase(db: SQLiteDatabase) {
     mimeType: "application/octet-stream", // "just a file", for Android
   });
 
-  // 4. Remember when, for "Last backup: 3 days ago".
-  //    (Android doesn't tell us if the share menu was cancelled, so this
-  //    means "the backup file was made and offered".)
+  // 4. "Last backup" is NOT set here: Android doesn't tell us if the share
+  //    menu was cancelled. The Backup screen asks "Did it save?" and calls
+  //    markBackupSaved only on Yes, so "backed up" means it left the phone.
+}
+
+// The owner said the backup reached a safe place (Drive, Messenger...):
+// remember when, for "Last backup: 3 days ago", the reminder and the setup guide
+export async function markBackupSaved(db: SQLiteDatabase) {
   await setSetting(db, "last_backup_at", new Date().toISOString());
 }
 
@@ -294,7 +299,7 @@ export async function readBackupPreview(uri: string): Promise<BackupPreview> {
   }
 }
 
-// ─── Safety copy (undo a restore) ─────────────────────────────────────
+// ─── Safety copies (undo a restore, undo Start fresh) ─────────────────
 
 // Right before a restore, the app's current data is saved here, inside the
 // app's own folder (Paths.document is kept; Paths.cache can be cleared).
@@ -302,10 +307,15 @@ function safetyCopyFile(): File {
   return new File(Paths.document, "before-restore.db");
 }
 
-// Save the app's current data as the safety copy
-async function saveSafetyCopy(db: SQLiteDatabase) {
+// Start fresh has its OWN safety copy. With one shared file, a restore right
+// after Start fresh (or the other way round) wrote over the other's undo.
+function startFreshCopyFile(): File {
+  return new File(Paths.document, "before-start-fresh.db");
+}
+
+// Save the app's current data as a safety copy (the restore one by default)
+async function saveSafetyCopy(db: SQLiteDatabase, safety: File = safetyCopyFile()) {
   const currentBytes = await db.serializeAsync();
-  const safety = safetyCopyFile();
   if (safety.exists) {
     safety.delete();
   }
@@ -317,7 +327,7 @@ async function saveSafetyCopy(db: SQLiteDatabase) {
 // all back, then everything made from products goes. The photo files stay on
 // the phone: the safety copy holds only the data, not the pictures.
 export async function deleteAllProductsSafely(db: SQLiteDatabase) {
-  await saveSafetyCopy(db);
+  await saveSafetyCopy(db, startFreshCopyFile());
   await deleteAllProducts(db);
   forgetSnapMemory(); // Snap keeps photo numbers in memory
 }
@@ -325,6 +335,23 @@ export async function deleteAllProductsSafely(db: SQLiteDatabase) {
 // Is there a safety copy to go back to?
 export function hasUndoRestore(): boolean {
   return safetyCopyFile().exists;
+}
+
+// Is there a Start fresh copy to go back to?
+export function hasUndoStartFresh(): boolean {
+  return startFreshCopyFile().exists;
+}
+
+// Bring back the products from before Start fresh. It's a restore, so the
+// empty store goes into the restore safety copy ("Undo last restore" swaps
+// back). The Start fresh copy is then used up: deleted, so its button hides.
+export async function undoStartFresh(db: SQLiteDatabase) {
+  const file = startFreshCopyFile();
+  if (!file.exists) {
+    throw new Error("There's no earlier data to go back to.");
+  }
+  await restoreDatabase(db, file.uri);
+  file.delete();
 }
 
 // Go back to the data from before the last restore.
