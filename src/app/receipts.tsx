@@ -15,6 +15,7 @@ import Sheet from "@/components/Sheet";
 import {
   changeReceiptMethod,
   getReceiptLines,
+  getCustomerBalance,
   getReceipts,
   PAYMENT_METHODS,
   PaymentMethod,
@@ -122,7 +123,24 @@ export default function ReceiptsScreen() {
       return;
     }
     const receipt = open;
-    sarryAlert(t("receipts.voidTitle"), t("receipts.voidMessage", { total: formatPeso(receipt.total) }), [
+    askVoid(receipt);
+  }
+
+  // A utang receipt the customer already partly paid: after voiding they've
+  // paid more than they owe. Say so first, with the amount.
+  async function askVoid(receipt: Receipt) {
+    let message = t("receipts.voidMessage", { total: formatPeso(receipt.total) });
+    if (receipt.customerId !== null) {
+      try {
+        const after = (await getCustomerBalance(db, receipt.customerId)) - receipt.total;
+        if (after < 0) {
+          message = message + "\n\n" + t("utang.creditWarning", { name: receipt.customerName ?? "", amount: formatPeso(-after) });
+        }
+      } catch (error) {
+        console.log("Couldn't check the balance:", error);
+      }
+    }
+    sarryAlert(t("receipts.voidTitle"), message, [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("receipts.void"),

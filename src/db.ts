@@ -2357,6 +2357,7 @@ export type Receipt = {
   at: string; // local time, e.g. "2026-10-20 14:05:00"
   method: PaymentMethod;
   customerName: string | null; // put on this customer's utang (null = paid)
+  customerId: number | null; // the same customer's id (null = paid)
   total: number;
   pieces: number;
 };
@@ -2419,11 +2420,12 @@ export async function getReceipts(db: SQLiteDatabase, days: number): Promise<Rec
     at: string;
     method: string;
     customer_name: string | null;
+    customer_id: number | null;
     total: number;
     pieces: number;
   }>(
     `SELECT receipts.id, datetime(receipts.created_at, 'localtime') AS at,
-            receipts.method, customers.name AS customer_name,
+            receipts.method, customers.name AS customer_name, receipts.customer_id,
             SUM(sales.quantity * sales.price_each) AS total,
             SUM(sales.quantity) AS pieces
      FROM receipts
@@ -2440,9 +2442,22 @@ export async function getReceipts(db: SQLiteDatabase, days: number): Promise<Rec
     at: row.at,
     method: toMethod(row.method),
     customerName: row.customer_name,
+    customerId: row.customer_id,
     total: Math.round(row.total * 100) / 100,
     pieces: row.pieces,
   }));
+}
+
+// One customer's balance: all utang minus all payments (below 0 = they paid
+// more than they owe, e.g. after a voided utang they had partly paid)
+export async function getCustomerBalance(db: SQLiteDatabase, customerId: number): Promise<number> {
+  const row = await db.getFirstAsync<{ balance: number }>(
+    `SELECT COALESCE((SELECT SUM(amount) FROM utang_entries WHERE customer_id = ?), 0)
+          - COALESCE((SELECT SUM(amount) FROM utang_payments WHERE customer_id = ?), 0) AS balance`,
+    customerId,
+    customerId
+  );
+  return row !== null ? Math.round(row.balance * 100) / 100 : 0;
 }
 
 // What's on one receipt

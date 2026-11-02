@@ -376,7 +376,10 @@ export default function CustomersScreen() {
                       ) : (
                         <View style={styles.paidPill}>
                           <Icon name="check" size={font(12)} color={colors.green} />
-                          <Text style={styles.paidPillText}>{t("utang.paid")}</Text>
+                          {/* Below 0: they paid extra, so it says how much */}
+                          <Text style={styles.paidPillText}>
+                            {item.balance < 0 ? t("utang.creditShort", { amount: formatPeso(-item.balance) }) : t("utang.paid")}
+                          </Text>
                         </View>
                       )}
                     </View>

@@ -551,6 +551,11 @@ export default function CustomerScreen() {
     } else if (item.fromSale) {
       message = t("customer.deleteFromOldSale", details);
     }
+    // Removing utang they already partly paid: they'd have paid too much
+    const after = balance - item.amount;
+    if (item.kind !== "payment" && after < 0 && customer !== null) {
+      message = message + "\n\n" + t("utang.creditWarning", { name: customer.name, amount: formatPeso(-after) });
+    }
     sarryAlert(
       item.kind === "payment" ? t("customer.deleteTitleBayad") : t("customer.deleteTitleUtang"),
       message,
@@ -703,10 +708,14 @@ export default function CustomerScreen() {
         // Everything above the history scrolls with it
         ListHeaderComponent={
           <View>
-            {/* Balance card: purple while they owe, green when all paid */}
+            {/* Balance card: purple while they owe, green when all paid.
+                Below 0 = they paid extra (credit): shown as credit, not "−₱50" */}
             <Gradient tone={balance > 0 ? "purple" : "green"} style={styles.balanceCard}>
-              <Text style={styles.balanceLabel}>{balance > 0 ? t("customer.stillOwes") : t("customer.allPaid")}</Text>
-              <Money value={balance} size={30} color={colors.white} countUp smallCents />
+              <Text style={styles.balanceLabel}>
+                {balance > 0 ? t("customer.stillOwes") : balance < 0 ? t("utang.credit") : t("customer.allPaid")}
+              </Text>
+              <Money value={Math.abs(balance)} size={30} color={colors.white} countUp smallCents />
+              {balance < 0 ? <Text style={styles.balanceSub}>{t("utang.creditHint")}</Text> : null}
               <Text style={styles.balanceSub}>
                 {t("customer.tookPaid", { took: formatPeso(totalTaken), paid: formatPeso(totalPaid) })}
               </Text>

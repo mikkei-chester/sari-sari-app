@@ -1262,6 +1262,10 @@ export const en = {
   },
 
   utang: {
+    credit: "Credit: they paid extra",
+    creditShort: "credit {{amount}}",
+    creditHint: "It comes off their next utang. Or give it back in cash.",
+    creditWarning: "{{name}} already paid toward it. After this they've paid {{amount}} more than they owe: it comes off their next utang, or give it back in cash.",
     badgeGood: "Good payer",
     badgeSlow: "Slow",
     badgeMissed: "Promise missed",
