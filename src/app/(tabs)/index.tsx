@@ -86,6 +86,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 import { sarryAlert, sarryError } from "@/dialog";
 import { productMatches } from "@/search";
+import { waitForSaves } from "@/pendingSave";
 
 // ─── Small helpers ────────────────────────────────────────────────────
 
@@ -806,6 +807,8 @@ export default function Index() {
     // on a slow phone before adding any loading screens)
     const started = Date.now();
     try {
+      // A save from Add / Edit may still be running: wait, then read
+      await waitForSaves();
       const [
         allProducts,
         snapPhotoCounts,

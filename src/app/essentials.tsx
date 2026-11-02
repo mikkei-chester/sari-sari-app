@@ -11,6 +11,7 @@ import { getAllProducts } from "@/db";
 import { Essential, ESSENTIALS } from "@/essentials";
 import { cardShadow, fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { waitForSaves } from "@/pendingSave";
 
 // This file is the route "/essentials": a starter list of common sari-sari
 // products (src/essentials.ts). Tap one → the Add form opens with its name and
@@ -29,6 +30,7 @@ export default function EssentialsScreen() {
     useCallback(() => {
       async function load() {
         try {
+          await waitForSaves(); // a product just added may still be saving
           const products = await getAllProducts(db);
           setHaveNames(products.map((p) => p.name.trim().toLowerCase()));
         } catch (error) {

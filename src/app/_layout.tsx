@@ -61,6 +61,9 @@ function AppStack() {
           headerShadowVisible: false, // no line between header and screen
           headerTintColor: colors.green, // the back arrow
           headerTitleStyle: { fontFamily: fonts.title, color: colors.text, fontSize: font(18) },
+          // New pages slide in from the right and slide back out: a feeling of
+          // going forward and back (Android's default is a plain fade-up)
+          animation: "slide_from_right",
         }}
       >
         {/* The 4 tab screens + the Scan button live in (tabs)/; the tab bar

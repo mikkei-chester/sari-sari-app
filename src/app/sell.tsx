@@ -68,6 +68,7 @@ import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { waitForSaves } from "@/pendingSave";
 
 // One line on the "This customer" list
 type SoldItem = {
@@ -292,6 +293,7 @@ export default function SellScreen() {
     }
     addedBarcodeRef.current = null;
     try {
+      await waitForSaves(); // the new product may still be saving
       const product = await getActiveProductByBarcode(db, code);
       if (product !== null) {
         setScanning(false);

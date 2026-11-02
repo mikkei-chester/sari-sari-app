@@ -40,6 +40,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { isStoreCode } from "@/labels";
 import { showUndo } from "@/undo";
+import { waitForSaves } from "@/pendingSave";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -72,6 +73,8 @@ export default function ProductDetailScreen() {
 
   async function loadProduct() {
     try {
+      // A save from the Edit screen may still be running: wait, then read
+      await waitForSaves();
       const found = await getProductById(db, id);
       setProduct(found);
       const count = await getLastCount(db, id);

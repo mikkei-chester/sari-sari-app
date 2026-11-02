@@ -13,6 +13,7 @@ import {
   Product,
   updateProduct,
 } from "@/db";
+import { saveInBackground } from "@/pendingSave";
 import { deletePhotoFile } from "@/photos";
 
 // This file is the route "/edit/[id]", e.g. "/edit/3" edits product 3.
@@ -43,14 +44,19 @@ export default function EditProductScreen() {
 
   async function handleSave(changes: NewProduct) {
     // This product may keep its own barcode (ownId = id)
+    // (Waited for: if it fails, the form shows the message)
     await checkBarcodeIsFree(db, changes.barcode, id);
-    await updateProduct(db, id, changes);
 
-    // The old photo was replaced (Retake) or removed: its file isn't needed anymore
-    if (product !== null && product.photo !== null && product.photo !== changes.photo) {
-      deletePhotoFile(product.photo);
-    }
-    // Back to the detail screen, which reloads itself
+    // The save itself runs in the background (src/pendingSave.ts): no waiting
+    const oldPhoto = product !== null ? product.photo : null;
+    saveInBackground(async () => {
+      await updateProduct(db, id, changes);
+      // The old photo was replaced (Retake) or removed: its file isn't needed anymore
+      if (oldPhoto !== null && oldPhoto !== changes.photo) {
+        deletePhotoFile(oldPhoto);
+      }
+    });
+    // Back to the detail screen right away. It waits for the save, then reloads.
     router.back();
   }
 

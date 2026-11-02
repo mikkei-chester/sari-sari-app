@@ -20,6 +20,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { productMatches } from "@/search";
 import { isStoreCode } from "@/labels";
+import { waitForSaves } from "@/pendingSave";
 
 // Each product without a photo gets the same soft color, picked from its name
 function paleFor(colors: Colors, name: string): { background: string; color: string } {
@@ -149,6 +150,7 @@ export default function CatalogueScreen() {
 
   async function load() {
     try {
+      await waitForSaves(); // a save from Add / Edit may still be running
       setProducts(await getAllProducts(db));
       setCategories(await getUsedCategories(db));
     } catch (error) {

@@ -22,6 +22,7 @@ import {
 } from "@/snap";
 import { sarryAlert } from "@/dialog";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { waitForSaves } from "@/pendingSave";
 
 // This file is the route "/scan".
 // Scan a barcode → see which product it is, or add it as a new product.
@@ -111,6 +112,8 @@ export default function ScanScreen() {
   // Find which product has this code
   async function lookUp(code: string) {
     try {
+      // A product just added may still be saving: wait, then look
+      await waitForSaves();
       const product = await getActiveProductByBarcode(db, code);
       setFound(product);
 

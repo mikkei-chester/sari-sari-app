@@ -39,6 +39,7 @@ import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 import { showUndo } from "@/undo";
+import { waitForSaves } from "@/pendingSave";
 
 // This file is the route "/shopping-list" (Home → Shopping tile):
 // what to buy from the supplier. One tap adds everything that's running low
@@ -68,6 +69,7 @@ export default function ShoppingListScreen() {
 
   async function load() {
     try {
+      await waitForSaves(); // "Add as product" may still be saving
       const list = await getShoppingList(db);
       setItems(list);
       // Low products that aren't on the list (not bought) yet
