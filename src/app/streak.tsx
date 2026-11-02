@@ -1,8 +1,9 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, { useReducedMotion, ZoomIn } from "react-native-reanimated";
 
 import Card from "@/components/Card";
 import Icon from "@/components/Icon";
@@ -16,6 +17,40 @@ import { getStreakDetails, nextMilestone, STREAK_MILESTONES, StreakDetails } fro
 import { fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
+// The streak number rolls up from 0 when the page opens (like Money's
+// countUp). With the phone's "Remove animations" on, it shows at once.
+function useCountUp(target: number): number {
+  const reduceMotion = useReducedMotion();
+  const [shown, setShown] = useState(reduceMotion ? target : 0);
+  const shownRef = useRef(reduceMotion ? target : 0);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      shownRef.current = target;
+      setShown(target);
+      return;
+    }
+    const from = shownRef.current;
+    const startTime = Date.now();
+    let frame = 0;
+    // One step per screen refresh, for 600 ms: fast first, gentle at the end
+    function step() {
+      const progress = Math.min(1, (Date.now() - startTime) / 600);
+      const eased = 1 - (1 - progress) * (1 - progress);
+      const now = Math.round(from + (target - from) * eased);
+      shownRef.current = now;
+      setShown(now);
+      if (progress < 1) {
+        frame = requestAnimationFrame(step);
+      }
+    }
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target, reduceMotion]);
+
+  return shown;
+}
+
 // This file is the route "/streak" (tap the flame on Home, or More): how the
 // streak is going, the month as a calendar, and the badges earned. Tap a past
 // day without sales to mark the store closed that day, so a forgotten
@@ -26,6 +61,8 @@ export default function StreakScreen() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const [details, setDetails] = useState<StreakDetails | null>(null);
+  // Hooks must run on every draw, even while loading, so this sits up here
+  const shownStreak = useCountUp(details !== null ? details.current : 0);
   // The month on show: any day in it (the 1st)
   const [month, setMonth] = useState(() => {
     const now = new Date();
@@ -82,6 +119,12 @@ export default function StreakScreen() {
   const next = nextMilestone(details.current);
   const weekdays = t("streakPage.weekdays").split(",");
 
+  // The last 7 days, oldest first, ending today (the row in the top card)
+  const lastWeek: Date[] = [];
+  for (let back = 6; back >= 0; back--) {
+    lastWeek.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back));
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <SarrySays
@@ -94,9 +137,31 @@ export default function StreakScreen() {
       <Card style={styles.hero}>
         <View style={styles.heroRow}>
           <SarryIcon name="streak" size={font(40)} />
-          <Text style={styles.heroNumber}>{t("streakPage.days", { count: details.current })}</Text>
+          <Text style={styles.heroNumber}>{t("streakPage.days", { count: shownStreak })}</Text>
         </View>
         <Text style={styles.best}>{t("streakPage.best", { count: details.best })}</Text>
+
+        {/* This week: one pill per day, filled when there was a sale.
+            The fills pop in one after another (ZoomIn, 200 ms, no bounce). */}
+        <View style={styles.week}>
+          {lastWeek.map((date, index) => {
+            const text = localDateText(date);
+            const sold = details.saleDays.has(text);
+            const closed = !sold && details.closedDays.has(text);
+            return (
+              <View key={text} style={[styles.weekPill, closed ? styles.dayClosed : null, text === today ? styles.dayToday : null]}>
+                {sold ? (
+                  <Animated.View
+                    entering={ZoomIn.delay(150 + index * 60).duration(200)}
+                    style={[StyleSheet.absoluteFill, styles.weekFill]}
+                  />
+                ) : null}
+                <Text style={[styles.weekLetter, sold ? styles.dayTextSold : null]}>{weekdays[date.getDay()]}</Text>
+                <Text style={[styles.weekNumber, sold ? styles.dayTextSold : null]}>{date.getDate()}</Text>
+              </View>
+            );
+          })}
+        </View>
         {next !== null ? (
           <View style={styles.progress}>
             <ProgressBar value={details.current / next} color={colors.green} track={colors.greyBg} height={8} />
@@ -159,7 +224,6 @@ export default function StreakScreen() {
                   style={[
                     styles.day,
                     closed && !sold ? styles.dayClosed : null,
-                    sold ? styles.daySold : null,
                     isToday ? styles.dayToday : null,
                   ]}
                   disabled={!canMark}
@@ -168,6 +232,13 @@ export default function StreakScreen() {
                   accessibilityRole={canMark ? "button" : "text"}
                   accessibilityLabel={`${day}: ${state}`}
                 >
+                  {/* The green fill pops in, day after day, when the month shows */}
+                  {sold ? (
+                    <Animated.View
+                      entering={ZoomIn.delay(day * 15).duration(180)}
+                      style={[StyleSheet.absoluteFill, styles.daySold, styles.dayFill]}
+                    />
+                  ) : null}
                   <Text style={[styles.dayText, sold ? styles.dayTextSold : null, text > today ? styles.dayTextFuture : null]}>
                     {day}
                   </Text>
@@ -249,6 +320,33 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.body,
       color: colors.textSoft,
     },
+    week: {
+      alignSelf: "stretch",
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginTop: 14,
+    },
+    weekPill: {
+      width: font(38),
+      paddingVertical: 8,
+      borderRadius: font(19),
+      alignItems: "center",
+      backgroundColor: colors.greyBg,
+      overflow: "hidden", // keeps the green fill inside the round ends
+    },
+    weekFill: {
+      backgroundColor: colors.green,
+    },
+    weekLetter: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
+    weekNumber: {
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
     progress: {
       alignSelf: "stretch",
       marginTop: 12,
@@ -297,6 +395,10 @@ function makeStyles({ colors, font }: Theme) {
     },
     daySold: {
       backgroundColor: colors.green,
+    },
+    // The fill sits behind the day's number, in the same circle
+    dayFill: {
+      borderRadius: font(17),
     },
     // Closed: a ring, so it isn't told by color alone
     dayClosed: {
