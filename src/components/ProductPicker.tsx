@@ -1,6 +1,6 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
@@ -8,7 +8,8 @@ import Icon from "@/components/Icon";
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import SarrySays from "@/components/SarrySays";
-import { getAllProducts, getLastRestockAmounts, Product } from "@/db";
+import { getAllProducts, getLastRestockAmounts, getSetting, Product, setSetting } from "@/db";
+import { sarryAlert } from "@/dialog";
 import { packWord, RestockPreset } from "@/packs";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -37,6 +38,14 @@ type ProductPickerProps = {
   accent?: "green" | "purple";
 };
 
+// Restocking a big delivery takes a while. The counts are kept here while
+// counting, so a closed app (a call, a dead battery) doesn't lose them.
+const RESTOCK_DRAFT_KEY = "restock_draft";
+type RestockDraft = {
+  quantities: Record<number, number>;
+  byPack: Record<number, boolean>;
+};
+
 // A popup to choose products and quantities, like a small shopping cart.
 // It doesn't save anything itself: it hands the chosen items to the screen.
 export default function ProductPicker(props: ProductPickerProps) {
@@ -56,6 +65,9 @@ export default function ProductPicker(props: ProductPickerProps) {
   const [byPack, setByPack] = useState<Record<number, boolean>>({});
   // Restocking: pieces each product got last time ({ productId: pieces })
   const [lastAmounts, setLastAmounts] = useState<Record<number, number>>({});
+  // Restocking: false until an old draft was checked, so the fresh (empty)
+  // counts aren't written over it first
+  const draftReadyRef = useRef(false);
 
   // Each time the popup opens: load the products and start with an empty cart
   useEffect(() => {
@@ -72,6 +84,10 @@ export default function ProductPicker(props: ProductPickerProps) {
     }
     setQuantities(startQuantities);
     setByPack(startByPack);
+    draftReadyRef.current = false;
+    if (props.mode === "restock") {
+      offerDraft(startQuantities, startByPack);
+    }
     async function load() {
       try {
         setProducts(await getAllProducts(db));
@@ -84,6 +100,69 @@ export default function ProductPicker(props: ProductPickerProps) {
     }
     load();
   }, [props.visible]);
+
+  // Restocking: counts left from before the app closed? Ask to continue them.
+  async function offerDraft(startQuantities: Record<number, number>, startByPack: Record<number, boolean>) {
+    try {
+      const saved = await getSetting(db, RESTOCK_DRAFT_KEY);
+      if (saved !== null) {
+        const draft: RestockDraft = JSON.parse(saved);
+        // Object.values = the numbers in the object, without their keys
+        const counted = Object.values(draft.quantities).filter((count) => count > 0).length;
+        if (counted > 0) {
+          sarryAlert(
+            t("lowStock.draftTitle"),
+            t("lowStock.draftMessage", { count: counted }),
+            [
+              { text: t("form.draftStartOver"), style: "destructive", onPress: () => clearDraft() },
+              {
+                text: t("form.draftContinue"),
+                onPress: () => {
+                  // The old counts, plus anything this restock started with
+                  setQuantities({ ...draft.quantities, ...startQuantities });
+                  setByPack({ ...draft.byPack, ...startByPack });
+                  draftReadyRef.current = true;
+                },
+              },
+            ],
+            { cancelable: false }
+          );
+          return;
+        }
+      }
+    } catch (error) {
+      console.log("Couldn't read the restock draft:", error);
+    }
+    draftReadyRef.current = true;
+  }
+
+  function clearDraft() {
+    draftReadyRef.current = true;
+    setSetting(db, RESTOCK_DRAFT_KEY, null).catch((error) => console.log("Couldn't clear the restock draft:", error));
+  }
+
+  // Keep the counts while restocking, half a second after the last tap
+  useEffect(() => {
+    if (!props.visible || props.mode !== "restock" || !draftReadyRef.current) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      const anyCounted = Object.values(quantities).some((count) => count > 0);
+      const draft: RestockDraft = { quantities: quantities, byPack: byPack };
+      setSetting(db, RESTOCK_DRAFT_KEY, anyCounted ? JSON.stringify(draft) : null).catch((error) =>
+        console.log("Couldn't keep the restock draft:", error)
+      );
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [quantities, byPack]);
+
+  // Cancel and Confirm are the owner's own choice: the draft goes
+  function cancel() {
+    if (props.mode === "restock") {
+      clearDraft();
+    }
+    props.onCancel();
+  }
 
   // Is this product being counted in packs (restock only, and it has a pack)?
   function countsPacks(product: Product): boolean {
@@ -177,7 +256,7 @@ export default function ProductPicker(props: ProductPickerProps) {
   }
 
   return (
-    <Modal visible={props.visible} animationType="none" onRequestClose={props.onCancel}>
+    <Modal visible={props.visible} animationType="none" onRequestClose={cancel}>
       {/* Fades in quickly; Cancel closes it at once */}
       <Animated.View entering={FadeIn.duration(120)} style={styles.screen}>
         <Text style={styles.title}>{props.title}</Text>
@@ -310,13 +389,18 @@ export default function ProductPicker(props: ProductPickerProps) {
           <Text style={[styles.total, { color: accentColor }]}>{isRestock ? `+${pieces} pcs` : formatPeso(total)}</Text>
         </View>
         <View style={styles.buttons}>
-          <Button title={t("common.cancel")} color="grey" outline style={styles.flex1} onPress={props.onCancel} />
+          <Button title={t("common.cancel")} color="grey" outline style={styles.flex1} onPress={cancel} />
           <Button
             title={props.confirmLabel}
             color={accent}
             disabled={picked.length === 0}
             style={styles.flex1}
-            onPress={() => props.onConfirm(picked)}
+            onPress={() => {
+              if (isRestock) {
+                clearDraft();
+              }
+              props.onConfirm(picked);
+            }}
           />
         </View>
       </Animated.View>

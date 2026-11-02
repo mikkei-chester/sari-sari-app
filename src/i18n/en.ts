@@ -272,6 +272,9 @@ export const en = {
   },
 
   lowStock: {
+    draftTitle: "Continue counting?",
+    draftMessage: "You were counting {{count}} products when the app closed. Their counts are kept.",
+    draftMessage_one: "You were counting 1 product when the app closed. Its count is kept.",
     daysLeftToday: "at this speed, may run out today",
     daysLeft: "at this speed, about {{count}} days left",
     daysLeft_one: "at this speed, about 1 day left",
