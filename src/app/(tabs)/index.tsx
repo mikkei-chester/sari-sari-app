@@ -60,23 +60,24 @@ import {
   CustomerWithBalance,
   getAllProducts,
   getCustomersWithBalance,
-  getSnapPhotoCounts,
-  SNAP_MIN,
   getRecentSale,
   getSalesByProduct,
   getSalesTotals,
-  getUsedCategories,
   getSetting,
+  getSnapPhotoCounts,
   getTodayDrawerCount,
+  getUsedCategories,
   Product,
   RecentSale,
   restock,
+  SalesTotals,
   sell,
   sellPack,
-  SalesTotals,
   setFavorite,
   setProductPhoto,
   setSetting,
+  SNAP_MIN,
+  undoRestock,
   undoSale,
 } from "@/db";
 import { photoUri, takeProductPhoto } from "@/photos";
@@ -87,6 +88,7 @@ import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 import { sarryAlert, sarryError } from "@/dialog";
 import { productMatches } from "@/search";
 import { waitForSaves } from "@/pendingSave";
+import { showUndo } from "@/undo";
 
 // ─── Small helpers ────────────────────────────────────────────────────
 
@@ -1364,12 +1366,19 @@ export default function Index() {
     try {
       // One restock() per product (each is its own transaction in db.ts)
       let pieces = 0;
+      const restockIds: number[] = [];
       for (const item of items) {
-        await restock(db, item.product.id, item.quantity);
+        restockIds.push(await restock(db, item.product.id, item.quantity));
         pieces = pieces + item.quantity;
       }
       await loadAll();
-      sarryAlert(t("home.addedToStock"), t("home.addedToStockMessage", { pieces: pieces, count: items.length }));
+      // A toast with UNDO, like Low stock (was a popup you had to tap OK on)
+      showUndo(t("home.addedToStockMessage", { pieces: pieces, count: items.length }), async () => {
+        for (const restockId of restockIds) {
+          await undoRestock(db, restockId);
+        }
+        await loadAll();
+      });
     } catch (error) {
       sarryAlert(t("home.couldntRestock"), String(error));
     }

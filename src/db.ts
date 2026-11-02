@@ -911,7 +911,9 @@ export async function undoRestock(db: SQLiteDatabase, restockId: number) {
     if (row === null) {
       return; // already gone
     }
-    await db.runAsync("UPDATE products SET stock = stock - ? WHERE id = ?", row.quantity, row.product_id);
+    // MAX(0, ...): if some of these pieces were already sold, the stock can't
+    // go below 0 (+1 restock, sell it, then Undo would have made it -1)
+    await db.runAsync("UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?", row.quantity, row.product_id);
     await db.runAsync("DELETE FROM restocks WHERE id = ?", restockId);
   });
 }
