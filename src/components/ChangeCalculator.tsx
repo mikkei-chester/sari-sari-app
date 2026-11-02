@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Input from "@/components/Input";
 import Money from "@/components/Money";
-import { fonts, formatPeso, radius } from "@/theme";
+import { fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The change calculator (sukli): tap what the customer gave → the change,
@@ -59,7 +59,7 @@ export default function ChangeCalculator(props: ChangeCalculatorProps) {
 
   function typeAmount(text: string) {
     setTypedText(text);
-    const amount = Number(text);
+    const amount = parsePeso(text); // "1,000" works too
     // An empty or wrong amount clears the result instead of showing nonsense
     if (text.trim() === "" || Number.isNaN(amount)) {
       setGiven(null);

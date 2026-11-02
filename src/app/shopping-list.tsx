@@ -35,7 +35,7 @@ import {
 import { categoryIcon } from "@/categoryIcon";
 import { localDateText } from "@/dates";
 import { photoUri } from "@/photos";
-import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 import { showUndo } from "@/undo";
@@ -167,7 +167,7 @@ export default function ShoppingListScreen() {
     // The price is optional: empty = no price yet
     let price: number | null = null;
     if (newPrice.trim() !== "") {
-      price = parseFloat(newPrice);
+      price = parsePeso(newPrice);
       if (isNaN(price) || price < 0) {
         sarryAlert(t("shopping.badPrice"));
         return;
@@ -207,7 +207,7 @@ export default function ShoppingListScreen() {
   }
 
   function handleSavePrice() {
-    const price = parseFloat(priceText);
+    const price = parsePeso(priceText);
     if (isNaN(price) || price < 0) {
       sarryAlert(t("shopping.badPrice"));
       return;

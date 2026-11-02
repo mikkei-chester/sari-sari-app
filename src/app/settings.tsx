@@ -27,7 +27,7 @@ import {
 } from "@/notify";
 import { scanOk, setScanSoundOn } from "@/feedback";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
-import { fonts, TextSize } from "@/theme";
+import { fonts, parsePeso, TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
 import { snapNeedsDevBuild } from "@/snap";
 
@@ -256,7 +256,7 @@ export default function SettingsScreen() {
 
   // Empty, 0 or not a number → no goal (the bar on Home hides)
   function saveGoal() {
-    const goal = Number(goalText.trim());
+    const goal = parsePeso(goalText); // "1,000" works too
     let toSave: string | null = null;
     if (goalText.trim() !== "" && !Number.isNaN(goal) && goal > 0) {
       toSave = String(goal);

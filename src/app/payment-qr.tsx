@@ -13,7 +13,7 @@ import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
 import { deletePhotoFile, photoUri, pickImageFromGallery } from "@/photos";
 import { readQrPh, withAmount } from "@/qrph";
-import { fonts, formatPeso, radius } from "@/theme";
+import { fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -132,7 +132,7 @@ export default function PaymentQrScreen() {
     if (!saved) {
       return;
     }
-    const amount = parseFloat(testAmounts[key] ?? "");
+    const amount = parsePeso(testAmounts[key] ?? "");
     if (isNaN(amount) || amount <= 0) {
       sarryAlert(t("payQr.typeAmount"), t("payQr.typeAmountExample"));
       return;

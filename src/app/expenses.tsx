@@ -10,7 +10,7 @@ import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import { addExpense, deleteWithUndo, Expense, getExpenses, putBack } from "@/db";
-import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { showUndo } from "@/undo";
@@ -48,7 +48,7 @@ export default function ExpensesScreen() {
 
   async function handleAdd() {
     const cleanDescription = description.trim();
-    const amount = parseFloat(amountText);
+    const amount = parsePeso(amountText);
 
     if (cleanDescription === "") {
       sarryAlert(t("expenses.missingDescription"), t("expenses.missingDescriptionMessage"));

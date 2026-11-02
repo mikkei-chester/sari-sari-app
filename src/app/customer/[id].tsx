@@ -42,7 +42,7 @@ import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Sheet from "@/components/Sheet";
 import { photoUri } from "@/photos";
-import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, minTap, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, payerBadge, smsLink } from "@/utang";
 import { sarryAlert } from "@/dialog";
@@ -260,7 +260,7 @@ export default function CustomerScreen() {
       return;
     }
     const cleanDescription = description.trim();
-    const amount = parseFloat(amountText);
+    const amount = parsePeso(amountText);
 
     if (isNaN(amount) || amount <= 0) {
       sarryAlert(t("customer.invalidAmount"), t("customer.invalidAmountMessage"));
@@ -305,7 +305,7 @@ export default function CustomerScreen() {
     if (sheet !== "bayad" || savingRef.current) {
       return;
     }
-    const amount = parseFloat(paymentText);
+    const amount = parsePeso(paymentText);
 
     if (isNaN(amount) || amount <= 0) {
       sarryAlert(t("customer.invalidPayment"), t("customer.invalidPaymentMessage"));
@@ -463,7 +463,7 @@ export default function CustomerScreen() {
 
   const onlineQrFile = onlineWallet === "maya" ? myQrs.maya : myQrs.gcash;
   const onlineWalletName = onlineWallet === "maya" ? "Maya" : "GCash";
-  const onlineTyped = parseFloat(onlineAmountText);
+  const onlineTyped = parsePeso(onlineAmountText);
   const onlineAmount = !isNaN(onlineTyped) && onlineTyped > 0 ? onlineTyped : balance;
 
   // The QR text with the amount inside (null = Sarry couldn't read my QR)
@@ -650,7 +650,7 @@ export default function CustomerScreen() {
   async function saveDetails() {
     const name = nameText.trim();
     const phone = phoneText.trim();
-    const limit = parseFloat(limitText);
+    const limit = parsePeso(limitText);
     if (name === "") {
       sarryAlert(t("customer.nameMissing"));
       return;
@@ -688,7 +688,7 @@ export default function CustomerScreen() {
   }
 
   // The amount on the QR screen: what's typed, or the whole balance
-  const typedAmount = parseFloat(paymentText);
+  const typedAmount = parsePeso(paymentText);
   const qrAmount = paymentText.trim() !== "" && !isNaN(typedAmount) ? typedAmount : balance;
 
   return (

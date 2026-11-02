@@ -81,7 +81,7 @@ import {
 } from "@/db";
 import { photoUri, takeProductPhoto } from "@/photos";
 import { logSpeed } from "@/speedLog";
-import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
+import { cardShadow, Colors, fonts, formatPeso, parsePeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 import { sarryAlert, sarryError } from "@/dialog";
@@ -1197,7 +1197,7 @@ export default function Index() {
     if (qtyProduct === null) {
       return;
     }
-    const amount = parseFloat(amountText);
+    const amount = parsePeso(amountText);
     if (isNaN(amount) || amount <= 0) {
       sarryAlert(t("product.invalidAmount"), t("product.invalidAmountMessage"));
       return;

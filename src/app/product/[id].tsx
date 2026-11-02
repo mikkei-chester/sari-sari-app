@@ -36,7 +36,7 @@ import { categoryIcon } from "@/categoryIcon";
 import { keyTap } from "@/feedback";
 import { packBreakdown, packWord, RestockPreset, suggestRestock } from "@/packs";
 import { photoUri } from "@/photos";
-import { fonts, formatPeso, radius } from "@/theme";
+import { fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { isStoreCode } from "@/labels";
@@ -116,7 +116,7 @@ export default function ProductDetailScreen() {
     if (product === null) {
       return;
     }
-    const amount = parseFloat(amountText);
+    const amount = parsePeso(amountText);
     if (isNaN(amount) || amount <= 0) {
       sarryAlert(t("product.invalidAmount"), t("product.invalidAmountMessage"));
       return;

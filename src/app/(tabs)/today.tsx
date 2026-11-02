@@ -35,7 +35,7 @@ import Sheet from "@/components/Sheet";
 import { busiestRange, busyHourBars } from "@/busyHours";
 import { localDateText } from "@/dates";
 import { logSpeed } from "@/speedLog";
-import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
+import { cardShadow, fonts, formatPeso, parsePeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 
@@ -218,8 +218,8 @@ export default function TodayScreen() {
     if (totals === null) {
       return;
     }
-    const startingChange = startText.trim() === "" ? 0 : parseFloat(startText);
-    const counted = parseFloat(drawerText);
+    const startingChange = startText.trim() === "" ? 0 : parsePeso(startText);
+    const counted = parsePeso(drawerText);
     if (isNaN(startingChange) || startingChange < 0) {
       sarryAlert(t("report.invalidStart"), t("report.invalidStartMessage"));
       return;
@@ -262,7 +262,7 @@ export default function TodayScreen() {
   }
 
   // In the close form: what the whole drawer should have = starting change + cash expected
-  const startingChangeTyped = parseFloat(startText);
+  const startingChangeTyped = parsePeso(startText);
   const drawerShouldHave =
     (isNaN(startingChangeTyped) ? 0 : startingChangeTyped) + totals.cashExpected;
 

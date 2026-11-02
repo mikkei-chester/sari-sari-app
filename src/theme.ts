@@ -172,3 +172,34 @@ export function formatPeso(value: number): string {
 
   return (negative ? "-₱" : "₱") + withCommas + cents;
 }
+
+// The opposite of formatPeso: a typed amount → a number, rounded to centavos.
+// parseFloat alone stops at the first comma: parseFloat("1,000") = 1, so a
+// ₱1,000 bayad would be saved as ₱1. Here:
+//   "1,000" / "₱1,000.50" / " 250 " → 1000 / 1000.5 / 250
+//   "12,50" / "1,00" → 12.5 / 1 (some keyboards type a comma for the decimal point)
+//   "12,5,0" / "abc" / "-5" / "" → NaN (not sure what was meant: the
+//   screen says "invalid amount" instead of guessing)
+export function parsePeso(text: string): number {
+  // Take out spaces and the peso sign
+  let clean = text.replace(/[\s₱]/g, "");
+  if (clean.includes(",")) {
+    // /^\d{1,3}(,\d{3})+(\.\d*)?$/ = 1 to 3 digits, then groups of ",000", then maybe ".50"
+    const thousands = /^\d{1,3}(,\d{3})+(\.\d*)?$/;
+    // One comma with 1 or 2 digits after it, and no dot: "12,50"
+    const decimalComma = /^\d+,\d{1,2}$/;
+    if (thousands.test(clean)) {
+      clean = clean.replace(/,/g, "");
+    } else if (decimalComma.test(clean)) {
+      clean = clean.replace(",", ".");
+    } else {
+      return NaN;
+    }
+  }
+  // Only digits and at most one dot are allowed from here ("1.2.3" → NaN)
+  if (!/^\d*\.?\d*$/.test(clean) || clean === "" || clean === ".") {
+    return NaN;
+  }
+  // Round to centavos: 10.005 → 10.01
+  return Math.round(parseFloat(clean) * 100) / 100;
+}

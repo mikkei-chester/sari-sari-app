@@ -18,7 +18,7 @@ import { scanOk } from "@/feedback";
 import { isStoreCode } from "@/labels";
 import { PACK_NAMES } from "@/packs";
 import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -187,14 +187,14 @@ export default function ProductForm(props: ProductFormProps) {
   // ─── Worked out while typing ────────────────────────────────────────
 
   // Tubo each = price − puhunan (only when both are real numbers)
-  const priceNumber = parseFloat(priceText);
-  const costNumber = parseFloat(costText);
+  const priceNumber = parsePeso(priceText);
+  const costNumber = parsePeso(costText);
   const hasBoth = !isNaN(priceNumber) && priceNumber > 0 && costText.trim() !== "" && !isNaN(costNumber);
   const tuboEach = hasBoth ? Math.round((priceNumber - costNumber) * 100) / 100 : 0;
   const tuboPercent = hasBoth ? Math.round((tuboEach / priceNumber) * 1000) / 10 : 0;
 
   // A whole pack's selling price ÷ pieces = what one piece costs in a pack
-  const packSellNumber = parseFloat(packSellText);
+  const packSellNumber = parsePeso(packSellText);
   const piecesInPack = parseInt(packPiecesText, 10);
   let packSellEach: number | null = null;
   if (!isNaN(packSellNumber) && packSellNumber > 0 && !isNaN(piecesInPack) && piecesInPack >= 2) {
@@ -202,7 +202,7 @@ export default function ProductForm(props: ProductFormProps) {
   }
 
   // The pack helper: pack price ÷ pieces = puhunan for one
-  const packPrice = parseFloat(packPriceText);
+  const packPrice = parsePeso(packPriceText);
   const packPieces = parseInt(packPiecesText, 10);
   const packEach =
     !isNaN(packPrice) && packPrice > 0 && !isNaN(packPieces) && packPieces > 0
@@ -247,7 +247,7 @@ export default function ProductForm(props: ProductFormProps) {
     // .trim() removes spaces at the start and end, so "   " counts as empty
     const cleanName = name.trim();
     // parseFloat keeps decimals: "12.50" -> 12.5
-    const price = parseFloat(priceText);
+    const price = parsePeso(priceText);
     // Empty stock box means 0. Loose items: always 0 (not counted)
     let stock = 0;
     if (trackStock && stockText !== "") {
@@ -271,7 +271,7 @@ export default function ProductForm(props: ProductFormProps) {
     // Cost is optional: empty = null ("not entered"), otherwise 0 or more
     let cost: number | null = null;
     if (costText.trim() !== "") {
-      cost = parseFloat(costText);
+      cost = parsePeso(costText);
       if (isNaN(cost) || cost < 0) {
         sarryAlert(t("form.invalidCost"), t("form.invalidCostMessage"));
         return;
@@ -296,7 +296,7 @@ export default function ProductForm(props: ProductFormProps) {
     // The whole-pack selling price: only with a pack, empty = none
     let savedPackPrice: number | null = null;
     if (savedPackSize !== null && packSellText.trim() !== "") {
-      savedPackPrice = parseFloat(packSellText);
+      savedPackPrice = parsePeso(packSellText);
       if (isNaN(savedPackPrice) || savedPackPrice <= 0) {
         sarryAlert(t("form.invalidPackSell"), t("form.invalidPackSellMessage"));
         return;
