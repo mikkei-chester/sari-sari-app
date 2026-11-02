@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-02
-last_commit: 327285b (Loose tag + Snap count fixes), branch feature/1.8
+last_commit: 3699d9b (calmer product screen), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
@@ -10,7 +10,7 @@ last_commit: 327285b (Loose tag + Snap count fixes), branch feature/1.8
 
 ## Where we are
 **Version:** 1.7.0 / versionCode 11. A new preview APK was started 2026-11-01 for testing, not a release yet. Branch `feature/1.8` (the name only; it ships as 1.7.0). Last shipped: 1.5.0.
-**2026-11-02: Mikkei's test feedback (6 points). Done: Loose tag + Snap count fixes (not on phone yet). Waiting for picks: Add Item in steps, calmer product screen, livelier streak, page motion + optimistic saves (see [[2026-11-02]]).**
+**2026-11-02: Mikkei's test feedback (6 points), all built except Add Item in steps (next, camera first, 3 pages): Loose tag fix, Snap count, page slides + background saving (`src/pendingSave.ts`), streak week row, calmer product screen. NONE tested on the phone yet. See [[iOS principles, not the iOS look]].**
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
@@ -30,6 +30,7 @@ The old long version of this part: [[Roadmap history]].
 | `src/export.ts` | `exportProductsCsv` (incl. removed, stock value, TOTAL row), `exportSalesCsv` (Date + Time columns), `exportDailySummaryCsv` (one row per day + cash expected): rows → `toCsv` (`csvCell` quotes commas/quotes) → `"﻿"` BOM + text → file in `Paths.cache` → share as `text/csv`. Export popup: 3 buttons, `cancelable: true` (Android max 3 buttons) |
 | `src/utang.ts` | `OLD_UTANG_DAYS` (30), `findUnpaidEntries(entriesOldestFirst, totalPaid)` (payments pay the oldest utang first), `daysOld(at)`, `daysText(days)`; type `UtangEntryLite` |
 | `src/essentials.ts` | `ESSENTIALS`: common product names + categories (+ `loose`), no prices |
+| `src/pendingSave.ts` | `saveInBackground(save)` (Add / Edit go back at once, the save runs after), `waitForSaves()` (Home, product, Scan, Catalogue, Shopping list, Essentials, sell await it before loading); a failed save shows `sarryError` |
 | `src/dates.ts` | `localDateText(date)` → "2026-10-18", `daysAgo(n)`, `daysSince("2026-10-01")` |
 | `src/theme.ts` | `lightColors` + `darkColors` (same keys, type `Colors`; by job: green = selling, purple = utang…; light `background` warm, dark = dark grey), `radius`, `spacing`, `minTap` (48), `cardShadow`, `TextSize` + `textScales`, `formatPeso(n)` → "₱1,234.50" |
 | `src/i18n/` | `en.ts` (ALL words by screen; type `Translations`), `tl.ts` + `ceb.ts` (TODO, `PartialTranslations` from `types.ts`), `index.ts` (i18next init, `fallbackLng: "en"`, `LanguageSetting`, `LANGUAGES`, `resolveLanguage`; imported once in `_layout.tsx`), `i18next.d.ts` (typed keys). Screens: `const { t } = useTranslation()` |
