@@ -721,6 +721,9 @@ export default function Index() {
   // tourWanted = it should show; it only really shows while Sarry is NOT
   // locked (it used to appear on top of the lock screen)
   const [tourWanted, setTourWanted] = useState(false);
+  // The first tour on a new store is short (4 stops); Settings → Take the
+  // tour shows the whole one
+  const [tourShort, setTourShort] = useState(false);
   const { locked } = useAppLock();
   const tourOpen = tourWanted && !locked;
   const searchRef = useRef<View>(null);
@@ -953,10 +956,19 @@ export default function Index() {
     useCallback(() => {
       let timer: ReturnType<typeof setTimeout> | null = null;
       async function check() {
-        const done = (await getSetting(db, "tour_done")) === "1";
-        if (!done && !(await needsSetup(db))) {
-          timer = setTimeout(() => setTourWanted(true), 700);
+        // null = never toured (a new store); "0" = Settings → Take the tour
+        const saved = await getSetting(db, "tour_done");
+        if (saved === "1" || (await needsSetup(db))) {
+          return;
         }
+        // A new store waits until there's a product to point at: a tour of
+        // empty things (₱0, no products) teaches nothing
+        const firstTime = saved === null;
+        if (firstTime && (await getAllProducts(db)).length === 0) {
+          return;
+        }
+        setTourShort(firstTime);
+        timer = setTimeout(() => setTourWanted(true), 700);
       }
       check().catch((error) => console.log("Couldn't check the tour:", error));
       return () => {
@@ -978,7 +990,7 @@ export default function Index() {
   }
 
   // The tour's stops (null = a tip in the middle of the screen)
-  const tourSteps: TourStep[] = [
+  const fullTourSteps: TourStep[] = [
     // pose = what Sarry is doing at each stop
     { target: "search", title: t("tour.searchTitle"), text: t("tour.searchText"), scroll: true, pose: "searching" },
     { target: "money", title: t("tour.moneyTitle"), text: t("tour.moneyText"), scroll: true, pose: "cash" },
@@ -991,6 +1003,12 @@ export default function Index() {
     { target: "bell", title: t("tour.bellTitle"), text: t("tour.bellText"), pose: "worried" },
     { target: null, title: t("tour.doneTitle"), text: t("tour.doneText"), pose: "celebrate" },
   ];
+  // The first time: only what you need to start selling. Each stop is the
+  // same as in the full tour (the ones below are picked out of it).
+  const shortTargets = ["products", "scan", "tiles", null];
+  const tourSteps = tourShort
+    ? fullTourSteps.filter((stop) => shortTargets.includes(stop.target))
+    : fullTourSteps;
 
   // Show / hide the tour (TourHost in the root layout draws it over the app)
   useEffect(() => {
@@ -2254,8 +2272,20 @@ export default function Index() {
               actionLabel={t("home.addAsProduct", { name: search.trim() })}
               onAction={() => router.push({ pathname: "/add", params: { name: search.trim() } })}
             />
+          ) : products.length === 0 ? (
+            // A new store: two ways to start, right here (not "Tap Add" and a hunt)
+            <EmptyState
+              icon="cube-outline"
+              mascot="happy"
+              title={t("home.emptyTitle")}
+              message={t("home.emptyText")}
+              actionLabel={t("welcome.scanFirst")}
+              onAction={() => router.push("/add")}
+              secondLabel={t("welcome.pickCommon")}
+              onSecond={() => router.push("/essentials")}
+            />
           ) : (
-            <Text style={styles.empty}>{products.length === 0 ? t("home.noProducts") : t("home.nothingHere")}</Text>
+            <Text style={styles.empty}>{t("home.nothingHere")}</Text>
           )
         }
         // 3 small cards per row: many products fit on one screen (2 at big

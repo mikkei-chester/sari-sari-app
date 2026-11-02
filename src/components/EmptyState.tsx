@@ -24,6 +24,9 @@ type EmptyStateProps = {
   // The button's color = the screen's job (purple on Utang). Default green.
   actionColor?: "green" | "blue" | "red" | "purple" | "orange" | "grey";
   actionIcon?: MIconName; // optional icon in the button
+  // Optional: a second, outlined button under the first (a second way to start)
+  secondLabel?: string;
+  onSecond?: () => void;
   // Which Sarry to show. Without it, she's picked from the icon: a search →
   // thinking, all done (✓) → happy, anything else (an empty list) → sleeping.
   mascot?: MascotPose;
@@ -62,6 +65,15 @@ export default function EmptyState(props: EmptyStateProps) {
           color={props.actionColor ?? "green"}
           mIcon={props.actionIcon}
           onPress={props.onAction}
+          style={styles.button}
+        />
+      ) : null}
+      {props.secondLabel !== undefined && props.onSecond !== undefined ? (
+        <Button
+          title={props.secondLabel}
+          color={props.actionColor ?? "green"}
+          outline
+          onPress={props.onSecond}
           style={styles.button}
         />
       ) : null}
