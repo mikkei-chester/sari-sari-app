@@ -1018,6 +1018,7 @@ export const en = {
     sizeXlarge: "Extra large",
     language: "Language",
     languageSystem: "Same as the phone",
+    languageSoon: "Coming soon. Shows English for now.",
     preview: "Preview",
     previewLabel: "Sales today",
     previewText: "Coke Mismo ×2, SkyFlakes, Lucky Me! Pancit Canton",

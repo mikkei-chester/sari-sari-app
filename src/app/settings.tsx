@@ -607,6 +607,9 @@ export default function SettingsScreen() {
             icon="language-outline"
             tone="purple"
             title={choice.title}
+            // Tagalog and Bisaya aren't translated yet (src/i18n/tl.ts, ceb.ts
+            // are empty): say so, instead of a choice that shows English
+            subtitle={choice.value === "tl" || choice.value === "ceb" ? t("settings.languageSoon") : undefined}
             right={check(languageSetting === choice.value)}
             onPress={() => setLanguageSetting(choice.value)}
             last={index === languageChoices.length - 1}
