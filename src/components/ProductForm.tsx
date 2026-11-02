@@ -1,10 +1,10 @@
-import { useNavigation } from "expo-router";
+import { router, useNavigation } from "expo-router";
 import { NavigationAction, usePreventRemove } from "expo-router/react-navigation";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
@@ -13,11 +13,19 @@ import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import SnapPhotosCard from "@/components/SnapPhotosCard";
 import KeyboardSafe from "@/components/KeyboardSafe";
-import { DEFAULT_CATEGORIES, getUsedCategories, LOOSE_CATEGORY, NewProduct } from "@/db";
+import {
+  DEFAULT_CATEGORIES,
+  getActiveProductByBarcode,
+  getSetting,
+  getUsedCategories,
+  LOOSE_CATEGORY,
+  NewProduct,
+  setSetting,
+} from "@/db";
 import { scanOk } from "@/feedback";
 import { isStoreCode } from "@/labels";
 import { PACK_NAMES } from "@/packs";
-import { deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
+import { copyPhotoFile, deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
@@ -41,11 +49,42 @@ type ProductFormProps = {
   saveLabel: string;
   // Edit passes the product's id, so Snap photos are saved right away
   productId?: number;
+  // Add Product only: the form in 3 pages (1 find it: barcode and / or Snap
+  // photos, 2 name and price, 3 category and stock), saved as a draft while
+  // typing, so a closed app doesn't lose it. Edit leaves it out: one page.
+  steps?: boolean;
   // The screen decides what saving means (insert or update).
   // The form only calls it after every check passes. `snapFiles` = Snap
   // photos taken in Add Product (no id yet), for the screen to save with it.
   onSave: (product: NewProduct, snapFiles: string[]) => Promise<void>;
 };
+
+// Add Product's draft: everything typed and taken so far, kept in `settings`
+// while adding (src/openBasket.ts does the same for a basket)
+const DRAFT_KEY = "add_draft";
+type AddDraft = {
+  step: number;
+  findMode: "scan" | "snap";
+  name: string;
+  otherNames: string;
+  priceText: string;
+  costText: string;
+  category: string;
+  stockText: string;
+  lowStockText: string;
+  barcode: string;
+  trackStock: boolean;
+  photo: string | null;
+  pendingSnap: string[];
+  packOpen: boolean;
+  packName: string;
+  packPriceText: string;
+  packSellText: string;
+  packPiecesText: string;
+};
+
+// The 3 pages of Add Product, by number
+type Step = 1 | 2 | 3;
 
 // One form used by both the Add and Edit screens, so the checks live in one place.
 // v9 look: photo box + name/barcode on top, a money card with a live tubo
@@ -63,6 +102,15 @@ export default function ProductForm(props: ProductFormProps) {
   const [name, setName] = useState(props.initial ? props.initial.name : props.startName ?? "");
   // Add Product: Snap photos taken before the product exists (file names)
   const [pendingSnap, setPendingSnap] = useState<string[]>([]);
+  // Add Product in pages: which page (1-3), and how page 1 finds the item:
+  // "scan" = the barcode camera, "snap" = Snap photos (no barcode, or both)
+  const steps = props.steps === true;
+  const [step, setStep] = useState<Step>(1);
+  const [findMode, setFindMode] = useState<"scan" | "snap">("scan");
+  // A new number = a fresh barcode camera (it pauses after reading one code)
+  const [scanKey, setScanKey] = useState(0);
+  // The page scrolls back to the top on each new page
+  const scrollRef = useRef<ScrollView>(null);
   // Other names, as typed: "yelo, ice tubig" ("" = none)
   const [otherNames, setOtherNames] = useState(
     props.initial && props.initial.otherNames !== null ? props.initial.otherNames : ""
@@ -144,6 +192,10 @@ export default function ProductForm(props: ProductFormProps) {
     firstBarcode = props.startBarcode;
   }
   const [barcode, setBarcode] = useState(firstBarcode);
+  // Page 1: the code is settled (scanned, or typed + Use). Until then the
+  // camera keeps looking. Typing alone doesn't settle it, so the box
+  // doesn't jump away mid-typing.
+  const [barcodeLocked, setBarcodeLocked] = useState(firstBarcode !== "");
   // On = count the pieces (most products). Off = loose items like ice.
   const [trackStock, setTrackStock] = useState(props.initial ? props.initial.trackStock : props.startLoose !== true);
   // The photo's file name (null = no photo)
@@ -172,6 +224,50 @@ export default function ProductForm(props: ProductFormProps) {
       const message = error instanceof Error ? error.message : String(error);
       sarryAlert(t("form.couldntPhoto"), message);
     }
+  }
+
+  // Snap photos changed (Add). The first one also becomes the product photo
+  // when there's none yet: one camera round instead of two.
+  function handlePendingChange(files: string[]) {
+    setPendingSnap(files);
+    if (photo === null && files.length > 0) {
+      try {
+        setPhoto(copyPhotoFile(files[0]));
+      } catch (error) {
+        console.log("Couldn't copy the Snap photo:", error);
+      }
+    }
+  }
+
+  // Page 1: the inline camera read a code. Already in the store? Say so,
+  // and offer to open it instead of making a second one.
+  async function handleFoundCode(code: string) {
+    scanOk();
+    try {
+      const existing = await getActiveProductByBarcode(db, code);
+      if (existing !== null) {
+        sarryAlert(t("form.alreadyTitle"), t("form.alreadyMessage", { name: existing.name }), [
+          { text: t("form.scanAnother"), style: "cancel", onPress: () => setScanKey(scanKey + 1) },
+          {
+            text: t("form.openIt"),
+            onPress: () => router.replace({ pathname: "/product/[id]", params: { id: existing.id } }),
+          },
+        ]);
+        return;
+      }
+    } catch (error) {
+      console.log("Couldn't look up the barcode:", error);
+    }
+    setBarcode(code);
+    setBarcodeLocked(true);
+  }
+
+  // Page 1: forget the code and look again
+  function changeBarcode() {
+    setBarcode("");
+    setBarcodeLocked(false);
+    setFindMode("scan");
+    setScanKey(scanKey + 1);
   }
 
   // Is the camera popup open?
@@ -221,9 +317,23 @@ export default function ProductForm(props: ProductFormProps) {
   const navigation = useNavigation();
   // True from Save on: going back after saving must not ask
   const [saving, setSaving] = useState(false);
+  // The same, but a ref: Add goes back right after Save, often before the
+  // screen redrew with `saving` true, so the guard below checks this first
+  const savingRef = useRef(false);
   // Where the user was going, after choosing Discard
   const [leaveAction, setLeaveAction] = useState<NavigationAction | null>(null);
-  usePreventRemove(formNow !== formAtStart.current && !saving && leaveAction === null, ({ data }) => {
+  const changed = formNow !== formAtStart.current;
+  // Pages: Back (the phone's, or ←) goes to the page before first
+  const onLaterPage = steps && step > 1;
+  usePreventRemove((changed || onLaterPage) && !saving && leaveAction === null, ({ data }) => {
+    if (savingRef.current) {
+      navigation.dispatch(data.action); // saved: just leave
+      return;
+    }
+    if (onLaterPage) {
+      moveTo((step - 1) as Step);
+      return;
+    }
     sarryAlert(t("form.leaveTitle"), t("form.leaveMessage"), [
       { text: t("form.keepEditing"), style: "cancel" },
       {
@@ -231,6 +341,14 @@ export default function ProductForm(props: ProductFormProps) {
         style: "destructive",
         onPress: () => {
           forgetUnsavedPhoto();
+          // Snap photos taken for this new product go too (Edit saves its own
+          // right away, so it never has waiting ones)
+          for (const file of pendingSnap) {
+            deletePhotoFile(file);
+          }
+          if (steps) {
+            setSetting(db, DRAFT_KEY, null).catch((error) => console.log("Couldn't clear the draft:", error));
+          }
           setLeaveAction(data.action);
         },
       },
@@ -242,6 +360,129 @@ export default function ProductForm(props: ProductFormProps) {
       navigation.dispatch(leaveAction);
     }
   }, [leaveAction]);
+
+  // ─── Pages (Add Product) ────────────────────────────────────────────
+
+  function moveTo(next: Step) {
+    setStep(next);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }
+
+  // Next: each page checks only its own boxes
+  function goNext() {
+    if (step === 1) {
+      // Neither a barcode nor Snap photos: nothing can find it at the counter
+      if (barcode.trim() === "" && pendingSnap.length === 0) {
+        sarryAlert(t("form.nothingToFindTitle"), t("form.nothingToFindMessage"), [
+          { text: t("form.addPhotos"), style: "cancel", onPress: () => setFindMode("snap") },
+          { text: t("form.continueAnyway"), onPress: () => moveTo(2) },
+        ]);
+        return;
+      }
+      moveTo(2);
+      return;
+    }
+    // Page 2: a name and a price before going on
+    if (name.trim() === "") {
+      sarryAlert(t("form.missingName"), t("form.missingNameMessage"));
+      return;
+    }
+    const price = parsePeso(priceText);
+    if (isNaN(price) || price <= 0) {
+      sarryAlert(t("form.invalidPrice"), t("form.invalidPriceMessage"));
+      return;
+    }
+    moveTo(3);
+  }
+
+  // ─── The draft (Add Product) ───────────────────────────────────────
+
+  // false until the old draft was checked: the empty form must not be
+  // written over it before that. Edit (no pages) never keeps a draft.
+  const draftReadyRef = useRef(false);
+
+  // Once: a draft from an Add that didn't finish? Offer to continue it.
+  useEffect(() => {
+    if (!steps) {
+      return;
+    }
+    async function checkDraft() {
+      try {
+        const saved = await getSetting(db, DRAFT_KEY);
+        if (saved !== null) {
+          const draft: AddDraft = JSON.parse(saved);
+          const title =
+            draft.name.trim() !== "" ? t("form.draftTitle", { name: draft.name.trim() }) : t("form.draftTitleNoName");
+          sarryAlert(
+            title,
+            t("form.draftMessage"),
+            [
+              { text: t("form.draftStartOver"), style: "destructive", onPress: () => startOver(draft) },
+              { text: t("form.draftContinue"), onPress: () => continueDraft(draft) },
+            ],
+            { cancelable: false }
+          );
+          return; // ready after the answer
+        }
+      } catch (error) {
+        console.log("Couldn't read the draft:", error);
+      }
+      draftReadyRef.current = true;
+    }
+    checkDraft();
+  }, []);
+
+  // Start over: the draft's photos aren't needed anymore
+  function startOver(draft: AddDraft) {
+    if (draft.photo !== null) {
+      deletePhotoFile(draft.photo);
+    }
+    for (const file of draft.pendingSnap) {
+      deletePhotoFile(file);
+    }
+    setSetting(db, DRAFT_KEY, null).catch((error) => console.log("Couldn't clear the draft:", error));
+    draftReadyRef.current = true;
+  }
+
+  // Continue: put every box back the way it was
+  function continueDraft(draft: AddDraft) {
+    setStep(draft.step as Step);
+    setFindMode(draft.findMode);
+    setName(draft.name);
+    setOtherNames(draft.otherNames);
+    setPriceText(draft.priceText);
+    setCostText(draft.costText);
+    setCategory(draft.category);
+    setStockText(draft.stockText);
+    setLowStockText(draft.lowStockText);
+    setBarcode(draft.barcode);
+    setBarcodeLocked(draft.barcode !== "");
+    setTrackStock(draft.trackStock);
+    setPhoto(draft.photo);
+    setPendingSnap(draft.pendingSnap);
+    setPackOpen(draft.packOpen);
+    setPackName(draft.packName);
+    setPackPriceText(draft.packPriceText);
+    setPackSellText(draft.packSellText);
+    setPackPiecesText(draft.packPiecesText);
+    draftReadyRef.current = true;
+  }
+
+  // Keep the draft while typing: half a second after the last change (not on
+  // every letter). The `return` cancels the wait when something changes again.
+  useEffect(() => {
+    if (!steps || !draftReadyRef.current || saving || !changed) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      const draft: AddDraft = {
+        step, findMode, name, otherNames, priceText, costText, category, stockText, lowStockText, barcode,
+        trackStock, photo, pendingSnap, packOpen, packName, packPriceText, packSellText, packPiecesText,
+      };
+      setSetting(db, DRAFT_KEY, JSON.stringify(draft)).catch((error) => console.log("Couldn't keep the draft:", error));
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [formNow, step, findMode, saving]);
 
   async function handleSave() {
     // .trim() removes spaces at the start and end, so "   " counts as empty
@@ -304,6 +545,7 @@ export default function ProductForm(props: ProductFormProps) {
     }
 
     setSaving(true);
+    savingRef.current = true;
     try {
       await props.onSave({
         name: cleanName,
@@ -321,8 +563,12 @@ export default function ProductForm(props: ProductFormProps) {
         packPrice: savedPackPrice,
         otherNames: cleanOtherNames(otherNames),
       }, pendingSnap);
+      if (steps) {
+        await setSetting(db, DRAFT_KEY, null); // saved: no draft to continue
+      }
     } catch (error) {
       setSaving(false); // not saved: leaving asks again
+      savingRef.current = false;
       // `instanceof Error` checks it's a real Error object, so we can show
       // just its message ("This barcode is already on ...") without "Error:" in front
       const message = error instanceof Error ? error.message : String(error);
@@ -332,8 +578,170 @@ export default function ProductForm(props: ProductFormProps) {
 
   return (
     <KeyboardSafe>
-      <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
-        {/* ── Top: photo box + name + barcode ── */}
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        {/* Pages: "Step 1 of 3 · Find it" and three dots */}
+        {steps ? (
+          <View style={styles.stepHeader}>
+            <Text style={styles.stepText}>
+              {t("form.stepOf", { step: step })} · {step === 1 ? t("form.stepFind") : step === 2 ? t("form.stepName") : t("form.stepStock")}
+            </Text>
+            <View style={styles.stepDots}>
+              {[1, 2, 3].map((number) => (
+                <View key={number} style={[styles.stepDot, number <= step ? styles.stepDotOn : null]} />
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {/* Each page slides in from the right (220 ms, no bounce) */}
+        <Animated.View
+          key={steps ? step : 0}
+          entering={steps ? FadeInRight.duration(220) : undefined}
+          style={styles.sections}
+        >
+        {/* ── Page 1: find it (barcode and / or Snap photos) + the photo ── */}
+        {steps && step === 1 ? (
+          <>
+            {findMode === "scan" && !barcodeLocked ? (
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>{t("form.scanTitle")}</Text>
+                <Text style={styles.help}>{t("form.scanHint")}</Text>
+                {/* The camera, right on the page. Only while it's looking: the
+                    Snap camera can't run at the same time. */}
+                <View style={styles.cameraBox}>
+                  <BarcodeScanner key={scanKey} onScanned={handleFoundCode} />
+                </View>
+                <Text style={[styles.label, styles.labelGap]}>{t("form.typeCode")}</Text>
+                <View style={styles.inputRow}>
+                  <TextInput
+                    style={[styles.input, styles.flex1, styles.inputWithButton]}
+                    placeholder={t("form.barcodePlaceholder")}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="number-pad"
+                    value={barcode}
+                    onChangeText={setBarcode}
+                    onSubmitEditing={() => (barcode.trim() !== "" ? handleFoundCode(barcode.trim()) : null)}
+                    accessibilityLabel={t("form.barcode")}
+                  />
+                  <Pressable
+                    style={styles.useButton}
+                    onPress={() => (barcode.trim() !== "" ? handleFoundCode(barcode.trim()) : null)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.useText}>{t("form.useCode")}</Text>
+                  </Pressable>
+                </View>
+                <Pressable style={styles.switchLink} onPress={() => setFindMode("snap")} hitSlop={8} accessibilityRole="button">
+                  <SarryIcon name="camera" size={font(20)} />
+                  <Text style={styles.switchLinkText}>{t("form.noBarcode")}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {/* A code is settled: show it, with Change */}
+            {barcodeLocked ? (
+              <View style={[styles.card, styles.foundRow]}>
+                <Icon name="check-circle" size={font(22)} color={colors.green} />
+                <Text style={styles.foundText}>{t("form.barcodeFound", { code: barcode })}</Text>
+                <Pressable onPress={changeBarcode} hitSlop={8} accessibilityRole="button">
+                  <Text style={styles.switchLinkText}>{t("form.change")}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {/* With a barcode, Snap photos are a choice ("both" helps when the
+                barcode is torn or hard to scan) */}
+            {barcodeLocked && findMode === "scan" ? (
+              <Pressable style={[styles.card, styles.foundRow]} onPress={() => setFindMode("snap")} accessibilityRole="button">
+                <SarryIcon name="camera" size={font(22)} />
+                <View style={styles.flex1}>
+                  <Text style={styles.cardTitle}>{t("form.alsoSnap")}</Text>
+                  <Text style={styles.help}>{t("form.alsoSnapHint")}</Text>
+                </View>
+                <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
+
+            {findMode === "snap" ? (
+              <>
+                <SnapPhotosCard
+                  productId={null}
+                  pending={pendingSnap}
+                  onPendingChange={handlePendingChange}
+                  style={styles.snapCard}
+                />
+                {!barcodeLocked ? (
+                  <Pressable style={styles.switchLink} onPress={changeBarcode} hitSlop={8} accessibilityRole="button">
+                    <SarryIcon name="scan" size={font(20)} />
+                    <Text style={styles.switchLinkText}>{t("form.hasBarcode")}</Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : null}
+
+            {/* The product photo: from the first Snap photo, or its own */}
+            <View style={[styles.card, styles.foundRow]}>
+              <Pressable
+                style={[styles.photoBoxSmall, photo !== null ? styles.photoBoxFilled : null]}
+                onPress={handleTakePhoto}
+                accessibilityRole="button"
+                accessibilityLabel={photo !== null ? t("form.retake") : t("form.addPhoto")}
+              >
+                {photo !== null ? (
+                  <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
+                ) : (
+                  <SarryIcon name="camera" size={font(24)} />
+                )}
+              </Pressable>
+              <View style={styles.flex1}>
+                <Text style={styles.cardTitle}>{t("form.productPhoto")}</Text>
+                <Text style={styles.help}>{photo !== null ? t("form.photoTapRetake") : t("form.photoOptional")}</Text>
+              </View>
+              {photo !== null ? (
+                <Pressable
+                  onPress={() => {
+                    forgetUnsavedPhoto();
+                    setPhoto(null);
+                  }}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.removePhoto}>{t("form.removePhoto")}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </>
+        ) : null}
+
+        {/* ── Page 2: the name ── */}
+        {steps && step === 2 ? (
+          <View style={styles.card}>
+            <Text style={styles.label}>{t("form.name")}</Text>
+            <TextInput
+              style={styles.input}
+              placeholder={t("form.namePlaceholder")}
+              placeholderTextColor={colors.textMuted}
+              value={name}
+              onChangeText={setName}
+              autoFocus={name === ""}
+              accessibilityLabel={t("form.name")}
+            />
+            <Text style={[styles.label, styles.labelGap]}>{t("form.otherNames")}</Text>
+            <TextInput
+              style={styles.input}
+              placeholder={t("form.otherNamesPlaceholder")}
+              placeholderTextColor={colors.textMuted}
+              value={otherNames}
+              onChangeText={setOtherNames}
+              autoCapitalize="none"
+              accessibilityLabel={t("form.otherNames")}
+            />
+            <Text style={styles.otherNamesHint}>{t("form.otherNamesHint")}</Text>
+          </View>
+        ) : null}
+
+        {/* ── Top: photo box + name + barcode (one page: Edit) ── */}
+        {steps ? null : (
         <View style={styles.card}>
           <View style={styles.topRow}>
             {/* The photo box: tap to take (or retake) a photo. "Remove photo"
@@ -419,8 +827,10 @@ export default function ProductForm(props: ProductFormProps) {
           />
           <Text style={styles.otherNamesHint}>{t("form.otherNamesHint")}</Text>
         </View>
+        )}
 
         {/* ── Money: selling price, puhunan, the tubo line, the pack helper ── */}
+        {!steps || step === 2 ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t("form.money")}</Text>
           <View style={styles.twoColumns}>
@@ -580,8 +990,10 @@ export default function ProductForm(props: ProductFormProps) {
             </Animated.View>
           ) : null}
         </View>
+        ) : null}
 
         {/* ── Category: one sideways row of chips ── */}
+        {!steps || step === 3 ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t("form.category")}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
@@ -618,8 +1030,10 @@ export default function ProductForm(props: ProductFormProps) {
           ) : null}
           {looseNote ? <Text style={styles.help}>{t("form.looseNote")}</Text> : null}
         </View>
+        ) : null}
 
         {/* ── Stock ── */}
+        {!steps || step === 3 ? (
         <View style={styles.card}>
           {/* A Switch is an on/off toggle */}
           <View style={styles.switchRow}>
@@ -668,21 +1082,48 @@ export default function ProductForm(props: ProductFormProps) {
             </>
           ) : null}
         </View>
+        ) : null}
 
-        {/* ── No factory barcode: photos for Snap (recognized by the camera) ── */}
-        {barcode.trim() === "" || isStoreCode(barcode.trim()) ? (
+        {/* ── No factory barcode: photos for Snap (one page: Edit; pages
+            have them on page 1) ── */}
+        {!steps && (barcode.trim() === "" || isStoreCode(barcode.trim())) ? (
           <SnapPhotosCard
             productId={props.productId ?? null}
             pending={pendingSnap}
-            onPendingChange={setPendingSnap}
+            onPendingChange={handlePendingChange}
             style={styles.snapCard}
           />
         ) : null}
+        </Animated.View>
       </ScrollView>
 
-      {/* Save stays at the bottom of the screen, always in reach */}
+      {/* Save (or Back / Next) stays at the bottom of the screen, always in reach */}
       <View style={[styles.saveBar, { paddingBottom: 10 + insets.bottom }]}>
-        <Button title={props.saveLabel} mIcon="check-circle" color="green" size="big" onPress={handleSave} />
+        {steps ? (
+          <View style={styles.stepButtons}>
+            {step > 1 ? (
+              <Button
+                title={t("form.back")}
+                mIcon="arrow-back"
+                color="grey"
+                outline
+                size="big"
+                style={styles.backButton}
+                onPress={() => moveTo((step - 1) as Step)}
+              />
+            ) : null}
+            <Button
+              title={step < 3 ? t("form.next") : props.saveLabel}
+              mIcon={step < 3 ? "arrow-forward" : "check-circle"}
+              color="green"
+              size="big"
+              style={styles.flex1}
+              onPress={step < 3 ? goNext : handleSave}
+            />
+          </View>
+        ) : (
+          <Button title={props.saveLabel} mIcon="check-circle" color="green" size="big" onPress={handleSave} />
+        )}
       </View>
 
       {/* A Modal pops up over the whole screen while `visible` is true.
@@ -799,6 +1240,95 @@ function makeStyles({ colors, font }: Theme) {
     },
     snapCard: {
       marginBottom: 0, // the form's gap already spaces the cards
+    },
+    // The cards inside the sliding page, spaced like the screen's own gap
+    sections: {
+      gap: 10,
+    },
+    stepHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 4,
+    },
+    stepText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
+    stepDots: {
+      flexDirection: "row",
+      gap: 6,
+    },
+    stepDot: {
+      width: 22,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.greyBg,
+    },
+    stepDotOn: {
+      backgroundColor: colors.green,
+    },
+    cameraBox: {
+      height: 260,
+      marginTop: 10,
+      borderRadius: radius.medium,
+      overflow: "hidden",
+      backgroundColor: "#000",
+    },
+    useButton: {
+      paddingHorizontal: 14,
+      justifyContent: "center",
+      borderTopRightRadius: radius.small + 2,
+      borderBottomRightRadius: radius.small + 2,
+      backgroundColor: colors.green,
+    },
+    useText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.white,
+    },
+    switchLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 12,
+      paddingVertical: 4,
+    },
+    switchLinkText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.green,
+    },
+    foundRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    foundText: {
+      flex: 1,
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    photoBoxSmall: {
+      width: 64,
+      height: 64,
+      borderRadius: radius.medium,
+      borderWidth: 1.5,
+      borderStyle: "dashed",
+      borderColor: colors.green,
+      backgroundColor: colors.greenBg,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+    },
+    stepButtons: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    backButton: {
+      paddingHorizontal: 18,
     },
     otherNamesHint: {
       fontSize: font(12),

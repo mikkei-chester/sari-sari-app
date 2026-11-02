@@ -54,6 +54,7 @@ export default function AddProductScreen() {
 
   return (
     <ProductForm
+      steps={true}
       showStock={true}
       saveLabel={t("form.saveProduct")}
       startBarcode={params.barcode}
