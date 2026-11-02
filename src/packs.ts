@@ -4,7 +4,7 @@ import { Product } from "@/db";
 // Stock is always counted in PIECES; these only turn it into words.
 
 // The ready-made pack names in the product form (any other can be typed)
-export const PACK_NAMES = ["pack", "case", "box", "dozen", "bundle", "ream"];
+export const PACK_NAMES = ["case", "box", "pack", "dozen", "bundle"];
 
 // "case" → "cases", "box" → "boxes"; 1 stays as it is
 export function packWord(name: string, count: number): string {

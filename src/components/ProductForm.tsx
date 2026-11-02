@@ -24,7 +24,7 @@ import {
 } from "@/db";
 import { scanOk } from "@/feedback";
 import { isStoreCode } from "@/labels";
-import { PACK_NAMES } from "@/packs";
+import { PACK_NAMES, packWord } from "@/packs";
 import { copyPhotoFile, deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -304,6 +304,34 @@ export default function ProductForm(props: ProductFormProps) {
     !isNaN(packPrice) && packPrice > 0 && !isNaN(packPieces) && packPieces > 0
       ? Math.round((packPrice / packPieces) * 100) / 100
       : null;
+
+  // "I pay ₱480 for the case" ÷ 24 pieces = the puhunan for ONE, filled in
+  // by itself (no "Use" button). Only when both numbers make sense.
+  function fillCostFromPack(paidText: string, piecesText: string) {
+    const paid = parsePeso(paidText);
+    const pieces = parseInt(piecesText, 10);
+    if (!isNaN(paid) && paid > 0 && !isNaN(pieces) && pieces > 0) {
+      setCostText((Math.round((paid / pieces) * 100) / 100).toFixed(2));
+    }
+  }
+
+  function changePackPrice(text: string) {
+    setPackPriceText(text);
+    fillCostFromPack(text, packPiecesText);
+  }
+
+  function changePackPieces(text: string) {
+    setPackPiecesText(text);
+    fillCostFromPack(packPriceText, text);
+  }
+
+  // A dozen is always 12: fill it in
+  function choosePackName(name: string) {
+    setPackName(name);
+    if (name === "dozen") {
+      changePackPieces("12");
+    }
+  }
 
   // ─── Leaving without saving ─────────────────────────────────────────
 
@@ -891,22 +919,24 @@ export default function ProductForm(props: ProductFormProps) {
             </View>
           )}
 
-          {/* Bought a pack? pack price ÷ pieces = puhunan for one */}
+          {/* Comes in cases or boxes? Said as one sentence: "It comes in a
+              case of 24 pieces", then what you pay for one (fills the puhunan
+              in) and, if you like, a price for selling the whole case */}
           <Pressable style={styles.packToggle} onPress={() => setPackOpen(!packOpen)} accessibilityRole="button">
-            <Icon name="calculate" size={font(16)} color={colors.blue} />
+            <Icon name="inventory-2" size={font(16)} color={colors.blue} />
             <Text style={styles.packToggleText}>{t("form.packToggle")}</Text>
             <Icon name={packOpen ? "expand-less" : "expand-more"} size={font(18)} color={colors.blue} />
           </Pressable>
           {packOpen ? (
             <Animated.View entering={FadeIn.duration(200)} style={styles.packBox}>
-              {/* What the supplier calls one pack: case, box, dozen... */}
+              {/* "It comes in a (case) box pack dozen bundle" */}
               <Text style={styles.label}>{t("form.packName")}</Text>
               <View style={styles.packNames}>
                 {PACK_NAMES.map((name) => (
                   <Pressable
                     key={name}
                     style={[styles.packChip, packName === name ? styles.packChipOn : null]}
-                    onPress={() => setPackName(name)}
+                    onPress={() => choosePackName(name)}
                     accessibilityRole="button"
                     accessibilityState={{ selected: packName === name }}
                   >
@@ -914,41 +944,47 @@ export default function ProductForm(props: ProductFormProps) {
                   </Pressable>
                 ))}
               </View>
-              <View style={styles.twoColumns}>
-                {simpleMode ? null : (
-                <View style={styles.flex1}>
-                  <Text style={styles.label}>{t("form.packPrice")}</Text>
+              {/* "of [24] pieces" */}
+              <View style={styles.sentenceRow}>
+                <Text style={styles.sentenceText}>{t("form.packOf")}</Text>
+                <TextInput
+                  style={[styles.input, styles.piecesInput]}
+                  placeholder="24"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="number-pad"
+                  value={packPiecesText}
+                  onChangeText={changePackPieces}
+                  accessibilityLabel={t("form.packPiecesLabel", { name: packName })}
+                />
+                <Text style={styles.sentenceText}>{t("form.packPiecesWord")}</Text>
+              </View>
+              {!isNaN(packPieces) && packPieces >= 2 ? (
+                <Text style={styles.packSaved}>{t("form.packSaved", { names: packWord(packName, 2) })}</Text>
+              ) : null}
+
+              {/* "I pay ₱[480] for one case" → puhunan each, filled in */}
+              {!simpleMode && !isNaN(packPieces) && packPieces >= 2 ? (
+                <View style={styles.packSell}>
+                  <Text style={styles.label}>{t("form.packPrice", { name: packName })}</Text>
                   <View style={styles.moneyBox}>
                     <Text style={styles.peso}>₱</Text>
                     <TextInput
                       style={styles.moneyInput}
-                      placeholder="150"
+                      placeholder={t("form.optional")}
                       placeholderTextColor={colors.textMuted}
                       keyboardType="decimal-pad"
                       value={packPriceText}
-                      onChangeText={setPackPriceText}
+                      onChangeText={changePackPrice}
+                      accessibilityLabel={t("form.packPrice", { name: packName })}
                     />
                   </View>
+                  {packEach !== null ? (
+                    <Text style={styles.packSaved}>{t("form.packResult", { amount: formatPeso(packEach) })}</Text>
+                  ) : null}
                 </View>
-                )}
-                <View style={styles.flex1}>
-                  <Text style={styles.label}>{t("form.packPieces")}</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="10"
-                    placeholderTextColor={colors.textMuted}
-                    keyboardType="number-pad"
-                    value={packPiecesText}
-                    onChangeText={setPackPiecesText}
-                  />
-                </View>
-              </View>
-              {!isNaN(packPieces) && packPieces >= 2 ? (
-                <Text style={styles.packSaved}>
-                  {t("form.packSaved", { name: packName, count: packPieces })}
-                </Text>
               ) : null}
-              {/* Selling a whole pack at once (cigarettes, a tray of eggs) */}
+
+              {/* Selling a whole case at once (cigarettes, a tray of eggs) */}
               {!isNaN(packPieces) && packPieces >= 2 ? (
                 <View style={styles.packSell}>
                   <Text style={styles.label}>{t("form.packSell", { name: packName })}</Text>
@@ -956,9 +992,7 @@ export default function ProductForm(props: ProductFormProps) {
                     <Text style={styles.peso}>₱</Text>
                     <TextInput
                       style={styles.moneyInput}
-                      placeholder={
-                        !isNaN(priceNumber) && priceNumber > 0 ? String(Math.round(priceNumber * packPieces)) : "150"
-                      }
+                      placeholder={t("form.optional")}
                       placeholderTextColor={colors.textMuted}
                       keyboardType="decimal-pad"
                       value={packSellText}
@@ -968,23 +1002,9 @@ export default function ProductForm(props: ProductFormProps) {
                   </View>
                   <Text style={styles.packSaved}>
                     {packSellEach !== null && !isNaN(priceNumber) && priceNumber > 0
-                      ? t("form.packSellEach", { each: formatPeso(packSellEach), price: formatPeso(priceNumber) })
-                      : t("form.packSellHint", { name: packName })}
+                      ? t("form.packSellEach", { each: formatPeso(packSellEach), price: formatPeso(priceNumber), name: packName })
+                      : t("form.packSellHint")}
                   </Text>
-                </View>
-              ) : null}
-              {packEach !== null && !simpleMode ? (
-                <View style={styles.packResultRow}>
-                  <Text style={styles.packResult}>{t("form.packResult", { amount: formatPeso(packEach) })}</Text>
-                  <Button
-                    title={t("form.packUse")}
-                    color="blue"
-                    size="small"
-                    onPress={() => {
-                      setCostText(packEach.toFixed(2));
-                      setPackOpen(false);
-                    }}
-                  />
                 </View>
               ) : null}
             </Animated.View>
@@ -1432,7 +1452,22 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.blue,
     },
     packSell: {
-      marginTop: 10,
+      marginTop: 12,
+    },
+    // "of [24] pieces": words and the box on one line
+    sentenceRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    sentenceText: {
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    piecesInput: {
+      width: 80,
+      textAlign: "center",
     },
     packBox: {
       padding: 10,
@@ -1468,20 +1503,6 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.body,
       color: colors.blue,
       marginTop: 8,
-    },
-    packResultRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 8,
-      marginTop: 10,
-    },
-    packResult: {
-      flex: 1,
-      fontSize: font(14),
-      fontFamily: fonts.money,
-      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
-      color: colors.blue,
     },
     chipRow: {
       gap: 6,
