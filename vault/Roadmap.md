@@ -1,6 +1,6 @@
 ---
-updated: 2026-11-01
-last_commit: 507f332 (Start fresh: delete all products), branch feature/1.8
+updated: 2026-11-02
+last_commit: 327285b (Loose tag + Snap count fixes), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
@@ -10,7 +10,7 @@ last_commit: 507f332 (Start fresh: delete all products), branch feature/1.8
 
 ## Where we are
 **Version:** 1.7.0 / versionCode 11. A new preview APK was started 2026-11-01 for testing, not a release yet. Branch `feature/1.8` (the name only; it ships as 1.7.0). Last shipped: 1.5.0.
-**Next: Mikkei plans something big on Mon 2026-11-02. Not known yet: ask first.**
+**2026-11-02: Mikkei's test feedback (6 points). Done: Loose tag + Snap count fixes (not on phone yet). Waiting for picks: Add Item in steps, calmer product screen, livelier streak, page motion + optimistic saves (see [[2026-11-02]]).**
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.

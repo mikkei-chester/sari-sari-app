@@ -67,3 +67,9 @@ Mikkei picked all four ideas + slight phone tilt; no reviews until there are rea
 
 ## 2026-10-31: phone screenshots from Mikkei
 56 screenshots of nearly every screen (kept out of Git in `sarry_pics/`: they show the QR and store data). Asked for: consistent icons, faster Close, a soft press on main buttons, optimistic updates. Findings: [[UX audit 2026-10-31]] round 4.
+
+## 2026-11-02: references 9 and 10 (`reference/new-reference-9.webp`, `-10.webp`)
+Mikkei asked whether Sarry should go "iOS style" because screens feel cluttered for store owners.
+- 9 (mood app): a 7-day row of round day pills over the month as a grid of filled circles; one warm sentence as the headline. Use for the streak page (dots only, no faces: [[Sarry is the only character]] rule).
+- 10 (finance app): ONE big number per screen with smaller decimals, quick-amount chips (₱20 / ₱100 / Max), grouped rows in one card, a short segmented switch. Use for the product screen and selling by peso.
+- Decision: iOS principles, not the iOS look. See the dev log [[2026-11-02]].
