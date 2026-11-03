@@ -183,6 +183,8 @@ export default function PinPad(props: PinPadProps) {
     return (
       <Pressable
         onPress={keyProps.onPress}
+        // A round green ripple from the finger, as big as the key
+        android_ripple={{ color: "rgba(27, 127, 75, 0.22)", borderless: true, radius: keySize / 2 }}
         style={({ pressed }) => [
           styles.key,
           { width: keySize, height: keySize, borderRadius: keySize / 2 },

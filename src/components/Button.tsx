@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 
+import CheckDraw from "@/components/CheckDraw";
 import Gradient from "@/components/Gradient";
 import Icon, { MIconName } from "@/components/Icon";
 import PressableScale from "@/components/PressableScale";
@@ -114,7 +115,7 @@ export default function Button(props: ButtonProps) {
       {props.done === true ? (
         // The success morph: ✓ + "Saved", popping in quickly (150 ms)
         <Animated.View entering={ZoomIn.duration(150)} style={styles.doneRow}>
-          <Icon name="check-circle" size={font(size === "big" ? 22 : 19)} color={textColor} />
+          <CheckDraw size={font(size === "big" ? 22 : 19)} color={textColor} />
           <Text
             style={[
               styles.text,

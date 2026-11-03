@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import Sheet from "@/components/Sheet";
+import SlidingSegment from "@/components/SlidingSegment";
 import { addService, getSetting, setSetting } from "@/db";
 import { saleDone } from "@/feedback";
 import {
@@ -172,18 +173,19 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   return (
     <Sheet visible={open} title={t("services.title")} onClose={() => setOpen(false)}>
       {/* Cash-in · Cash-out · Load */}
-      <View style={styles.segment}>
-        {kinds.map((choice) => (
-          <Pressable
-            key={choice.value}
-            style={[styles.segmentItem, kind === choice.value ? styles.segmentOn : null]}
-            onPress={() => chooseKind(choice.value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: kind === choice.value }}
-          >
-            <Text style={[styles.segmentText, kind === choice.value ? styles.segmentTextOn : null]}>{choice.label}</Text>
-          </Pressable>
-        ))}
+      {/* The white pill slides to the kind you tap */}
+      <View style={styles.segmentWrap}>
+        <SlidingSegment
+          options={kinds}
+          value={kind}
+          onChange={chooseKind}
+          thumbColor={colors.card}
+          textColor={colors.textSoft}
+          textOnColor={colors.green}
+          radius={radius.small}
+          padding={4}
+          minHeight={40}
+        />
       </View>
 
       {/* GCash or Maya (load uses the load wallet) */}
@@ -299,29 +301,11 @@ function makeStyles({ colors, font }: Theme) {
     flex1: {
       flex: 1,
     },
-    segment: {
+    // The grey track behind the sliding pill
+    segmentWrap: {
       flexDirection: "row",
-      padding: 4,
       borderRadius: radius.medium,
       backgroundColor: colors.greyBg,
-    },
-    segmentItem: {
-      flex: 1,
-      minHeight: 40,
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: radius.small,
-    },
-    segmentOn: {
-      backgroundColor: colors.card,
-    },
-    segmentText: {
-      fontSize: font(14),
-      fontFamily: fonts.label,
-      color: colors.textSoft,
-    },
-    segmentTextOn: {
-      color: colors.green,
     },
     walletRow: {
       flexDirection: "row",

@@ -32,6 +32,7 @@ import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
 import Mascot from "@/components/Mascot";
 import SarrySays from "@/components/SarrySays";
 import Sheet from "@/components/Sheet";
+import SlidingSegment from "@/components/SlidingSegment";
 import { busiestRange, busyHourBars } from "@/busyHours";
 import { localDateText } from "@/dates";
 import { logSpeed } from "@/speedLog";
@@ -304,22 +305,22 @@ export default function TodayScreen() {
       <ScreenTip id="report" />
       {/* Today / 7 days / 30 days, and the ⓘ button */}
       <View style={styles.topRow}>
-        <View style={styles.segment}>
-          {[1, 7, 30].map((value) => {
-            const on = days === value;
-            const label = value === 1 ? t("report.today") : value === 7 ? t("report.week") : t("report.month");
-            return (
-              <Pressable
-                key={value}
-                style={[styles.segmentItem, on ? styles.segmentOn : null]}
-                onPress={() => setDays(value)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-              >
-                <Text style={[styles.segmentText, on ? styles.segmentTextOn : null]}>{label}</Text>
-              </Pressable>
-            );
-          })}
+        {/* The green pill slides to the period you tap */}
+        <View style={styles.segmentWrap}>
+        <SlidingSegment
+          options={[
+            { value: 1, label: t("report.today") },
+            { value: 7, label: t("report.week") },
+            { value: 30, label: t("report.month") },
+          ]}
+          value={days}
+          onChange={setDays}
+          thumbColor={colors.green}
+          textColor={colors.textSoft}
+          textOnColor={colors.white}
+          radius={999}
+          minHeight={34}
+        />
         </View>
         <Pressable onPress={explainNumbers} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("report.numbersTitle")}>
           <Icon name="info-outline" size={font(24)} color={colors.textMuted} />
@@ -747,30 +748,12 @@ function makeStyles({ colors, font }: Theme) {
       marginBottom: 8,
     },
     // v9 "Ulat Kita" look (design/stitch/v2/report.png)
-    segment: {
+    // The grey track behind the sliding pill
+    segmentWrap: {
       flex: 1,
       flexDirection: "row",
-      padding: 3,
       borderRadius: 999,
       backgroundColor: colors.greyBg,
-    },
-    segmentItem: {
-      flex: 1,
-      minHeight: 34, // grows with Large / Extra large text
-      borderRadius: 999,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    segmentOn: {
-      backgroundColor: colors.green,
-    },
-    segmentText: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.textSoft,
-    },
-    segmentTextOn: {
-      color: colors.white,
     },
     hero: {
       padding: 16,
