@@ -140,8 +140,8 @@ export default function ProductForm(props: ProductFormProps) {
   const [category, setCategory] = useState(
     props.initial && props.initial.category !== null ? props.initial.category : props.startCategory ?? ""
   );
-  // Is the "type a new category" box open?
-  const [customOpen, setCustomOpen] = useState(false);
+  // The category search box, as typed ("" = show every chip)
+  const [categorySearch, setCategorySearch] = useState("");
   // The chips to choose from: the ready-made ones + any made before
   const [categoryChoices, setCategoryChoices] = useState<string[]>(DEFAULT_CATEGORIES);
 
@@ -172,13 +172,25 @@ export default function ProductForm(props: ProductFormProps) {
   function chooseCategory(name: string) {
     const choosing = category !== name;
     setCategory(choosing ? name : "");
-    setCustomOpen(false);
+    setCategorySearch("");
     if (choosing && name === LOOSE_CATEGORY && trackStock) {
       setTrackStock(false);
       setLooseNote(true);
     } else {
       setLooseNote(false);
     }
+  }
+
+  // "+ Add "Frozen"": a category that isn't a chip yet becomes one, chosen
+  function addTypedCategory(typed: string) {
+    const name = typed.trim();
+    if (name === "") {
+      return;
+    }
+    if (!categoryChoices.includes(name)) {
+      setCategoryChoices([...categoryChoices, name]);
+    }
+    chooseCategory(name);
   }
 
   const [stockText, setStockText] = useState(props.initial ? String(props.initial.stock) : props.startStock ?? "");
@@ -604,6 +616,17 @@ export default function ProductForm(props: ProductFormProps) {
     }
   }
 
+  // The chips to show: every category, or only the ones the search matches.
+  // A chosen category that isn't in the list (an old product's own one)
+  // shows too, so it's never hidden.
+  const searchText = categorySearch.trim().toLowerCase();
+  const allCategories =
+    category !== "" && !categoryChoices.includes(category) ? [category, ...categoryChoices] : categoryChoices;
+  const shownCategories = allCategories.filter((name) => name.toLowerCase().includes(searchText));
+  // "+ Add" only when the typed name isn't already a category (any case)
+  const canAddTyped =
+    searchText !== "" && !allCategories.some((name) => name.toLowerCase() === searchText);
+
   return (
     <KeyboardSafe>
       <ScrollView ref={scrollRef} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
@@ -1012,42 +1035,48 @@ export default function ProductForm(props: ProductFormProps) {
         </View>
         ) : null}
 
-        {/* ── Category: one sideways row of chips ── */}
+        {/* ── Category: a search box, then every chip (wrapping, nothing
+            hidden off the side). No match = "+ Add" that name. ── */}
         {!steps || step === 3 ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t("form.category")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-            {categoryChoices.map((name) => (
+          <TextInput
+            style={[styles.input, styles.customInput]}
+            placeholder={t("form.categorySearch")}
+            placeholderTextColor={colors.textMuted}
+            value={categorySearch}
+            onChangeText={setCategorySearch}
+            onSubmitEditing={() => addTypedCategory(categorySearch)}
+            returnKeyType="done"
+            accessibilityLabel={t("form.categorySearch")}
+          />
+          <View style={styles.chipWrap}>
+            {shownCategories.map((name) => (
               <Pressable
                 key={name}
                 style={[styles.chip, category === name ? styles.chipActive : null]}
                 onPress={() => chooseCategory(name)}
+                hitSlop={4}
                 accessibilityRole="button"
                 accessibilityState={{ selected: category === name }}
               >
                 <Text style={[styles.chipText, category === name ? styles.chipTextActive : null]}>{name}</Text>
               </Pressable>
             ))}
-            {/* A category typed in that isn't in the list yet shows as chosen too */}
-            {category !== "" && !categoryChoices.includes(category) ? (
-              <View style={[styles.chip, styles.chipActive]}>
-                <Text style={[styles.chipText, styles.chipTextActive]}>{category}</Text>
-              </View>
+            {/* Typed something that isn't a category yet: add it */}
+            {canAddTyped ? (
+              <Pressable
+                style={[styles.chip, styles.chipAdd]}
+                onPress={() => addTypedCategory(categorySearch)}
+                hitSlop={4}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.chipText, styles.chipAddText]}>
+                  {t("form.addCategory", { name: categorySearch.trim() })}
+                </Text>
+              </Pressable>
             ) : null}
-            <Pressable style={styles.chip} onPress={() => setCustomOpen(true)} accessibilityRole="button">
-              <Text style={styles.chipText}>{t("form.other")}</Text>
-            </Pressable>
-          </ScrollView>
-          {customOpen ? (
-            <TextInput
-              style={[styles.input, styles.customInput]}
-              placeholder={t("form.newCategory")}
-              placeholderTextColor={colors.textMuted}
-              autoFocus
-              value={categoryChoices.includes(category) ? "" : category}
-              onChangeText={setCategory}
-            />
-          ) : null}
+          </View>
           {looseNote ? <Text style={styles.help}>{t("form.looseNote")}</Text> : null}
         </View>
         ) : null}
@@ -1504,9 +1533,21 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.blue,
       marginTop: 8,
     },
-    chipRow: {
-      gap: 6,
-      paddingTop: 8,
+    // All the category chips, wrapping onto as many lines as they need
+    chipWrap: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      paddingTop: 10,
+    },
+    // "+ Add "Frozen"": dashed, so it reads as "make a new one"
+    chipAdd: {
+      borderStyle: "dashed",
+      borderColor: colors.green,
+      backgroundColor: colors.greenBg,
+    },
+    chipAddText: {
+      color: colors.green,
     },
     chip: {
       minHeight: 32, // grows with Large / Extra large text
