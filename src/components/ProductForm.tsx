@@ -18,6 +18,7 @@ import {
   getActiveProductByBarcode,
   getSetting,
   getUsedCategories,
+  isPhotoInUse,
   LOOSE_CATEGORY,
   NewProduct,
   setSetting,
@@ -477,16 +478,22 @@ export default function ProductForm(props: ProductFormProps) {
     checkDraft();
   }, []);
 
-  // Start over: the draft's photos aren't needed anymore
-  function startOver(draft: AddDraft) {
-    if (draft.photo !== null) {
-      deletePhotoFile(draft.photo);
-    }
-    for (const file of draft.pendingSnap) {
-      deletePhotoFile(file);
-    }
-    setSetting(db, DRAFT_KEY, null).catch((error) => console.log("Couldn't clear the draft:", error));
+  // Start over: the draft's photos aren't needed anymore, unless a product
+  // already uses them (the app closed right after Save, before the draft was
+  // cleared: the product is saved, its photos must stay)
+  async function startOver(draft: AddDraft) {
     draftReadyRef.current = true;
+    const files = draft.photo !== null ? [draft.photo, ...draft.pendingSnap] : draft.pendingSnap;
+    try {
+      for (const file of files) {
+        if (!(await isPhotoInUse(db, file))) {
+          deletePhotoFile(file);
+        }
+      }
+      await setSetting(db, DRAFT_KEY, null);
+    } catch (error) {
+      console.log("Couldn't clear the draft:", error);
+    }
   }
 
   // Continue: put every box back the way it was

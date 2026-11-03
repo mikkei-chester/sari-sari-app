@@ -1673,6 +1673,19 @@ export async function getUnfinishedSales(
   }));
 }
 
+// Is this photo file used by a product (its photo, or a Snap photo)?
+// Add Product's "Start over" only deletes draft photos nobody uses: after a
+// crash the product may have been saved while its draft stayed behind.
+export async function isPhotoInUse(db: SQLiteDatabase, file: string): Promise<boolean> {
+  const row = await db.getFirstAsync<{ count: number }>(
+    `SELECT (SELECT COUNT(*) FROM products WHERE photo = ?)
+          + (SELECT COUNT(*) FROM snap_photos WHERE file = ?) AS count`,
+    file,
+    file
+  );
+  return row !== null && row.count > 0;
+}
+
 // Save one setting. null = remove it.
 // INSERT OR REPLACE: add the row, or replace it if the key is already there.
 export async function setSetting(db: SQLiteDatabase, key: string, value: string | null) {
