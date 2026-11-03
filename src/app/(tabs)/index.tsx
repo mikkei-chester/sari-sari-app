@@ -2010,11 +2010,15 @@ export default function Index() {
           {showTiles ? (
             <>
             <View style={styles.tileGrid} ref={tilesRef} collapsable={false}>
+              {/* `still`: no slide-in. Home is opened many times a day, and the
+                  slide could get stuck halfway (Fast Sell sat 25 px low,
+                  under Low stock: [[Fast Sell tile stuck lower than its row]]) */}
               {shownOps.slice(0, HOME_TILES).map((op, index) => (
-                <Tile key={op.title} index={index} {...op} compact />
+                <Tile key={op.title} index={index} {...op} compact still />
               ))}
               <Tile
                 compact
+                still
                 index={HOME_TILES}
                 icon="apps"
                 cartoon="more"
