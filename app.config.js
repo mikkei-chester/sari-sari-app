@@ -12,6 +12,9 @@ module.exports = ({ config }) => {
   return {
     ...config,
     name: "Sarry Dev",
+    // Its own link name: with the same "sarisariapp" as the real app, a
+    // widget button (sarisariapp://sell) made Android ask which app to open
+    scheme: "sarisariapp-dev",
     android: {
       ...config.android,
       package: "com.mikkei.sarry.dev",

@@ -20,3 +20,4 @@ Mikkei asked for a home screen widget. A widget needs native code (Android draws
 
 ## Why
 JSX for the widget fits how Sarry is written, the Expo plugin means no hand-made native folders, and the guard keeps Expo Go working.
+- Links: Sarry Dev has its own scheme `sarisariapp-dev` (app.config.js) and the widget builds its links with `Linking.createURL`, so with both apps installed a button never asks "Sarry or Sarry Dev?". Needs the next Sarry Dev build.

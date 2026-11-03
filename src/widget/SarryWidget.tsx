@@ -1,3 +1,4 @@
+import * as Linking from "expo-linking";
 import { FlexWidget, HexColor, TextWidget, WidgetRepresentation } from "react-native-android-widget";
 
 import i18n from "@/i18n";
@@ -20,9 +21,11 @@ function hex(color: string): HexColor {
   return color as HexColor;
 }
 
-// Links that open one screen of the app (app.json "scheme": "sarisariapp")
-const SELL_LINK = "sarisariapp://sell";
-const UTANG_LINK = "sarisariapp://customers";
+// Links that open one screen of THIS app. createURL uses this build's own
+// link name: "sarisariapp://sell" in Sarry, "sarisariapp-dev://sell" in
+// Sarry Dev (app.config.js), so a button never opens the other app.
+const SELL_LINK = Linking.createURL("sell");
+const UTANG_LINK = Linking.createURL("customers");
 
 function Widget(props: { data: WidgetData | null; colors: Colors }) {
   const colors = props.colors;
