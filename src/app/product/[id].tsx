@@ -36,7 +36,7 @@ import { categoryIcon } from "@/categoryIcon";
 import { keyTap } from "@/feedback";
 import { packBreakdown, packWord, RestockPreset, suggestRestock } from "@/packs";
 import { photoUri } from "@/photos";
-import { fonts, formatPeso, parsePeso, radius } from "@/theme";
+import { fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { isStoreCode } from "@/labels";
@@ -200,7 +200,7 @@ export default function ProductDetailScreen() {
   }
 
   async function handleSaveCount() {
-    const counted = parseInt(countText, 10);
+    const counted = parseCount(countText);
     if (isNaN(counted) || counted < 0) {
       sarryAlert(t("product.invalidCount"), t("product.invalidCountMessage"));
       return;

@@ -27,7 +27,7 @@ import { scanOk } from "@/feedback";
 import { isStoreCode } from "@/labels";
 import { PACK_NAMES, packWord } from "@/packs";
 import { copyPhotoFile, deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
-import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -305,7 +305,7 @@ export default function ProductForm(props: ProductFormProps) {
 
   // A whole pack's selling price ÷ pieces = what one piece costs in a pack
   const packSellNumber = parsePeso(packSellText);
-  const piecesInPack = parseInt(packPiecesText, 10);
+  const piecesInPack = parseCount(packPiecesText);
   let packSellEach: number | null = null;
   if (!isNaN(packSellNumber) && packSellNumber > 0 && !isNaN(piecesInPack) && piecesInPack >= 2) {
     packSellEach = Math.round((packSellNumber / piecesInPack) * 100) / 100;
@@ -313,7 +313,7 @@ export default function ProductForm(props: ProductFormProps) {
 
   // The pack helper: pack price ÷ pieces = puhunan for one
   const packPrice = parsePeso(packPriceText);
-  const packPieces = parseInt(packPiecesText, 10);
+  const packPieces = parseCount(packPiecesText);
   const packEach =
     !isNaN(packPrice) && packPrice > 0 && !isNaN(packPieces) && packPieces > 0
       ? Math.round((packPrice / packPieces) * 100) / 100
@@ -323,7 +323,7 @@ export default function ProductForm(props: ProductFormProps) {
   // by itself (no "Use" button). Only when both numbers make sense.
   function fillCostFromPack(paidText: string, piecesText: string) {
     const paid = parsePeso(paidText);
-    const pieces = parseInt(piecesText, 10);
+    const pieces = parseCount(piecesText);
     if (!isNaN(paid) && paid > 0 && !isNaN(pieces) && pieces > 0) {
       setCostText((Math.round((paid / pieces) * 100) / 100).toFixed(2));
     }
@@ -544,11 +544,11 @@ export default function ProductForm(props: ProductFormProps) {
     // Empty stock box means 0. Loose items: always 0 (not counted)
     let stock = 0;
     if (trackStock && stockText !== "") {
-      stock = parseInt(stockText, 10);
+      stock = parseCount(stockText);
     }
     let lowStockLevel = 0;
     if (trackStock) {
-      lowStockLevel = parseInt(lowStockText, 10);
+      lowStockLevel = parseCount(lowStockText);
     }
 
     // Check everything before saving. Stop at the first problem.

@@ -35,7 +35,7 @@ import {
 import { categoryIcon } from "@/categoryIcon";
 import { localDateText } from "@/dates";
 import { photoUri } from "@/photos";
-import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 import { showUndo } from "@/undo";
@@ -159,7 +159,7 @@ export default function ShoppingListScreen() {
   // Something typed by hand (a new thing the store doesn't sell yet)
   async function handleAddTyped() {
     const name = newName.trim();
-    const quantity = parseInt(newQuantity, 10);
+    const quantity = parseCount(newQuantity);
     if (name === "") {
       sarryAlert(t("shopping.missing"));
       return;

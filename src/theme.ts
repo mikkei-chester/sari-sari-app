@@ -173,6 +173,22 @@ export function formatPeso(value: number): string {
   return (negative ? "-₱" : "₱") + withCommas + cents;
 }
 
+// A typed number of PIECES → a whole number. parseInt alone reads "1,000"
+// as 1 (it stops at the comma), and many phone number pads have a comma key.
+//   "24" / "1,000" / " 12 " → 24 / 1000 / 12
+//   "1.5" / "12,5" / "abc" / "" → NaN (not a whole count: the screen says so)
+export function parseCount(text: string): number {
+  let clean = text.replace(/\s/g, "");
+  // Groups of ",000" = thousands commas
+  if (/^\d{1,3}(,\d{3})+$/.test(clean)) {
+    clean = clean.replace(/,/g, "");
+  }
+  if (!/^\d+$/.test(clean)) {
+    return NaN;
+  }
+  return parseInt(clean, 10);
+}
+
 // The opposite of formatPeso: a typed amount → a number, rounded to centavos.
 // parseFloat alone stops at the first comma: parseFloat("1,000") = 1, so a
 // ₱1,000 bayad would be saved as ₱1. Here:
