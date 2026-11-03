@@ -159,6 +159,7 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 | `ListRow` | Icon circle + title + subtitle + › or a right value | For settings-like lists |
 | `Sheet` | Bottom sheet with a handle, title and Close | For quick tasks (quantity, Bayad, details) |
 | `Header` | Section title | — |
+| `Button` press effects (2026-11-03) | Android ripple from the finger (`PressableScale` `ripple`, foreground): see-through white on filled, the button color at ~20% on outline; buttons are always clipped (`overflow: hidden`) so it keeps the corners. `done` + `doneTitle`: the success morph (✓ + "Saved", ZoomIn 150 ms) for ~0.45 s after a save. ListRow: faint green ripple | Only on clipped / square shapes: not on product cards or tiles (unclipped rounded corners, the count bubble sticks out) |
 | `EmptyState` | ONE card: Sarry (72) on the left + a bubble beside her (title in `fonts.title`, one line of what to do), optional full-width button under it in the screen's color (`actionColor`, `actionIcon`), and an optional second outlined one (`secondLabel`, `onSecond`) for a second way to start | Every empty list. Utang = purple "Add first customer". Empty Home = Scan your first item + Pick from common items |
 | `Toast` | Slides from the top, success (green) / error (red), optional action (UNDO, RESTOCK) | 2.5 s, 4.5 s with an action |
 | `Gradient` | Green or purple gradient | Hero cards only (money card, balance card, receipt background) |

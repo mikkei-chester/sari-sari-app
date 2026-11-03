@@ -475,7 +475,8 @@ export default function TodayScreen() {
       {/* GCash / Maya / load services in this period: what they earned */}
       {totals.serviceCount > 0 ? (
         <View style={styles.expenseCard}>
-          <View style={styles.expenseIcon}>
+          {/* Green tile: this is money earned (the expense card's red means money out) */}
+          <View style={[styles.expenseIcon, { backgroundColor: colors.greenBg }]}>
             <SarryIcon name="phone" size={font(24)} />
           </View>
           <Text style={[styles.expenseTitle, styles.flex1]}>
