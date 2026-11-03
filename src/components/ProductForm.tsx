@@ -53,7 +53,8 @@ type ProductFormProps = {
   // photos, 2 name and price, 3 category and stock), saved as a draft while
   // typing, so a closed app doesn't lose it. Edit leaves it out: one page.
   steps?: boolean;
-  // The screen decides what saving means (insert or update).
+  // The screen decides what saving means (insert or update). It must NOT
+  // go back itself: the form does that once saving went well.
   // The form only calls it after every check passes. `snapFiles` = Snap
   // photos taken in Add Product (no id yet), for the screen to save with it.
   onSave: (product: NewProduct, snapFiles: string[]) => Promise<void>;
@@ -357,19 +358,17 @@ export default function ProductForm(props: ProductFormProps) {
   const navigation = useNavigation();
   // True from Save on: going back after saving must not ask
   const [saving, setSaving] = useState(false);
-  // The same, but a ref: Add goes back right after Save, often before the
-  // screen redrew with `saving` true, so the guard below checks this first
-  const savingRef = useRef(false);
+  // Saved: go back, but only AFTER the screen redrew with `saving` true, so
+  // the guard below is already off. (Going back while it was on, and sending
+  // the back again from inside the guard, crashed Android's screen stack:
+  // [[ScreenStackFragment crash after Save]].)
+  const [saved, setSaved] = useState(false);
   // Where the user was going, after choosing Discard
   const [leaveAction, setLeaveAction] = useState<NavigationAction | null>(null);
   const changed = formNow !== formAtStart.current;
   // Pages: Back (the phone's, or ←) goes to the page before first
   const onLaterPage = steps && step > 1;
   usePreventRemove((changed || onLaterPage) && !saving && leaveAction === null, ({ data }) => {
-    if (savingRef.current) {
-      navigation.dispatch(data.action); // saved: just leave
-      return;
-    }
     if (onLaterPage) {
       moveTo((step - 1) as Step);
       return;
@@ -400,6 +399,12 @@ export default function ProductForm(props: ProductFormProps) {
       navigation.dispatch(leaveAction);
     }
   }, [leaveAction]);
+  // The same after Save: this runs after the redraw where the guard is off
+  useEffect(() => {
+    if (saved) {
+      router.back();
+    }
+  }, [saved]);
 
   // ─── Pages (Add Product) ────────────────────────────────────────────
 
@@ -585,7 +590,6 @@ export default function ProductForm(props: ProductFormProps) {
     }
 
     setSaving(true);
-    savingRef.current = true;
     try {
       await props.onSave({
         name: cleanName,
@@ -606,9 +610,9 @@ export default function ProductForm(props: ProductFormProps) {
       if (steps) {
         await setSetting(db, DRAFT_KEY, null); // saved: no draft to continue
       }
+      setSaved(true); // go back (the effect above, after the redraw)
     } catch (error) {
       setSaving(false); // not saved: leaving asks again
-      savingRef.current = false;
       // `instanceof Error` checks it's a real Error object, so we can show
       // just its message ("This barcode is already on ...") without "Error:" in front
       const message = error instanceof Error ? error.message : String(error);

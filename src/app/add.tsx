@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 
@@ -48,8 +48,8 @@ export default function AddProductScreen() {
         await linkShoppingToProduct(db, parseInt(params.shoppingId, 10), productId);
       }
     });
-    // Go back right away. The screen behind waits for the save, then reloads.
-    router.back();
+    // The form goes back by itself now (after its redraw). The screen behind
+    // waits for the save, then reloads.
   }
 
   return (

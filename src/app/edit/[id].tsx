@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
@@ -56,8 +56,8 @@ export default function EditProductScreen() {
         deletePhotoFile(oldPhoto);
       }
     });
-    // Back to the detail screen right away. It waits for the save, then reloads.
-    router.back();
+    // The form goes back to the detail screen by itself now (after its
+    // redraw). The detail screen waits for the save, then reloads.
   }
 
   if (!loaded) {
