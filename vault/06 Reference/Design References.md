@@ -73,3 +73,7 @@ Mikkei asked whether Sarry should go "iOS style" because screens feel cluttered 
 - 9 (mood app): a 7-day row of round day pills over the month as a grid of filled circles; one warm sentence as the headline. Use for the streak page (dots only, no faces: [[Sarry is the only character]] rule).
 - 10 (finance app): ONE big number per screen with smaller decimals, quick-amount chips (₱20 / ₱100 / Max), grouped rows in one card, a short segmented switch. Use for the product screen and selling by peso.
 - Decision: iOS principles, not the iOS look. See the dev log [[2026-11-02]].
+
+## 2026-11-03: phone screenshots from Mikkei
+- Home: Fast Sell tile stuck under Low stock → [[Fast Sell tile stuck lower than its row]]. The grey gear on the money card is Expo Go's own button.
+- Add Product step 3: categories should be easy to search → [[Category picker - search and wrap]].
