@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
 
 import Gradient from "@/components/Gradient";
 import Icon, { MIconName } from "@/components/Icon";
@@ -42,6 +43,10 @@ type ButtonProps = {
   style?: StyleProp<ViewStyle>;
   // What a screen reader says. Default: the title
   accessibilityLabel?: string;
+  // The success morph: while `done` is true the button shows ✓ + doneTitle
+  // ("Saved") instead, for a moment after its action worked
+  done?: boolean;
+  doneTitle?: string;
 };
 
 export default function Button(props: ButtonProps) {
@@ -67,6 +72,17 @@ export default function Button(props: ButtonProps) {
   } else if (props.onColor === "ghost") {
     textColor = colors.white;
   }
+  // The ripple from the finger: see-through white on filled buttons, the
+  // button's own color (faint) on outline ones. "33" at the end of a "#rrggbb"
+  // color = about 20% see-through.
+  let ripple: string | undefined = props.outline ? `${color}33` : "rgba(255, 255, 255, 0.28)";
+  if (props.disabled || color.length !== 7) {
+    ripple = props.disabled ? undefined : "rgba(255, 255, 255, 0.28)";
+  }
+  if (props.onColor === "solid") {
+    ripple = "rgba(27, 127, 75, 0.18)";
+  }
+
   // Filled green / purple buttons get a soft gradient behind the label
   const gradientTone =
     !props.outline && !props.disabled && props.onColor === undefined && (props.color === "green" || props.color === "purple")
@@ -77,6 +93,7 @@ export default function Button(props: ButtonProps) {
     <PressableScale
       onPress={props.onPress}
       soft={size === "big"} // the main button of a screen sinks a bit deeper
+      ripple={ripple}
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel ?? props.title}
       style={[
@@ -86,19 +103,36 @@ export default function Button(props: ButtonProps) {
         props.outline
           ? { backgroundColor: colors.card, borderColor: color }
           : { backgroundColor: color, borderColor: gradientTone !== null ? "transparent" : color },
-        gradientTone !== null ? styles.clip : null,
+        // Clipped always: the ripple (and the gradient) keep the rounded corners
+        styles.clip,
         props.onColor === "solid" ? { backgroundColor: colors.white, borderColor: colors.white } : null,
         props.onColor === "ghost" ? { backgroundColor: "transparent", borderColor: colors.white } : null,
         props.style,
       ]}
     >
       {gradientTone !== null ? <Gradient tone={gradientTone} style={StyleSheet.absoluteFill} /> : null}
-      {props.mIcon !== undefined ? (
+      {props.done === true ? (
+        // The success morph: ✓ + "Saved", popping in quickly (150 ms)
+        <Animated.View entering={ZoomIn.duration(150)} style={styles.doneRow}>
+          <Icon name="check-circle" size={font(size === "big" ? 22 : 19)} color={textColor} />
+          <Text
+            style={[
+              styles.text,
+              size === "big" ? styles.bigText : null,
+              size === "small" ? styles.smallText : null,
+              { color: textColor },
+            ]}
+          >
+            {props.doneTitle ?? props.title}
+          </Text>
+        </Animated.View>
+      ) : null}
+      {props.done !== true && props.mIcon !== undefined ? (
         <View style={props.title !== "" ? styles.icon : null}>
           <Icon name={props.mIcon} size={font(size === "big" ? 22 : size === "small" ? 16 : 19)} color={textColor} />
         </View>
       ) : null}
-      {props.cartoon !== undefined ? (
+      {props.done !== true && props.cartoon !== undefined ? (
         <View
           style={[
             props.outline ? null : styles.cartoonDisc,
@@ -108,7 +142,7 @@ export default function Button(props: ButtonProps) {
           <SarryIcon name={props.cartoon} size={font(size === "big" ? 22 : size === "small" ? 17 : 19)} />
         </View>
       ) : null}
-      {props.icon !== undefined ? (
+      {props.done !== true && props.icon !== undefined ? (
         <Ionicons
           name={props.icon}
           size={font(size === "big" ? 20 : size === "small" ? 15 : 17)}
@@ -116,16 +150,18 @@ export default function Button(props: ButtonProps) {
           style={props.title !== "" ? styles.icon : null}
         />
       ) : null}
-      <Text
-        style={[
-          styles.text,
-          size === "big" ? styles.bigText : null,
-          size === "small" ? styles.smallText : null,
-          { color: textColor },
-        ]}
-      >
-        {props.title}
-      </Text>
+      {props.done === true ? null : (
+        <Text
+          style={[
+            styles.text,
+            size === "big" ? styles.bigText : null,
+            size === "small" ? styles.smallText : null,
+            { color: textColor },
+          ]}
+        >
+          {props.title}
+        </Text>
+      )}
     </PressableScale>
   );
 }
@@ -133,6 +169,12 @@ export default function Button(props: ButtonProps) {
 // The styles, made from the theme (see useStyles in src/useTheme.tsx)
 function makeStyles({ font }: Theme) {
   return StyleSheet.create({
+    // ✓ + "Saved" side by side
+    doneRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
     base: {
       // 42 tall to look at; PressableScale's hitSlop adds 6 on each side,
       // so the TAP area is still 48+ (Design Brief)

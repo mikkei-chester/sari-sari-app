@@ -27,6 +27,10 @@ type PressableScaleProps = {
   // (see PRESS_IN_MS). Only the look is slow: the action runs the moment you let go.
   soft?: boolean;
   selected?: boolean; // a tab that's open now (for screen readers)
+  // Android's ripple from the finger, in this color (e.g. "rgba(255,255,255,0.28)").
+  // Only where the shape is clipped (Button) or square (ListRow): on a rounded
+  // card that isn't clipped, the ripple would show square corners.
+  ripple?: string;
 };
 
 // A Pressable that Reanimated can animate (made once, outside the component)
@@ -58,6 +62,8 @@ export default function PressableScale(props: PressableScaleProps) {
       style={[props.style, animatedStyle]}
       onPress={props.onPress}
       onLongPress={props.onLongPress}
+      // foreground: drawn over the content, so a gradient inside doesn't hide it
+      android_ripple={props.ripple !== undefined ? { color: props.ripple, foreground: true } : undefined}
       delayLongPress={HOLD_MS}
       disabled={props.disabled}
       hitSlop={props.hitSlop ?? 6}

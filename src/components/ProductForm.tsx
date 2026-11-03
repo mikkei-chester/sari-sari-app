@@ -364,6 +364,10 @@ export default function ProductForm(props: ProductFormProps) {
   // the back again from inside the guard, crashed Android's screen stack:
   // [[ScreenStackFragment crash after Save]].)
   const [saved, setSaved] = useState(false);
+  // The Save button shows "✓ Saved" (the success morph) just before going back
+  const [showSaved, setShowSaved] = useState(false);
+  // true from the moment saving starts (a ref: a quick double tap sees it at once)
+  const saveOnceRef = useRef(false);
   // Where the user was going, after choosing Discard
   const [leaveAction, setLeaveAction] = useState<NavigationAction | null>(null);
   const changed = formNow !== formAtStart.current;
@@ -537,6 +541,11 @@ export default function ProductForm(props: ProductFormProps) {
   }, [formNow, step, findMode, saving]);
 
   async function handleSave() {
+    // A second tap while saving (or during "✓ Saved") saves nothing more:
+    // without this, a double tap could add the product twice
+    if (saveOnceRef.current) {
+      return;
+    }
     // .trim() removes spaces at the start and end, so "   " counts as empty
     const cleanName = name.trim();
     // parseFloat keeps decimals: "12.50" -> 12.5
@@ -597,6 +606,7 @@ export default function ProductForm(props: ProductFormProps) {
     }
 
     setSaving(true);
+    saveOnceRef.current = true;
     try {
       await props.onSave({
         name: cleanName,
@@ -617,9 +627,13 @@ export default function ProductForm(props: ProductFormProps) {
       if (steps) {
         await setSetting(db, DRAFT_KEY, null); // saved: no draft to continue
       }
-      setSaved(true); // go back (the effect above, after the redraw)
+      // The success morph: "✓ Saved" on the button for a moment, then go back
+      // (the effect above, after the redraw)
+      setShowSaved(true);
+      setTimeout(() => setSaved(true), 450);
     } catch (error) {
       setSaving(false); // not saved: leaving asks again
+      saveOnceRef.current = false;
       // `instanceof Error` checks it's a real Error object, so we can show
       // just its message ("This barcode is already on ...") without "Error:" in front
       const message = error instanceof Error ? error.message : String(error);
@@ -1177,12 +1191,22 @@ export default function ProductForm(props: ProductFormProps) {
               mIcon={step < 3 ? "arrow-forward" : "check-circle"}
               color="green"
               size="big"
+              done={showSaved}
+              doneTitle={t("form.saved")}
               style={styles.flex1}
               onPress={step < 3 ? goNext : handleSave}
             />
           </View>
         ) : (
-          <Button title={props.saveLabel} mIcon="check-circle" color="green" size="big" onPress={handleSave} />
+          <Button
+            title={props.saveLabel}
+            mIcon="check-circle"
+            color="green"
+            size="big"
+            done={showSaved}
+            doneTitle={t("form.saved")}
+            onPress={handleSave}
+          />
         )}
       </View>
 

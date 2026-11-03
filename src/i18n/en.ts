@@ -154,6 +154,7 @@ export const en = {
     category: "Category",
     categorySearch: "Search, or type a new one (e.g. Frozen)",
     addCategory: "+ Add \"{{name}}\"",
+    saved: "Saved",
     stepOf: "Step {{step}} of 3",
     stepFind: "Find it",
     stepName: "Name and price",

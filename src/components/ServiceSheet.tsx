@@ -53,6 +53,8 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const [ruleOpen, setRuleOpen] = useState(false);
   const [ruleText, setRuleText] = useState("");
   const savingRef = useRef(false); // a double tap saves once
+  // "✓ Saved" on the button for a moment before the sheet closes
+  const [showSaved, setShowSaved] = useState(false);
 
   // Open: start clean (Cash-in, GCash), with the saved rule and markup
   useEffect(() => {
@@ -148,8 +150,13 @@ export default function ServiceSheet(props: ServiceSheetProps) {
         setSetting(db, LOAD_MARKUP_KEY, String(fee)).catch((error) => console.log("Couldn't save the markup:", error));
       }
       saleDone(); // the same "done" buzz as a sale
-      setOpen(false);
-      props.onSaved(id, t(`services.saved_${kind}`, { amount: formatPeso(amount), fee: formatPeso(fee), wallet: walletName }));
+      const message = t(`services.saved_${kind}`, { amount: formatPeso(amount), fee: formatPeso(fee), wallet: walletName });
+      setShowSaved(true);
+      setTimeout(() => {
+        setOpen(false);
+        setShowSaved(false);
+        props.onSaved(id, message);
+      }, 450);
     } catch (error) {
       console.error("Couldn't save the service:", error);
     }
@@ -278,6 +285,8 @@ export default function ServiceSheet(props: ServiceSheetProps) {
         color="green"
         size="big"
         disabled={!valid}
+        done={showSaved}
+        doneTitle={t("form.saved")}
         onPress={save}
         style={styles.saveButton}
       />

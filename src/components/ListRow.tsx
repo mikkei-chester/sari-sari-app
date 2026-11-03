@@ -86,6 +86,7 @@ export default function ListRow(props: ListRowProps) {
     return (
       <PressableScale
         style={rowStyle}
+        ripple="rgba(27, 127, 75, 0.12)" // a faint green ripple from the finger
         onPress={props.onPress}
         onLongPress={props.onLongPress}
         accessibilityLabel={
