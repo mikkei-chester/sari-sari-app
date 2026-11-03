@@ -18,6 +18,7 @@ import Celebration from "@/components/Celebration";
 import DialogHost from "@/components/DialogHost";
 import HeaderGlow from "@/components/HeaderGlow";
 import NotificationTaps from "@/components/NotificationTaps";
+import WidgetRefresh from "@/components/WidgetRefresh";
 import Opening from "@/components/Opening";
 import TourHost from "@/components/TourHost";
 import UndoToast from "@/components/UndoToast";
@@ -147,6 +148,8 @@ export default function RootLayout() {
             <Celebration />
             {/* A tapped reminder opens its screen */}
             <NotificationTaps />
+            {/* Keeps the home screen widget fresh (Android builds with the widget) */}
+            <WidgetRefresh />
             {/* Sarry's popups (sarryAlert), instead of Android's grey boxes */}
             {/* The feature tour, over the whole app (Home asks for it) */}
             <TourHost />

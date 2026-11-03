@@ -1,6 +1,6 @@
 {
   "name": "sari-sari-app",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "version": "1.0.0",
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
@@ -39,6 +39,7 @@
     "react-dom": "19.2.3",
     "react-i18next": "^17.1.0",
     "react-native": "0.86.3",
+    "react-native-android-widget": "^0.26.0",
     "react-native-fast-tflite": "^3.0.1",
     "react-native-gesture-handler": "~2.32.0",
     "react-native-nitro-image": "^0.15.2",

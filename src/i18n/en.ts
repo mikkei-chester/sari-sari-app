@@ -250,6 +250,19 @@ export const en = {
   },
 
   // First-time setup (src/app/welcome.tsx)
+  // The home screen widget (src/widget/SarryWidget.tsx)
+  widget: {
+    title: "Sarry · Today",
+    sold: "{{count}} sold",
+    sold_one: "1 sold",
+    low: "{{count}} low on stock",
+    low_one: "1 low on stock",
+    lowNone: "Stock is fine",
+    scan: "Scan to sell",
+    utang: "Utang",
+    open: "Open Sarry",
+  },
+
   welcome: {
     haveBackup: "I have a backup file",
     skip: "Skip",

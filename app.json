@@ -41,6 +41,24 @@
       "expo-sqlite",
       "expo-sharing",
       [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "SarryToday",
+              "label": "Sarry today",
+              "description": "Today's sales, low stock, Scan to sell and Utang",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Sarry uses the camera to scan barcodes.",
