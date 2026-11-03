@@ -3,6 +3,7 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
 import { findUnpaidEntries } from "@/utang";
+import { moneyMoves, ServiceKind, ServiceWallet } from "@/services";
 
 // The shape of a product inside the app.
 // `export` lets other files import it.
@@ -143,6 +144,21 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       amount REAL NOT NULL,
       from_drawer INTEGER NOT NULL DEFAULT 1,  -- 1 = paid with drawer cash
       spent_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- GCash / Maya cash-in and cash-out, and e-load (src/services.ts).
+    -- Not product sales: they move money between the drawer and a wallet.
+    -- drawer_change / wallet_change are worked out when saved (+ in, − out),
+    -- so the totals are simple sums.
+    CREATE TABLE IF NOT EXISTS services (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,             -- 'cashin' | 'cashout' | 'load'
+      wallet TEXT NOT NULL,           -- 'gcash' | 'maya' | 'load'
+      amount REAL NOT NULL,
+      fee REAL NOT NULL DEFAULT 0,    -- what the store earns
+      drawer_change REAL NOT NULL,
+      wallet_change REAL NOT NULL,
+      done_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
     -- v10: one receipt = one customer's basket (Scan to sell / Counter Mode).
@@ -1199,6 +1215,9 @@ export type SalesTotals = {
   cashExpected: number; // pesos - putOnUtang - gcash - maya + cash payments - expenses from the drawer
   profit: number; // (price - cost) × quantity, only for sales with a known cost
   pesosWithoutCost: number; // sales where the cost wasn't entered (not in profit)
+  serviceFees: number; // what GCash / Maya / load services earned
+  serviceCount: number; // how many services
+  serviceDrawer: number; // what services did to the drawer (+ cash-in / load, − cash-out)
   expenses: number; // all store expenses in the period
   expensesFromDrawer: number; // the expenses paid with drawer cash
   netProfit: number; // profit - expenses
@@ -1267,6 +1286,16 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     start
   );
 
+  // GCash / Maya / load services: their fees, and what they did to the drawer
+  const servicesRow = await db.getFirstAsync<{ fees: number; count: number; drawer: number }>(
+    `SELECT COALESCE(SUM(fee), 0) AS fees, COUNT(*) AS count, COALESCE(SUM(drawer_change), 0) AS drawer
+     FROM services
+     WHERE date(done_at, 'localtime') >= date('now', 'localtime', ?)`,
+    start
+  );
+  const serviceFees = servicesRow !== null ? servicesRow.fees : 0;
+  const serviceDrawer = servicesRow !== null ? servicesRow.drawer : 0;
+
   const pesos = salesRow !== null ? salesRow.pesos : 0;
   const paymentsReceived = paymentsRow !== null ? paymentsRow.paid : 0;
   const paymentsCash = paymentsRow !== null ? paymentsRow.cash : 0;
@@ -1289,15 +1318,20 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     // Cash that should be in the drawer from the period:
     // all sales − the ones on utang − the ones paid by GCash/Maya
     // + utang paid back IN CASH − expenses paid with drawer cash
+    // + what GCash / load services did to the drawer (cash-out takes cash out)
     cashExpected:
       Math.round(
-        (pesos - putOnUtang - salesGcash - salesMaya + paymentsCash - expensesFromDrawer) * 100
+        (pesos - putOnUtang - salesGcash - salesMaya + paymentsCash - expensesFromDrawer + serviceDrawer) * 100
       ) / 100,
     profit: profit,
     pesosWithoutCost: salesRow !== null ? Math.round(salesRow.without_cost * 100) / 100 : 0,
+    serviceFees: Math.round(serviceFees * 100) / 100,
+    serviceCount: servicesRow !== null ? servicesRow.count : 0,
+    serviceDrawer: Math.round(serviceDrawer * 100) / 100,
     expenses: Math.round(expenses * 100) / 100,
     expensesFromDrawer: Math.round(expensesFromDrawer * 100) / 100,
-    netProfit: Math.round((profit - expenses) * 100) / 100,
+    // Tubo on products + what services earned − expenses
+    netProfit: Math.round((profit + serviceFees - expenses) * 100) / 100,
   };
 }
 
@@ -1592,6 +1626,34 @@ export type Expense = {
   fromDrawer: boolean; // true = paid with cash from the drawer
   spentAt: string; // local time, e.g. "2026-10-18 14:05:00"
 };
+
+// ─── GCash / Maya / load services (src/services.ts) ────────────────
+
+// Save one service. Gives back its id (for UNDO).
+export async function addService(
+  db: SQLiteDatabase,
+  kind: ServiceKind,
+  wallet: ServiceWallet,
+  amount: number,
+  fee: number
+): Promise<number> {
+  const moves = moneyMoves(kind, amount, fee);
+  const result = await db.runAsync(
+    "INSERT INTO services (kind, wallet, amount, fee, drawer_change, wallet_change) VALUES (?, ?, ?, ?, ?, ?)",
+    kind,
+    wallet,
+    amount,
+    fee,
+    Math.round(moves.drawer * 100) / 100,
+    Math.round(moves.wallet * 100) / 100
+  );
+  return result.lastInsertRowId;
+}
+
+// UNDO after saving a service (or a mistake)
+export async function deleteService(db: SQLiteDatabase, serviceId: number) {
+  await db.runAsync("DELETE FROM services WHERE id = ?", serviceId);
+}
 
 export async function addExpense(
   db: SQLiteDatabase,

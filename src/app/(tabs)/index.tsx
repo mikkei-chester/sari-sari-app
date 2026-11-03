@@ -45,6 +45,7 @@ import { CartoonIconName } from "@/icons/cartoonIcons";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import EmptyState from "@/components/EmptyState";
+import ServiceSheet from "@/components/ServiceSheet";
 import Mascot, { MascotPose } from "@/components/Mascot";
 import SarryGreeting, { SarryReaction } from "@/components/SarryGreeting";
 import { BubbleKind } from "@/components/SpeechBubble";
@@ -79,6 +80,7 @@ import {
   SNAP_MIN,
   undoRestock,
   undoSale,
+  deleteService,
 } from "@/db";
 import { photoUri, takeProductPhoto } from "@/photos";
 import { logSpeed } from "@/speedLog";
@@ -697,6 +699,8 @@ export default function Index() {
   // Opens the More sheet. The sheet keeps its own open / closed state (see
   // MoreOpsSheet), so opening or closing it doesn't redraw all of Home.
   const openMoreRef = useRef<(() => void) | null>(null);
+  // Opens the GCash & load sheet (ServiceSheet sets it)
+  const openServicesRef = useRef<(() => void) | null>(null);
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
@@ -1535,6 +1539,15 @@ export default function Index() {
         setRestockPreset(undefined); // nothing picked yet
         setRestockPickerOpen(true);
       },
+    },
+    {
+      // GCash / Maya cash-in, cash-out and e-load: the quick sheet
+      icon: "phone-android",
+      cartoon: "phone",
+      title: t("services.tile"),
+      subtitle: t("services.tileSub"),
+      tone: "blue",
+      onPress: () => openServicesRef.current?.(),
     },
     {
       icon: "checklist",
@@ -2560,6 +2573,17 @@ export default function Index() {
 
       {/* The More tile: every fast operation, same big tiles */}
       <MoreOpsSheet ops={shownOps} openRef={openMoreRef} />
+      {/* GCash & load: saved → the drawer reloads, with UNDO */}
+      <ServiceSheet
+        openRef={openServicesRef}
+        onSaved={(serviceId, message) => {
+          loadAll();
+          showUndo(message, async () => {
+            await deleteService(db, serviceId);
+            await loadAll();
+          });
+        }}
+      />
     </KeyboardSafe>
   );
 }

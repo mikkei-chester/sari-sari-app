@@ -472,6 +472,19 @@ export default function TodayScreen() {
         </Pressable>
       </View>
 
+      {/* GCash / Maya / load services in this period: what they earned */}
+      {totals.serviceCount > 0 ? (
+        <View style={styles.expenseCard}>
+          <View style={styles.expenseIcon}>
+            <SarryIcon name="phone" size={font(24)} />
+          </View>
+          <Text style={[styles.expenseTitle, styles.flex1]}>
+            {t("services.reportLine", { count: totals.serviceCount })}
+          </Text>
+          <Text style={[styles.expenseAmount, { color: colors.green }]}>+{formatPeso(totals.serviceFees)}</Text>
+        </View>
+      ) : null}
+
       {/* Expenses in this period */}
       {totals.expenses > 0 ? (
         <Pressable style={styles.expenseCard} onPress={() => router.push("/expenses")} accessibilityRole="button">
@@ -541,10 +554,19 @@ export default function TodayScreen() {
           <Line label="Paid by Maya" amount={totals.salesMaya} sign="−" />
           <Line label="Utang paid back (cash)" amount={totals.paymentsCash} sign="+" />
           <Line label="Expenses from drawer" amount={totals.expensesFromDrawer} sign="−" />
+          {/* Services: + cash-in / load, − cash-out (the sign follows the total) */}
+          {totals.serviceCount > 0 ? (
+            <Line
+              label={t("services.detailCash")}
+              amount={Math.abs(totals.serviceDrawer)}
+              sign={totals.serviceDrawer >= 0 ? "+" : "−"}
+            />
+          ) : null}
           <Line label={isToday ? "In the drawer" : "Cash in"} amount={totals.cashExpected} total />
 
           <Text style={[styles.detailsTitle, styles.gapTop]}>Tubo</Text>
           <Line label="Profit on sales" amount={totals.profit} />
+          {totals.serviceCount > 0 ? <Line label={t("services.detailFees")} amount={totals.serviceFees} sign="+" /> : null}
           <Line label="Expenses (all)" amount={totals.expenses} sign="−" />
           <Line label="Net tubo" amount={totals.netProfit} total />
           <Pressable onPress={() => router.push("/expenses")} accessibilityRole="link">

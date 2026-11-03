@@ -250,6 +250,38 @@ export const en = {
   },
 
   // First-time setup (src/app/welcome.tsx)
+  // GCash / Maya cash-in, cash-out and e-load (src/components/ServiceSheet.tsx)
+  services: {
+    title: "GCash & load",
+    tile: "GCash & load",
+    tileSub: "Cash-in, cash-out, e-load",
+    cashin: "Cash-in",
+    cashout: "Cash-out",
+    load: "Load",
+    loadWallet: "Load wallet",
+    amount_cashin: "Amount to send",
+    amount_cashout: "Amount they sent",
+    amount_load: "Load amount",
+    fee: "Fee (cash)",
+    markup: "Your markup",
+    rule: "Fee: {{fee}} per ₱500",
+    ruleLabel: "Fee for every ₱500",
+    change: "Change",
+    takeCash: "Take {{amount}} cash",
+    giveCash: "Give {{amount}} cash",
+    walletMove: "{{wallet}} {{amount}}",
+    youEarn: "You earn {{amount}}",
+    feeTooBig: "The fee must be less than the amount.",
+    save: "Save",
+    saved_cashin: "Cash-in {{amount}} · fee {{fee}} ({{wallet}})",
+    saved_cashout: "Cash-out {{amount}} · fee {{fee}} ({{wallet}})",
+    saved_load: "Load {{amount}} · markup {{fee}}",
+    reportLine: "GCash & load: {{count}} done",
+    reportLine_one: "GCash & load: 1 done",
+    detailCash: "GCash & load (cash)",
+    detailFees: "GCash & load fees",
+  },
+
   // The home screen widget (src/widget/SarryWidget.tsx)
   widget: {
     title: "Sarry · Today",
