@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } 
 
 import Icon from "@/components/Icon";
 import { keyTap, scanError } from "@/feedback";
+import { notePinRight, notePinWrong, pinWaitSeconds } from "@/lock";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -42,6 +43,41 @@ export default function PinPad(props: PinPadProps) {
   const keySize = props.keySize ?? 64;
   // The "wrong after a pause" timer
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Too many wrong PINs: seconds left before the pad works again (0 = now)
+  const [waitLeft, setWaitLeft] = useState(0);
+
+  // Check mode: is there a wait (also after the app was closed)? While
+  // there is, count it down once a second. setInterval runs a function
+  // again and again until clearInterval stops it.
+  useEffect(() => {
+    if (props.check === undefined) {
+      return;
+    }
+    let stopped = false;
+    async function refresh() {
+      const left = await pinWaitSeconds();
+      if (!stopped) {
+        setWaitLeft(left);
+      }
+    }
+    refresh().catch(() => {});
+    const ticker = setInterval(() => {
+      refresh().catch(() => {});
+    }, 1000);
+    return () => {
+      stopped = true;
+      clearInterval(ticker);
+    };
+  }, []);
+
+  // A whole PIN was wrong: count it (the wait may start), then shake
+  function wrongAttempt() {
+    showWrong();
+    notePinWrong()
+      .then(() => pinWaitSeconds())
+      .then(setWaitLeft)
+      .catch((error) => console.log("Couldn't count the wrong PIN:", error));
+  }
   // The dots' sideways shake
   const shakeX = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.value }] }));
@@ -86,7 +122,8 @@ export default function PinPad(props: PinPadProps) {
   }
 
   async function addDigit(digit: string) {
-    if (pin.length >= MAX_LENGTH) {
+    // Too many wrong PINs: the digits do nothing until the wait is over
+    if (pin.length >= MAX_LENGTH || (props.check !== undefined && waitLeft > 0)) {
       return;
     }
     keyTap();
@@ -106,6 +143,7 @@ export default function PinPad(props: PinPadProps) {
     try {
       if (await props.check(next)) {
         setPin("");
+        notePinRight().catch(() => {});
         props.onSuccess();
         return;
       }
@@ -113,10 +151,10 @@ export default function PinPad(props: PinPadProps) {
       console.log("Couldn't check the PIN:", error);
     }
     if (next.length >= MAX_LENGTH) {
-      showWrong();
+      wrongAttempt();
     } else {
       // Maybe they're still typing a longer PIN: wait a moment first
-      timer.current = setTimeout(showWrong, WRONG_AFTER_MS);
+      timer.current = setTimeout(wrongAttempt, WRONG_AFTER_MS);
     }
   }
 
@@ -173,7 +211,10 @@ export default function PinPad(props: PinPadProps) {
       <Animated.View style={[styles.dots, shakeStyle]} accessibilityLabel={t("lock.pinDots", { count: pin.length })}>
         {dots}
       </Animated.View>
-      <Text style={[styles.wrongText, { opacity: wrong ? 1 : 0 }]}>{t("lock.wrongPin")}</Text>
+      {/* Wrong PIN, or (too many) how long to wait */}
+      <Text style={[styles.wrongText, { opacity: wrong || waitLeft > 0 ? 1 : 0 }]}>
+        {waitLeft > 0 ? t("lock.waitPin", { seconds: waitLeft }) : t("lock.wrongPin")}
+      </Text>
       {rows.map((row) => (
         <View key={row[0]} style={styles.row}>
           {row.map((digit) => (

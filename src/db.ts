@@ -1456,6 +1456,8 @@ export type DaySummary = {
   digitalPaid: number; // utang paid by GCash or Maya
   expenses: number; // all expenses that day
   expensesFromDrawer: number; // the ones paid with drawer cash
+  serviceDrawer: number; // GCash / load services' effect on the drawer (+ / −)
+  serviceFees: number; // what the services earned
 };
 
 // One row per day, oldest first.
@@ -1474,6 +1476,8 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
     expenses_from_drawer: number;
     digital_sales: number;
     digital_paid: number;
+    service_drawer: number;
+    service_fees: number;
   }>(
     `SELECT day,
             SUM(pesos) AS pesos,
@@ -1484,25 +1488,31 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
             SUM(expenses) AS expenses,
             SUM(expenses_from_drawer) AS expenses_from_drawer,
             SUM(digital_sales) AS digital_sales,
-            SUM(digital_paid) AS digital_paid
+            SUM(digital_paid) AS digital_paid,
+            SUM(service_drawer) AS service_drawer,
+            SUM(service_fees) AS service_fees
      FROM (
        SELECT date(sold_at, 'localtime') AS day, quantity * price_each AS pesos,
               quantity AS items, 1 AS sales, 0 AS put_on_utang, 0 AS utang_paid,
               0 AS expenses, 0 AS expenses_from_drawer,
               CASE WHEN method != 'cash' THEN quantity * price_each ELSE 0 END AS digital_sales,
-              0 AS digital_paid
+              0 AS digital_paid, 0 AS service_drawer, 0 AS service_fees
        FROM sales
        UNION ALL
-       SELECT date(created_at, 'localtime'), 0, 0, 0, amount, 0, 0, 0, 0, 0
+       SELECT date(created_at, 'localtime'), 0, 0, 0, amount, 0, 0, 0, 0, 0, 0, 0
        FROM utang_entries WHERE from_sale = 1
        UNION ALL
        SELECT date(paid_at, 'localtime'), 0, 0, 0, 0, amount, 0, 0, 0,
-              CASE WHEN method != 'cash' THEN amount ELSE 0 END
+              CASE WHEN method != 'cash' THEN amount ELSE 0 END, 0, 0
        FROM utang_payments
        UNION ALL
        SELECT date(spent_at, 'localtime'), 0, 0, 0, 0, 0, amount,
-              CASE WHEN from_drawer = 1 THEN amount ELSE 0 END, 0, 0
+              CASE WHEN from_drawer = 1 THEN amount ELSE 0 END, 0, 0, 0, 0
        FROM expenses
+       UNION ALL
+       -- GCash / Maya / load services: what they did to the drawer, and their fees
+       SELECT date(done_at, 'localtime'), 0, 0, 0, 0, 0, 0, 0, 0, 0, drawer_change, fee
+       FROM services
      )
      GROUP BY day
      ORDER BY day`
@@ -1520,6 +1530,8 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
       expensesFromDrawer: row.expenses_from_drawer,
       digitalSales: row.digital_sales,
       digitalPaid: row.digital_paid,
+      serviceDrawer: row.service_drawer,
+      serviceFees: row.service_fees,
     };
   });
 }

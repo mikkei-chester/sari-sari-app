@@ -1444,6 +1444,7 @@ export const en = {
 
   // The PIN popup, the lock screen, the Security screen
   lock: {
+    waitPin: "Too many wrong PINs. Try again in {{seconds}} s.",
     ownerPin: "Owner PIN",
     needsPin: "This needs the owner's PIN.",
     ok: "OK",
