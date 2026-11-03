@@ -56,6 +56,9 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const savingRef = useRef(false); // a double tap saves once
   // "✓ Saved" on the button for a moment before the sheet closes
   const [showSaved, setShowSaved] = useState(false);
+  // A wrong amount: the box shakes (the number changes = one shake)
+  const [amountShake, setAmountShake] = useState(0);
+  const [feeShake, setFeeShake] = useState(0);
 
   // Open: start clean (Cash-in, GCash), with the saved rule and markup
   useEffect(() => {
@@ -139,7 +142,16 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const walletName = wallet === "gcash" ? "GCash" : wallet === "maya" ? "Maya" : t("services.loadWallet");
 
   async function save() {
-    if (!valid || savingRef.current) {
+    if (savingRef.current) {
+      return;
+    }
+    // Not saveable: shake the box that's wrong (the reason shows under it)
+    if (!valid) {
+      if (isNaN(amount) || amount <= 0) {
+        setAmountShake(amountShake + 1);
+      } else {
+        setFeeShake(feeShake + 1);
+      }
       return;
     }
     savingRef.current = true;
@@ -216,6 +228,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
           keyboardType="decimal-pad"
           value={amountText}
           onChangeText={changeAmount}
+          shake={amountShake}
           containerStyle={styles.flex1}
         />
         <Input
@@ -225,6 +238,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
           keyboardType="decimal-pad"
           value={feeText}
           onChangeText={changeFee}
+          shake={feeShake}
           containerStyle={styles.flex1}
         />
       </View>
@@ -286,7 +300,6 @@ export default function ServiceSheet(props: ServiceSheetProps) {
         cartoon="phone"
         color="green"
         size="big"
-        disabled={!valid}
         done={showSaved}
         doneTitle={t("form.saved")}
         onPress={save}

@@ -35,6 +35,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 import SnapChoices from "@/components/SnapChoices";
 import SoldMark from "@/components/SoldMark";
+import Hop from "@/components/Hop";
 import {
   embedLiveFrame,
   findTopForLook,
@@ -819,7 +820,10 @@ export default function CounterMode() {
             </Pressable>
           ) : null}
         </View>
-        <Money value={total} size={38} color={colors.white} />
+        {/* Hops a little each time the total changes */}
+        <Hop trigger={total}>
+          <Money value={total} size={38} color={colors.white} />
+        </Hop>
       </Gradient>
 
       {/* This customer's list: the same item in one row, newest on top */}

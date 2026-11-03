@@ -82,6 +82,11 @@ export default function CustomerScreen() {
   // True while a utang or bayad is being saved, so a double tap saves only one.
   // A ref, not state: it changes at once, without waiting for a redraw.
   const savingRef = useRef(false);
+  // A wrong amount in Bayad / Add utang: why (under the box) and a shake count
+  const [payError, setPayError] = useState<string | null>(null);
+  const [payShake, setPayShake] = useState(0);
+  const [utangError, setUtangError] = useState<string | null>(null);
+  const [utangShake, setUtangShake] = useState(0);
 
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -290,7 +295,9 @@ export default function CustomerScreen() {
     const amount = parsePeso(amountText);
 
     if (isNaN(amount) || amount <= 0) {
-      sarryAlert(t("customer.invalidAmount"), t("customer.invalidAmountMessage"));
+      // The box shakes and says why (no popup to tap away)
+      setUtangError(t("customer.invalidAmountMessage"));
+      setUtangShake(utangShake + 1);
       return;
     }
     if (!(await okWithLimit(amount))) {
@@ -334,12 +341,15 @@ export default function CustomerScreen() {
     }
     const amount = parsePeso(paymentText);
 
+    // A wrong amount: the box shakes and says why (no popup to tap away)
     if (isNaN(amount) || amount <= 0) {
-      sarryAlert(t("customer.invalidPayment"), t("customer.invalidPaymentMessage"));
+      setPayError(t("customer.invalidPaymentMessage"));
+      setPayShake(payShake + 1);
       return;
     }
     if (amount > balance + 0.005) {
-      sarryAlert(t("customer.tooMuch"), t("customer.tooMuchMessage", { amount: formatPeso(balance) }));
+      setPayError(t("customer.tooMuchMessage", { amount: formatPeso(balance) }));
+      setPayShake(payShake + 1);
       return;
     }
 
@@ -969,7 +979,12 @@ export default function CustomerScreen() {
             placeholder="0.00"
             keyboardType="decimal-pad"
             value={paymentText}
-            onChangeText={setPaymentText}
+            onChangeText={(text) => {
+              setPaymentText(text);
+              setPayError(null); // typing again clears the reason
+            }}
+            shake={payShake}
+            error={payError}
             containerStyle={styles.flex1}
           />
           <Button
@@ -1186,7 +1201,12 @@ export default function CustomerScreen() {
           placeholder="0.00"
           keyboardType="decimal-pad"
           value={amountText}
-          onChangeText={setAmountText}
+          onChangeText={(text) => {
+            setAmountText(text);
+            setUtangError(null);
+          }}
+          shake={utangShake}
+          error={utangError}
           containerStyle={styles.gapBottom}
         />
         <Button title={t("customer.saveUtang")} mIcon="add" color="purple" outline onPress={handleAddUtang} />

@@ -20,6 +20,7 @@ import ScreenTip from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
 import SnapChoices from "@/components/SnapChoices";
 import SoldMark from "@/components/SoldMark";
+import Hop from "@/components/Hop";
 import {
   embedLiveFrame,
   findTopForLook,
@@ -1088,7 +1089,10 @@ export default function SellScreen() {
               {t("scanSell.items", { count: pieces })}
             </Text>
           </View>
-          <Text style={styles.total}>{formatPeso(total)}</Text>
+          {/* Hops a little each time the total changes (an item added or removed) */}
+          <Hop trigger={total}>
+            <Text style={styles.total}>{formatPeso(total)}</Text>
+          </Hop>
         </View>
 
         {showingPrice ? null : (

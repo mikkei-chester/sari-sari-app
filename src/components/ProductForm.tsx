@@ -13,6 +13,8 @@ import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import SnapPhotosCard from "@/components/SnapPhotosCard";
 import KeyboardSafe from "@/components/KeyboardSafe";
+import Chevron from "@/components/Chevron";
+import StepBar from "@/components/StepBar";
 import {
   DEFAULT_CATEGORIES,
   getActiveProductByBarcode,
@@ -661,11 +663,7 @@ export default function ProductForm(props: ProductFormProps) {
             <Text style={styles.stepText}>
               {t("form.stepOf", { step: step })} · {step === 1 ? t("form.stepFind") : step === 2 ? t("form.stepName") : t("form.stepStock")}
             </Text>
-            <View style={styles.stepDots}>
-              {[1, 2, 3].map((number) => (
-                <View key={number} style={[styles.stepDot, number <= step ? styles.stepDotOn : null]} />
-              ))}
-            </View>
+            <StepBar count={3} step={step} />
           </View>
         ) : null}
 
@@ -973,7 +971,7 @@ export default function ProductForm(props: ProductFormProps) {
           <Pressable style={styles.packToggle} onPress={() => setPackOpen(!packOpen)} accessibilityRole="button">
             <Icon name="inventory-2" size={font(16)} color={colors.blue} />
             <Text style={styles.packToggleText}>{t("form.packToggle")}</Text>
-            <Icon name={packOpen ? "expand-less" : "expand-more"} size={font(18)} color={colors.blue} />
+            <Chevron open={packOpen} size={font(18)} color={colors.blue} />
           </Pressable>
           {packOpen ? (
             <Animated.View entering={FadeIn.duration(200)} style={styles.packBox}>
@@ -1339,19 +1337,6 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.textSoft,
-    },
-    stepDots: {
-      flexDirection: "row",
-      gap: 6,
-    },
-    stepDot: {
-      width: 22,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: colors.greyBg,
-    },
-    stepDotOn: {
-      backgroundColor: colors.green,
     },
     cameraBox: {
       height: 260,

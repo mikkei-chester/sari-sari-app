@@ -33,6 +33,7 @@ import Mascot from "@/components/Mascot";
 import SarrySays from "@/components/SarrySays";
 import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
+import Chevron from "@/components/Chevron";
 import { busiestRange, busyHourBars } from "@/busyHours";
 import { localDateText } from "@/dates";
 import { logSpeed } from "@/speedLog";
@@ -544,7 +545,7 @@ export default function TodayScreen() {
         accessibilityState={{ expanded: showDetails }}
       >
         <Text style={styles.detailsToggleText}>{showDetails ? "Hide details" : "Show details"}</Text>
-        <Icon name={showDetails ? "expand-less" : "expand-more"} size={18} color={colors.green} />
+        <Chevron open={showDetails} size={18} color={colors.green} />
       </Pressable>
       {showDetails ? (
         <View style={styles.details}>

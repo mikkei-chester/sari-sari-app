@@ -1,5 +1,6 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import { fonts, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -17,6 +18,8 @@ type InputProps = TextInputProps & {
   error?: string | null; // shown in red under the box
   right?: ReactNode; // something at the right end, e.g. a Scan button
   containerStyle?: StyleProp<ViewStyle>; // layout from the screen, e.g. { flex: 1 }
+  // Change this number to shake the box once (a wrong amount), like the PIN dots
+  shake?: number;
 };
 
 export default function Input(props: InputProps) {
@@ -24,13 +27,27 @@ export default function Input(props: InputProps) {
   const styles = useStyles(makeStyles);
 
   // Take OUR props out; `...inputProps` = everything else, passed to the TextInput
-  const { label, prefix, error, right, containerStyle, style, ...inputProps } = props;
+  const { label, prefix, error, right, containerStyle, style, shake, ...inputProps } = props;
+
+  // The shake: a quick left-right-left (200 ms), only when `shake` changes
+  const shakeX = useSharedValue(0);
+  useEffect(() => {
+    if (shake !== undefined && shake > 0) {
+      shakeX.value = withSequence(
+        withTiming(-8, { duration: 50 }),
+        withTiming(8, { duration: 50 }),
+        withTiming(-5, { duration: 50 }),
+        withTiming(0, { duration: 50 })
+      );
+    }
+  }, [shake]);
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.value }] }));
   const hasError = error !== undefined && error !== null && error !== "";
 
   return (
     <View style={containerStyle}>
       {label !== undefined ? <Text style={styles.label}>{label}</Text> : null}
-      <View style={[styles.box, hasError ? styles.boxError : null]}>
+      <Animated.View style={[styles.box, hasError ? styles.boxError : null, shakeStyle]}>
         {prefix !== undefined ? <Text style={styles.prefix}>{prefix}</Text> : null}
         <TextInput
           placeholderTextColor={colors.textMuted}
@@ -39,7 +56,7 @@ export default function Input(props: InputProps) {
           style={[styles.input, style]}
         />
         {right}
-      </View>
+      </Animated.View>
       {hasError ? <Text style={styles.error}>{error}</Text> : null}
     </View>
   );
