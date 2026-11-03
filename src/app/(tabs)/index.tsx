@@ -725,9 +725,8 @@ export default function Index() {
   // tourWanted = it should show; it only really shows while Sarry is NOT
   // locked (it used to appear on top of the lock screen)
   const [tourWanted, setTourWanted] = useState(false);
-  // The first tour on a new store is short (4 stops); Settings → Take the
-  // tour shows the whole one
-  const [tourShort, setTourShort] = useState(false);
+  // The first-time "Want a quick look around?" was asked (once per Home)
+  const tourAskedRef = useRef(false);
   const { locked } = useAppLock();
   const tourOpen = tourWanted && !locked;
   const searchRef = useRef<View>(null);
@@ -965,14 +964,35 @@ export default function Index() {
         if (saved === "1" || (await needsSetup(db))) {
           return;
         }
-        // A new store waits until there's a product to point at: a tour of
-        // empty things (₱0, no products) teaches nothing
-        const firstTime = saved === null;
-        if (firstTime && (await getAllProducts(db)).length === 0) {
+        // Settings → Take the tour: start it
+        if (saved === "0") {
+          timer = setTimeout(() => setTourWanted(true), 700);
           return;
         }
-        setTourShort(firstTime);
-        timer = setTimeout(() => setTourWanted(true), 700);
+        // A new store: wait until there's a product to point at (a tour of
+        // ₱0 and no products teaches nothing), then ASK instead of starting
+        // by itself (Mikkei, 2026-11-03: it popped up out of nowhere)
+        if (tourAskedRef.current || (await getAllProducts(db)).length === 0) {
+          return;
+        }
+        tourAskedRef.current = true;
+        timer = setTimeout(() => {
+          sarryAlert(
+            t("tour.offerTitle"),
+            t("tour.offerText"),
+            [
+              {
+                text: t("tour.offerLater"),
+                style: "cancel",
+                onPress: () => {
+                  setSetting(db, "tour_done", "1").catch((error) => console.log("Couldn't save the tour:", error));
+                },
+              },
+              { text: t("tour.offerYes"), onPress: () => setTourWanted(true) },
+            ],
+            { cancelable: false }
+          );
+        }, 700);
       }
       check().catch((error) => console.log("Couldn't check the tour:", error));
       return () => {
@@ -1003,16 +1023,14 @@ export default function Index() {
     products.length > 0
       ? { target: "products", title: t("tour.productsTitle"), text: t("tour.productsText"), scroll: true, wide: true, pose: "restocking" }
       : { target: null, title: t("tour.productsTitle"), text: t("tour.productsEmptyText"), pose: "restocking" },
-    { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText"), pose: "scanning" },
+    // round: the Scan button is a circle, so the lit-up hole is one too
+    { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText"), pose: "scanning", round: true },
     { target: "bell", title: t("tour.bellTitle"), text: t("tour.bellText"), pose: "worried" },
     { target: null, title: t("tour.doneTitle"), text: t("tour.doneText"), pose: "celebrate" },
   ];
-  // The first time: only what you need to start selling. Each stop is the
-  // same as in the full tour (the ones below are picked out of it).
-  const shortTargets = ["products", "scan", "tiles", null];
-  const tourSteps = tourShort
-    ? fullTourSteps.filter((stop) => shortTargets.includes(stop.target))
-    : fullTourSteps;
+  // One tour, every stop (the 4-stop first tour skipped search, money and
+  // alerts, which looked broken)
+  const tourSteps = fullTourSteps;
 
   // Show / hide the tour (TourHost in the root layout draws it over the app)
   useEffect(() => {

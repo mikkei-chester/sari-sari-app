@@ -446,6 +446,10 @@ export const en = {
     skip: "Skip",
     done: "Start selling",
     again: "Take the tour",
+    offerTitle: "Want a quick look around?",
+    offerText: "Sarry can show you around Home in a minute: where the money, the products and Scan are.",
+    offerYes: "Show me",
+    offerLater: "Later",
     againHint: "Sarry shows you around Home again",
     searchTitle: "Find or scan",
     searchText: "Type a product's name, or tap Scan to find it by its barcode.",
@@ -461,7 +465,7 @@ export const en = {
     bellTitle: "Alerts",
     bellText: "A red dot means something needs you: low stock, utang due, a promise to pay, a backup.",
     doneTitle: "You're ready!",
-    doneText: "Take the tour again anytime in Settings. Happy selling!",
+    doneText: "Take the tour again anytime in Settings → Take the tour. Happy selling!",
   },
 
   // The animated opening (first open of the day)
