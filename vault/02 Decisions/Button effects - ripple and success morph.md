@@ -24,5 +24,5 @@ Native ripple is instant and costs nothing at the counter; the morph says "it wo
 ## Round 2 (same day): from UI Motion Prompts
 Mikkei sent https://nameless-water-00e7.z66nry86gf.workers.dev/ (a paid pack of 378 animation prompts; only the names were read, nothing copied). Picked by Sarry's rules (quick, no bounce or loops, by how often it's seen, a purpose for each):
 - Built: **Check Draw** (`CheckDraw` in "✓ Saved"), **Sliding Thumb** (`SlidingSegment`: Report Today / 7 / 30 days, GCash & load kind), **Key Ripple** (PIN keys).
-- Next if wanted: **Badge Hop** (Scan to sell total pops when an item is added), **Shake Input** (a wrong amount shakes instead of a popup).
+- Round 3 ("do more magic"): **Badge Hop** (`Hop`: Scan to sell / Counter Mode totals), **Shake Input** (`Input` `shake` + `error`: GCash & load, Bayad, Add utang; no popup), **Chevron Rotate** (`Chevron`), **Progress Steps** (`StepBar` in Add Product).
 - Not for Sarry: Glow Pulse (loops), Jelly Squish / Spring Press (bouncy), Magnetic Pull (needs a mouse), Confetti (Sarry has her own celebrations), Fly to Cart (slow at the counter).
