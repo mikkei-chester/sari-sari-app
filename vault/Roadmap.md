@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-03
-last_commit: 17d6139 (GCash & load step 1), branch feature/1.8
+last_commit: 7292a89 (parseCount), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
@@ -14,6 +14,7 @@ last_commit: 17d6139 (GCash & load step 1), branch feature/1.8
 **Also 2026-11-02: the audit's top 5 data-safety fixes are built ([[Sarry Audit 2026-11-02]]): utang-safe Last sale Undo, `parsePeso`, honest backups + separate Start fresh copy, unfinished basket comes back (`src/openBasket.ts`), restock toast; then credit instead of −₱ after a void, all-or-nothing Choose products, languages "coming soon". NOT tested on the phone yet. Left: audit risks 8, 10, 11.**
 **2026-11-03: simpler first run (2-step Welcome with Simple mode choice, empty Home with buttons, short first tour): [[First run - do first, read less]]. NOT tested on the phone yet. Next: the test pass on a new APK.**
 **2026-11-03 later: home screen widget built (needs a new build); store answers in [[Store answers 2026-11-03]]; GCash / load services step 1 built ([[GCash and load services]]); next: step 2 wallet balances.**
+**Before 1.8.0 ships, see [[Review 1.8.0]] (must-do: GCash step 3 history + delete, test pass on a new APK, open bugs, version bump).**
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
