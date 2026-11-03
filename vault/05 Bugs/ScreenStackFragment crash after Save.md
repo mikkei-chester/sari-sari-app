@@ -16,6 +16,7 @@ Blocking a back and re-sending it inside `beforeRemove` isn't fully supported by
 
 ## Fix
 `ProductForm` goes back by itself after a successful save, in a `useEffect` on `saved`, i.e. after the redraw where the guard is already off (the same pattern Discard uses with `leaveAction`). `add.tsx` and `edit/[id].tsx` don't call `router.back()` anymore. `savingRef` is gone.
+- Side risk from the crash: the product may be saved while its draft stays. "Start over" now keeps photos a product uses (`isPhotoInUse`).
 
 ⚠ Not tested on the phone yet.
 
