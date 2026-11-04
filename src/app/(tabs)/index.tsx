@@ -58,6 +58,7 @@ import { SarrySweeping, usePullRefresh } from "@/components/PullRefresh";
 import Sheet from "@/components/Sheet";
 import Toast from "@/components/Toast";
 import AmountChips from "@/components/AmountChips";
+import RollText from "@/components/RollText";
 import {
   CustomerWithBalance,
   getAllProducts,
@@ -499,9 +500,8 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
           <Text style={styles.gridPrice} numberOfLines={1} adjustsFontSizeToFit>
             {formatPeso(item.price)}
           </Text>
-          <Text style={[styles.gridStock, { color: stockColor }]} numberOfLines={1}>
-            {stockText}
-          </Text>
+          {/* Rolls to the new number right after a sale ("8 left" → "7 left") */}
+          <RollText text={stockText} style={[styles.gridStock, { color: stockColor }]} numberOfLines={1} />
         </View>
       </PressableScale>
     </Animated.View>
@@ -573,9 +573,11 @@ const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
           <Text style={styles.photoPrice} numberOfLines={1} adjustsFontSizeToFit>
             {formatPeso(item.price)}
           </Text>
-          <Text style={[styles.gridStock, { color: isSoldOut || isLow ? colors.red : colors.textSoft }]} numberOfLines={1}>
-            {stockText}
-          </Text>
+          <RollText
+            text={stockText}
+            style={[styles.gridStock, { color: isSoldOut || isLow ? colors.red : colors.textSoft }]}
+            numberOfLines={1}
+          />
         </View>
       </PressableScale>
     </View>

@@ -1,6 +1,13 @@
 import { useEffect, useRef } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  SlideInUp,
+  SlideOutUp,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Icon from "@/components/Icon";
@@ -37,12 +44,20 @@ export default function Toast(props: ToastProps) {
   const onHideRef = useRef(props.onHide);
   onHideRef.current = props.onHide;
 
-  // Hide after a while. A NEW message restarts the timer.
+  // With a button (UNDO): a thin bar along the bottom shrinks while the time
+  // runs out, so you can see how long UNDO is still there. 1 = full, 0 = gone.
+  const timeLeft = useSharedValue(1);
+  const barStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: timeLeft.value }] }));
+
+  // Hide after a while. A NEW message restarts the timer (and the bar).
   useEffect(() => {
     if (props.message === null) {
       return;
     }
     const showFor = props.action !== undefined ? SHOW_WITH_ACTION_MS : SHOW_MS;
+    // linear: it's a progress bar, time runs at an even speed
+    timeLeft.value = 1;
+    timeLeft.value = withTiming(0, { duration: showFor, easing: Easing.linear });
     const timer = setTimeout(() => onHideRef.current(), showFor);
     return () => clearTimeout(timer);
   }, [props.message, props.stamp]);
@@ -80,6 +95,8 @@ export default function Toast(props: ToastProps) {
             <Text style={styles.actionText}>{props.action.label}</Text>
           </Pressable>
         ) : null}
+        {/* How long UNDO is still there */}
+        {props.action !== undefined ? <Animated.View style={[styles.timeBar, barStyle]} /> : null}
       </View>
     </Animated.View>
   );
@@ -101,11 +118,22 @@ function makeStyles({ colors, font }: Theme) {
       paddingVertical: 10,
       paddingHorizontal: 14,
       borderRadius: radius.large,
+      overflow: "hidden", // keeps the time bar inside the rounded corners
       shadowColor: "#000",
       shadowOpacity: 0.15,
       shadowRadius: 12,
       shadowOffset: { width: 0, height: 4 },
       elevation: 6,
+    },
+    // The thin bar at the bottom that shrinks from the right as time runs out
+    timeBar: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: 3,
+      backgroundColor: "rgba(255, 255, 255, 0.55)",
+      transformOrigin: "left",
     },
     checkCircle: {
       width: 28,
