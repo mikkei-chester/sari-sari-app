@@ -57,6 +57,7 @@ import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import { SarrySweeping, usePullRefresh } from "@/components/PullRefresh";
 import Sheet from "@/components/Sheet";
 import Toast from "@/components/Toast";
+import AmountChips from "@/components/AmountChips";
 import {
   CustomerWithBalance,
   getAllProducts,
@@ -2433,6 +2434,15 @@ export default function Index() {
                   />
                   <Button title={t("product.sellShort")} color="green" onPress={sellTypedAmount} />
                 </View>
+                {/* One tap for a common amount (ice ₱10, rice ₱50...) */}
+                <AmountChips
+                  amounts={[5, 10, 20, 50]}
+                  value={amountText}
+                  onPick={(amount) => {
+                    setAmountText(String(amount));
+                    setAmountBad(null);
+                  }}
+                />
                 <Text style={styles.amountTitle}>{t("home.byPiece")}</Text>
               </View>
             ) : null}

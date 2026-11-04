@@ -8,6 +8,7 @@ import Button from "@/components/Button";
 import Input from "@/components/Input";
 import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
+import AmountChips from "@/components/AmountChips";
 import { addService, getSetting, setSetting } from "@/db";
 import { saleDone } from "@/feedback";
 import {
@@ -243,6 +244,13 @@ export default function ServiceSheet(props: ServiceSheetProps) {
           containerStyle={styles.flex1}
         />
       </View>
+
+      {/* One tap for a common amount (the fee fills in as if typed) */}
+      <AmountChips
+        amounts={kind === "load" ? [10, 20, 50, 100] : [100, 200, 500, 1000]}
+        value={amountText}
+        onPick={(amount) => changeAmount(String(amount))}
+      />
 
       {/* The fee rule, with Change (cash-in / cash-out only) */}
       {kind !== "load" ? (

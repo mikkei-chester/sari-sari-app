@@ -42,6 +42,7 @@ import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Sheet from "@/components/Sheet";
+import AmountChips from "@/components/AmountChips";
 import { photoUri } from "@/photos";
 import { cardShadow, fonts, formatPeso, minTap, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -996,6 +997,15 @@ export default function CustomerScreen() {
             onPress={() => setPaymentText(balance.toFixed(2))}
           />
         </View>
+        {/* One tap for a common amount (only ones up to what they owe) */}
+        <AmountChips
+          amounts={[20, 50, 100, 500].filter((amount) => amount <= balance)}
+          value={paymentText}
+          onPick={(amount) => {
+            setPaymentText(String(amount));
+            setPayError(null);
+          }}
+        />
         {/* GCash / Maya: show my QR, then write down their reference number */}
         {payMethod !== "cash" ? (
           <View style={styles.qrRow}>
