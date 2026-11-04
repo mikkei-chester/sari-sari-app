@@ -75,6 +75,8 @@ export default function CustomersScreen() {
   // The "New customer" sheet
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState("");
+  // No name typed: the box shakes and says why (no popup)
+  const [nameBad, setNameBad] = useState<{ message: string; count: number } | null>(null);
 
   async function loadCustomers() {
     try {
@@ -99,7 +101,7 @@ export default function CustomersScreen() {
   async function handleAdd() {
     const cleanName = newName.trim();
     if (cleanName === "") {
-      sarryAlert(t("utang.missingName"), t("utang.missingNameMessage"));
+      setNameBad((before) => ({ message: t("utang.missingNameMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
     try {
@@ -447,7 +449,12 @@ export default function CustomersScreen() {
           label={t("utang.name")}
           placeholder={t("utang.namePlaceholder")}
           value={newName}
-          onChangeText={setNewName}
+          onChangeText={(text) => {
+            setNewName(text);
+            setNameBad(null);
+          }}
+          shake={nameBad !== null ? nameBad.count : 0}
+          error={nameBad !== null ? nameBad.message : null}
           autoFocus
           // The keyboard's Enter/Done key also saves
           onSubmitEditing={handleAdd}

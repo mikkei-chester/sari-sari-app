@@ -71,6 +71,9 @@ export default function ProductDetailScreen() {
   // Is the Photos for Snap sheet open?
   const [snapOpen, setSnapOpen] = useState(false);
   const [countText, setCountText] = useState("");
+  // A wrong amount / count: the box shakes and says why (no popup)
+  const [amountBad, setAmountBad] = useState<{ message: string; count: number } | null>(null);
+  const [countBad, setCountBad] = useState<{ message: string; count: number } | null>(null);
   // Restock: the picker, with this product already picked
   const [restockPreset, setRestockPreset] = useState<RestockPreset[] | null>(null);
 
@@ -118,7 +121,7 @@ export default function ProductDetailScreen() {
     }
     const amount = parsePeso(amountText);
     if (isNaN(amount) || amount <= 0) {
-      sarryAlert(t("product.invalidAmount"), t("product.invalidAmountMessage"));
+      setAmountBad((before) => ({ message: t("product.invalidAmountMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
 
@@ -202,7 +205,7 @@ export default function ProductDetailScreen() {
   async function handleSaveCount() {
     const counted = parseCount(countText);
     if (isNaN(counted) || counted < 0) {
-      sarryAlert(t("product.invalidCount"), t("product.invalidCountMessage"));
+      setCountBad((before) => ({ message: t("product.invalidCountMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
 
@@ -415,7 +418,12 @@ export default function ProductDetailScreen() {
                 placeholder="10"
                 keyboardType="decimal-pad"
                 value={amountText}
-                onChangeText={setAmountText}
+                onChangeText={(text) => {
+                  setAmountText(text);
+                  setAmountBad(null);
+                }}
+                shake={amountBad !== null ? amountBad.count : 0}
+                error={amountBad !== null ? amountBad.message : null}
                 containerStyle={styles.flex1}
               />
               <Button title={t("product.sellShort")} color="green" style={styles.amountButton} onPress={handleSellAmount} />
@@ -505,7 +513,12 @@ export default function ProductDetailScreen() {
             keyboardType="number-pad"
             autoFocus
             value={countText}
-            onChangeText={setCountText}
+            onChangeText={(text) => {
+              setCountText(text);
+              setCountBad(null);
+            }}
+            shake={countBad !== null ? countBad.count : 0}
+            error={countBad !== null ? countBad.message : null}
           />
           <Button title={t("product.save")} color="blue" style={styles.sheetButton} onPress={handleSaveCount} />
         </Sheet>

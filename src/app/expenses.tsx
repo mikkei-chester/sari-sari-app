@@ -9,6 +9,7 @@ import Button from "@/components/Button";
 import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
+import Shake from "@/components/Shake";
 import { addExpense, deleteWithUndo, Expense, getExpenses, putBack } from "@/db";
 import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -28,6 +29,9 @@ export default function ExpensesScreen() {
   // The "new expense" boxes
   const [description, setDescription] = useState("");
   const [amountText, setAmountText] = useState("");
+  // No description / a wrong amount: the box shakes and says why (no popup)
+  const [descBad, setDescBad] = useState<{ message: string; count: number } | null>(null);
+  const [amountBad, setAmountBad] = useState<{ message: string; count: number } | null>(null);
   // On = paid with cash from the drawer (lowers Cash expected)
   const [fromDrawer, setFromDrawer] = useState(true);
 
@@ -51,11 +55,11 @@ export default function ExpensesScreen() {
     const amount = parsePeso(amountText);
 
     if (cleanDescription === "") {
-      sarryAlert(t("expenses.missingDescription"), t("expenses.missingDescriptionMessage"));
+      setDescBad((before) => ({ message: t("expenses.missingDescriptionMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
     if (isNaN(amount) || amount <= 0) {
-      sarryAlert(t("common.invalidAmount"), t("expenses.invalidAmountMessage"));
+      setAmountBad((before) => ({ message: t("expenses.invalidAmountMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
 
@@ -90,24 +94,36 @@ export default function ExpensesScreen() {
     <KeyboardSafe style={styles.screen}>
       <Card>
         <Text style={styles.cardTitle}>New expense</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="What for? (kuryente, transport, plastic...)"
-          placeholderTextColor={colors.textMuted}
-          value={description}
-          onChangeText={setDescription}
-        />
-        <View style={styles.row}>
+        <Shake trigger={descBad !== null ? descBad.count : 0}>
           <TextInput
-            style={[styles.input, styles.amountInput]}
-            placeholder="₱ amount"
+            style={[styles.input, descBad !== null ? { borderColor: colors.red } : null]}
+            placeholder="What for? (kuryente, transport, plastic...)"
             placeholderTextColor={colors.textMuted}
-            keyboardType="decimal-pad"
-            value={amountText}
-            onChangeText={setAmountText}
+            value={description}
+            onChangeText={(text) => {
+              setDescription(text);
+              setDescBad(null);
+            }}
           />
+        </Shake>
+        {descBad !== null ? <Text style={styles.badText}>{descBad.message}</Text> : null}
+        <View style={styles.row}>
+          <Shake trigger={amountBad !== null ? amountBad.count : 0} style={styles.amountInput}>
+            <TextInput
+              style={[styles.input, amountBad !== null ? { borderColor: colors.red } : null]}
+              placeholder="₱ amount"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="decimal-pad"
+              value={amountText}
+              onChangeText={(text) => {
+                setAmountText(text);
+                setAmountBad(null);
+              }}
+            />
+          </Shake>
           <Button title="Add" mIcon="add" color="red" style={styles.gapLeft} onPress={handleAdd} />
         </View>
+        {amountBad !== null ? <Text style={styles.badText}>{amountBad.message}</Text> : null}
         <View style={styles.switchRow}>
           <Text style={styles.switchText}>
             Paid from the drawer{"\n"}
@@ -156,6 +172,13 @@ function makeStyles({ colors, font }: Theme) {
     screen: {
       flex: 1,
       padding: 16,
+    },
+    // The reason under a wrong box, in red
+    badText: {
+      marginTop: 4,
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.red,
     },
     input: {
       color: colors.text,

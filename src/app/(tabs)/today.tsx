@@ -34,6 +34,7 @@ import SarrySays from "@/components/SarrySays";
 import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
 import Chevron from "@/components/Chevron";
+import Shake from "@/components/Shake";
 import { busiestRange, busyHourBars } from "@/busyHours";
 import { localDateText } from "@/dates";
 import { logSpeed } from "@/speedLog";
@@ -88,6 +89,9 @@ export default function TodayScreen() {
   const [story, setStory] = useState<{ difference: number } | null>(null);
   const [startText, setStartText] = useState("");
   const [drawerText, setDrawerText] = useState("");
+  // A wrong starting change / count: the box shakes and says why (no popup)
+  const [startBad, setStartBad] = useState<{ message: string; count: number } | null>(null);
+  const [countBad, setCountBad] = useState<{ message: string; count: number } | null>(null);
   // The receipt-style details are hidden until "Show details" is tapped
   const [showDetails, setShowDetails] = useState(false);
   // The ⓘ sheet: what the numbers mean
@@ -223,11 +227,11 @@ export default function TodayScreen() {
     const startingChange = startText.trim() === "" ? 0 : parsePeso(startText);
     const counted = parsePeso(drawerText);
     if (isNaN(startingChange) || startingChange < 0) {
-      sarryAlert(t("report.invalidStart"), t("report.invalidStartMessage"));
+      setStartBad((before) => ({ message: t("report.invalidStartMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
     if (isNaN(counted) || counted < 0) {
-      sarryAlert(t("common.invalidAmount"), t("report.invalidCountMessage"));
+      setCountBad((before) => ({ message: t("report.invalidCountMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
 
@@ -637,14 +641,20 @@ export default function TodayScreen() {
             </Text>
 
             <Text style={styles.label}>Starting change (put in this morning)</Text>
-            <TextInput
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-              placeholder="₱ 0"
-              keyboardType="decimal-pad"
-              value={startText}
-              onChangeText={setStartText}
-            />
+            <Shake trigger={startBad !== null ? startBad.count : 0}>
+              <TextInput
+                placeholderTextColor={colors.textMuted}
+                style={[styles.input, startBad !== null ? { borderColor: colors.red } : null]}
+                placeholder="₱ 0"
+                keyboardType="decimal-pad"
+                value={startText}
+                onChangeText={(text) => {
+                  setStartText(text);
+                  setStartBad(null);
+                }}
+              />
+            </Shake>
+            {startBad !== null ? <Text style={styles.badText}>{startBad.message}</Text> : null}
 
             <View style={styles.expectBox}>
               <Line label="Starting change" amount={isNaN(startingChangeTyped) ? 0 : startingChangeTyped} />
@@ -653,15 +663,21 @@ export default function TodayScreen() {
             </View>
 
             <Text style={styles.label}>Cash in the drawer now (count it all)</Text>
-            <TextInput
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-              placeholder="₱"
-              keyboardType="decimal-pad"
-              autoFocus
-              value={drawerText}
-              onChangeText={setDrawerText}
-            />
+            <Shake trigger={countBad !== null ? countBad.count : 0}>
+              <TextInput
+                placeholderTextColor={colors.textMuted}
+                style={[styles.input, countBad !== null ? { borderColor: colors.red } : null]}
+                placeholder="₱"
+                keyboardType="decimal-pad"
+                autoFocus
+                value={drawerText}
+                onChangeText={(text) => {
+                  setDrawerText(text);
+                  setCountBad(null);
+                }}
+              />
+            </Shake>
+            {countBad !== null ? <Text style={styles.badText}>{countBad.message}</Text> : null}
 
             <Button
               title="Save"
@@ -1149,6 +1165,13 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.textMuted,
       marginTop: 12,
       marginBottom: 6,
+    },
+    // The reason under a wrong box, in red
+    badText: {
+      marginTop: 4,
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.red,
     },
     input: {
       color: colors.text,

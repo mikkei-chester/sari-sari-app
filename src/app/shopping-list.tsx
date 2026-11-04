@@ -63,9 +63,14 @@ export default function ShoppingListScreen() {
   const [newName, setNewName] = useState("");
   const [newQuantity, setNewQuantity] = useState("1");
   const [newPrice, setNewPrice] = useState("");
+  // A missing name / wrong price: the box shakes and says why (no popup)
+  const [nameBad, setNameBad] = useState<{ message: string; count: number } | null>(null);
+  const [priceBad, setPriceBad] = useState<{ message: string; count: number } | null>(null);
   // The price sheet: which item it's for (null = closed) and the typed price
   const [priceItem, setPriceItem] = useState<ShoppingItem | null>(null);
   const [priceText, setPriceText] = useState("");
+  // A wrong price in the price sheet: the box shakes and says why
+  const [sheetPriceBad, setSheetPriceBad] = useState<{ message: string; count: number } | null>(null);
 
   async function load() {
     try {
@@ -161,7 +166,7 @@ export default function ShoppingListScreen() {
     const name = newName.trim();
     const quantity = parseCount(newQuantity);
     if (name === "") {
-      sarryAlert(t("shopping.missing"));
+      setNameBad((before) => ({ message: t("shopping.missing"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
     // The price is optional: empty = no price yet
@@ -169,7 +174,7 @@ export default function ShoppingListScreen() {
     if (newPrice.trim() !== "") {
       price = parsePeso(newPrice);
       if (isNaN(price) || price < 0) {
-        sarryAlert(t("shopping.badPrice"));
+        setPriceBad((before) => ({ message: t("shopping.badPrice"), count: before === null ? 1 : before.count + 1 }));
         return;
       }
     }
@@ -209,7 +214,7 @@ export default function ShoppingListScreen() {
   function handleSavePrice() {
     const price = parsePeso(priceText);
     if (isNaN(price) || price < 0) {
-      sarryAlert(t("shopping.badPrice"));
+      setSheetPriceBad((before) => ({ message: t("shopping.badPrice"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
     savePrice(price);
@@ -575,7 +580,12 @@ export default function ShoppingListScreen() {
             label={t("shopping.whatToBuy")}
             placeholder={t("shopping.whatPlaceholder")}
             value={newName}
-            onChangeText={setNewName}
+            onChangeText={(text) => {
+              setNewName(text);
+              setNameBad(null);
+            }}
+            shake={nameBad !== null ? nameBad.count : 0}
+            error={nameBad !== null ? nameBad.message : null}
             containerStyle={styles.flex1}
           />
           <Input
@@ -592,7 +602,12 @@ export default function ShoppingListScreen() {
           keyboardType="decimal-pad"
           placeholder="0.00"
           value={newPrice}
-          onChangeText={setNewPrice}
+          onChangeText={(text) => {
+            setNewPrice(text);
+            setPriceBad(null);
+          }}
+          shake={priceBad !== null ? priceBad.count : 0}
+          error={priceBad !== null ? priceBad.message : null}
         />
         <Button title={t("shopping.add")} mIcon="playlist-add" color="green" outline style={styles.gapTop} onPress={handleAddTyped} />
       </Sheet>
@@ -610,7 +625,12 @@ export default function ShoppingListScreen() {
           keyboardType="decimal-pad"
           placeholder="0.00"
           value={priceText}
-          onChangeText={setPriceText}
+          onChangeText={(text) => {
+            setPriceText(text);
+            setSheetPriceBad(null);
+          }}
+          shake={sheetPriceBad !== null ? sheetPriceBad.count : 0}
+          error={sheetPriceBad !== null ? sheetPriceBad.message : null}
           autoFocus
         />
         <Button title={t("shopping.savePrice")} mIcon="check" color="green" style={styles.gapTop} onPress={handleSavePrice} />

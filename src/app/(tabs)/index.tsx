@@ -661,6 +661,8 @@ export default function Index() {
   const [snapCounts, setSnapCounts] = useState<Record<number, number>>({});
   // The sheet's "Other amount" box for loose items, as typed
   const [amountText, setAmountText] = useState("");
+  // A wrong "Other amount": the box shakes and says why (no popup)
+  const [amountBad, setAmountBad] = useState<{ message: string; count: number } | null>(null);
   // The hold menu (CardHoldMenu): how to open it, and what its buttons do
   const openHoldRef = useRef<((product: Product, x: number, y: number) => void) | null>(null);
   const holdActionsRef = useRef<HoldActions | null>(null);
@@ -1241,7 +1243,7 @@ export default function Index() {
     }
     const amount = parsePeso(amountText);
     if (isNaN(amount) || amount <= 0) {
-      sarryAlert(t("product.invalidAmount"), t("product.invalidAmountMessage"));
+      setAmountBad((before) => ({ message: t("product.invalidAmountMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
     const product = qtyProduct;
@@ -2421,7 +2423,12 @@ export default function Index() {
                     placeholder={t("home.otherAmount")}
                     keyboardType="decimal-pad"
                     value={amountText}
-                    onChangeText={setAmountText}
+                    onChangeText={(text) => {
+                      setAmountText(text);
+                      setAmountBad(null);
+                    }}
+                    shake={amountBad !== null ? amountBad.count : 0}
+                    error={amountBad !== null ? amountBad.message : null}
                     containerStyle={styles.flex1}
                   />
                   <Button title={t("product.sellShort")} color="green" onPress={sellTypedAmount} />
