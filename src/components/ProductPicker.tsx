@@ -8,6 +8,7 @@ import Icon from "@/components/Icon";
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import SarrySays from "@/components/SarrySays";
+import RepeatPressable from "@/components/RepeatPressable";
 import { getAllProducts, getLastRestockAmounts, getSetting, Product, setSetting } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { packWord, RestockPreset } from "@/packs";
@@ -191,15 +192,19 @@ export default function ProductPicker(props: ProductPickerProps) {
   // { ...quantities } copies the old one, then one key gets the new number.
   const isRestock = props.mode === "restock";
 
+  // setQuantities((current) => ...) = "start from the NEWEST counts": holding
+  // + calls this many times before the screen redraws (RepeatPressable)
   function change(product: Product, by: number) {
-    let next = quantityOf(product) + by;
-    if (next < 0) {
-      next = 0;
-    }
-    if (!isRestock && product.trackStock && next > product.stock) {
-      next = product.stock; // can't take more than what's on the shelf
-    }
-    setQuantities({ ...quantities, [product.id]: next });
+    setQuantities((current) => {
+      let next = (current[product.id] ?? 0) + by;
+      if (next < 0) {
+        next = 0;
+      }
+      if (!isRestock && product.trackStock && next > product.stock) {
+        next = product.stock; // can't take more than what's on the shelf
+      }
+      return { ...current, [product.id]: next };
+    });
   }
 
   // Restock chips: fewer − / + taps.
@@ -355,25 +360,24 @@ export default function ProductPicker(props: ProductPickerProps) {
                 ) : (
                   <View style={styles.stepper}>
                     {/* The same − / + as the rest of the app: grey less, green more */}
-                    <Pressable
+                    {/* Hold − / + to keep counting (RepeatPressable) */}
+                    <RepeatPressable
                       style={styles.stepButton}
-                      onPress={() => change(item, -1)}
+                      onStep={() => change(item, -1)}
                       hitSlop={6}
-                      accessibilityRole="button"
                       accessibilityLabel={t("home.less")}
                     >
                       <Icon name="remove" size={20} color={colors.textSoft} />
-                    </Pressable>
+                    </RepeatPressable>
                     <Text style={styles.quantity}>{quantity}</Text>
-                    <Pressable
+                    <RepeatPressable
                       style={[styles.stepButton, styles.stepPlus]}
-                      onPress={() => change(item, 1)}
+                      onStep={() => change(item, 1)}
                       hitSlop={6}
-                      accessibilityRole="button"
                       accessibilityLabel={t("home.more")}
                     >
                       <Icon name="add" size={20} color={colors.green} />
-                    </Pressable>
+                    </RepeatPressable>
                   </View>
                 )}
               </View>

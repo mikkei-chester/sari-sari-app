@@ -32,6 +32,7 @@ import Sheet from "@/components/Sheet";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import RepeatPressable from "@/components/RepeatPressable";
 import { categoryIcon } from "@/categoryIcon";
 import { keyTap } from "@/feedback";
 import { packBreakdown, packWord, RestockPreset, suggestRestock } from "@/packs";
@@ -97,11 +98,10 @@ export default function ProductDetailScreen() {
     }, [id])
   );
 
-  // – and + buttons. Never below 1.
+  // – and + buttons. Never below 1. setQuantity((current) => ...) starts
+  // from the NEWEST number: holding the button calls this again and again.
   function decreaseQuantity() {
-    if (quantity > 1) {
-      setQuantity(quantity - 1);
-    }
+    setQuantity((current) => (current > 1 ? current - 1 : current));
   }
 
   // Never more than what's in stock (loose items have no limit)
@@ -109,9 +109,8 @@ export default function ProductDetailScreen() {
     if (product === null) {
       return;
     }
-    if (!product.trackStock || quantity < product.stock) {
-      setQuantity(quantity + 1);
-    }
+    const limit = product.trackStock ? product.stock : Infinity;
+    setQuantity((current) => (current < limit ? current + 1 : current));
   }
 
   // Loose items only: sell for a typed peso amount (e.g. ice ₱10)
@@ -380,25 +379,24 @@ export default function ProductDetailScreen() {
         {/* ── Sell ── */}
         <Card>
           <View style={styles.quantityRow}>
-            <Pressable
-              style={({ pressed }) => [styles.quantityButton, pressed ? styles.pressed : null]}
-              onPress={decreaseQuantity}
+            {/* Hold − / + to keep counting (RepeatPressable) */}
+            <RepeatPressable
+              style={styles.quantityButton}
+              onStep={decreaseQuantity}
               hitSlop={6}
-              accessibilityRole="button"
               accessibilityLabel={t("home.less")}
             >
               <Icon name="remove" size={font(26)} color={colors.textSoft} />
-            </Pressable>
+            </RepeatPressable>
             <Text style={styles.quantity}>{quantity}</Text>
-            <Pressable
-              style={({ pressed }) => [styles.quantityButton, styles.quantityPlus, pressed ? styles.pressed : null]}
-              onPress={increaseQuantity}
+            <RepeatPressable
+              style={[styles.quantityButton, styles.quantityPlus]}
+              onStep={increaseQuantity}
               hitSlop={6}
-              accessibilityRole="button"
               accessibilityLabel={t("home.more")}
             >
               <Icon name="add" size={font(26)} color={colors.green} />
-            </Pressable>
+            </RepeatPressable>
           </View>
           <Button
             title={isSoldOut ? t("product.outOfStock") : t("home.sellQty", { count: quantity, price: formatPeso(total) })}
