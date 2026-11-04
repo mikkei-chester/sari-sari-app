@@ -1,3 +1,4 @@
+import { Href, router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -305,6 +306,19 @@ export default function ServiceSheet(props: ServiceSheetProps) {
         onPress={save}
         style={styles.saveButton}
       />
+      {/* Past services: see them, delete a mistake (PIN) */}
+      <Pressable
+        onPress={() => {
+          setOpen(false);
+          // as Href: the typed list of screens updates when the dev server runs
+          router.push("/services" as Href);
+        }}
+        hitSlop={10}
+        style={styles.historyLink}
+        accessibilityRole="link"
+      >
+        <Text style={styles.ruleLink}>{t("services.history")}</Text>
+      </Pressable>
     </Sheet>
   );
 }
@@ -389,6 +403,11 @@ function makeStyles({ colors, font }: Theme) {
     },
     saveButton: {
       marginTop: 14,
+    },
+    historyLink: {
+      alignSelf: "center",
+      marginTop: 12,
+      paddingVertical: 4,
     },
   });
 }

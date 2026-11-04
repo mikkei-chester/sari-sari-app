@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Href, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -480,7 +480,8 @@ export default function TodayScreen() {
 
       {/* GCash / Maya / load services in this period: what they earned */}
       {totals.serviceCount > 0 ? (
-        <View style={styles.expenseCard}>
+        // Opens the history. `as Href`: the typed list of screens updates when the dev server runs
+        <Pressable style={styles.expenseCard} onPress={() => router.push("/services" as Href)} accessibilityRole="button">
           {/* Green tile: this is money earned (the expense card's red means money out) */}
           <View style={[styles.expenseIcon, { backgroundColor: colors.greenBg }]}>
             <SarryIcon name="phone" size={font(24)} />
@@ -489,7 +490,8 @@ export default function TodayScreen() {
             {t("services.reportLine", { count: totals.serviceCount })}
           </Text>
           <Text style={[styles.expenseAmount, { color: colors.green }]}>+{formatPeso(totals.serviceFees)}</Text>
-        </View>
+          <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
+        </Pressable>
       ) : null}
 
       {/* Expenses in this period */}

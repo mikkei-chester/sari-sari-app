@@ -83,6 +83,7 @@ function AppStack() {
         <Stack.Screen name="customer/[id]" options={{ title: t("titles.customer") }} />
         <Stack.Screen name="closings" options={{ title: t("titles.closings") }} />
         <Stack.Screen name="expenses" options={{ title: t("titles.expenses") }} />
+        <Stack.Screen name="services" options={{ title: t("titles.services") }} />
         <Stack.Screen name="insights" options={{ title: t("titles.insights") }} />
         <Stack.Screen name="transactions" options={{ title: t("titles.transactions") }} />
         <Stack.Screen name="payment-qr" options={{ title: t("titles.paymentQr") }} />

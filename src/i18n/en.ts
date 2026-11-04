@@ -84,6 +84,7 @@ export const en = {
 
   // Screen titles at the top (header)
   titles: {
+    services: "GCash & load",
     streak: "Your streak",
     addProduct: "Add Product",
     labels: "Print labels",
@@ -281,6 +282,14 @@ export const en = {
     reportLine_one: "GCash & load: 1 done",
     detailCash: "GCash & load (cash)",
     detailFees: "GCash & load fees",
+    history: "History ›",
+    historyEarned: "You earned",
+    historyDrawer: "Drawer",
+    historyHint: "Tap one to delete a mistake (owner PIN).",
+    historyEmpty: "No GCash or load yet",
+    historyEmptyText: "Cash-in, cash-out and e-load you record show up here.",
+    deleteTitle: "Delete this?",
+    deleteMessage: "{{what}} on {{at}}. The drawer count and your earnings change back. Only do this if it was a mistake.",
   },
 
   // The home screen widget (src/widget/SarryWidget.tsx)

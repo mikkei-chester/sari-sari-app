@@ -1662,6 +1662,45 @@ export async function addService(
   return result.lastInsertRowId;
 }
 
+// One saved service, for the history screen (src/app/services.tsx)
+export type ServiceRow = {
+  id: number;
+  kind: ServiceKind;
+  wallet: ServiceWallet;
+  amount: number;
+  fee: number;
+  drawerChange: number;
+  at: string; // local time, e.g. "2026-11-03 14:05:00"
+};
+
+// The services of the last `days` days (1 = today), newest first
+export async function getServices(db: SQLiteDatabase, days: number): Promise<ServiceRow[]> {
+  const rows = await db.getAllAsync<{
+    id: number;
+    kind: ServiceKind;
+    wallet: ServiceWallet;
+    amount: number;
+    fee: number;
+    drawer_change: number;
+    at: string;
+  }>(
+    `SELECT id, kind, wallet, amount, fee, drawer_change, datetime(done_at, 'localtime') AS at
+     FROM services
+     WHERE date(done_at, 'localtime') >= date('now', 'localtime', ?)
+     ORDER BY id DESC`,
+    periodStart(days)
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    wallet: row.wallet,
+    amount: row.amount,
+    fee: row.fee,
+    drawerChange: row.drawer_change,
+    at: row.at,
+  }));
+}
+
 // UNDO after saving a service (or a mistake)
 export async function deleteService(db: SQLiteDatabase, serviceId: number) {
   await db.runAsync("DELETE FROM services WHERE id = ?", serviceId);
