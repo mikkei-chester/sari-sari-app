@@ -92,7 +92,7 @@ export const en = {
     product: "Product",
     editProduct: "Edit Product",
     removed: "Removed Products",
-    scan: "Scan",
+    scan: "Find by barcode",
     scanToSell: "Scan to Sell",
     customer: "Customer",
     closings: "Closing History",
@@ -462,7 +462,7 @@ export const en = {
     offerLater: "Later",
     againHint: "Sarry shows you around Home again",
     searchTitle: "Find or scan",
-    searchText: "Type a product's name, or tap Scan to find it by its barcode.",
+    searchText: "Type a product's name, or tap Find to look it up by its barcode.",
     moneyTitle: "Today's money",
     moneyText: "Cash that should be in the drawer, today's sales and the utang outside. Tap Hide to cover the amounts.",
     tilesTitle: "Fast operations",
@@ -1199,8 +1199,9 @@ export const en = {
 
   home: {
     // Fast operations (Home tiles + the More sheet)
-    fastSell: "Fast Sell",
-    fastSellSub: "Barcode",
+    // One name for selling by camera everywhere: the tile, the tab, the screen
+    fastSell: "Scan to sell",
+    fastSellSub: "Sell by barcode",
     tileUtang: "Utang",
     utangSub: "Who owes",
     moreTile: "More",
@@ -1234,7 +1235,8 @@ export const en = {
     goalProgress: "{{sold}} of {{goal}} goal today",
     goalReached: "Today's goal reached!",
     searchItems: "Search item or barcode…",
-    scanPill: "Scan",
+    // Next to search: it only LOOKS UP a product (Scan = selling)
+    scanPill: "Find",
     cashCaps: "Today's cash in drawer",
     drawerCount: "Drawer count",
     totalSalesToday: "Total sales today",
