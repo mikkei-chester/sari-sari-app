@@ -15,6 +15,7 @@ import SnapPhotosCard from "@/components/SnapPhotosCard";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Chevron from "@/components/Chevron";
 import StepBar from "@/components/StepBar";
+import Shake from "@/components/Shake";
 import {
   DEFAULT_CATEGORIES,
   getActiveProductByBarcode,
@@ -90,6 +91,10 @@ type AddDraft = {
 // The 3 pages of Add Product, by number
 type Step = 1 | 2 | 3;
 
+// The boxes that can be wrong, and the page each one is on (Add in pages)
+type FieldName = "name" | "price" | "cost" | "packSell" | "stock" | "low";
+const FIELD_STEP: Record<FieldName, Step> = { name: 2, price: 2, cost: 2, packSell: 2, stock: 3, low: 3 };
+
 // One form used by both the Add and Edit screens, so the checks live in one place.
 // v9 look: photo box + name/barcode on top, a money card with a live tubo
 // line and a "bought by the pack" helper, compact category chips, a compact
@@ -115,6 +120,9 @@ export default function ProductForm(props: ProductFormProps) {
   const [scanKey, setScanKey] = useState(0);
   // The page scrolls back to the top on each new page
   const scrollRef = useRef<ScrollView>(null);
+  // A wrong box: which one, why, and a count (a new number = one more shake).
+  // Shown in the box (red border, shake, the reason under it), not a popup.
+  const [bad, setBad] = useState<{ field: FieldName; message: string; count: number } | null>(null);
   // Other names, as typed: "yelo, ice tubig" ("" = none)
   const [otherNames, setOtherNames] = useState(
     props.initial && props.initial.otherNames !== null ? props.initial.otherNames : ""
@@ -413,6 +421,54 @@ export default function ProductForm(props: ProductFormProps) {
     }
   }, [saved]);
 
+  // ─── A wrong box: shake it and say why ──────────────────────────────
+
+  function showBad(field: FieldName, message: string) {
+    const count = bad !== null ? bad.count + 1 : 1;
+    setBad({ field: field, message: message, count: count });
+    // In pages: go to the page with that box (it shakes when it shows)
+    if (steps && FIELD_STEP[field] !== step) {
+      moveTo(FIELD_STEP[field]);
+    }
+  }
+  // For each box: its shake number, red border, and the reason under it
+  function shakeOf(field: FieldName): number {
+    return bad !== null && bad.field === field ? bad.count : 0;
+  }
+  function badBorder(field: FieldName) {
+    return bad !== null && bad.field === field ? styles.inputBad : null;
+  }
+  function badLine(field: FieldName) {
+    return bad !== null && bad.field === field ? <Text style={styles.badText}>{bad.message}</Text> : null;
+  }
+
+  // Typing in any of the boxes clears the reason
+  useEffect(() => {
+    setBad(null);
+  }, [name, priceText, costText, packSellText, stockText, lowStockText]);
+
+  // The money boxes (page 2): puhunan and the whole-case price.
+  // Gives back true when one is wrong (and shows it).
+  function moneyIsWrong(): boolean {
+    if (costText.trim() !== "") {
+      const cost = parsePeso(costText);
+      if (isNaN(cost) || cost < 0) {
+        showBad("cost", t("form.invalidCostMessage"));
+        return true;
+      }
+    }
+    const pieces = parseCount(packPiecesText);
+    if (trackStock && !isNaN(pieces) && pieces >= 2 && packSellText.trim() !== "") {
+      const packSell = parsePeso(packSellText);
+      if (isNaN(packSell) || packSell <= 0) {
+        setPackOpen(true); // the box is inside "Comes in cases or boxes?"
+        showBad("packSell", t("form.invalidPackSellMessage"));
+        return true;
+      }
+    }
+    return false;
+  }
+
   // ─── Pages (Add Product) ────────────────────────────────────────────
 
   function moveTo(next: Step) {
@@ -434,14 +490,17 @@ export default function ProductForm(props: ProductFormProps) {
       moveTo(2);
       return;
     }
-    // Page 2: a name and a price before going on
+    // Page 2: a name and a price (and right money boxes) before going on
     if (name.trim() === "") {
-      sarryAlert(t("form.missingName"), t("form.missingNameMessage"));
+      showBad("name", t("form.missingNameMessage"));
       return;
     }
     const price = parsePeso(priceText);
     if (isNaN(price) || price <= 0) {
-      sarryAlert(t("form.invalidPrice"), t("form.invalidPriceMessage"));
+      showBad("price", t("form.invalidPriceMessage"));
+      return;
+    }
+    if (moneyIsWrong()) {
       return;
     }
     moveTo(3);
@@ -564,11 +623,14 @@ export default function ProductForm(props: ProductFormProps) {
 
     // Check everything before saving. Stop at the first problem.
     if (cleanName === "") {
-      sarryAlert(t("form.missingName"), t("form.missingNameMessage"));
+      showBad("name", t("form.missingNameMessage"));
       return;
     }
     if (isNaN(price) || price <= 0) {
-      sarryAlert(t("form.invalidPrice"), t("form.invalidPriceMessage"));
+      showBad("price", t("form.invalidPriceMessage"));
+      return;
+    }
+    if (moneyIsWrong()) {
       return;
     }
 
@@ -577,16 +639,16 @@ export default function ProductForm(props: ProductFormProps) {
     if (costText.trim() !== "") {
       cost = parsePeso(costText);
       if (isNaN(cost) || cost < 0) {
-        sarryAlert(t("form.invalidCost"), t("form.invalidCostMessage"));
+        showBad("cost", t("form.invalidCostMessage"));
         return;
       }
     }
     if (isNaN(stock) || stock < 0) {
-      sarryAlert(t("form.invalidStock"), t("form.invalidStockMessage"));
+      showBad("stock", t("form.invalidStockMessage"));
       return;
     }
     if (isNaN(lowStockLevel) || lowStockLevel < 0) {
-      sarryAlert(t("form.invalidLow"), t("form.invalidLowMessage"));
+      showBad("low", t("form.invalidLowMessage"));
       return;
     }
 
@@ -602,7 +664,7 @@ export default function ProductForm(props: ProductFormProps) {
     if (savedPackSize !== null && packSellText.trim() !== "") {
       savedPackPrice = parsePeso(packSellText);
       if (isNaN(savedPackPrice) || savedPackPrice <= 0) {
-        sarryAlert(t("form.invalidPackSell"), t("form.invalidPackSellMessage"));
+        showBad("packSell", t("form.invalidPackSellMessage"));
         return;
       }
     }
@@ -791,15 +853,18 @@ export default function ProductForm(props: ProductFormProps) {
         {steps && step === 2 ? (
           <View style={styles.card}>
             <Text style={styles.label}>{t("form.name")}</Text>
-            <TextInput
-              style={styles.input}
-              placeholder={t("form.namePlaceholder")}
-              placeholderTextColor={colors.textMuted}
-              value={name}
-              onChangeText={setName}
-              autoFocus={name === ""}
-              accessibilityLabel={t("form.name")}
-            />
+            <Shake trigger={shakeOf("name")}>
+              <TextInput
+                style={[styles.input, badBorder("name")]}
+                placeholder={t("form.namePlaceholder")}
+                placeholderTextColor={colors.textMuted}
+                value={name}
+                onChangeText={setName}
+                autoFocus={name === ""}
+                accessibilityLabel={t("form.name")}
+              />
+            </Shake>
+            {badLine("name")}
             <Text style={[styles.label, styles.labelGap]}>{t("form.otherNames")}</Text>
             <TextInput
               style={styles.input}
@@ -857,14 +922,17 @@ export default function ProductForm(props: ProductFormProps) {
 
             <View style={styles.flex1}>
               <Text style={styles.label}>{t("form.name")}</Text>
-              <TextInput
-                style={styles.input}
-                placeholder={t("form.namePlaceholder")}
-                placeholderTextColor={colors.textMuted}
-                value={name}
-                onChangeText={setName}
-                accessibilityLabel={t("form.name")}
-              />
+              <Shake trigger={shakeOf("name")}>
+                <TextInput
+                  style={[styles.input, badBorder("name")]}
+                  placeholder={t("form.namePlaceholder")}
+                  placeholderTextColor={colors.textMuted}
+                  value={name}
+                  onChangeText={setName}
+                  accessibilityLabel={t("form.name")}
+                />
+              </Shake>
+              {badLine("name")}
               <Text style={[styles.label, styles.labelGap]}>{t("form.barcodeOptional")}</Text>
               <View style={styles.inputRow}>
                 <TextInput
@@ -910,35 +978,41 @@ export default function ProductForm(props: ProductFormProps) {
           <View style={styles.twoColumns}>
             <View style={styles.flex1}>
               <Text style={styles.label}>{t("form.price")}</Text>
-              <View style={styles.moneyBox}>
-                <Text style={styles.peso}>₱</Text>
-                <TextInput
-                  style={styles.moneyInput}
-                  placeholder="0.00"
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={priceText}
-                  onChangeText={setPriceText}
-                  accessibilityLabel={t("form.price")}
-                />
-              </View>
+              <Shake trigger={shakeOf("price")}>
+                <View style={[styles.moneyBox, badBorder("price")]}>
+                  <Text style={styles.peso}>₱</Text>
+                  <TextInput
+                    style={styles.moneyInput}
+                    placeholder="0.00"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="decimal-pad"
+                    value={priceText}
+                    onChangeText={setPriceText}
+                    accessibilityLabel={t("form.price")}
+                  />
+                </View>
+              </Shake>
+              {badLine("price")}
             </View>
             {/* Simple mode: no puhunan box (the saved puhunan stays as it is) */}
             {simpleMode ? null : (
             <View style={styles.flex1}>
               <Text style={styles.label}>{t("form.cost")}</Text>
-              <View style={styles.moneyBox}>
-                <Text style={styles.peso}>₱</Text>
-                <TextInput
-                  style={styles.moneyInput}
-                  placeholder={t("form.costPlaceholder")}
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="decimal-pad"
-                  value={costText}
-                  onChangeText={setCostText}
-                  accessibilityLabel={t("form.cost")}
-                />
-              </View>
+              <Shake trigger={shakeOf("cost")}>
+                <View style={[styles.moneyBox, badBorder("cost")]}>
+                  <Text style={styles.peso}>₱</Text>
+                  <TextInput
+                    style={styles.moneyInput}
+                    placeholder={t("form.costPlaceholder")}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="decimal-pad"
+                    value={costText}
+                    onChangeText={setCostText}
+                    accessibilityLabel={t("form.cost")}
+                  />
+                </View>
+              </Shake>
+              {badLine("cost")}
             </View>
             )}
           </View>
@@ -1034,18 +1108,21 @@ export default function ProductForm(props: ProductFormProps) {
               {!isNaN(packPieces) && packPieces >= 2 ? (
                 <View style={styles.packSell}>
                   <Text style={styles.label}>{t("form.packSell", { name: packName })}</Text>
-                  <View style={styles.moneyBox}>
-                    <Text style={styles.peso}>₱</Text>
-                    <TextInput
-                      style={styles.moneyInput}
-                      placeholder={t("form.optional")}
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="decimal-pad"
-                      value={packSellText}
-                      onChangeText={setPackSellText}
-                      accessibilityLabel={t("form.packSell", { name: packName })}
-                    />
-                  </View>
+                  <Shake trigger={shakeOf("packSell")}>
+                    <View style={[styles.moneyBox, badBorder("packSell")]}>
+                      <Text style={styles.peso}>₱</Text>
+                      <TextInput
+                        style={styles.moneyInput}
+                        placeholder={t("form.optional")}
+                        placeholderTextColor={colors.textMuted}
+                        keyboardType="decimal-pad"
+                        value={packSellText}
+                        onChangeText={setPackSellText}
+                        accessibilityLabel={t("form.packSell", { name: packName })}
+                      />
+                    </View>
+                  </Shake>
+                  {badLine("packSell")}
                   <Text style={styles.packSaved}>
                     {packSellEach !== null && !isNaN(priceNumber) && priceNumber > 0
                       ? t("form.packSellEach", { each: formatPeso(packSellEach), price: formatPeso(priceNumber), name: packName })
@@ -1129,25 +1206,31 @@ export default function ProductForm(props: ProductFormProps) {
                 {props.showStock ? (
                   <View style={styles.flex1}>
                     <Text style={styles.label}>{t("form.startingStock")}</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="0"
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="number-pad"
-                      value={stockText}
-                      onChangeText={setStockText}
-                    />
+                    <Shake trigger={shakeOf("stock")}>
+                      <TextInput
+                        style={[styles.input, badBorder("stock")]}
+                        placeholder="0"
+                        placeholderTextColor={colors.textMuted}
+                        keyboardType="number-pad"
+                        value={stockText}
+                        onChangeText={setStockText}
+                      />
+                    </Shake>
+                    {badLine("stock")}
                   </View>
                 ) : null}
                 <View style={styles.flex1}>
                   <Text style={styles.label}>{t("form.lowAlert")}</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholderTextColor={colors.textMuted}
-                    keyboardType="number-pad"
-                    value={lowStockText}
-                    onChangeText={setLowStockText}
-                  />
+                  <Shake trigger={shakeOf("low")}>
+                    <TextInput
+                      style={[styles.input, badBorder("low")]}
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="number-pad"
+                      value={lowStockText}
+                      onChangeText={setLowStockText}
+                    />
+                  </Shake>
+                  {badLine("low")}
                 </View>
               </View>
               <Text style={styles.help}>{t("form.lowAlertHint")}</Text>
@@ -1319,6 +1402,16 @@ function makeStyles({ colors, font }: Theme) {
     },
     labelGap: {
       marginTop: 8,
+    },
+    // A wrong box: red border, and the reason under it in red
+    inputBad: {
+      borderColor: colors.red,
+    },
+    badText: {
+      marginTop: 4,
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.red,
     },
     snapCard: {
       marginBottom: 0, // the form's gap already spaces the cards
