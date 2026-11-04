@@ -7,6 +7,7 @@ import * as Sharing from "expo-sharing";
 import { backupDatabaseAsync, deserializeDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
 
 import { localDateText } from "@/dates";
+import i18n from "@/i18n";
 import { getSetting, setSetting, setUpDatabase, deleteAllProducts } from "@/db";
 import { readPhotoBytes, savePhotoBytes } from "@/photos";
 import { forgetSnapMemory } from "@/snap";
@@ -116,7 +117,7 @@ export async function backUpDatabase(db: SQLiteDatabase) {
 
   // 3. Open the share menu with that file.
   await Sharing.shareAsync(file.uri, {
-    dialogTitle: "Save the backup somewhere safe",
+    dialogTitle: i18n.t("backupScreen.shareTitle"),
     mimeType: "application/octet-stream", // "just a file", for Android
   });
 
@@ -203,7 +204,7 @@ export async function autoBackupIfDue(db: SQLiteDatabase): Promise<boolean> {
 // (Google Drive, Messenger, Files…)
 export async function shareBackupFile(uri: string) {
   await Sharing.shareAsync(uri, {
-    dialogTitle: "Save the backup somewhere safe",
+    dialogTitle: i18n.t("backupScreen.shareTitle"),
     mimeType: "application/octet-stream",
   });
 }

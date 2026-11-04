@@ -93,11 +93,11 @@ export default function ExpensesScreen() {
   return (
     <KeyboardSafe style={styles.screen}>
       <Card>
-        <Text style={styles.cardTitle}>New expense</Text>
+        <Text style={styles.cardTitle}>{t("expensesScreen.new")}</Text>
         <Shake trigger={descBad !== null ? descBad.count : 0}>
           <TextInput
             style={[styles.input, descBad !== null ? { borderColor: colors.red } : null]}
-            placeholder="What for? (kuryente, transport, plastic...)"
+            placeholder={t("expensesScreen.whatFor")}
             placeholderTextColor={colors.textMuted}
             value={description}
             onChangeText={(text) => {
@@ -111,7 +111,7 @@ export default function ExpensesScreen() {
           <Shake trigger={amountBad !== null ? amountBad.count : 0} style={styles.amountInput}>
             <TextInput
               style={[styles.input, amountBad !== null ? { borderColor: colors.red } : null]}
-              placeholder="₱ amount"
+              placeholder={t("expensesScreen.amount")}
               placeholderTextColor={colors.textMuted}
               keyboardType="decimal-pad"
               value={amountText}
@@ -121,13 +121,13 @@ export default function ExpensesScreen() {
               }}
             />
           </Shake>
-          <Button title="Add" mIcon="add" color="red" style={styles.gapLeft} onPress={handleAdd} />
+          <Button title={t("expensesScreen.add")} mIcon="add" color="red" style={styles.gapLeft} onPress={handleAdd} />
         </View>
         {amountBad !== null ? <Text style={styles.badText}>{amountBad.message}</Text> : null}
         <View style={styles.switchRow}>
           <Text style={styles.switchText}>
-            Paid from the drawer{"\n"}
-            <Text style={styles.hint}>Off if you paid with your own money (not drawer cash)</Text>
+            {t("expensesScreen.fromDrawer")}{"\n"}
+            <Text style={styles.hint}>{t("expensesScreen.fromDrawerHint")}</Text>
           </Text>
           <Switch
             value={fromDrawer}
@@ -138,8 +138,8 @@ export default function ExpensesScreen() {
         </View>
       </Card>
 
-      <Text style={styles.sectionTitle}>Recent</Text>
-      <Text style={styles.hint}>Tap a row to delete a mistake.</Text>
+      <Text style={styles.sectionTitle}>{t("expensesScreen.recent")}</Text>
+      <Text style={styles.hint}>{t("expensesScreen.tapDelete")}</Text>
       <FlatList
         data={expenses}
         keyExtractor={(item) => item.id.toString()}

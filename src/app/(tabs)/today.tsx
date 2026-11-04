@@ -555,14 +555,14 @@ export default function TodayScreen() {
       </Pressable>
       {showDetails ? (
         <View style={styles.details}>
-          <Text style={styles.detailsTitle}>Cash</Text>
-          <Line label="Sales" amount={totals.pesos} />
-          <Line label="Put on utang" amount={totals.putOnUtang} sign="−" />
+          <Text style={styles.detailsTitle}>{t("reportDetails.cash")}</Text>
+          <Line label={t("reportDetails.sales")} amount={totals.pesos} />
+          <Line label={t("reportDetails.putOnUtang")} amount={totals.putOnUtang} sign="−" />
           {/* GCash/Maya money goes to the phone, not the drawer */}
-          <Line label="Paid by GCash" amount={totals.salesGcash} sign="−" />
-          <Line label="Paid by Maya" amount={totals.salesMaya} sign="−" />
-          <Line label="Utang paid back (cash)" amount={totals.paymentsCash} sign="+" />
-          <Line label="Expenses from drawer" amount={totals.expensesFromDrawer} sign="−" />
+          <Line label={t("reportDetails.paidGcash")} amount={totals.salesGcash} sign="−" />
+          <Line label={t("reportDetails.paidMaya")} amount={totals.salesMaya} sign="−" />
+          <Line label={t("reportDetails.utangPaidCash")} amount={totals.paymentsCash} sign="+" />
+          <Line label={t("reportDetails.expensesDrawer")} amount={totals.expensesFromDrawer} sign="−" />
           {/* Services: + cash-in / load, − cash-out (the sign follows the total) */}
           {totals.serviceCount > 0 ? (
             <Line
@@ -573,11 +573,11 @@ export default function TodayScreen() {
           ) : null}
           <Line label={isToday ? "In the drawer" : "Cash in"} amount={totals.cashExpected} total />
 
-          <Text style={[styles.detailsTitle, styles.gapTop]}>Tubo</Text>
-          <Line label="Profit on sales" amount={totals.profit} />
+          <Text style={[styles.detailsTitle, styles.gapTop]}>{t("reportDetails.tubo")}</Text>
+          <Line label={t("reportDetails.profit")} amount={totals.profit} />
           {totals.serviceCount > 0 ? <Line label={t("services.detailFees")} amount={totals.serviceFees} sign="+" /> : null}
-          <Line label="Expenses (all)" amount={totals.expenses} sign="−" />
-          <Line label="Net tubo" amount={totals.netProfit} total />
+          <Line label={t("reportDetails.expensesAll")} amount={totals.expenses} sign="−" />
+          <Line label={t("reportDetails.netTubo")} amount={totals.netProfit} total />
           <Pressable onPress={() => router.push("/expenses")} accessibilityRole="link">
             <Text style={[styles.link, styles.gapTop]}>Expenses ›</Text>
           </Pressable>
@@ -637,12 +637,10 @@ export default function TodayScreen() {
       >
         <KeyboardSafe>
           <ScrollView contentContainerStyle={styles.modal} keyboardShouldPersistTaps="handled">
-            <Text style={styles.modalTitle}>Close the day</Text>
-            <Text style={styles.explain}>
-              Count ALL the cash in the drawer. The app compares it with what should be there.
-            </Text>
+            <Text style={styles.modalTitle}>{t("reportDetails.closeTitle")}</Text>
+            <Text style={styles.explain}>{t("reportDetails.closeExplain")}</Text>
 
-            <Text style={styles.label}>Starting change (put in this morning)</Text>
+            <Text style={styles.label}>{t("reportDetails.startLabel")}</Text>
             <Shake trigger={startBad !== null ? startBad.count : 0}>
               <TextInput
                 placeholderTextColor={colors.textMuted}
@@ -659,12 +657,12 @@ export default function TodayScreen() {
             {startBad !== null ? <Text style={styles.badText}>{startBad.message}</Text> : null}
 
             <View style={styles.expectBox}>
-              <Line label="Starting change" amount={isNaN(startingChangeTyped) ? 0 : startingChangeTyped} />
-              <Line label="Cash from today" amount={totals.cashExpected} sign="+" />
-              <Line label="The drawer should have" amount={drawerShouldHave} total />
+              <Line label={t("reportDetails.startLine")} amount={isNaN(startingChangeTyped) ? 0 : startingChangeTyped} />
+              <Line label={t("reportDetails.cashToday")} amount={totals.cashExpected} sign="+" />
+              <Line label={t("reportDetails.shouldHave")} amount={drawerShouldHave} total />
             </View>
 
-            <Text style={styles.label}>Cash in the drawer now (count it all)</Text>
+            <Text style={styles.label}>{t("reportDetails.countLabel")}</Text>
             <Shake trigger={countBad !== null ? countBad.count : 0}>
               <TextInput
                 placeholderTextColor={colors.textMuted}
@@ -682,7 +680,7 @@ export default function TodayScreen() {
             {countBad !== null ? <Text style={styles.badText}>{countBad.message}</Text> : null}
 
             <Button
-              title="Save"
+              title={t("reportDetails.save")}
               mIcon="check-circle"
               color="orange"
               size="big"
@@ -690,7 +688,7 @@ export default function TodayScreen() {
               onPress={handleSaveClose}
             />
             <Button
-              title="Cancel"
+              title={t("common.cancel")}
               color="grey"
               outline
               style={styles.cancelButton}

@@ -161,11 +161,7 @@ export default function PaymentQrScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
-      <Text style={styles.intro}>
-        Take a screenshot of your QR in the GCash / Maya app ("Receive money" or "My QR"), then
-        choose it here. Customers scan it to pay their utang; the money goes straight to your
-        wallet.
-      </Text>
+      <Text style={styles.intro}>{t("qrScreen.intro")}</Text>
 
       {WALLETS.map((wallet) => {
         const file = files[wallet.key] ?? null;
@@ -176,11 +172,11 @@ export default function PaymentQrScreen() {
             {file !== null ? (
               <Image source={{ uri: photoUri(file) }} style={styles.qr} resizeMode="contain" />
             ) : (
-              <Text style={styles.none}>No QR yet.</Text>
+              <Text style={styles.none}>{t("qrScreen.none")}</Text>
             )}
             <View style={styles.buttons}>
               <Button
-                title={file !== null ? "Replace" : "Choose picture"}
+                title={file !== null ? t("qrScreen.replace") : t("qrScreen.choose")}
                 mIcon="image"
                 color="blue"
                 outline
@@ -202,9 +198,9 @@ export default function PaymentQrScreen() {
             {/* Amount QR: a button to read the code from the picture, or the test */}
             {file !== null && text === null ? (
               <View style={styles.amountBox}>
-                <Text style={styles.none}>Sarry hasn't read the code in this picture yet.</Text>
+                <Text style={styles.none}>{t("qrScreen.notRead")}</Text>
                 <Button
-                  title="Read the QR code"
+                  title={t("qrScreen.read")}
                   mIcon="qr-code-scanner"
                   color="blue"
                   outline
@@ -214,10 +210,8 @@ export default function PaymentQrScreen() {
             ) : null}
             {file !== null && text !== null ? (
               <View style={styles.amountBox}>
-                <Text style={styles.amountTitle}>Test: QR with the amount inside</Text>
-                <Text style={styles.none}>
-                  Scan it with {wallet.label} on another phone. The amount should already be filled in.
-                </Text>
+                <Text style={styles.amountTitle}>{t("qrScreen.testTitle")}</Text>
+                <Text style={styles.none}>{t("qrScreen.testText", { wallet: wallet.label })}</Text>
                 <View style={styles.buttons}>
                   <Input
                     prefix="₱"
@@ -228,7 +222,7 @@ export default function PaymentQrScreen() {
                     containerStyle={styles.flex1}
                   />
                   <Button
-                    title="Show QR"
+                    title={t("qrScreen.show")}
                     cartoon="qr"
                     color="green"
                     onPress={() => showTest(wallet.key, wallet.label)}
@@ -246,13 +240,13 @@ export default function PaymentQrScreen() {
       <Modal visible={shown !== null} animationType="fade" onRequestClose={() => setShown(null)}>
         {shown !== null ? (
           <View style={styles.qrScreen}>
-            <Text style={styles.qrTitle}>Scan to pay with {shown.label}</Text>
+            <Text style={styles.qrTitle}>{t("qrScreen.scanToPay", { wallet: shown.label })}</Text>
             <Text style={styles.qrAmount}>{formatPeso(shown.amount)}</Text>
             <View style={styles.qrWhite}>
               <QRCode value={shown.text} size={260} backgroundColor="#FFFFFF" color="#000000" />
             </View>
-            <Text style={styles.qrHint}>The amount is already in the code.</Text>
-            <Button title="Done" color="green" size="big" style={styles.qrDone} onPress={() => setShown(null)} />
+            <Text style={styles.qrHint}>{t("qrScreen.inCode")}</Text>
+            <Button title={t("qrScreen.done")} color="green" size="big" style={styles.qrDone} onPress={() => setShown(null)} />
           </View>
         ) : null}
       </Modal>

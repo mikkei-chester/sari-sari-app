@@ -390,46 +390,40 @@ export default function BackupScreen() {
             color={lastIsOld ? colors.red : colors.green}
           />
           <View style={styles.flex1}>
-            <Text style={styles.label}>Last backup</Text>
+            <Text style={styles.label}>{t("backupScreen.last")}</Text>
             <Text style={[styles.lastText, lastIsOld ? styles.oldText : null]}>{lastText}</Text>
             {lastBackupAt !== null ? (
               <Text style={styles.hint}>{formatDateTime(lastBackupAt)}</Text>
             ) : null}
           </View>
         </View>
-        <Text style={styles.explain}>
-          Saves everything (products, sales, utang, settings, photos, QR pictures) into one file.
-          Send it to Google Drive or Messenger so it's safe even if this phone breaks.
-        </Text>
-        <Button title="Back up now" cartoon="backup" color="green" size="big" onPress={handleBackup} />
+        <Text style={styles.explain}>{t("backupScreen.nowExplain")}</Text>
+        <Button title={t("backupScreen.now")} cartoon="backup" color="green" size="big" onPress={handleBackup} />
       </Card>
 
       {/* Daily automatic copies on this phone (the newest 7) */}
-      <Text style={styles.group}>AUTOMATIC</Text>
+      <Text style={styles.group}>{t("backupScreen.groupAuto")}</Text>
       <Card>
         <View style={styles.autoRow}>
           <View style={styles.flex1}>
-            <Text style={styles.autoTitle}>Daily automatic backup</Text>
-            <Text style={styles.hint}>
-              Every day when Sarry opens, a copy is saved on this phone (the last 7 days). If the phone
-              is lost they're lost too: send one to Google Drive with "Save to…".
-            </Text>
+            <Text style={styles.autoTitle}>{t("backupScreen.auto")}</Text>
+            <Text style={styles.hint}>{t("backupScreen.autoExplain")}</Text>
           </View>
           <Switch
             value={autoOn}
             onValueChange={toggleAuto}
             trackColor={{ false: colors.border, true: colors.green }}
             thumbColor={colors.white}
-            accessibilityLabel="Daily automatic backup"
+            accessibilityLabel={t("backupScreen.auto")}
           />
         </View>
         {autoBackups.map((backup, index) => (
           <View key={backup.uri} style={[styles.autoItem, index === 0 ? styles.autoItemFirst : null]}>
             <Icon name="schedule" size={20} color={colors.textSoft} />
             <Text style={styles.autoDate}>{autoDateText(backup.date)}</Text>
-            <Button title="Save to…" color="blue" outline size="small" onPress={() => saveAutoTo(backup)} />
+            <Button title={t("backupScreen.saveTo")} color="blue" outline size="small" onPress={() => saveAutoTo(backup)} />
             <Button
-              title="Restore"
+              title={t("backupScreen.restore")}
               color="red"
               outline
               size="small"
@@ -440,14 +434,11 @@ export default function BackupScreen() {
       </Card>
 
       {/* Restoring = replacing everything, so it needs the PIN */}
-      <Text style={styles.group}>RESTORE</Text>
+      <Text style={styles.group}>{t("backupScreen.groupRestore")}</Text>
       <Card>
-        <Text style={styles.explain}>
-          Replace all the data in the app with a backup file. You'll see what's inside the file
-          before anything changes.
-        </Text>
+        <Text style={styles.explain}>{t("backupScreen.restoreExplain")}</Text>
         <Button
-          title="Restore a backup"
+          title={t("backupScreen.restoreButton")}
           mIcon="cloud-download"
           color="red"
           outline
@@ -475,22 +466,16 @@ export default function BackupScreen() {
         ) : null}
       </Card>
 
-      <Text style={styles.group}>PHOTOS</Text>
+      <Text style={styles.group}>{t("backupScreen.groupPhotos")}</Text>
       <Card>
-        <Text style={styles.explain}>
-          Product photos from before version 1.3.1 are full size (1–2 MB each). Make them small (600 × 600):
-          they look the same on the cards, the app gets lighter and backups get smaller. QR pictures are not
-          touched.
-        </Text>
-        <Button title="Shrink old photos" mIcon="photo-size-select-small" outline onPress={handleShrinkPhotos} />
+        <Text style={styles.explain}>{t("backupScreen.photosExplain")}</Text>
+        <Button title={t("backupScreen.shrink")} mIcon="photo-size-select-small" outline onPress={handleShrinkPhotos} />
       </Card>
 
-      <Text style={styles.group}>SPREADSHEET</Text>
+      <Text style={styles.group}>{t("backupScreen.groupSheet")}</Text>
       <Card>
-        <Text style={styles.explain}>
-          Products, sales or a daily summary for Google Sheets / Excel. (To read, not to restore.)
-        </Text>
-        <Button title="Export to spreadsheet" mIcon="description" outline onPress={chooseExport} />
+        <Text style={styles.explain}>{t("backupScreen.sheetExplain")}</Text>
+        <Button title={t("backupScreen.export")} mIcon="description" outline onPress={chooseExport} />
       </Card>
 
       {/* The most final thing in the app: the PIN every time, then typing a word */}

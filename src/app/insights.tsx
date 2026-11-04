@@ -192,16 +192,16 @@ export default function InsightsScreen() {
           </View>
         ) : null}
         {historyDays < 7 ? (
-          <Text style={styles.forecastSub}>Gets more accurate after a full week of sales.</Text>
+          <Text style={styles.forecastSub}>{t("insightsScreen.moreAccurate")}</Text>
         ) : null}
       </View>
 
       {/* ── Running out soon ── */}
       <Card>
-        <Text style={styles.cardTitle}>Running out soon</Text>
+        <Text style={styles.cardTitle}>{t("insightsScreen.runningOut")}</Text>
         <Text style={styles.hint}>At the speed they sold in the last 2 weeks · order enough for a week</Text>
         {runningOut.length === 0 ? (
-          <Text style={styles.empty}>Nothing runs out this week.</Text>
+          <Text style={styles.empty}>{t("insightsScreen.nothingRunsOut")}</Text>
         ) : (
           runningOut.map((item) => (
             <Pressable
@@ -250,10 +250,10 @@ export default function InsightsScreen() {
 
       {/* ── Sales by category ── */}
       <Card>
-        <Text style={styles.cardTitle}>Sales by category</Text>
+        <Text style={styles.cardTitle}>{t("insightsScreen.byCategory")}</Text>
         <Text style={styles.hint}>Last 30 days</Text>
         {categories.length === 0 ? (
-          <Text style={styles.empty}>No sales yet.</Text>
+          <Text style={styles.empty}>{t("insightsScreen.noSales")}</Text>
         ) : (
           categories.map((c) => (
             <View key={c.category} style={styles.categoryRow}>
@@ -276,10 +276,10 @@ export default function InsightsScreen() {
 
       {/* ── Most tubo ── */}
       <Card>
-        <Text style={styles.cardTitle}>Most tubo</Text>
+        <Text style={styles.cardTitle}>{t("insightsScreen.mostTubo")}</Text>
         <Text style={styles.hint}>Profit per product, last 30 days · only sales with a puhunan</Text>
         {topTubo.length === 0 ? (
-          <Text style={styles.empty}>Add a puhunan to your products to see their tubo.</Text>
+          <Text style={styles.empty}>{t("insightsScreen.addPuhunan")}</Text>
         ) : (
           topTubo.map((item) => (
             <Pressable
@@ -300,12 +300,12 @@ export default function InsightsScreen() {
 
       {/* ── Slow movers ── */}
       <Card>
-        <Text style={styles.cardTitle}>Slow movers</Text>
+        <Text style={styles.cardTitle}>{t("insightsScreen.slow")}</Text>
         <Text style={styles.hint}>No sales in 2 weeks · money sitting on the shelf</Text>
         {historyDays < 7 ? (
-          <Text style={styles.empty}>Shows up after a week of sales.</Text>
+          <Text style={styles.empty}>{t("insightsScreen.afterWeek")}</Text>
         ) : slowMovers.length === 0 ? (
-          <Text style={styles.empty}>Everything sells.</Text>
+          <Text style={styles.empty}>{t("insightsScreen.allSell")}</Text>
         ) : (
           slowMovers.map((item) => (
             <Pressable

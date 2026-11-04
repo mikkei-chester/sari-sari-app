@@ -196,9 +196,9 @@ export default function TransactionsScreen() {
               ))}
             </View>
             <View style={styles.chipRow}>
-              <Chip label="All" active={kind === "all"} onPress={() => setKind("all")} />
-              <Chip label="Sales" active={kind === "sale"} onPress={() => setKind("sale")} />
-              <Chip label="Utang payments" active={kind === "payment"} onPress={() => setKind("payment")} />
+              <Chip label={t("transactionsScreen.all")} active={kind === "all"} onPress={() => setKind("all")} />
+              <Chip label={t("transactionsScreen.sales")} active={kind === "sale"} onPress={() => setKind("sale")} />
+              <Chip label={t("transactionsScreen.payments")} active={kind === "payment"} onPress={() => setKind("payment")} />
             </View>
 
             {/* How much came in each way */}
@@ -212,7 +212,7 @@ export default function TransactionsScreen() {
                 </View>
               ))}
             </View>
-            <Text style={styles.hint}>Tap a line to change how it was paid, or to void it. Swipe it left to void quickly.</Text>
+            <Text style={styles.hint}>{t("transactionsScreen.hint")}</Text>
           </View>
         }
         ListEmptyComponent={<EmptyState mascot="cash" icon="time-outline" title={t("empty.transactionsTitle")} message={t("empty.transactionsMessage")} />}
