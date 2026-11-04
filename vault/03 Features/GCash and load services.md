@@ -17,6 +17,7 @@ Code: `src/services.ts` (`feeFor`, `moneyMoves`), db `services` table (`drawer_c
 
 ## Done when
 **Step 1: record (2026-11-03)**
+- [x] Quick amount chips (₱100 / 200 / 500 / 1,000; load ₱10 / 20 / 50 / 100) (2026-11-04)
 - [x] "GCash & load" tile (in the More sheet for now) opens a quick sheet: Cash-in / Cash-out / Load, GCash / Maya, amount, fee
 - [x] Fee fills in from the rule (₱10 per ₱500 or part, "Change" saves a new rule); load remembers the last markup
 - [x] Shows "Take ₱510 cash / Give ₱490 cash", the wallet move and "You earn" before Save; Undo after
@@ -27,7 +28,8 @@ Code: `src/services.ts` (`feeFor`, `moneyMoves`), db `services` table (`drawer_c
 - [ ] Set each wallet's balance (GCash, Maya, load); services move it; warn when low
 
 **Step 3: history**
-- [ ] List of services (today / 7 days), delete with PIN; in Transactions / export
+- [x] History screen `/services` (Today / 7 / 30 days, earned + drawer totals), delete with the owner PIN; from the sheet's "History ›" and the Report card (2026-11-04). In the daily export (2026-11-03).
+- [ ] Also listed in Transactions
 
 ## Open
 - The tile is in the More sheet: Home shows 5 tiles + More. Ask Mikkei whether it should replace one on Home.

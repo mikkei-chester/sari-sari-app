@@ -18,7 +18,7 @@ Mikkei asked to trim and review security, bugs and breakable things before 1.8.0
 - Utang money paths (Undo, void, Choose products) guarded (2026-11-02 fixes).
 
 ## Must do before 1.8.0 ships
-1. **GCash & load step 3: list + delete with PIN.** Now a wrong service can only be fixed with the Undo toast (a few seconds); after that it skews the drawer for good. Also show services in Transactions.
+1. ✓ Done 2026-11-04 (history + delete with PIN). **GCash & load step 3: list + delete with PIN.** Now a wrong service can only be fixed with the Undo toast (a few seconds); after that it skews the drawer for good. Also show services in Transactions.
 2. **Test pass on a new APK** of everything since 2026-11-01 (none of it is tested on the phone), incl. the crash fix and the widget.
 3. Confirm the open bugs: [[no protocol assets_models_snapembedder]] (Snap in APKs) and [[The screen (tabs) was removed natively]].
 4. Version: `app.json` 1.7.0 / versionCode 11 → 1.8.0 / 12. Merge `feature/1.8` into `main`, tag `v1.8.0` (1.6 and 1.7 were never tagged).
