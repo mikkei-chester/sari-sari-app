@@ -271,6 +271,8 @@ export const en = {
     notEnoughSave: "Not saved: {{wallet}} has only {{amount}}. Top up first.",
     hasMore: "{{wallet}} has more? Update the balance",
     walletPartLow: "{{wallet}} {{amount}} (low)",
+    walletsTileSub: "GCash {{amount}}",
+    walletsTileSet: "What GCash and load have",
     lowAfter: "{{wallet}} {{now}} → {{after}} after this: running low",
     setBalance: "Set what {{wallet}} has (for low-balance warnings)",
     walletsTitle: "Wallets",

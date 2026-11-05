@@ -30,7 +30,7 @@ Code: `src/services.ts` (`feeFor`, `moneyMoves`), db `services` table (`drawer_c
 - [x] GCash & load history: 3 wallet cards (tap = type the real balance; orange "Low" under ₱500, load SIM under ₱100)
 - [x] The sheet (changed 2026-11-05 after Mikkei: "cash in 500, it doesn't warn"): always "GCash ₱1,000 → ₱500 after this"; orange "running low" under ₱500 (load SIM ₱100, `walletLowAt`); red "Not enough" below 0. Was: only a warning when the amount was bigger than the whole balance; "Not enough? GCash has only ₱600" (a warning, not a block); "Set what GCash has" link when never set
 - [x] Guard (2026-11-05, Mikkei: "it doesn't reflect... I didn't set the balance or 0, it just goes"): cash-in / load from a wallet never set shows "What GCash has now" right in the sheet, and Save shakes it until it's filled (once); not enough → Save doesn't save ("Not saved: GCash has only ₱300") + "GCash has more? Update the balance". The wallets table makes itself if missing (no reload needed after an update).
-- [x] Easy to see (Mikkei, 2026-11-05: "so the wallet????"): Home money card line "GCash ₱1,500 · Load SIM ₱80 (low)" (hidden with Hide, tap → wallets), More → Money → Wallets, Report card "Wallets" (`WalletLine`)
+- [x] Easy to see (Mikkei, 2026-11-05: "so the wallet????"): Home money card line "GCash ₱1,500 · Load SIM ₱80 (low)" (hidden with Hide, tap → wallets), More → Money → Wallets, Report card "Wallets" (`WalletLine`); and a Wallets tile next to GCash & load in Home's More sheet (Mikkei looked there: two different "More"s), subtitle "GCash ₱1,500"
 - [ ] Tested on the phone
 
 **Step 3: history**

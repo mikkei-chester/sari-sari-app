@@ -1586,9 +1586,9 @@ export default function Index() {
     sarryMood = { pose: "investigating", kind: "think", line: t("sarrySays.homeSales", { count: today.items }) };
   }
 
-  // All 12 fast operations in ONE list. Home shows the first HOME_TILES of
-  // them + a "More" tile; More opens a sheet with all 12. To change what's
-  // on Home, change the order here.
+  // All the fast operations in ONE list. Home shows the first HOME_TILES of
+  // them + a "More" tile; More opens a sheet with all of them. To change
+  // what's on Home, change the order here.
   const fastOps: FastOp[] = [
     {
       icon: "barcode-reader",
@@ -1643,6 +1643,18 @@ export default function Index() {
       subtitle: t("services.tileSub"),
       tone: "blue",
       onPress: () => openServicesRef.current?.(),
+    },
+    {
+      // Next to GCash & load: what GCash / Maya / the load SIM have now
+      icon: "account-balance-wallet",
+      cartoon: "cash",
+      title: t("services.walletsTitle"),
+      subtitle:
+        walletBalances.gcash !== undefined && !hideMoney
+          ? t("services.walletsTileSub", { amount: formatPeso(walletBalances.gcash.balance) })
+          : t("services.walletsTileSet"),
+      tone: "green",
+      onPress: () => router.push("/services"),
     },
     {
       icon: "checklist",
