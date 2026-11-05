@@ -5,7 +5,8 @@ description: Start a work session on the sari-sari app - read the vault, report 
 
 Start a work session.
 
-1. Read `CLAUDE.md` and `vault/Roadmap.md` (the checkpoint: status, code map, patterns, ▶ next step).
+1. Read `CLAUDE.md` and `vault/Roadmap.md` (the checkpoint: status, patterns, ▶ next step), then only the
+   **Index** part of `vault/06 Reference/Code Map.md`.
    Then read only: the newest note in `vault/01 Dev Log/` ("Next session" part), any `vault/05 Bugs/`
    notes with `status: open`, and the feature note for the ▶ step. Skip source files the code map
    already describes until the task needs them.

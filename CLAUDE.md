@@ -43,7 +43,8 @@ The developer is also the user but might be also used another user in particular
 | `Templates/` | Note templates |
 
 ## Graphify (skipped for now)
-Decided 2026-10-18: not installed. `vault/Roadmap.md`'s code map does this job.
+Decided 2026-10-18: not installed. Revisited 2026-11-05 (177 files): still skipped; the code map moved to
+`vault/06 Reference/Code Map.md` (a short Index on top) so session starts stay light.
 See `vault/02 Decisions/Skip Graphify for now.md`. Revisit if the code gets much bigger.
 
 
@@ -82,7 +83,8 @@ Feature specs: `vault/03 Features/`. Draft schema: `vault/06 Reference/Data Mode
 The vault is the project's memory. Before work, read what's relevant; after work, update it.
 
 **Before starting a task**
-1. Read `vault/Roadmap.md` first: it is the checkpoint (where we are, code map, patterns, next step).
+1. Read `vault/Roadmap.md` first: it is the checkpoint (where we are, patterns, next step). Then the
+   **Index** of `vault/06 Reference/Code Map.md` (open a file's Details row only when the task touches it).
    Then read only the feature note for the task. Don't re-read source files the code map already
    describes unless the task changes them.
 2. Check `vault/02 Decisions/` before suggesting a different library or approach.
@@ -101,7 +103,8 @@ The vault is the project's memory. Before work, read what's relevant; after work
 5. **Learning:** a React/TS concept used for the first time gets a note in `vault/04 Learning/`
    (In my own words, Smallest example, Where I used it, Gotchas; frontmatter `confidence: 1`).
 6. **Plan:** tick the step in `vault/Roadmap.md`, move the ▶ marker to the next step, and update its
-   "Where we are", code map and `last_commit` if they changed. (Also tick the week plan if the step is in it.)
+   "Where we are" and `last_commit` if they changed; a new or changed file updates its line in the Code Map
+   (Index AND Details). (Also tick the week plan if the step is in it.)
 Use Obsidian `[[wikilinks]]` between notes. Keep notes short and in plain language.
 Never invent notes about work that wasn't done.
 

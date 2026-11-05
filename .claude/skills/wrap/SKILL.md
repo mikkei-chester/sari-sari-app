@@ -11,7 +11,8 @@ Wrap up this session.
    log (fill `summary` in the frontmatter with one line, and the "What I did", "What broke",
    "What I learned" and "Next session" sections), feature checkboxes and status, bug notes,
    decision notes, learning notes, and the week plan checkboxes. Make sure `vault/Roadmap.md` is
-   current: ticks, ▶ marker, "Where we are", code map, `updated` and `last_commit`.
+   current: ticks, ▶ marker, "Where we are", `updated` and `last_commit`; and `vault/06 Reference/Code Map.md`
+   (Index line + Details row) for any file added or changed.
    Keep "Where we are" short. In `vault/Conversations.md`: tick this conversation's "done when" if
    reached, move ▶ to the next row, and add any new idea from this session to "Parked".
 3. If `graphify-out/` exists, update the graph for the code only: run `/graphify ./src --update`.
