@@ -189,8 +189,9 @@ export default function SellScreen() {
       return;
     }
     prepareSnap(db).catch(() => {});
-    // Ask mode by default: Snap only sells by itself when this is turned on
-    // (a new key, so every phone starts in ask mode again)
+    // "Snap sells items it knows": ON unless turned off (since 2026-10-29,
+    // 810589d: only items with 3 right picks in a row sell by themselves).
+    // Since 2026-11-05 it also needs "Not an item" photos (snap.ts resultFor).
     getSetting(db, "snap_sells_itself")
       .then((saved) => setSnapAuto(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));

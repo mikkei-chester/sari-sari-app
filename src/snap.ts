@@ -819,11 +819,16 @@ async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: Embedde
   // Looks as much like the empty counter / a hand / a face as like the best
   // product: it's nothing to sell, so no "sure", no auto-sell
   const nothing = nothingScore !== null && first < nothingScore + NOTHING_LEAD;
+  // Selling WITHOUT asking needs "Not an item" photos (the empty counter, a
+  // hand) to compare with. Without them a hand or a face can look "sure"
+  // (Mikkei, 2026-11-05: Snap sold things it shouldn't), so Snap only shows
+  // its choices then. See canSnapSellItself().
+  const canSellItself = nothingScore !== null;
   return {
     choices: choices,
     sure: !nothing && choices.length > 0 && first >= tuning.sure,
-    clearWinner: !nothing && first >= tuning.autoScore && first - second >= tuning.autoLead,
-    tapWinner: !nothing && first >= tuning.sure && first - second >= TAP_LEAD,
+    clearWinner: canSellItself && !nothing && first >= tuning.autoScore && first - second >= tuning.autoLead,
+    tapWinner: canSellItself && !nothing && first >= tuning.sure && first - second >= TAP_LEAD,
     nothing: nothing,
     nothingScore: nothingScore,
     snap: snap,

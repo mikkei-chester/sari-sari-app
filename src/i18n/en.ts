@@ -1246,6 +1246,7 @@ export const en = {
     snapDetailsHint: "For testing: scores, light and speed under the camera, and Snap test in More.",
     snapAuto: "Sell items Snap knows without asking",
     snapAutoHint: "Snap asks first. After 3 right picks in a row, it sells that item by itself. Undo or None makes it ask again.",
+    snapAutoNeedsNothing: "Waiting: add a \"Not an item\" photo below (the empty counter, your hand). Until then Snap always asks, so a hand or a face is never sold.",
     backup: "Backup",
     lastAutoBackup: "Last automatic backup: {{when}}",
     noAutoBackup: "No automatic backup yet: open Backup",

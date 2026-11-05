@@ -109,6 +109,8 @@ export default function SettingsScreen() {
   const [soundOn, setSoundOn] = useState(true);
   // Snap: sell by itself when Sarry is very sure (off by default)
   const [snapAuto, setSnapAuto] = useState(true);
+  // How many "Not an item" photos there are (null = not known yet)
+  const [nothingCount, setNothingCount] = useState<number | null>(null);
   // Snap: recognize items without tapping Snap (on unless turned off)
   const [handsFree, setHandsFree] = useState(true);
   const [snapDetails, setSnapDetails] = useState(false); // Sarry Dev: Snap details + Snap test
@@ -159,8 +161,9 @@ export default function SettingsScreen() {
     getSetting(db, "auto_backup_at")
       .then(setAutoBackupAt)
       .catch((error) => console.log("Couldn't load the backup time:", error));
-    // Ask mode by default: Snap only sells by itself when this is turned on
-    // (a new key, so every phone starts in ask mode again)
+    // "Snap sells items it knows": ON unless turned off (since 2026-10-29,
+    // 810589d: only items with 3 right picks in a row sell by themselves).
+    // Since 2026-11-05 it also needs "Not an item" photos (snap.ts resultFor).
     getSetting(db, "snap_sells_itself")
       .then((saved) => setSnapAuto(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
@@ -550,6 +553,11 @@ export default function SettingsScreen() {
             <View style={styles.switchText}>
               <Text style={styles.switchTitle}>{t("settings.snapAuto")}</Text>
               <Text style={styles.note}>{t("settings.snapAutoHint")}</Text>
+              {/* On, but nothing to compare a hand or the counter with yet:
+                  Snap keeps asking until there's a "Not an item" photo */}
+              {snapAuto && nothingCount === 0 ? (
+                <Text style={[styles.note, { color: colors.orange }]}>{t("settings.snapAutoNeedsNothing")}</Text>
+              ) : null}
             </View>
             <Switch
               value={snapAuto}
@@ -579,7 +587,7 @@ export default function SettingsScreen() {
       </Card>
       {/* What Snap should ignore (empty counter, hand, face): every user can
           reach it here (it used to be only in Snap test, a Sarry Dev screen) */}
-      {snapNeedsDevBuild() ? null : <NothingPhotosCard style={styles.nothingCard} />}
+      {snapNeedsDevBuild() ? null : <NothingPhotosCard style={styles.nothingCard} onCount={setNothingCount} />}
 
       <Header title={t("settings.theme")} />
       <Card>

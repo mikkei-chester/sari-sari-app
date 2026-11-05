@@ -25,6 +25,12 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
    - Part built 2026-10-29 (⚠ not tested): **guided auto-snap for item photos** (`SnapCapture` modal from the Snap photos card in Add / Edit / product screen; `SnapPhotoGuide` in snap.ts takes the photo when sharp + still 0.6 s + not the view from before + not like a photo just taken (< 0.92); "Take it now" pill = shutter; 3 steps: front / side / top; saves the 224 box as JPEG + its numbers at once). Expo Go / old builds keep the phone's camera.
 5. Later: learn the numbers from real taps / Undos.
 
+6. **No self-selling without "Not an item" photos** (built 2026-11-05, ⚠ not tested): [[Snap sells things it shouldn't without Not an item photos]].
+7. **Snap check-up** (planned, Mikkei picked 2026-11-05): a guided 1-minute flow in Settings: the empty counter and a hand (saved as "Not an item"), then each item once → ✓ knows it / "mixes it up with X: add a side photo"; gives real numbers for 8 and 9.
+8. **Lighting correction** (planned, picked): even out color (night bulb vs daylight) before comparing; every saved Snap photo re-processed the same way; measured before/after with the check-up.
+9. **Each item's own sure line** (planned, Claude's call): from the check-up's numbers, stricter only, capped (replaces the old "auto-calibrate").
+10. Later, if 7–9 aren't enough: a small decision layer learned on the phone from the store's own photos and confirmed sales.
+
 ## Done when
 - [x] Step 1 built
 - [x] Step 1b built (ask mode, visible learned photos, learning guard)
