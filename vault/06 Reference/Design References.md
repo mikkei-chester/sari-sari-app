@@ -78,3 +78,6 @@ Mikkei asked whether Sarry should go "iOS style" because screens feel cluttered 
 - Home: Fast Sell tile stuck under Low stock → [[Fast Sell tile stuck lower than its row]]. The grey gear on the money card is Expo Go's own button.
 - Add Product step 3: categories should be easy to search → [[Category picker - search and wrap]].
 - 2026-11-03: UI Motion Prompts (https://nameless-water-00e7.z66nry86gf.workers.dev/), Mikkei: "pick what effects would be best". Used: Check Draw, Sliding Thumb, Key Ripple → [[Button effects - ripple and success morph]].
+
+## 2026-11-04: a motion-library prompt + free motion resources
+Mikkei pasted a prompt for a home-made animation library (tab bar variants, loaders, done states, inputs, controls) and a list of free sources: Reanimated + Moti, @gorhom/animated-tabbar, react-native-curved-bottom-bar, Lottie / LottieFiles, Rive, Mobbin, Dribbble. Didn't buy the UI Motion Prompts pack. Liked: the variety of tab bar and loader ideas. Built our own in Sarry's rules → [[Motion lab - own effects with Sarry's motion rules]].

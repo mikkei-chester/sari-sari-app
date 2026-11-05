@@ -44,7 +44,7 @@ Every color comes from the theme (`useTheme().colors`); screens never write hex 
 ### Neutrals
 | Token | Light | Dark | Used for |
 |---|---|---|---|
-| `background` | `#F8F5EF` (warm, not white) | `#1B1E1D` (dark grey, never black) | Screen |
+| `background` | `#F8F5EF` (warm, not white) | `#161918` (dark grey, never black; darker since 2026-11-05 so cards stand out) | Screen |
 | `card` | `#FFFFFF` | `#262A28` | Cards, sheets |
 | `text` | `#191C1B` | `#F0F4F1` | Main text |
 | `textSoft` | `#5E6360` | `#C3CCC7` | Secondary text |
@@ -184,13 +184,27 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 
 ## 8. Motion
 
+The full map (levels, screen by screen, what was cut and why): `vault/06 Reference/Motion System.md`.
+
 Reanimated only.
 - Feedback 150–250 ms; sheets up to 300 ms; ease-out in. No springs. Everything using `PressableScale` presses softly: in 130 ms, out 240 ms, and the action never waits. Main buttons and tabs (`soft`) sink to 0.95, the rest to 0.97. Cards you can hold keep the quick release. Popups close at once (`useQuickClose`). Popups and the receipt ✓ use `popIn`, list rows `listFade` (`src/motion.ts`). Things seen many times a day stay quick.
 - Only `transform` and `opacity`.
 - **Hold** (long-press) fires after 350 ms (`HOLD_MS` in `PressableScale`); while held the item keeps shrinking slowly (0.97 → 0.92) so the hold shows it's working.
 - Lists fade in the first screen only (≤ 12 items, 25–40 ms stagger), nothing while scrolling.
 - Money counts up when it changes (`Money countUp`, 300 ms).
+- **Tab bar (2026-11-04, `SarryTabBar`):** switching tabs = a light tick (`keyTap`), a green pill glides to the tab (320 ms, `easeOutStrong`) and lights its icon and label exactly where it passes ("color-sweep"), the icon dips and pops back with ONE small overshoot (`easeOutPop`, no wobble), and the page shifts in from that side (`animation: "shift"`, 220 ms). The only place with an overshoot; Mikkei asked for it to feel livelier.
 - Delight only at peaks (sale done ✓ + haptic, goal reached).
+- **Scan, sell and check motion (2026-11-04)**, all while the action happens, never making anyone wait:
+  - Scan lock-on (`ScanCorners`, both cameras): a read snaps the corners to 90% and flashes green, inside the 0.3 s the scanner already waits.
+  - Sold item on the resting camera (`SoldMark`): rises 10 px in 180 ms; its ✓ badge pops in and the check draws (`CheckDraw ring={false}`). A wrong code's ✕ shakes once (`Shake`). Basket rows slide in (`FadeInDown` 180 ms) and their price rolls (`RollText`).
+  - Home card sale: a green "−1" pill (loose items: "+₱price") floats up 30 px and fades in 0.65 s (`FloatUp`); quick taps stack.
+  - Sale done (receipt): two white rings ripple out from the ✓ (`RippleRing`, 650 ms) and the check draws itself.
+  - Sale ✓ on a Home card draws itself each tap (`CheckDraw key={saleCount}`).
+  - **Undo = the sale played backwards:** a grey "+1" sinks INTO the card (`FloatUp sink`), the stock rolls UP (`RollText value`: numbers roll the way they move, like an odometer), the Last sale bar's ↺ turns back once (−360°, 320 ms). Restock on Home: a green "+12" rises. Only announced from Home's own actions (`src/stockMoves.ts`), so it's never played out of sight.
+  - Bayad saved: after the sheet slides up, the check draws, two purple rings ripple, "still owes" counts DOWN from the old balance (`Money from` / `delayMs`).
+  - **Day closed (`DayClosedShutter`, 2026-11-04/05; look: the metal shutter (a wooden window was tried 2026-11-05 and dropped; `LOOK` still has it); padlock click, "Bukas ulit bukas", one "For tomorrow" tip from `src/tomorrowTip.ts`, quiet-day line):** the only long animation (~2.5 s, once a day, tap to skip): a roll-down shutter falls and lands (thud haptic, one 8 px bounce), a red SARADO sign drops and settles, the rows tally in every 280 ms with a tick, then Share / Done; Done rolls it back up. Short day: no celebration. Since 2026-11-05: sounds (rattle, clang, padlock click; Scan sound setting), a 3 px screen jolt + dust on landing, a yellow DAY N streak sticker on the sign, a TAMA ✓ stamp when the drawer matches.
+  - Close the day: once its popup is closed, the row's orange ✓ draws and ripples (`CloseMark`), so it plays where it's seen.
+  - Shopping list tick (`TickCircle`, `StrikeText`): the disc pops, the check and a line across the name draw; the list waits 0.45 s before bought rows drop to the bottom (no layout slide: it overlapped rows in a FlatList). Only a fresh tick animates.
 - **Sarry's hops are quick: ~240 ms total (up 8 px in 90 ms, down in 150 ms), no spring, no wobble.** Mikkei (2026-10-24): the springy hop felt "prolonged". No looping idle animations on Sarry either (removed 2026-10-24: "weird").
 - Reduce motion: every Reanimated animation skips itself when the phone's "Remove animations" is on (Reanimated's default `ReduceMotion.System`); Android does the same for screen changes and popups. Hand-made animations (like `Money`'s count-up) check `useReducedMotion()` themselves.
 

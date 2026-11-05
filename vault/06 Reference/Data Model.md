@@ -125,6 +125,7 @@ CREATE TABLE shopping_trip_items (
   name TEXT NOT NULL, quantity INTEGER NOT NULL, price REAL  -- a copy
 );
 -- shopping_list.price REAL (price each typed on the list; NULL = use products.cost)
+-- shopping_list.by_pack INTEGER DEFAULT 0 (2026-11-05: 1 = counted in the product's pack, "2 cases"; quantity is still PIECES, price still per piece)
 ```
 Decision: [[Receipts and shopping trips as tables]].
 

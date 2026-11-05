@@ -31,7 +31,7 @@ The **website** (`website/`) also uses the Impeccable and Emil Kowalski skills (
 
 ## Sarry's look (use these, don't invent new ones)
 - **Colors:** only `colors.*` from `useTheme()` (light + dark sets in `src/theme.ts`). Green = selling / money in / main; blue = normal actions; red = low stock, short, remove; purple = utang; orange = cash drawer / closing; yellow = warm accent. Soft tints: `greenBg`, `blueBg`, `redBg`, `purpleBg`, `yellowBg`, `greyBg`. `colors.white` = text ON colored buttons (stays white in dark). No hex codes in screens.
-- **Dark mode:** dark grey (`#1B1E1D` background, `#262A28` cards), never pure black. Cards stand out by being lighter, not by shadow.
+- **Dark mode:** dark grey (`#161918` background, `#262A28` cards), never pure black. Cards stand out by being lighter, not by shadow.
 - **Fonts:** `fonts.body` (Inter) for text, `fonts.bodySemibold` for product/customer names, `fonts.label` (Plus Jakarta Sans 600) for buttons/chips/section titles, `fonts.title` / `fonts.money` (700) only for screen titles and peso amounts. Bold = money and titles only.
 - **Text size:** EVERY `fontSize` is `font(n)` (Normal 1×, Large 1.15×, Extra large 1.3×). Max ~4 sizes per screen. Stitch sizes are compact: 11–15 for most text, money 14–32.
 - **Radius:** `radius.small` 8, `radius.medium` 12, `radius.large` 18; pills = 999.
