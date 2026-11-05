@@ -6,10 +6,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
 import Input from "@/components/Input";
+import Shake from "@/components/Shake";
 import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
 import AmountChips from "@/components/AmountChips";
-import { addService, getSetting, getWalletBalances, setSetting, WalletBalance } from "@/db";
+import { addService, getSetting, getWalletBalances, setSetting, setWalletBalance, WalletBalance } from "@/db";
 import { saleDone } from "@/feedback";
 import {
   DEFAULT_FEE_PER_500,
@@ -70,6 +71,12 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const [feeShake, setFeeShake] = useState(0);
   // What each wallet has now (only the ones the owner has set)
   const [balances, setBalances] = useState<Record<string, WalletBalance>>({});
+  // "What GCash has now": the box shows when the wallet was never set, or
+  // after "GCash has more? Update the balance"
+  const [balanceEditing, setBalanceEditing] = useState(false);
+  const [balanceText, setBalanceText] = useState("");
+  const [balanceShake, setBalanceShake] = useState(0);
+  const [balanceError, setBalanceError] = useState<string | null>(null);
   // Where load comes from: GCash / Maya / the load SIM (the last one used)
   const [loadWallet, setLoadWallet] = useState<ServiceWallet>("gcash");
 
@@ -83,6 +90,9 @@ export default function ServiceSheet(props: ServiceSheetProps) {
       setFeeText(prefill !== undefined ? autoFeeRef.current(prefill.kind, prefill.amount) : "");
       setFeeTouched(false);
       setRuleOpen(false);
+      setBalanceEditing(false);
+      setBalanceText("");
+      setBalanceError(null);
       setOpen(true);
       // Fresh balances each time (sales and bayad move them too)
       getWalletBalances(db)
@@ -126,8 +136,16 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const autoFeeRef = useRef(autoFee);
   autoFeeRef.current = autoFee;
 
+  // Another wallet: what was typed for the old one doesn't apply
+  useEffect(() => {
+    setBalanceEditing(false);
+    setBalanceText("");
+    setBalanceError(null);
+  }, [wallet]);
+
   function changeAmount(text: string) {
     setAmountText(text);
+    setBalanceError(null); // a new amount: the old "Not saved" no longer applies
     if (!feeTouched) {
       setFeeText(autoFee(kind, parsePeso(text)));
     }
@@ -180,7 +198,18 @@ export default function ServiceSheet(props: ServiceSheetProps) {
 
   // This wallet's balance now (null = never set), and whether a cash-in or
   // load would need more than it has (a warning only: the owner may know better)
-  const balance = balances[wallet] ?? null;
+  const saved = balances[wallet] ?? null;
+  // Money goes OUT of the wallet (cash-in, load): Sarry must know the balance
+  const takesFromWallet = kind !== "cashout";
+  // The box: never set (for money going out), or the owner is correcting it
+  const showBalanceBox = balanceEditing || (saved === null && takesFromWallet);
+  // A number typed in the box counts as the balance now
+  const typedBalance = parsePeso(balanceText);
+  const typedOk = balanceText.trim() !== "" && !isNaN(typedBalance) && typedBalance >= 0;
+  let balance: WalletBalance | null = saved;
+  if (showBalanceBox) {
+    balance = typedOk ? { balance: typedBalance, setAt: "" } : null;
+  }
   // What it will have after this one (only once the amount is valid)
   const after = balance !== null && moves !== null ? Math.round((balance.balance + moves.wallet) * 100) / 100 : null;
   const notEnough = after !== null && after < 0;
@@ -206,8 +235,25 @@ export default function ServiceSheet(props: ServiceSheetProps) {
       }
       return;
     }
+    // The wallet's balance first: unknown → type it; not enough → don't save
+    // (the GCash transfer would fail too). The reason shows under the line.
+    if (takesFromWallet && balance === null) {
+      setBalanceError(t("services.needBalance", { wallet: walletName }));
+      setBalanceShake(balanceShake + 1);
+      return;
+    }
+    if (notEnough && balance !== null) {
+      setBalanceError(t("services.notEnoughSave", { wallet: walletName, amount: formatPeso(balance.balance) }));
+      setBalanceShake(balanceShake + 1);
+      return;
+    }
     savingRef.current = true;
     try {
+      // A balance typed here is saved BEFORE the service, so the service
+      // counts against it (both get the same time; services from then on count)
+      if (showBalanceBox && typedOk) {
+        await setWalletBalance(db, wallet, typedBalance);
+      }
       const id = await addService(db, kind, wallet, amount, fee);
       if (kind === "load") {
         // The markup typed now is the one to start with next time, and so is
@@ -272,7 +318,23 @@ export default function ServiceSheet(props: ServiceSheetProps) {
           </Pressable>
         ))}
       </View>
-      {/* What this wallet has now, or how to set it */}
+      {/* What this wallet has now: typed here once, then always shown */}
+      {showBalanceBox ? (
+        <Input
+          label={t("services.balanceBox", { wallet: walletName })}
+          prefix="₱"
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          value={balanceText}
+          onChangeText={(text) => {
+            setBalanceText(text);
+            setBalanceError(null);
+          }}
+          shake={balanceShake}
+          error={balanceError}
+          containerStyle={styles.balanceBox}
+        />
+      ) : null}
       {balance !== null ? (
         // Before → after, so every cash-in / cash-out / load shows what it does
         // to the wallet. Red: not enough. Orange: low after this.
@@ -290,11 +352,26 @@ export default function ServiceSheet(props: ServiceSheetProps) {
                 ? t("services.lowAfter", { wallet: walletName, now: formatPeso(balance.balance), after: formatPeso(after) })
                 : t("services.balanceAfter", { wallet: walletName, now: formatPeso(balance.balance), after: formatPeso(after) })}
         </Text>
-      ) : (
-        <Pressable onPress={openHistory} hitSlop={6} accessibilityRole="link">
-          <Text style={styles.balanceLink}>{t("services.setBalance", { wallet: walletName })} ›</Text>
+      ) : null}
+      {/* Not enough: why Save won't save, and the way out if GCash really has more */}
+      {!showBalanceBox && balanceError !== null ? (
+        <Shake trigger={balanceShake}>
+          <Text style={[styles.balanceLine, { color: colors.red }]}>{balanceError}</Text>
+        </Shake>
+      ) : null}
+      {!showBalanceBox && saved !== null && notEnough ? (
+        <Pressable
+          onPress={() => {
+            setBalanceEditing(true);
+            setBalanceText(String(saved.balance));
+            setBalanceError(null);
+          }}
+          hitSlop={6}
+          accessibilityRole="button"
+        >
+          <Text style={styles.balanceLink}>{t("services.hasMore", { wallet: walletName })} ›</Text>
         </Pressable>
-      )}
+      ) : null}
 
       <View style={styles.twoColumns}>
         <Input
@@ -417,6 +494,9 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontFamily: fonts.body,
       color: colors.textSoft,
+    },
+    balanceBox: {
+      marginTop: 10,
     },
     balanceLink: {
       marginTop: 6,

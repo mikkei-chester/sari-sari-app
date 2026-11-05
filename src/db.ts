@@ -2497,9 +2497,19 @@ export type WalletBalance = {
   setAt: string; // when it was typed (UTC, like every saved time)
 };
 
+// The wallets table is made when the app starts (setUpDatabase). After an
+// update while the app was open that hasn't happened yet, so these two make
+// it first if it's missing (IF NOT EXISTS: nothing happens when it's there).
+async function ensureWalletsTable(db: SQLiteDatabase) {
+  await db.execAsync(
+    "CREATE TABLE IF NOT EXISTS wallets (wallet TEXT PRIMARY KEY, balance REAL NOT NULL, set_at TEXT DEFAULT CURRENT_TIMESTAMP)"
+  );
+}
+
 // The owner checked the GCash app (or the load SIM) and types what it shows.
 // INSERT OR REPLACE: one row per wallet, the new number replaces the old one.
 export async function setWalletBalance(db: SQLiteDatabase, wallet: string, balance: number) {
+  await ensureWalletsTable(db);
   await db.runAsync(
     "INSERT OR REPLACE INTO wallets (wallet, balance, set_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
     [wallet, balance]
@@ -2514,6 +2524,7 @@ export async function setWalletBalance(db: SQLiteDatabase, wallet: string, balan
 // Money moved some other way (the owner's own transfers) isn't known:
 // that's why the owner can type the real number again any time.
 export async function getWalletBalances(db: SQLiteDatabase): Promise<Record<string, WalletBalance>> {
+  await ensureWalletsTable(db);
   const rows = await db.getAllAsync<{ wallet: string; balance: number; set_at: string }>(
     "SELECT wallet, balance, set_at FROM wallets"
   );
