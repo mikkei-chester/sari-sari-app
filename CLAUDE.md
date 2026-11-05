@@ -1,57 +1,8 @@
 # Sari-Sari Store Inventory App
 
-Read this first. It is the source of truth for this project.
-
-## What this project is
-A mobile inventory app for a real sari-sari store (Philippines), built by Mikkei.
-The developer is also the user but might be also used another user in particular, so practical store workflows come first and the later comes with convenience and usability.
-
-## Tech stack
-- React Native via **Expo** (default `create-expo-app` template), tested with **Expo Go** on a phone
-- **TypeScript** (developer knows the basics; keep types simple, explain new type syntax)
-- Navigation: **Expo Router** (file-based routes in the `app/` folder)
-- Local storage: **expo-sqlite** (offline-first, no server)
-- Version control: **Git + GitHub**, commit after every working step
-
-## About the developer
-- Comfortable with JS fundamentals (arrays, objects, DOM) and knows a bit of TypeScript. Learning React while building.
-- Rusty on Promises / async-await / event loop. Explain these when they come up.
-- Learns by doing: explain *why*, keep code beginner-readable, avoid clever one-liners.
-
-## Rules for AI assistants
-1. Check `02 Decisions/` before suggesting a different library or approach.
-2. Check `05 Bugs/` before debugging. The same bug may already be solved.
-3. Don't invent files, functions, or tables that don't exist. If unsure, read the code or ask.
-4. Keep changes small: one feature at a time (see `03 Features/`).
-5. After a session, suggest a short entry for `01 Dev Log/`.
-
-## Roadmap
-- **v1 core:** product list, add product, sell (stock -1), restock, low-stock list
-- **v2:** utang (credit) tracker: who owes what, mark as paid
-- **v3:** daily sales totals, best-sellers, barcode scanning, backup/export
-
-## Vault map
-| Location | Purpose |
-|---|---|
-| `00 Home.md` | Dashboard |
-| `01 Dev Log/` | One note per coding day |
-| `02 Decisions/` | Why we chose X over Y |
-| `03 Features/` | One note per feature, with status |
-| `04 Learning/` | React/JS concepts, with confidence 1-5 |
-| `05 Bugs/` | Bug journal: error, cause, fix |
-| `06 Reference/` | Data model, commands, links |
-| `Templates/` | Note templates |
-
-## Graphify (skipped for now)
-Decided 2026-10-18: not installed. Revisited 2026-11-05 (177 files): still skipped; the code map moved to
-`vault/06 Reference/Code Map.md` (a short Index on top) so session starts stay light.
-See `vault/02 Decisions/Skip Graphify for now.md`. Revisit if the code gets much bigger.
-
-
----
-
-Mobile inventory app for a real sari-sari store in the Philippines. The developer (Mikkei) is also the
-user, so real store workflows come first. Read this whole file at the start of every session.
+Mobile inventory app for a real sari-sari store in the Philippines, built by Mikkei. The developer is
+also the user (and other store owners may use it later), so real store workflows come first, then
+convenience and usability. Read this whole file at the start of every session.
 
 ## Stack (do not change without a note in `vault/02 Decisions/`)
 - Expo **SDK 57**, default template (TypeScript + Expo Router). **Do not upgrade the SDK** — the
@@ -69,18 +20,21 @@ project folders while telling the developer the server can stay running — ask 
 
 ## The developer
 - Comfortable with JS (arrays, objects, DOM), knows some TypeScript, learning React while building.
-- Rusty on Promises / async-await / the event loop.
+  Keep types simple and explain new type syntax.
+- Rusty on Promises / async-await / the event loop. Explain these when they come up.
 - Learns by doing. For every change: explain what and why in plain words, keep code beginner-readable,
   no clever one-liners. Work in small steps the developer can test on the phone.
 
 ## Roadmap
 - **v1:** product list, add product, sell (stock −1), restock, low-stock list
-- **v2:** utang (credit) tracker
+- **v2:** utang (credit) tracker: who owes what, mark as paid
 - **v3:** daily sales totals, best-sellers, barcode scanning, backup/export
 Feature specs: `vault/03 Features/`. Draft schema: `vault/06 Reference/Data Model.md`.
 
 ## The Obsidian vault (`vault/`) — keep it updated, this is required
 The vault is the project's memory. Before work, read what's relevant; after work, update it.
+Folders: `01 Dev Log/` (one note per day), `02 Decisions/`, `03 Features/`, `04 Learning/`,
+`05 Bugs/`, `06 Reference/` (data model, commands, code map), `Templates/`; `00 Home.md` is the dashboard.
 
 **Before starting a task**
 1. Read `vault/Roadmap.md` first: it is the checkpoint (where we are, patterns, next step). Then the
@@ -89,7 +43,8 @@ The vault is the project's memory. Before work, read what's relevant; after work
    describes unless the task changes them.
 2. Check `vault/02 Decisions/` before suggesting a different library or approach.
 3. Check `vault/05 Bugs/` before debugging — it may already be solved.
-4. If `graphify-out/GRAPH_REPORT.md` exists, read it before searching source files.
+4. If `graphify-out/GRAPH_REPORT.md` exists, read it before searching source files. (Graphify is
+   skipped for now; see `vault/02 Decisions/Skip Graphify for now.md`.)
 
 **After finishing a task (every time, without being asked)**
 1. **Dev log:** append to `vault/01 Dev Log/YYYY-MM-DD.md` (today's date; create it with the
@@ -116,3 +71,17 @@ Push at the end of a session (`/wrap`). Never force-push. Never commit secrets.
 - Don't invent files, functions, tables or APIs. If unsure, read the code or ask.
 - One feature at a time. Don't refactor unrelated code.
 - If stuck after two attempts on the same error, stop, explain what was tried, and ask.
+
+## Context and token habits (why: `vault/06 Reference/Context and Token Habits.md`)
+- One task per session. When it's done, run the `/wrap` steps, then say: "Safe to /clear before the next task."
+- Mid-task with a large context (about half full, or a long session): say so once and suggest
+  `/compact` with a focus line (current task, files changed, open bugs, next step). Don't nag.
+- Before the developer steps away from a long session, remind them: `/wrap` if done, `/compact` if not.
+- Don't suggest switching models mid-session; suggest a new session instead.
+- Don't edit CLAUDE.md, skills, MCP servers or plugins mid-task unless asked; do it at a session start or after `/wrap`.
+- Read narrowly: vault notes and the Code Map (or graph report) first, then only the files the task touches.
+  Never all of `src/` or whole large files unless needed.
+- Use a subagent for big read-only research or exploring many files.
+- Anything worth remembering goes in the vault before `/clear`, not only in chat.
+- Phone safety: Sarry's store data lives on the phone. `adb devices` / `adb logcat` (read-only) only
+  when asked; never uninstall, clear app data, or run `adb`/`scrcpy` commands that change the phone.
