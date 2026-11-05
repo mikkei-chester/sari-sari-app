@@ -37,6 +37,8 @@ type ListRowProps = {
   subtitle?: string;
   icon?: IconName;
   tone?: "green" | "blue" | "red" | "purple" | "orange" | "grey"; // the icon's color
+  leading?: ReactNode; // replaces the icon circle (e.g. the wallet badge)
+  accessibilityLabel?: string; // what a screen reader says (default: title + subtitle)
   right?: ReactNode; // e.g. <Text>₱120.00</Text>; without it (and with onPress): a › arrow
   onPress?: () => void;
   onLongPress?: () => void;
@@ -60,7 +62,8 @@ export default function ListRow(props: ListRowProps) {
   // The inside of the row is the same whether it can be tapped or not
   const inside = (
     <>
-      {props.icon !== undefined ? (
+      {props.leading !== undefined ? props.leading : null}
+      {props.leading === undefined && props.icon !== undefined ? (
         <View style={[styles.iconCircle, { backgroundColor: tone.background }]}>
           {CARTOON_TWIN[props.icon] !== undefined ? (
             <SarryIcon name={CARTOON_TWIN[props.icon]!} size={font(26)} />
@@ -90,7 +93,11 @@ export default function ListRow(props: ListRowProps) {
         onPress={props.onPress}
         onLongPress={props.onLongPress}
         accessibilityLabel={
-          props.subtitle !== undefined ? `${props.title}. ${props.subtitle}` : props.title
+          props.accessibilityLabel !== undefined
+            ? props.accessibilityLabel
+            : props.subtitle !== undefined
+              ? `${props.title}. ${props.subtitle}`
+              : props.title
         }
       >
         {inside}

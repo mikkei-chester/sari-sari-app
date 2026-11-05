@@ -1,6 +1,6 @@
 ---
-updated: 2026-11-05
-last_commit: motion work in 5 commits + vault (2026-11-05), branch feature/1.8
+updated: 2026-11-06
+last_commit: GCash & load wallets (per-SIM balances, Sarry rows and icons) + vault (2026-11-06), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
@@ -16,12 +16,15 @@ last_commit: motion work in 5 commits + vault (2026-11-05), branch feature/1.8
 **2026-11-03 later: home screen widget built (needs a new build); store answers in [[Store answers 2026-11-03]]; GCash / load services step 1 built ([[GCash and load services]]); next: step 2 wallet balances.**
 **Before 1.8.0 ships, see [[Review 1.8.0]] (must-do left: test pass on a new APK, open bugs, version bump; GCash step 3 done 2026-11-04).**
 **2026-11-04: shakes instead of popups, amount chips, hold + / −, rolling stock, Undo time bar, Scan = sell / Find, 71 phrases into en.ts. NOT tested on the phone yet.**
-**2026-11-04 later: Motion lab (Sarry Dev only): 10 tab bar variants + 11 loaders to pick from, see [[Motion lab - own effects with Sarry's motion rules]]. Waiting for Mikkei's picks; then /feedback, /inputs, /controls. NOT tested on the phone yet.**
+**2026-11-04 later: Motion lab (Sarry Dev only): 10 tab bar variants + 11 loaders to pick from, see [[Motion lab - own effects with Sarry's motion rules]]. Picks made 2026-11-05 and the lab removed (see below). /feedback, /inputs, /controls were never built.**
 **2026-11-04/05: the motion system, all in [[Motion System]] (levels, screen map, what was cut): animated tab bar (`SarryTabBar`, color-sweep + page shift), scan lock-on / sold ✓ / −1 and Undo played backwards, receipt + Bayad celebrations, Day closed = the metal shutter (sound, jolt, DAY badge, TAMA stamp, tip for tomorrow), Learn Sarry, dark mode fixes, product screen tiles, shopping list by the case. Committed in 5 parts, NONE tested on the phone yet: test with the "How to test" list in [[Motion System]].**
+**2026-11-05 later: Motion lab picks applied: color-sweep tab bar kept, shimmer on Snap "Looking...", Hourglass on Backup shrink photos + Speed test, Speed test layout redone, lab deleted. NOT tested on the phone yet.**
+**2026-11-05 later: every popup's Close / Cancel / Done now hides at once (`QuickModal`, `useQuickClose`). NOT tested on the phone yet. If still slow, next option: stop using `Modal`, draw the popup inside the screen.**
+**2026-11-06: GCash & load wallets redone ([[2026-11-06]]): a balance per SIM provider (Globe, Smart, DITO; unset ones hidden behind "+ Add a load SIM"), Sarry list rows with own cartoon icons (no company logos), the whole screen scrolls, Load chips in the sheet only for set SIMs. NOT tested on the phone yet. See [[Load balance per SIM provider]], [[Wallet look - Sarry list rows and own icons, not company logos]]. Other uncommitted work from earlier sessions was left out of the commit (website art, motion cleanup, Close-button work; `ProductPicker.tsx` has a type error to fix).**
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
-**Pushed to GitHub:** `feature/1.8`, up to date (2026-11-01). Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.
+**Pushed to GitHub:** `feature/1.8`, pushed 2026-11-06 at /wrap. Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.
 Open bugs: **[[no protocol assets_models_snapembedder]] (Snap in real builds, needs a new build to confirm)**, [[The screen (tabs) was removed natively]] (needs the steps), dev-only: [[Cannot connect to Expo CLI]], [[ngrok tunnel took too long to connect]], [[Can't perform a React state update on a component that hasn't mounted yet]].
 **Website: paused for now.** Screens and a tappable demo added 2026-10-31, more changes later. Committed and pushed. The six originals with real brand logos in `assets/imgs/sarry-cartoon-assets/products/` are git-ignored: never commit or publish them. See [[Website look - dark hero, light page]].
 The old long version of this part: [[Roadmap history]].

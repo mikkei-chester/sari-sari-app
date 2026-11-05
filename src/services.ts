@@ -4,7 +4,39 @@
 // The screens: src/components/ServiceSheet.tsx. The SQL: db.ts (services).
 
 export type ServiceKind = "cashin" | "cashout" | "load";
-export type ServiceWallet = "gcash" | "maya" | "load";
+// The wallets: GCash and Maya, and one load balance per SIM provider (2026-11-05).
+// "load" is the old single Load SIM balance: it stays so nothing already saved
+// breaks, and shows only while it has a balance.
+export type ServiceWallet = "gcash" | "maya" | "load_globe" | "load_smart" | "load_dito" | "load";
+
+export const MONEY_WALLETS: ServiceWallet[] = ["gcash", "maya"];
+export const LOAD_PROVIDERS: ServiceWallet[] = ["load_globe", "load_smart", "load_dito"];
+
+// Every load balance (the three providers, and the old one) starts with "load"
+export function isLoadWallet(wallet: string): boolean {
+  return wallet.startsWith("load");
+}
+
+// The name shown for a wallet. Brand names are the same in every language;
+// only the old "Load SIM" needs a translated word (pass it in).
+export function walletName(wallet: string, oldLoadName: string): string {
+  if (wallet === "gcash") {
+    return "GCash";
+  }
+  if (wallet === "maya") {
+    return "Maya";
+  }
+  if (wallet === "load_globe") {
+    return "Globe";
+  }
+  if (wallet === "load_smart") {
+    return "Smart";
+  }
+  if (wallet === "load_dito") {
+    return "DITO";
+  }
+  return oldLoadName;
+}
 
 // The fee rule: this much for every ₱500 or part of it (₱500 = ₱10,
 // ₱1,200 = ₱30). Mikkei's store charges per ₱500 (2026-11-03).
@@ -18,7 +50,7 @@ export const LOAD_WALLET_KEY = "load_wallet"; // where load came from last time 
 // Below this a wallet counts as low (a warning only): GCash / Maya ₱500, the
 // load SIM ₱100
 export function walletLowAt(wallet: string): number {
-  return wallet === "load" ? 100 : 500;
+  return isLoadWallet(wallet) ? 100 : 500;
 }
 
 // The fee for an amount: ₱1,200 → 3 blocks of ₱500 → 3 × ₱10 = ₱30.

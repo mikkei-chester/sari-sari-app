@@ -9,6 +9,7 @@ import Input from "@/components/Input";
 import Shake from "@/components/Shake";
 import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
+import WalletBadge from "@/components/WalletBadge";
 import AmountChips from "@/components/AmountChips";
 import { addService, getSetting, getWalletBalances, setSetting, setWalletBalance, WalletBalance } from "@/db";
 import { saleDone } from "@/feedback";
@@ -16,10 +17,14 @@ import {
   DEFAULT_FEE_PER_500,
   FEE_RULE_KEY,
   feeFor,
+  isLoadWallet,
   LOAD_MARKUP_KEY,
+  LOAD_PROVIDERS,
   LOAD_WALLET_KEY,
+  MONEY_WALLETS,
   moneyMoves,
   walletLowAt,
+  walletName,
   ServiceKind,
   ServiceWallet,
 } from "@/services";
@@ -107,8 +112,8 @@ export default function ServiceSheet(props: ServiceSheetProps) {
         const rule = await getSetting(db, FEE_RULE_KEY);
         const markup = await getSetting(db, LOAD_MARKUP_KEY);
         const savedLoadWallet = await getSetting(db, LOAD_WALLET_KEY);
-        if (savedLoadWallet === "gcash" || savedLoadWallet === "maya" || savedLoadWallet === "load") {
-          setLoadWallet(savedLoadWallet);
+        if (savedLoadWallet === "gcash" || savedLoadWallet === "maya" || (savedLoadWallet !== null && isLoadWallet(savedLoadWallet))) {
+          setLoadWallet(savedLoadWallet as ServiceWallet);
         }
         if (rule !== null && !isNaN(parsePeso(rule))) {
           setFeePer500(parsePeso(rule));
@@ -164,7 +169,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
     setKind(next);
     // Load starts from where load came from last time; cash-in / cash-out
     // can't use the load SIM
-    setWallet(next === "load" ? loadWalletRef.current : wallet === "load" ? "gcash" : wallet);
+    setWallet(next === "load" ? loadWalletRef.current : isLoadWallet(wallet) ? "gcash" : wallet);
     setFeeTouched(false);
     setFeeText(autoFee(next, parsePeso(amountText)));
   }
@@ -189,11 +194,25 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const fee = feeText.trim() === "" ? 0 : parsePeso(feeText);
   const valid = !isNaN(amount) && amount > 0 && !isNaN(fee) && fee >= 0 && (kind !== "cashout" || fee < amount);
   const moves = valid ? moneyMoves(kind, amount, fee) : null;
-  const walletName = wallet === "gcash" ? "GCash" : wallet === "maya" ? "Maya" : t("services.loadWallet");
-  // The wallet chips: load can also come from the load SIM
-  let walletChoices: ServiceWallet[] = ["gcash", "maya"];
+  const walletLabel = walletName(wallet, t("services.loadWallet"));
+  // The wallet chips: load can also come from a SIM provider (Globe, Smart,
+  // DITO), or the old single Load SIM while it still has a balance
+  // Only the SIMs whose balance was set on the GCash & load screen show here
+  // (2026-11-06): a SIM you haven't set doesn't exist yet. "+ Add a load SIM"
+  // takes you there.
+  let walletChoices: ServiceWallet[] = [...MONEY_WALLETS];
+  let hiddenSims = 0; // the providers not set yet
   if (kind === "load") {
-    walletChoices = ["gcash", "maya", "load"];
+    for (const provider of LOAD_PROVIDERS) {
+      if (balances[provider] !== undefined || wallet === provider) {
+        walletChoices.push(provider);
+      } else {
+        hiddenSims = hiddenSims + 1;
+      }
+    }
+    if (balances.load !== undefined || wallet === "load") {
+      walletChoices.push("load");
+    }
   }
 
   // This wallet's balance now (null = never set), and whether a cash-in or
@@ -238,12 +257,12 @@ export default function ServiceSheet(props: ServiceSheetProps) {
     // The wallet's balance first: unknown → type it; not enough → don't save
     // (the GCash transfer would fail too). The reason shows under the line.
     if (takesFromWallet && balance === null) {
-      setBalanceError(t("services.needBalance", { wallet: walletName }));
+      setBalanceError(t("services.needBalance", { wallet: walletLabel }));
       setBalanceShake(balanceShake + 1);
       return;
     }
     if (notEnough && balance !== null) {
-      setBalanceError(t("services.notEnoughSave", { wallet: walletName, amount: formatPeso(balance.balance) }));
+      setBalanceError(t("services.notEnoughSave", { wallet: walletLabel, amount: formatPeso(balance.balance) }));
       setBalanceShake(balanceShake + 1);
       return;
     }
@@ -264,7 +283,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
         setSetting(db, LOAD_WALLET_KEY, wallet).catch((error) => console.log("Couldn't save the load source:", error));
       }
       saleDone(); // the same "done" buzz as a sale
-      const message = t(`services.saved_${kind}`, { amount: formatPeso(amount), fee: formatPeso(fee), wallet: walletName });
+      const message = t(`services.saved_${kind}`, { amount: formatPeso(amount), fee: formatPeso(fee), wallet: walletLabel });
       setShowSaved(true);
       setTimeout(() => {
         setOpen(false);
@@ -301,7 +320,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
         />
       </View>
 
-      {/* Which wallet: GCash or Maya; load can also come from the load SIM */}
+      {/* Which wallet: GCash or Maya; load can also come from a SIM provider */}
       <View style={styles.walletRow}>
         {walletChoices.map((choice) => (
           <Pressable
@@ -312,16 +331,23 @@ export default function ServiceSheet(props: ServiceSheetProps) {
             accessibilityRole="button"
             accessibilityState={{ selected: wallet === choice }}
           >
+            <WalletBadge wallet={choice} size={28} />
             <Text style={[styles.walletText, wallet === choice ? styles.walletTextOn : null]}>
-              {choice === "gcash" ? "GCash" : choice === "maya" ? "Maya" : t("services.loadWallet")}
+              {walletName(choice, t("services.loadWallet"))}
             </Text>
           </Pressable>
         ))}
       </View>
+      {/* SIMs not set yet aren't listed above: this opens the GCash & load screen, where you add one */}
+      {hiddenSims > 0 ? (
+        <Pressable onPress={openHistory} hitSlop={6} accessibilityRole="button">
+          <Text style={styles.balanceLink}>+ {t("services.addLoad")} ›</Text>
+        </Pressable>
+      ) : null}
       {/* What this wallet has now: typed here once, then always shown */}
       {showBalanceBox ? (
         <Input
-          label={t("services.balanceBox", { wallet: walletName })}
+          label={t("services.balanceBox", { wallet: walletLabel })}
           prefix="₱"
           keyboardType="decimal-pad"
           placeholder="0.00"
@@ -345,12 +371,12 @@ export default function ServiceSheet(props: ServiceSheetProps) {
           ]}
         >
           {after === null
-            ? t("services.balance", { wallet: walletName, amount: formatPeso(balance.balance) })
+            ? t("services.balance", { wallet: walletLabel, amount: formatPeso(balance.balance) })
             : notEnough
-              ? t("services.notEnough", { wallet: walletName, amount: formatPeso(balance.balance) })
+              ? t("services.notEnough", { wallet: walletLabel, amount: formatPeso(balance.balance) })
               : lowAfter
-                ? t("services.lowAfter", { wallet: walletName, now: formatPeso(balance.balance), after: formatPeso(after) })
-                : t("services.balanceAfter", { wallet: walletName, now: formatPeso(balance.balance), after: formatPeso(after) })}
+                ? t("services.lowAfter", { wallet: walletLabel, now: formatPeso(balance.balance), after: formatPeso(after) })
+                : t("services.balanceAfter", { wallet: walletLabel, now: formatPeso(balance.balance), after: formatPeso(after) })}
         </Text>
       ) : null}
       {/* Not enough: why Save won't save, and the way out if GCash really has more */}
@@ -369,7 +395,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
           hitSlop={6}
           accessibilityRole="button"
         >
-          <Text style={styles.balanceLink}>{t("services.hasMore", { wallet: walletName })} ›</Text>
+          <Text style={styles.balanceLink}>{t("services.hasMore", { wallet: walletLabel })} ›</Text>
         </Pressable>
       ) : null}
 
@@ -445,7 +471,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
           )}
           <Text style={styles.resultLine}>
             {t("services.walletMove", {
-              wallet: walletName,
+              wallet: walletLabel,
               amount: (moves.wallet >= 0 ? "+" : "−") + formatPeso(Math.abs(moves.wallet)),
             })}
           </Text>
@@ -506,13 +532,17 @@ function makeStyles({ colors, font }: Theme) {
     },
     walletRow: {
       flexDirection: "row",
+      flexWrap: "wrap", // load has up to five choices: they wrap to a second line
       gap: 8,
       marginTop: 12,
     },
     walletChip: {
-      minHeight: 36,
-      paddingHorizontal: 16,
-      justifyContent: "center",
+      minHeight: 40,
+      paddingLeft: 6,
+      paddingRight: 14,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
       borderRadius: 999,
       borderWidth: 1,
       borderColor: colors.border,

@@ -45,6 +45,13 @@ Code: `src/services.ts` (`feeFor`, `moneyMoves`), db `services` table (`drawer_c
 - [ ] Mikkei's REAL GCash / Maya notification texts → tune `parseWalletNote`
 - [ ] New Sarry Dev build + APK (native code), tested on the phone
 
+**Step 5: wallet look and SIM providers (2026-11-06)** ([[Load balance per SIM provider]], [[Wallet look - Sarry list rows and own icons, not company logos]])
+- [x] Load balance per provider: Globe, Smart, DITO (`load_globe`, `load_smart`, `load_dito`); the old single Load SIM stays while it has a balance
+- [x] GCash & load screen: wallets as Sarry `ListRow`s in a `Card` with own cartoon icons (coin, wallet, globe, SIM, tower); Low = orange amount + "Low: under ₱500"; Not set = quiet grey text
+- [x] Unused SIMs hidden: they show once set; "+ Add a load SIM" row + picker sheet; the sheet's Load chips follow the same rule with a link
+- [x] The whole screen scrolls (wallets + totals are the list header)
+- [ ] Tested on the phone (dark + light, Extra large, scroll, set a balance, add a SIM, the Load chips)
+
 ## Open
 - The tile is in the More sheet: Home shows 5 tiles + More. Ask Mikkei whether it should replace one on Home.
 - Fee paid by GCash instead of cash (the customer sends amount + fee): not handled yet.

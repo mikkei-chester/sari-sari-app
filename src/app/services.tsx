@@ -3,18 +3,23 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import EmptyState from "@/components/EmptyState";
+import Icon from "@/components/Icon";
 import Input from "@/components/Input";
 import ListRow from "@/components/ListRow";
 import { usePinGate } from "@/components/PinGate";
 import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
+import Money from "@/components/Money";
+import WalletBadge from "@/components/WalletBadge";
 import { deleteService, getServices, getWalletBalances, ServiceRow, setWalletBalance, WalletBalance } from "@/db";
 import { sarryAlert, sarryError } from "@/dialog";
-import { walletLowAt } from "@/services";
+import { listFade } from "@/motion";
+import { LOAD_PROVIDERS, MONEY_WALLETS, walletLowAt, walletName } from "@/services";
 import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -26,11 +31,8 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 // On top: the wallets (GCash, Maya, the load SIM) with what each has now; tap
 // one to type its real balance (2026-11-05).
 
-// The three wallets (when each counts as low: walletLowAt in services.ts)
-const WALLETS = ["gcash", "maya", "load"];
-
 export default function ServicesScreen() {
-  const { colors } = useTheme();
+  const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
@@ -39,6 +41,8 @@ export default function ServicesScreen() {
   const [days, setDays] = useState(1);
   const [rows, setRows] = useState<ServiceRow[]>([]);
   const [balances, setBalances] = useState<Record<string, WalletBalance>>({});
+  const [loaded, setLoaded] = useState(false); // false until the balances are read (so "Not set" doesn't flash)
+  const [pickingLoad, setPickingLoad] = useState(false); // the "Which load SIM?" sheet
   // The "What GCash has now" sheet: which wallet (null = closed) and the box
   const [editing, setEditing] = useState<string | null>(null);
   const [balanceText, setBalanceText] = useState("");
@@ -48,13 +52,67 @@ export default function ServicesScreen() {
     try {
       setRows(await getServices(db, period));
       setBalances(await getWalletBalances(db));
+      setLoaded(true);
     } catch (error) {
       console.log("Couldn't load the services:", error);
     }
   }
 
-  function walletName(id: string): string {
-    return id === "gcash" ? "GCash" : id === "maya" ? "Maya" : t("services.loadWallet");
+  function nameOf(id: string): string {
+    return walletName(id, t("services.loadWallet"));
+  }
+
+  // The wallets, in Sarry's own list style (2026-11-06): a Card with ListRows,
+  // like every other list in the app. The wallet badge sits where a row's icon
+  // would be, the balance on the right, then a chevron ("tap to change").
+  //   Low     = orange amount + "Low: under ₱500" under the name
+  //   Not set = a quiet grey "Not set" (no button: the row itself is the button)
+  // GCash and Maya always show. A load SIM shows once its balance is set; the
+  // ones not set yet hide behind ONE row, "+ Add a load SIM".
+  function renderWalletRow(id: string, index: number, isLast: boolean) {
+    const now = balances[id];
+    const lowAt = walletLowAt(id);
+    const low = now !== undefined && now.balance < lowAt;
+    return (
+      <Animated.View key={id} entering={listFade(index)}>
+        <ListRow
+          leading={<WalletBadge wallet={id} size={42} />}
+          title={nameOf(id)}
+          subtitle={low ? t("services.walletUnder", { amount: formatPeso(lowAt) }) : undefined}
+          accessibilityLabel={
+            now !== undefined
+              ? `${nameOf(id)}, ${formatPeso(now.balance)}${low ? ", " + t("services.walletLow") : ""}. ${t("services.walletChange")}`
+              : `${nameOf(id)}, ${t("services.walletNotSet")}. ${t("services.walletSet")}`
+          }
+          right={
+            <View style={styles.rowRight}>
+              {!loaded ? null : now !== undefined ? (
+                <Money value={now.balance} size={18} color={low ? colors.orange : colors.text} countUp />
+              ) : (
+                <Text style={styles.notSet}>{t("services.walletNotSet")}</Text>
+              )}
+              <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
+            </View>
+          }
+          onPress={() => openBalance(id)}
+          last={isLast}
+        />
+      </Animated.View>
+    );
+  }
+
+  // The load SIMs the owner has set (plus the old single "Load SIM" while it has a balance)
+  const shownLoad: string[] = LOAD_PROVIDERS.filter((id) => balances[id] !== undefined);
+  if (balances.load !== undefined) {
+    shownLoad.push("load");
+  }
+  // The ones not set yet: they live behind the "+ Add a load SIM" row
+  const hiddenLoad: string[] = LOAD_PROVIDERS.filter((id) => balances[id] === undefined);
+
+  // Open a SIM's balance box after the picker has closed (two sheets at once fight on Android)
+  function pickLoad(id: string) {
+    setPickingLoad(false);
+    setTimeout(() => openBalance(id), 250);
   }
 
   function openBalance(id: string) {
@@ -97,7 +155,7 @@ export default function ServicesScreen() {
   }
 
   function kindText(row: ServiceRow): string {
-    const wallet = row.wallet === "gcash" ? "GCash" : row.wallet === "maya" ? "Maya" : t("services.loadWallet");
+    const wallet = nameOf(row.wallet);
     const kind = row.kind === "cashin" ? t("services.cashin") : row.kind === "cashout" ? t("services.cashout") : t("services.load");
     return `${kind} · ${wallet}`;
   }
@@ -125,35 +183,32 @@ export default function ServicesScreen() {
     );
   }
 
-  return (
-    <View style={styles.screen}>
+  // Everything above the history. It lives inside the list (ListHeaderComponent),
+  // so the WHOLE screen scrolls, not just the history at the bottom.
+  const header = (
+    <View style={styles.header}>
       {/* The wallets: what each has now. Tap = type the real balance. */}
       <Text style={styles.sectionTitle}>{t("services.walletsTitle")}</Text>
-      <View style={styles.wallets}>
-        {WALLETS.map((id) => {
-          const now = balances[id];
-          const low = now !== undefined && now.balance < walletLowAt(id);
-          return (
-            <Pressable
-              key={id}
-              style={styles.walletCard}
-              onPress={() => openBalance(id)}
-              accessibilityRole="button"
-              accessibilityLabel={t("services.setBalanceTitle", { wallet: walletName(id) })}
-            >
-              <Text style={styles.walletName}>{walletName(id)}</Text>
-              {now !== undefined ? (
-                <Text style={[styles.walletAmount, low ? { color: colors.orange } : null]} numberOfLines={1} adjustsFontSizeToFit>
-                  {formatPeso(now.balance)}
-                </Text>
-              ) : (
-                <Text style={styles.walletUnset}>{t("services.walletNotSet")}</Text>
-              )}
-              {low ? <Text style={[styles.walletUnset, { color: colors.orange }]}>{t("services.walletLow")}</Text> : null}
-            </Pressable>
-          );
-        })}
-      </View>
+      <Card style={styles.group}>{MONEY_WALLETS.map((id, i) => renderWalletRow(id, i, i === MONEY_WALLETS.length - 1))}</Card>
+
+      {/* Load: one balance per SIM provider; unused ones stay hidden behind one row */}
+      <Text style={styles.sectionTitle}>{t("services.loadTitle")}</Text>
+      <Card style={styles.group}>
+        {shownLoad.map((id, i) => renderWalletRow(id, i + 2, i === shownLoad.length - 1 && hiddenLoad.length === 0))}
+        {hiddenLoad.length > 0 ? (
+          <ListRow
+            leading={
+              <View style={styles.addCircle}>
+                <Icon name="add" size={font(22)} color={colors.blue} />
+              </View>
+            }
+            title={t("services.addLoad")}
+            subtitle={t("services.addLoadSub")}
+            onPress={() => setPickingLoad(true)}
+            last
+          />
+        ) : null}
+      </Card>
 
       <View style={styles.segmentWrap}>
         <SlidingSegment
@@ -188,10 +243,16 @@ export default function ServicesScreen() {
       </Card>
 
       <Text style={styles.hint}>{t("services.historyHint")}</Text>
+    </View>
+  );
+
+  return (
+    <View style={styles.screen}>
       <FlatList
         data={rows}
         keyExtractor={(row) => String(row.id)}
         contentContainerStyle={styles.list}
+        ListHeaderComponent={header}
         ListEmptyComponent={
           <EmptyState icon="receipt-outline" mascot="cash" title={t("services.historyEmpty")} message={t("services.historyEmptyText")} />
         }
@@ -215,12 +276,26 @@ export default function ServicesScreen() {
         )}
       />
       {pinModal}
+      {/* Which load SIM to add */}
+      <Sheet visible={pickingLoad} title={t("services.pickLoadTitle")} onClose={() => setPickingLoad(false)}>
+        <Card style={styles.group}>
+          {hiddenLoad.map((id, i) => (
+            <ListRow
+              key={id}
+              leading={<WalletBadge wallet={id} size={42} />}
+              title={nameOf(id)}
+              onPress={() => pickLoad(id)}
+              last={i === hiddenLoad.length - 1}
+            />
+          ))}
+        </Card>
+      </Sheet>
       <Sheet
         visible={editing !== null}
-        title={editing !== null ? t("services.setBalanceTitle", { wallet: walletName(editing) }) : ""}
+        title={editing !== null ? t("services.setBalanceTitle", { wallet: nameOf(editing) }) : ""}
         onClose={() => setEditing(null)}
       >
-        <Text style={styles.hint}>{editing !== null ? t("services.setBalanceHint", { wallet: walletName(editing) }) : ""}</Text>
+        <Text style={styles.hint}>{editing !== null ? t("services.setBalanceHint", { wallet: nameOf(editing) }) : ""}</Text>
         <Input
           label={t("services.balanceNow")}
           prefix="₱"
@@ -249,43 +324,37 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.textSoft,
       marginBottom: 6,
     },
-    wallets: {
-      flexDirection: "row",
-      gap: 8,
-      marginBottom: 12,
-    },
-    walletCard: {
-      flex: 1,
-      minHeight: 70,
-      padding: 10,
+    // A group of wallet rows = one Card with no top / bottom padding (like the history rows)
+    group: {
+      paddingVertical: 0,
       borderRadius: radius.medium,
-      backgroundColor: colors.card,
-      ...cardShadow,
     },
-    walletName: {
-      fontSize: font(12),
-      fontFamily: fonts.label,
-      color: colors.textSoft,
+    rowRight: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
     },
-    walletAmount: {
-      marginTop: 4,
-      fontSize: font(16),
-      fontFamily: fonts.money,
-      color: colors.text,
-    },
-    walletUnset: {
-      marginTop: 4,
-      fontSize: font(12),
+    notSet: {
+      fontSize: font(14),
       fontFamily: fonts.body,
-      color: colors.blue,
+      color: colors.textMuted,
+    },
+    addCircle: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.blueBg,
+    },
+    header: {
+      gap: 6,
     },
     saveBalance: {
       marginTop: 12,
     },
     screen: {
       flex: 1,
-      padding: 14,
-      gap: 10,
     },
     segmentWrap: {
       flexDirection: "row",
@@ -316,6 +385,7 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.textMuted,
     },
     list: {
+      padding: 14,
       gap: 8,
       paddingBottom: 24,
     },

@@ -81,3 +81,6 @@ Mikkei asked whether Sarry should go "iOS style" because screens feel cluttered 
 
 ## 2026-11-04: a motion-library prompt + free motion resources
 Mikkei pasted a prompt for a home-made animation library (tab bar variants, loaders, done states, inputs, controls) and a list of free sources: Reanimated + Moti, @gorhom/animated-tabbar, react-native-curved-bottom-bar, Lottie / LottieFiles, Rive, Mobbin, Dribbble. Didn't buy the UI Motion Prompts pack. Liked: the variety of tab bar and loader ideas. Built our own in Sarry's rules → [[Motion lab - own effects with Sarry's motion rules]].
+
+## 2026-11-06: wallet cards (GCash, Maya, Globe, Smart, DITO)
+Mikkei used Manus to recreate the compact direction D of the "Sarry wallet cards" canvas (`assets/stuff/index.html`) and sent light + dark screenshots. Liked: the compact cards, a color per wallet. Disliked: the repeated "Set balance" button ("sitting menacingly"), and SIM providers that are not set showing at all. Wanted: Sarry's own design to be uniform, own icons in Sarry style, and the whole screen scrollable. Decisions: [[Wallet look - Sarry list rows and own icons, not company logos]], [[Load balance per SIM provider]].

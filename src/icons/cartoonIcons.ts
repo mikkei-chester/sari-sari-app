@@ -10,10 +10,10 @@
 // normally, greys for "off" (a tab that isn't chosen). Dark mode has its own:
 // a light mint outline (a dark one disappears on a dark screen), same fills.
 export const ICON_COLORS = {
-  on: { O: "#1E3A2B", G: "#1F8A50", L: "#BFE6CF", Y: "#F4C542", T: "#E9B872", R: "#E5534B", P: "#7B5CC4", C: "#FFFDF7", W: "#FFFFFF" },
-  off: { O: "#7D8681", G: "#A9B1AC", L: "#E2E6E3", Y: "#D3D8D4", T: "#D3D8D4", R: "#A9B1AC", P: "#A9B1AC", C: "#F7F8F7", W: "#FFFFFF" },
-  onDark: { O: "#D7EFE0", G: "#2FA067", L: "#2E5A44", Y: "#F4C542", T: "#D9A562", R: "#EF6B63", P: "#9277D6", C: "#33403A", W: "#FFFFFF" },
-  offDark: { O: "#8C9590", G: "#525A56", L: "#3A413D", Y: "#5E6662", T: "#5E6662", R: "#525A56", P: "#525A56", C: "#2C322F", W: "#C9CFCB" },
+  on: { O: "#1E3A2B", G: "#1F8A50", L: "#BFE6CF", Y: "#F4C542", T: "#E9B872", R: "#E5534B", P: "#7B5CC4", C: "#FFFDF7", W: "#FFFFFF", B: "#1E6FD9" },
+  off: { O: "#7D8681", G: "#A9B1AC", L: "#E2E6E3", Y: "#D3D8D4", T: "#D3D8D4", R: "#A9B1AC", P: "#A9B1AC", C: "#F7F8F7", W: "#FFFFFF", B: "#A9B1AC" },
+  onDark: { O: "#D7EFE0", G: "#2FA067", L: "#2E5A44", Y: "#F4C542", T: "#D9A562", R: "#EF6B63", P: "#9277D6", C: "#33403A", W: "#FFFFFF", B: "#478DF2" },
+  offDark: { O: "#8C9590", G: "#525A56", L: "#3A413D", Y: "#5E6662", T: "#5E6662", R: "#525A56", P: "#525A56", C: "#2C322F", W: "#C9CFCB", B: "#525A56" },
 };
 export type IconColorKey = keyof typeof ICON_COLORS.on;
 
@@ -298,6 +298,34 @@ export const CARTOON_ICONS = {
     `<path d="M6 4.5 L7.5 6 L9 4.5 L10.5 6 L12 4.5 L13.5 6 L15 4.5 L16.5 6 L18 4.5 V19 a1.5 1.5 0 0 1 -1.5 1.5 H7.5 A1.5 1.5 0 0 1 6 19 Z" fill="{T}" ${S}/>` +
     `<path d="M9 11.5 a3 2.5 0 0 1 6 0 Z" fill="{Y}" ${S}/>` +
     `<path d="M9 15 H15" fill="none" ${S}/>`,
+  // ── Wallets (GCash & load screen). Our own drawings, NOT the companies' logos ──
+  // GCash: a blue coin with a cream face and a ₱
+  "wallet-gcash":
+    `<circle cx="12" cy="12" r="8.8" fill="{B}" ${S}/>` +
+    `<circle cx="12" cy="12" r="5.6" fill="{C}" ${S}/>` +
+    `<path d="M10.6 15.6 V8.6 H12.7 a1.9 1.9 0 0 1 0 3.8 H10.6 M9.6 10.4 H14.2" fill="none" ${S}/>`,
+  // Maya: a green wallet with a cream bill peeking out and a clasp
+  "wallet-maya":
+    `<path d="M6 9 V6 a1 1 0 0 1 1-1 H17 a1 1 0 0 1 1 1 V9" fill="{C}" ${S}/>` +
+    `<rect x="3.5" y="8.5" width="17" height="11.5" rx="2.5" fill="{G}" ${S}/>` +
+    `<rect x="14.5" y="12.5" width="6.5" height="4" rx="1.5" fill="{L}" ${S}/>` +
+    `<circle cx="17.2" cy="14.5" r="0.9" fill="{Y}" ${S}/>`,
+  // Globe: a purple globe with a meridian and an equator
+  "load-globe":
+    `<circle cx="12" cy="12" r="8.8" fill="{P}" ${S}/>` +
+    `<ellipse cx="12" cy="12" rx="3.6" ry="8.8" fill="none" ${S}/>` +
+    `<path d="M3.4 12 H20.6" fill="none" ${S}/>`,
+  // Smart: a yellow SIM card with a cut corner and a cream chip
+  "load-smart":
+    `<path d="M6 3.5 H14.5 L19.5 8.5 V19 a1.5 1.5 0 0 1 -1.5 1.5 H6 a1.5 1.5 0 0 1 -1.5-1.5 V5 a1.5 1.5 0 0 1 1.5-1.5 Z" fill="{Y}" ${S}/>` +
+    `<rect x="8" y="11" width="8" height="6.5" rx="1.4" fill="{C}" ${S}/>` +
+    `<path d="M8 14.2 H16 M12 11 V17.5" fill="none" stroke="{O}" stroke-width="1" stroke-linecap="round"/>`,
+  // DITO: a red tower with a cream lamp, sending signal both ways
+  "load-dito":
+    `<path d="M12 9.5 L8 20.5 H16 Z" fill="{R}" ${S}/>` +
+    `<path d="M9.7 15.5 H14.3" fill="none" ${S}/>` +
+    `<circle cx="12" cy="6.5" r="2" fill="{C}" ${S}/>` +
+    `<path d="M7.6 4 a6 6 0 0 0 0 5 M16.4 4 a6 6 0 0 1 0 5" fill="none" ${S}/>`,
 } as const;
 
 export type CartoonIconName = keyof typeof CARTOON_ICONS;

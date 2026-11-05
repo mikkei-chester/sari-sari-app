@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleProp, StyleSheet, Text, TextStyle } from "react-native";
 
 import { WalletBalance } from "@/db";
-import { walletLowAt } from "@/services";
+import { walletLowAt, walletName } from "@/services";
 import { fonts, formatPeso } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
 
@@ -17,7 +17,7 @@ type WalletLineProps = {
   textStyle?: StyleProp<TextStyle>; // color / size where it's shown
 };
 
-const ORDER = ["gcash", "maya", "load"];
+const ORDER = ["gcash", "maya", "load_globe", "load_smart", "load_dito", "load"];
 
 export default function WalletLine(props: WalletLineProps) {
   const { t } = useTranslation();
@@ -30,7 +30,7 @@ export default function WalletLine(props: WalletLineProps) {
     if (now === undefined) {
       continue; // never set: not shown
     }
-    const name = wallet === "gcash" ? "GCash" : wallet === "maya" ? "Maya" : t("services.loadWallet");
+    const name = walletName(wallet, t("services.loadWallet"));
     const amount = props.hidden ? "₱ ••••" : formatPeso(now.balance);
     const low = !props.hidden && now.balance < walletLowAt(wallet);
     parts.push(low ? t("services.walletPartLow", { wallet: name, amount: amount }) : `${name} ${amount}`);

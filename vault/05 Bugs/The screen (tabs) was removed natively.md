@@ -13,6 +13,8 @@ Partly known. In `NativeStackView`, `onDismissed` asks JS to pop the screen Andr
 - **Ruled out:** `usePreventRemove` in `sell.tsx` and `ProductForm.tsx`. Those would name `sell` or `add`, despite what the message suggests.
 - **Likely, not proven:** the app being closed or sent away from Home. Mikkei got it around leaving the app during a search.
 
+- **Seen again 2026-11-06** while testing the new wallet rows on GCash & load (same message, Home loaded fine after: "Speed: home 670 ms"). Mikkei doesn't know what he was doing at the time. The wallet screen files don't touch navigation, so it is most likely this same old bug.
+
 ## Fix
 None yet. Back during a search now clears the search. Not hidden from the Error log until it's understood. Check: does it show on the real APK, and is the app normal when reopened? Nothing about it touches sales or stock.
 
