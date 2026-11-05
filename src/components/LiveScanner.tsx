@@ -29,6 +29,7 @@ import { createSynchronizable, scheduleOnRN } from "react-native-worklets";
 import type { TfliteModel } from "react-native-fast-tflite";
 
 import SarryIcon from "@/components/SarryIcon";
+import ScanCorners from "@/components/ScanCorners";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
@@ -342,7 +343,6 @@ export default function LiveScanner(props: LiveScannerProps) {
     );
   }
 
-  const frameColor = found ? colors.green : colors.white;
   // The box: SNAP_BOX of the frame's short side. The frame is the middle
   // square of the camera picture, and the preview fills the area's width,
   // so that square is as wide as the area. (Never taller than the area.)
@@ -373,12 +373,7 @@ export default function LiveScanner(props: LiveScannerProps) {
       {/* The "hold it here" box (corners only): Snap looks only inside it,
           barcodes are read anywhere. Taps go through it. */}
       <View style={styles.overlay} pointerEvents="none">
-        <View style={{ width: boxSide, height: boxSide }}>
-          <View style={[styles.corner, styles.topLeft, { borderColor: frameColor }]} />
-          <View style={[styles.corner, styles.topRight, { borderColor: frameColor }]} />
-          <View style={[styles.corner, styles.bottomLeft, { borderColor: frameColor }]} />
-          <View style={[styles.corner, styles.bottomRight, { borderColor: frameColor }]} />
-        </View>
+        <ScanCorners width={boxSide} height={boxSide} cornerSize={CORNER_SIZE} found={found} />
       </View>
 
       {/* The hint, centered under the box */}
@@ -459,7 +454,6 @@ export default function LiveScanner(props: LiveScannerProps) {
 }
 
 const CORNER_SIZE = 28;
-const CORNER_WIDTH = 4;
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
@@ -475,39 +469,6 @@ function makeStyles({ colors, font }: Theme) {
       bottom: 0,
       alignItems: "center",
       justifyContent: "center",
-    },
-    corner: {
-      position: "absolute",
-      width: CORNER_SIZE,
-      height: CORNER_SIZE,
-    },
-    topLeft: {
-      top: 0,
-      left: 0,
-      borderTopWidth: CORNER_WIDTH,
-      borderLeftWidth: CORNER_WIDTH,
-      borderTopLeftRadius: 12,
-    },
-    topRight: {
-      top: 0,
-      right: 0,
-      borderTopWidth: CORNER_WIDTH,
-      borderRightWidth: CORNER_WIDTH,
-      borderTopRightRadius: 12,
-    },
-    bottomLeft: {
-      bottom: 0,
-      left: 0,
-      borderBottomWidth: CORNER_WIDTH,
-      borderLeftWidth: CORNER_WIDTH,
-      borderBottomLeftRadius: 12,
-    },
-    bottomRight: {
-      bottom: 0,
-      right: 0,
-      borderBottomWidth: CORNER_WIDTH,
-      borderRightWidth: CORNER_WIDTH,
-      borderBottomRightRadius: 12,
     },
     aimText: {
       position: "absolute",

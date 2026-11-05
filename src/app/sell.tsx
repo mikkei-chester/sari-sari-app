@@ -4,12 +4,15 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
+import CheckDraw from "@/components/CheckDraw";
 import Icon from "@/components/Icon";
+import RollText from "@/components/RollText";
+import Shake from "@/components/Shake";
 import Input from "@/components/Input";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
@@ -950,7 +953,10 @@ export default function SellScreen() {
                   accessibilityLabel={t("counter.scanNow")}
                 >
                   {messageIsError ? (
-                    <Icon name="cancel" size={64} color={colors.red} />
+                    // Shakes once as it appears: "that didn't work"
+                    <Shake trigger={1}>
+                      <Icon name="cancel" size={64} color={colors.red} />
+                    </Shake>
                   ) : soldMark !== null ? (
                     <SoldMark product={soldMark} />
                   ) : null}
@@ -967,11 +973,13 @@ export default function SellScreen() {
           />
         ) : (
           <View style={styles.pausedBox}>
-            <Icon
-              name={messageIsError ? "cancel" : "check-circle"}
-              size={64}
-              color={messageIsError ? colors.red : colors.green}
-            />
+            {messageIsError ? (
+              <Shake trigger={1}>
+                <Icon name="cancel" size={64} color={colors.red} />
+              </Shake>
+            ) : (
+              <CheckDraw size={64} color={colors.green} />
+            )}
           </View>
         )}
       </View>
@@ -1104,12 +1112,14 @@ export default function SellScreen() {
           keyExtractor={(row) => row.name}
           ListEmptyComponent={<Text style={styles.empty}>{t("counter.empty")}</Text>}
           renderItem={({ item }) => (
-            <View style={styles.row}>
+            // A new item's row slides in from above; the same item again
+            // rolls its price up (₱15 → ₱30); an undo rolls it back down
+            <Animated.View entering={FadeInDown.duration(180)} style={styles.row}>
               <Text style={styles.itemName} numberOfLines={1}>
                 {item.count > 1 ? `${item.count} × ` : ""}
                 {item.name}
               </Text>
-              <Text style={styles.itemPrice}>{formatPeso(item.amount)}</Text>
+              <RollText text={formatPeso(item.amount)} value={item.amount} style={styles.itemPrice} />
               <Pressable
                 style={styles.removeItem}
                 onPress={() => removeByName(item.name)}
@@ -1119,7 +1129,7 @@ export default function SellScreen() {
               >
                 <Icon name="close" size={font(18)} color={colors.textMuted} />
               </Pressable>
-            </View>
+            </Animated.View>
           )}
         />
 

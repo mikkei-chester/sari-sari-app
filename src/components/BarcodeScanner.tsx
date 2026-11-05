@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import SarryIcon from "@/components/SarryIcon";
+import ScanCorners from "@/components/ScanCorners";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
@@ -248,7 +249,6 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
     );
   }
 
-  const frameColor = found ? colors.green : colors.white;
   const hasSnap = props.onSnap !== undefined;
 
   // The aiming frame: 220 × 154 at most, smaller in a short or narrow camera
@@ -287,12 +287,7 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
       {/* The aiming frame: 4 corner brackets in the middle.
           pointerEvents="none" = taps go through it to whatever is below */}
       <View style={styles.overlay} pointerEvents="none">
-        <View style={{ width: frameWidth, height: frameHeight }}>
-          <View style={[styles.corner, styles.topLeft, { borderColor: frameColor }]} />
-          <View style={[styles.corner, styles.topRight, { borderColor: frameColor }]} />
-          <View style={[styles.corner, styles.bottomLeft, { borderColor: frameColor }]} />
-          <View style={[styles.corner, styles.bottomRight, { borderColor: frameColor }]} />
-        </View>
+        <ScanCorners width={frameWidth} height={frameHeight} cornerSize={CORNER_SIZE} found={found} />
         {/* With Snap, the hint is under the camera (the screen's message) */}
         {found ? (
           <Text style={styles.aimText}>{t("scanner.found")}</Text>
@@ -359,7 +354,6 @@ export default function BarcodeScanner(props: BarcodeScannerProps) {
 
 const FRAME_SIZE = 220; // the aiming square, in pixels
 const CORNER_SIZE = 34; // how long each bracket is
-const CORNER_WIDTH = 4; // how thick
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
@@ -376,40 +370,6 @@ function makeStyles({ colors, font }: Theme) {
       bottom: 0,
       alignItems: "center",
       justifyContent: "center",
-    },
-    corner: {
-      position: "absolute", // placed by top/left/right/bottom below
-      width: CORNER_SIZE,
-      height: CORNER_SIZE,
-    },
-    // Each corner only draws the two borders that make its "L"
-    topLeft: {
-      top: 0,
-      left: 0,
-      borderTopWidth: CORNER_WIDTH,
-      borderLeftWidth: CORNER_WIDTH,
-      borderTopLeftRadius: 12,
-    },
-    topRight: {
-      top: 0,
-      right: 0,
-      borderTopWidth: CORNER_WIDTH,
-      borderRightWidth: CORNER_WIDTH,
-      borderTopRightRadius: 12,
-    },
-    bottomLeft: {
-      bottom: 0,
-      left: 0,
-      borderBottomWidth: CORNER_WIDTH,
-      borderLeftWidth: CORNER_WIDTH,
-      borderBottomLeftRadius: 12,
-    },
-    bottomRight: {
-      bottom: 0,
-      right: 0,
-      borderBottomWidth: CORNER_WIDTH,
-      borderRightWidth: CORNER_WIDTH,
-      borderBottomRightRadius: 12,
     },
     aimText: {
       marginTop: 14,

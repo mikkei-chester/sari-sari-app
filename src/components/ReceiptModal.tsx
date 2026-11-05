@@ -6,7 +6,8 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { popIn } from "@/motion";
 
-import Icon from "@/components/Icon";
+import CheckDraw from "@/components/CheckDraw";
+import RippleRing from "@/components/RippleRing";
 import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
 import Gradient from "@/components/Gradient";
@@ -40,7 +41,8 @@ type ReceiptModalProps = {
 // change calculator for cash or my QR for GCash / Maya, Share and Done.
 // Used by Scan to sell AND Counter Mode, so both look the same.
 export default function ReceiptModal(props: ReceiptModalProps) {
-  const { colors } = useTheme();
+  const { colors, mode } = useTheme();
+  const dark = mode === "dark";
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
@@ -94,7 +96,9 @@ export default function ReceiptModal(props: ReceiptModalProps) {
       {/* Fades in quickly; Done closes it at once, the next customer is waiting.
           Green gradient behind; the receipt scrolls if the QR makes it tall */}
       <Animated.View entering={FadeIn.duration(120)} style={styles.flex1}>
-      <Gradient tone="green" style={styles.flex1}>
+      {/* Dark mode: a deep green glow, not the bright green (it looked harsh
+          under the dark card) */}
+      <Gradient tone={dark ? "night" : "green"} style={styles.flex1}>
         <ScrollView
           contentContainerStyle={[
             styles.receiptScreen,
@@ -102,9 +106,13 @@ export default function ReceiptModal(props: ReceiptModalProps) {
           ]}
         >
           <View style={styles.receiptCard}>
-            {/* The ✓ pops in: grows, goes a bit too big, settles (a "spring") */}
+            {/* Sale done, the one peak moment per customer: two white rings
+                ripple out from the ✓ over the green, the ✓ circle pops in and
+                its check draws itself. Done works at once; nothing waits. */}
+            <RippleRing size={68} color={colors.white} delayMs={60} style={styles.checkRipple} />
+            <RippleRing size={68} color={colors.white} delayMs={220} style={styles.checkRipple} />
             <Animated.View entering={popIn} style={styles.checkCircle}>
-              <Icon name="check" size={34} color={colors.green} />
+              <CheckDraw size={44} color={colors.green} ring={false} />
             </Animated.View>
             <Text style={styles.receiptTitle}>{t("receipt.sold")}</Text>
             <Text style={styles.receiptTime}>{props.time}</Text>
@@ -167,8 +175,13 @@ export default function ReceiptModal(props: ReceiptModalProps) {
               style={styles.flex1}
               onPress={shareReceipt}
             />
-            {/* White on the green: the one thing to tap next */}
-            <Button title={props.doneLabel} onColor="solid" size="big" style={styles.flex1} onPress={props.onDone} />
+            {/* The one thing to tap next: white on the bright green; in dark
+                mode a normal green button (white would glare) */}
+            {dark ? (
+              <Button title={props.doneLabel} color="green" size="big" style={styles.flex1} onPress={props.onDone} />
+            ) : (
+              <Button title={props.doneLabel} onColor="solid" size="big" style={styles.flex1} onPress={props.onDone} />
+            )}
           </View>
         </ScrollView>
       </Gradient>
@@ -199,6 +212,11 @@ function makeStyles({ colors, font }: Theme) {
       borderRadius: radius.large,
       backgroundColor: colors.card,
       marginBottom: 16,
+    },
+    checkRipple: {
+      position: "absolute",
+      top: -34, // exactly behind the ✓ circle
+      alignSelf: "center",
     },
     checkCircle: {
       position: "absolute",
