@@ -15,6 +15,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `src/photos.ts`: take / pick / shrink / delete product photos
 - `src/utang.ts`: which utang is still unpaid, how old (30-day rule)
 - `src/services.ts`: GCash / Maya cash-in, cash-out, load: fees and money moves
+- `src/walletWatch.ts` + `modules/sarry-wallet-watch/` (Kotlin): the GCash helper: reads GCash / Maya notifications on this phone; `parseWalletNote`
 - `src/qrph.ts`: reads QR Ph codes and adds an amount to them (our own, no library)
 - `src/snap.ts`: Snap: recognise products from the camera (model loading, matching, learning)
 - `src/streak.ts`: the selling streak and its milestones
@@ -54,7 +55,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 
 **Shared components (`src/components/`)**
 - Building blocks: `Button`, `Card`, `Input`, `Badge`, `ListRow`, `Sheet`, `Header`, `EmptyState`, `Toast`, `PressableScale`, `Gradient`, `Money`, `ProgressBar`, `Icon`, `SarryIcon`, `Logo`, `KeyboardSafe`
-- Selling: `ProductForm`, `ProductPicker`, `ReceiptModal`, `ChangeCalculator`, `SoldMark`, `LastSaleBar`, `CounterMode`, `ServiceSheet`, `PaymentQr`, `BayadReceipt`
+- Selling: `WalletInbox` (GCash helper card on Home), `ProductForm`, `ProductPicker`, `ReceiptModal`, `ChangeCalculator`, `SoldMark`, `LastSaleBar`, `CounterMode`, `ServiceSheet`, `PaymentQr`, `BayadReceipt`
 - Cameras: `LiveScanner` (VisionCamera + Snap), `BarcodeScanner` (Expo Go), `ScanCorners`, `SnapResults`, `SnapChoices`, `SnapPhotosCard`, `NothingPhotosCard`, `SnapCapture`
 - Motion: `CheckDraw`, `RollText`, `FloatUp`, `RippleRing`, `Shake`, `Hop`, `Tick`, `Chevron`, `SlidingSegment`, `DayClosedShutter`, `motion/` (lab tab bars + loaders)
 - Sarry and safety: `Mascot`, `SarrySays`, `ScreenTip`, `Tour` / `TourHost`, `PinGate`, `AppLock`, `DialogHost`

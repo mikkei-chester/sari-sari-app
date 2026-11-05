@@ -31,6 +31,14 @@ Code: `src/services.ts` (`feeFor`, `moneyMoves`), db `services` table (`drawer_c
 - [x] History screen `/services` (Today / 7 / 30 days, earned + drawer totals), delete with the owner PIN; from the sheet's "History ›" and the Report card (2026-11-04). In the daily export (2026-11-03).
 - [ ] Also listed in Transactions
 
+**Step 4: GCash helper (2026-11-05)**: Sarry reads GCash / Maya notifications on this phone ([[Payment check with a provider device]] update)
+- [x] Our own native module `modules/sarry-wallet-watch` (Kotlin NotificationListenerService; keeps only apps with "gcash" / "maya" in their id; queue in SharedPreferences, so ones that arrive while Sarry is closed wait)
+- [x] `src/walletWatch.ts`: access check, open Android's Notification access, take waiting ones, live event; `parseWalletNote` (amount, received / sent / load, Ref. No.); tested on 8 made-up samples
+- [x] Home card (`WalletInbox`): asks once to turn it on (needs GCash on THIS phone); then received → **A sale** (the cash receipt with the same total from the last 30 min becomes GCash / Maya) or **Cash-out**; sent → **Cash-in**; load → **Load** (the GCash & load sheet opens filled in); "Not for the store"
+- [x] Settings → GCash helper (on / off + what it needs); Learn Sarry question
+- [ ] Mikkei's REAL GCash / Maya notification texts → tune `parseWalletNote`
+- [ ] New Sarry Dev build + APK (native code), tested on the phone
+
 ## Open
 - The tile is in the More sheet: Home shows 5 tiles + More. Ask Mikkei whether it should replace one on Home.
 - Fee paid by GCash instead of cash (the customer sends amount + fee): not handled yet.

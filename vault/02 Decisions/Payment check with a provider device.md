@@ -17,3 +17,6 @@ D, Mikkei's pick ("the safest option"). The provider's device does the checking;
 
 ## Why
 The money check is done by the bank / e-wallet itself, not guessed by Sarry. No server, no reading other apps' notifications.
+
+## Update 2026-11-05: option B as a typing helper
+Mikkei asked for an easier way than typing GCash in by hand, and confirmed GCash is on the Sarry phone. Option B is now built as a **GCash helper**, not as the payment check: it saves typing (one tap per notification), and the counter device (D) can still be the proof that money arrived. Built as our own small native module (no third-party library), opt-in (asks once; Settings → GCash helper), only GCash / Maya notifications kept, nothing leaves the phone, and if Sarry can't read one, typing works as before. Details: [[GCash and load services]] step 4, [[A native module of our own]].
