@@ -1355,15 +1355,15 @@ export const en = {
   },
 
   home: {
-    // Fast operations (Home tiles + the More sheet)
+    // Fast operations (Home tiles + the All tools sheet)
     // One name for selling by camera everywhere: the tile, the tab, the screen
     fastSell: "Scan to sell",
     fastSellSub: "Sell by barcode",
     tileUtang: "Utang",
     utangSub: "Who owes",
-    moreTile: "More",
-    moreSub: "All tools",
-    allOps: "All fast operations",
+    moreTile: "All tools",
+    moreSub: "Everything else",
+    allOps: "All tools",
     summary: "Summary",
     summarySub: "Tubo & sales",
     transactionsTile: "History",
