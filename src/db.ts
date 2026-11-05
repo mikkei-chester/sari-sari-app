@@ -150,6 +150,16 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     -- Not product sales: they move money between the drawer and a wallet.
     -- drawer_change / wallet_change are worked out when saved (+ in, − out),
     -- so the totals are simple sums.
+    -- 2026-11-05: what a wallet (GCash, Maya, the load SIM) had when the
+    -- owner last typed it in. Its balance NOW is worked out from this plus
+    -- everything after set_at (getWalletBalances), so a deleted service or a
+    -- voided sale corrects it by itself.
+    CREATE TABLE IF NOT EXISTS wallets (
+      wallet TEXT PRIMARY KEY,        -- 'gcash' | 'maya' | 'load'
+      balance REAL NOT NULL,
+      set_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS services (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       kind TEXT NOT NULL,             -- 'cashin' | 'cashout' | 'load'
@@ -2479,6 +2489,57 @@ export async function copyTripToList(
 // "Add bought items to stock": every ticked product that isn't in stock yet
 // gets restocked with its list quantity (restock() then marks it stocked).
 // Gives back how many products were restocked.
+// ─── 2026-11-05: wallet balances (GCash, Maya, the load SIM) ─────────
+
+// One wallet: what it has now, and when the owner last typed it in
+export type WalletBalance = {
+  balance: number; // now: what was typed + everything since
+  setAt: string; // when it was typed (UTC, like every saved time)
+};
+
+// The owner checked the GCash app (or the load SIM) and types what it shows.
+// INSERT OR REPLACE: one row per wallet, the new number replaces the old one.
+export async function setWalletBalance(db: SQLiteDatabase, wallet: string, balance: number) {
+  await db.runAsync(
+    "INSERT OR REPLACE INTO wallets (wallet, balance, set_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
+    [wallet, balance]
+  );
+}
+
+// Every wallet the owner has set, with its balance now:
+//   what was typed
+//   + services since then (cash-in −, cash-out +, load −: services.wallet_change)
+//   + sales paid by this wallet since then (GCash / Maya only)
+//   + utang paid by this wallet since then (GCash / Maya only)
+// Money moved some other way (the owner's own transfers) isn't known:
+// that's why the owner can type the real number again any time.
+export async function getWalletBalances(db: SQLiteDatabase): Promise<Record<string, WalletBalance>> {
+  const rows = await db.getAllAsync<{ wallet: string; balance: number; set_at: string }>(
+    "SELECT wallet, balance, set_at FROM wallets"
+  );
+  const result: Record<string, WalletBalance> = {};
+  for (const row of rows) {
+    const services = await db.getFirstAsync<{ total: number }>(
+      "SELECT COALESCE(SUM(wallet_change), 0) AS total FROM services WHERE wallet = ? AND done_at >= ?",
+      [row.wallet, row.set_at]
+    );
+    let total = row.balance + (services?.total ?? 0);
+    if (row.wallet === "gcash" || row.wallet === "maya") {
+      const sales = await db.getFirstAsync<{ total: number }>(
+        "SELECT COALESCE(SUM(quantity * price_each), 0) AS total FROM sales WHERE method = ? AND sold_at >= ?",
+        [row.wallet, row.set_at]
+      );
+      const payments = await db.getFirstAsync<{ total: number }>(
+        "SELECT COALESCE(SUM(amount), 0) AS total FROM utang_payments WHERE method = ? AND paid_at >= ?",
+        [row.wallet, row.set_at]
+      );
+      total = total + (sales?.total ?? 0) + (payments?.total ?? 0);
+    }
+    result[row.wallet] = { balance: Math.round(total * 100) / 100, setAt: row.set_at };
+  }
+  return result;
+}
+
 export async function restockBoughtShopping(db: SQLiteDatabase): Promise<number> {
   const rows = await db.getAllAsync<{ product_id: number; quantity: number; price: number | null }>(
     `SELECT product_id, quantity, price FROM shopping_list

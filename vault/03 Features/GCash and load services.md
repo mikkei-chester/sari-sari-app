@@ -24,8 +24,12 @@ Code: `src/services.ts` (`feeFor`, `moneyMoves`), db `services` table (`drawer_c
 - [x] Drawer (Cash in the drawer, Close the day) includes services; Report: "GCash & load: N done +₱X", detail lines; net tubo includes the fees
 - [ ] Tested on the phone
 
-**Step 2: wallet balances**
-- [ ] Set each wallet's balance (GCash, Maya, load); services move it; warn when low
+**Step 2: wallet balances** (built 2026-11-05, ⚠ not tested)
+- [x] Load can come from GCash, Maya or the load SIM (the last one used is remembered: setting `load_wallet`); the GCash helper's Load uses the wallet of the notification (Mikkei: "your call" on where load comes from)
+- [x] `wallets` table (balance typed + when); `getWalletBalances` = typed + services + GCash/Maya sales + GCash/Maya bayad since then (checked on a test database: 1,000 − 500 + 300 + 30 + 200 = 1,030)
+- [x] GCash & load history: 3 wallet cards (tap = type the real balance; orange "Low" under ₱500, load SIM under ₱100)
+- [x] The sheet: "GCash has ₱1,030" under the wallet chips; "Not enough? GCash has only ₱600" (a warning, not a block); "Set what GCash has" link when never set
+- [ ] Tested on the phone
 
 **Step 3: history**
 - [x] History screen `/services` (Today / 7 / 30 days, earned + drawer totals), delete with the owner PIN; from the sheet's "History ›" and the Report card (2026-11-04). In the daily export (2026-11-03).

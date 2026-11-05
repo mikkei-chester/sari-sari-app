@@ -14,7 +14,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `src/export.ts`: spreadsheets (CSV): products, sales, daily summary
 - `src/photos.ts`: take / pick / shrink / delete product photos
 - `src/utang.ts`: which utang is still unpaid, how old (30-day rule)
-- `src/services.ts`: GCash / Maya cash-in, cash-out, load: fees and money moves
+- `src/services.ts`: GCash / Maya cash-in, cash-out, load: fees and money moves (load from GCash, Maya or the load SIM); balances: `getWalletBalances` / `setWalletBalance` in db.ts
 - `src/walletWatch.ts` + `modules/sarry-wallet-watch/` (Kotlin): the GCash helper: reads GCash / Maya notifications on this phone; `parseWalletNote`
 - `src/qrph.ts`: reads QR Ph codes and adds an amount to them (our own, no library)
 - `src/snap.ts`: Snap: recognise products from the camera (model loading, matching, learning)

@@ -13,6 +13,7 @@ export const DEFAULT_FEE_PER_500 = 10;
 // Settings keys (saved in the settings table)
 export const FEE_RULE_KEY = "service_fee_per500";
 export const LOAD_MARKUP_KEY = "load_markup"; // the last markup typed for load
+export const LOAD_WALLET_KEY = "load_wallet"; // where load came from last time (gcash / maya / load)
 
 // The fee for an amount: ₱1,200 → 3 blocks of ₱500 → 3 × ₱10 = ₱30.
 // Math.ceil rounds UP: 1,200 / 500 = 2.4 → 3 ("or part of it").
@@ -26,7 +27,8 @@ export function feeFor(amount: number, feePer500: number): number {
 // How a service moves the money. The fee is paid in cash:
 //   cash-in:  the customer gives amount + fee   → drawer +, wallet − amount
 //   cash-out: they get amount − fee in cash     → drawer −, wallet + amount
-//   load:     they pay the load + your markup   → drawer +, load wallet − amount
+//   load:     they pay the load + your markup   → drawer +, the wallet it came
+//             from (GCash, Maya or the load SIM) − amount
 export function moneyMoves(kind: ServiceKind, amount: number, fee: number): { drawer: number; wallet: number } {
   if (kind === "cashout") {
     return { drawer: -(amount - fee), wallet: amount };

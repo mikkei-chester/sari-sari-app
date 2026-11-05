@@ -9,13 +9,14 @@ import Input from "@/components/Input";
 import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
 import AmountChips from "@/components/AmountChips";
-import { addService, getSetting, setSetting } from "@/db";
+import { addService, getSetting, getWalletBalances, setSetting, WalletBalance } from "@/db";
 import { saleDone } from "@/feedback";
 import {
   DEFAULT_FEE_PER_500,
   FEE_RULE_KEY,
   feeFor,
   LOAD_MARKUP_KEY,
+  LOAD_WALLET_KEY,
   moneyMoves,
   ServiceKind,
   ServiceWallet,
@@ -66,6 +67,10 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   // A wrong amount: the box shakes (the number changes = one shake)
   const [amountShake, setAmountShake] = useState(0);
   const [feeShake, setFeeShake] = useState(0);
+  // What each wallet has now (only the ones the owner has set)
+  const [balances, setBalances] = useState<Record<string, WalletBalance>>({});
+  // Where load comes from: GCash / Maya / the load SIM (the last one used)
+  const [loadWallet, setLoadWallet] = useState<ServiceWallet>("gcash");
 
   // Open: start clean (Cash-in, GCash), or filled in from a notification.
   // The fee fills in from the rule as if the amount had been typed.
@@ -78,6 +83,10 @@ export default function ServiceSheet(props: ServiceSheetProps) {
       setFeeTouched(false);
       setRuleOpen(false);
       setOpen(true);
+      // Fresh balances each time (sales and bayad move them too)
+      getWalletBalances(db)
+        .then(setBalances)
+        .catch((error) => console.log("Couldn't load the wallet balances:", error));
     };
   }, []);
 
@@ -86,6 +95,10 @@ export default function ServiceSheet(props: ServiceSheetProps) {
       try {
         const rule = await getSetting(db, FEE_RULE_KEY);
         const markup = await getSetting(db, LOAD_MARKUP_KEY);
+        const savedLoadWallet = await getSetting(db, LOAD_WALLET_KEY);
+        if (savedLoadWallet === "gcash" || savedLoadWallet === "maya" || savedLoadWallet === "load") {
+          setLoadWallet(savedLoadWallet);
+        }
         if (rule !== null && !isNaN(parsePeso(rule))) {
           setFeePer500(parsePeso(rule));
         }
@@ -124,9 +137,15 @@ export default function ServiceSheet(props: ServiceSheetProps) {
     setFeeTouched(true);
   }
 
+  // The function above reads the newest remembered source through this ref
+  const loadWalletRef = useRef(loadWallet);
+  loadWalletRef.current = loadWallet;
+
   function chooseKind(next: ServiceKind) {
     setKind(next);
-    setWallet(next === "load" ? "load" : wallet === "load" ? "gcash" : wallet);
+    // Load starts from where load came from last time; cash-in / cash-out
+    // can't use the load SIM
+    setWallet(next === "load" ? loadWalletRef.current : wallet === "load" ? "gcash" : wallet);
     setFeeTouched(false);
     setFeeText(autoFee(next, parsePeso(amountText)));
   }
@@ -152,6 +171,23 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const valid = !isNaN(amount) && amount > 0 && !isNaN(fee) && fee >= 0 && (kind !== "cashout" || fee < amount);
   const moves = valid ? moneyMoves(kind, amount, fee) : null;
   const walletName = wallet === "gcash" ? "GCash" : wallet === "maya" ? "Maya" : t("services.loadWallet");
+  // The wallet chips: load can also come from the load SIM
+  let walletChoices: ServiceWallet[] = ["gcash", "maya"];
+  if (kind === "load") {
+    walletChoices = ["gcash", "maya", "load"];
+  }
+
+  // This wallet's balance now (null = never set), and whether a cash-in or
+  // load would need more than it has (a warning only: the owner may know better)
+  const balance = balances[wallet] ?? null;
+  const notEnough = balance !== null && kind !== "cashout" && valid && amount > balance.balance;
+
+  // The history screen (wallet balances are set there)
+  function openHistory() {
+    setOpen(false);
+    // as Href: the typed list of screens updates when the dev server runs
+    router.push("/services" as Href);
+  }
 
   async function save() {
     if (savingRef.current) {
@@ -170,9 +206,12 @@ export default function ServiceSheet(props: ServiceSheetProps) {
     try {
       const id = await addService(db, kind, wallet, amount, fee);
       if (kind === "load") {
-        // The markup typed now is the one to start with next time
+        // The markup typed now is the one to start with next time, and so is
+        // where the load came from
         setLoadMarkup(fee);
         setSetting(db, LOAD_MARKUP_KEY, String(fee)).catch((error) => console.log("Couldn't save the markup:", error));
+        setLoadWallet(wallet);
+        setSetting(db, LOAD_WALLET_KEY, wallet).catch((error) => console.log("Couldn't save the load source:", error));
       }
       saleDone(); // the same "done" buzz as a sale
       const message = t(`services.saved_${kind}`, { amount: formatPeso(amount), fee: formatPeso(fee), wallet: walletName });
@@ -212,25 +251,35 @@ export default function ServiceSheet(props: ServiceSheetProps) {
         />
       </View>
 
-      {/* GCash or Maya (load uses the load wallet) */}
-      {kind !== "load" ? (
-        <View style={styles.walletRow}>
-          {(["gcash", "maya"] as ServiceWallet[]).map((choice) => (
-            <Pressable
-              key={choice}
-              style={[styles.walletChip, wallet === choice ? styles.walletChipOn : null]}
-              onPress={() => setWallet(choice)}
-              hitSlop={4}
-              accessibilityRole="button"
-              accessibilityState={{ selected: wallet === choice }}
-            >
-              <Text style={[styles.walletText, wallet === choice ? styles.walletTextOn : null]}>
-                {choice === "gcash" ? "GCash" : "Maya"}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      {/* Which wallet: GCash or Maya; load can also come from the load SIM */}
+      <View style={styles.walletRow}>
+        {walletChoices.map((choice) => (
+          <Pressable
+            key={choice}
+            style={[styles.walletChip, wallet === choice ? styles.walletChipOn : null]}
+            onPress={() => setWallet(choice)}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityState={{ selected: wallet === choice }}
+          >
+            <Text style={[styles.walletText, wallet === choice ? styles.walletTextOn : null]}>
+              {choice === "gcash" ? "GCash" : choice === "maya" ? "Maya" : t("services.loadWallet")}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {/* What this wallet has now, or how to set it */}
+      {balance !== null ? (
+        <Text style={[styles.balanceLine, notEnough ? { color: colors.orange } : null]}>
+          {notEnough
+            ? t("services.notEnough", { wallet: walletName, amount: formatPeso(balance.balance) })
+            : t("services.balance", { wallet: walletName, amount: formatPeso(balance.balance) })}
+        </Text>
+      ) : (
+        <Pressable onPress={openHistory} hitSlop={6} accessibilityRole="link">
+          <Text style={styles.balanceLink}>{t("services.setBalance", { wallet: walletName })} ›</Text>
+        </Pressable>
+      )}
 
       <View style={styles.twoColumns}>
         <Input
@@ -326,11 +375,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
       />
       {/* Past services: see them, delete a mistake (PIN) */}
       <Pressable
-        onPress={() => {
-          setOpen(false);
-          // as Href: the typed list of screens updates when the dev server runs
-          router.push("/services" as Href);
-        }}
+        onPress={openHistory}
         hitSlop={10}
         style={styles.historyLink}
         accessibilityRole="link"
@@ -351,6 +396,18 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       borderRadius: radius.medium,
       backgroundColor: colors.greyBg,
+    },
+    balanceLine: {
+      marginTop: 6,
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+    },
+    balanceLink: {
+      marginTop: 6,
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.blue,
     },
     walletRow: {
       flexDirection: "row",

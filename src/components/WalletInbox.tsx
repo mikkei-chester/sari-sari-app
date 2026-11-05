@@ -182,7 +182,8 @@ export default function WalletInbox(props: WalletInboxProps) {
   }
 
   function openService(kind: ServicePrefill["kind"]) {
-    props.openService({ kind: kind, wallet: kind === "load" ? "load" : note.wallet, amount: note.amount });
+    // From a GCash / Maya notification, even load came out of that wallet
+    props.openService({ kind: kind, wallet: note.wallet, amount: note.amount });
     done();
   }
 
