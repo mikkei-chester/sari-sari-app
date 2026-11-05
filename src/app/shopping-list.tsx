@@ -12,6 +12,7 @@ import EmptyState from "@/components/EmptyState";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
+import { StrikeText, TickCircle } from "@/components/Tick";
 import Input from "@/components/Input";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Sheet from "@/components/Sheet";
@@ -26,6 +27,7 @@ import {
   getShoppingList,
   restockBoughtShopping,
   saveShoppingTrip,
+  setShoppingByPack,
   setShoppingChecked,
   setShoppingPrice,
   setShoppingQuantity,
@@ -34,6 +36,7 @@ import {
 } from "@/db";
 import { categoryIcon } from "@/categoryIcon";
 import { localDateText } from "@/dates";
+import { packWord } from "@/packs";
 import { photoUri } from "@/photos";
 import { cardShadow, fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -46,6 +49,34 @@ import { waitForSaves } from "@/pendingSave";
 // (with how many to buy), or add things yourself. Tick items while buying;
 // a restock (the delivery) ticks the product by itself, and "Add bought
 // items to stock" restocks everything ticked at once.
+// A Promise that "resolves" (finishes) after `ms` milliseconds.
+// `await wait(450)` = pause this function here for 0.45 s; the rest of the
+// app keeps running meanwhile (taps, animations), only this function waits.
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// A row counted in its product's pack ("2 cases"): the pack's size (24).
+// null = counted in pieces (no pack, or the row is set to pieces).
+// The quantity is ALWAYS saved in pieces; this only changes how it's shown
+// and how much − / + move it.
+function packSizeOf(item: ShoppingItem): number | null {
+  if (item.byPack && item.packSize !== null && item.packSize >= 2) {
+    return item.packSize;
+  }
+  return null;
+}
+
+// "2 cases" for a row counted in packs, "48" for one in pieces
+function quantityWords(item: ShoppingItem): string {
+  const size = packSizeOf(item);
+  if (size === null || item.packName === null) {
+    return String(item.quantity);
+  }
+  const packs = Math.round(item.quantity / size);
+  return `${packs} ${packWord(item.packName, packs)}`;
+}
+
 export default function ShoppingListScreen() {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
@@ -118,13 +149,36 @@ export default function ShoppingListScreen() {
     } catch (error) {
       sarryError(error);
     }
+    // Just ticked: let the tick and the line draw before the row drops to
+    // the bottom of the list (the reload puts bought things last)
+    if (!item.checked) {
+      await wait(450);
+    }
     await load();
   }
 
+  // by = +1 or −1: one piece, or one whole pack when the row counts in packs
   async function changeQuantity(item: ShoppingItem, by: number) {
-    changeRow(item.id, { quantity: Math.max(1, item.quantity + by) });
+    const step = packSizeOf(item) ?? 1;
+    const next = Math.max(step, item.quantity + by * step);
+    changeRow(item.id, { quantity: next });
     try {
-      await setShoppingQuantity(db, item.id, item.quantity + by);
+      await setShoppingQuantity(db, item.id, next);
+    } catch (error) {
+      sarryError(error);
+    }
+    await load();
+  }
+
+  // pcs ⇄ case. Switching to cases rounds UP to whole cases (30 pcs → 2 cases).
+  async function switchCounting(item: ShoppingItem, byPack: boolean) {
+    if (item.packSize === null || byPack === item.byPack) {
+      return;
+    }
+    const quantity = byPack ? Math.max(1, Math.ceil(item.quantity / item.packSize)) * item.packSize : item.quantity;
+    changeRow(item.id, { byPack: byPack, quantity: quantity });
+    try {
+      await setShoppingByPack(db, item.id, byPack, quantity);
     } catch (error) {
       sarryError(error);
     }
@@ -194,8 +248,10 @@ export default function ShoppingListScreen() {
 
   function openPrice(item: ShoppingItem) {
     setPriceItem(item);
-    // Start with the price we count with now (typed, or the puhunan)
-    setPriceText(item.priceEach !== null ? String(item.priceEach) : "");
+    // Start with the price we count with now (typed, or the puhunan); for a
+    // row counted in packs, the price of ONE pack
+    const size = packSizeOf(item) ?? 1;
+    setPriceText(item.priceEach !== null ? String(Math.round(item.priceEach * size * 100) / 100) : "");
   }
 
   async function savePrice(price: number | null) {
@@ -217,7 +273,10 @@ export default function ShoppingListScreen() {
       setSheetPriceBad((before) => ({ message: t("shopping.badPrice"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
-    savePrice(price);
+    // A pack's price ÷ its pieces = one piece (saved per piece, so restock
+    // and the trip history stay the same). 4 decimals so ₱500 ÷ 24 stays ₱500.
+    const size = priceItem !== null ? packSizeOf(priceItem) ?? 1 : 1;
+    savePrice(Math.round((price / size) * 10000) / 10000);
   }
 
   // A bought thing that isn't a product yet → the Add product form, filled
@@ -293,7 +352,7 @@ export default function ShoppingListScreen() {
 
   // Send the list as text (Messenger, SMS, to whoever goes to the supplier)
   async function handleShare() {
-    const lines = items.map((item) => `${item.checked ? "☑" : "☐"} ${item.name} × ${item.quantity}`);
+    const lines = items.map((item) => `${item.checked ? "☑" : "☐"} ${item.name} × ${quantityWords(item)}`);
     try {
       await Share.share({
         message: `${t("shopping.shareTitle", { date: localDateText(new Date()) })}\n\n${lines.join("\n")}`,
@@ -466,11 +525,7 @@ export default function ShoppingListScreen() {
                   accessibilityState={{ checked: item.checked }}
                   accessibilityLabel={item.name}
                 >
-                  <Icon
-                    name={item.checked ? "check-circle" : "radio-button-unchecked"}
-                    size={font(26)}
-                    color={item.checked ? colors.green : colors.border}
-                  />
+                  <TickCircle checked={item.checked} size={font(26)} />
                 </Pressable>
 
                 {item.photo !== null ? (
@@ -485,9 +540,7 @@ export default function ShoppingListScreen() {
 
                 <View style={styles.flex1}>
                 <Pressable onLongPress={() => deleteItem(item)} onPress={() => toggle(item)} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }}>
-                  <Text style={[styles.name, item.checked ? styles.nameChecked : null]} numberOfLines={1}>
-                    {item.name}
-                  </Text>
+                  <StrikeText text={item.name} struck={item.checked} style={[styles.name, item.checked ? styles.nameChecked : null]} />
                   <Text style={[styles.sub, item.stocked ? styles.subStocked : null]} numberOfLines={1}>
                     {item.stocked
                       ? t("shopping.inStock")
@@ -505,10 +558,16 @@ export default function ShoppingListScreen() {
                 >
                   {item.priceEach !== null ? (
                     <Text style={styles.priceLine} numberOfLines={2}>
-                      {t("shopping.eachAndTotal", {
-                        each: formatPeso(item.priceEach),
-                        total: formatPeso(item.priceEach * item.quantity),
-                      })}
+                      {packSizeOf(item) !== null && item.packName !== null
+                        ? t("shopping.packAndTotal", {
+                            each: formatPeso(item.priceEach * (packSizeOf(item) ?? 1)),
+                            pack: packWord(item.packName, 1),
+                            total: formatPeso(item.priceEach * item.quantity),
+                          })
+                        : t("shopping.eachAndTotal", {
+                            each: formatPeso(item.priceEach),
+                            total: formatPeso(item.priceEach * item.quantity),
+                          })}
                     </Text>
                   ) : (
                     <Text style={styles.addPrice}>{t("shopping.addPrice")}</Text>
@@ -529,17 +588,29 @@ export default function ShoppingListScreen() {
 
                 {/* How many to buy */}
                 {!item.checked ? (
-                  <View style={styles.stepper}>
-                    <Pressable style={styles.stepButton} onPress={() => changeQuantity(item, -1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("home.less")}>
-                      <Icon name="remove" size={font(16)} color={colors.textSoft} />
-                    </Pressable>
-                    <Text style={styles.quantity}>{item.quantity}</Text>
-                    <Pressable style={[styles.stepButton, styles.stepPlus]} onPress={() => changeQuantity(item, 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("home.more")}>
-                      <Icon name="add" size={font(16)} color={colors.green} />
-                    </Pressable>
+                  <View style={styles.countBox}>
+                    <View style={styles.stepper}>
+                      <Pressable style={styles.stepButton} onPress={() => changeQuantity(item, -1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("home.less")}>
+                        <Icon name="remove" size={font(16)} color={colors.textSoft} />
+                      </Pressable>
+                      <Text style={styles.quantity}>{quantityWords(item)}</Text>
+                      <Pressable style={[styles.stepButton, styles.stepPlus]} onPress={() => changeQuantity(item, 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("home.more")}>
+                        <Icon name="add" size={font(16)} color={colors.green} />
+                      </Pressable>
+                    </View>
+                    {/* A product that comes in packs: count in pieces or in its pack */}
+                    {item.packName !== null && item.packSize !== null && item.packSize >= 2 ? (
+                      <View style={styles.unitRow}>
+                        <UnitChip label={t("shopping.pcs")} on={!item.byPack} onPress={() => switchCounting(item, false)} />
+                        <UnitChip label={packWord(item.packName, 1)} on={item.byPack} onPress={() => switchCounting(item, true)} />
+                      </View>
+                    ) : null}
+                    {packSizeOf(item) !== null ? (
+                      <Text style={styles.piecesNote}>{t("shopping.piecesNote", { count: item.quantity })}</Text>
+                    ) : null}
                   </View>
                 ) : (
-                  <Text style={styles.quantityDone}>× {item.quantity}</Text>
+                  <Text style={styles.quantityDone}>× {quantityWords(item)}</Text>
                 )}
                 <Pressable onPress={() => deleteItem(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("common.delete")}>
                   <Icon name="close" size={font(18)} color={colors.textMuted} />
@@ -618,9 +689,17 @@ export default function ShoppingListScreen() {
         title={priceItem !== null ? priceItem.name : t("shopping.priceTitle")}
         onClose={() => setPriceItem(null)}
       >
-        <Text style={styles.priceHint}>{t("shopping.priceHint")}</Text>
+        <Text style={styles.priceHint}>
+          {priceItem !== null && packSizeOf(priceItem) !== null && priceItem.packName !== null
+            ? t("shopping.priceHintPack", { pack: packWord(priceItem.packName, 1) })
+            : t("shopping.priceHint")}
+        </Text>
         <Input
-          label={t("shopping.priceEach")}
+          label={
+            priceItem !== null && packSizeOf(priceItem) !== null && priceItem.packName !== null
+              ? t("shopping.pricePack", { pack: packWord(priceItem.packName, 1) })
+              : t("shopping.priceEach")
+          }
           prefix="₱"
           keyboardType="decimal-pad"
           placeholder="0.00"
@@ -660,6 +739,22 @@ export default function ShoppingListScreen() {
       />
       <Toast message={toast} onHide={() => setToast(null)} />
     </View>
+  );
+}
+
+// One side of the small "pcs | case" switch on a shopping row
+function UnitChip(props: { label: string; on: boolean; onPress: () => void }) {
+  const styles = useStyles(makeStyles);
+  return (
+    <Pressable
+      style={[styles.unitChip, props.on ? styles.unitChipOn : null]}
+      onPress={props.onPress}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityState={{ selected: props.on }}
+    >
+      <Text style={[styles.unitText, props.on ? styles.unitTextOn : null]}>{props.label}</Text>
+    </Pressable>
   );
 }
 
@@ -838,8 +933,8 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.bodySemibold,
       color: colors.text,
     },
+    // The line through it is drawn by StrikeText (it can animate)
     nameChecked: {
-      textDecorationLine: "line-through",
       color: colors.textMuted,
     },
     sub: {
@@ -873,6 +968,38 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
+    },
+    countBox: {
+      alignItems: "center",
+      gap: 4,
+    },
+    unitRow: {
+      flexDirection: "row",
+      gap: 4,
+    },
+    unitChip: {
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    unitChipOn: {
+      borderColor: colors.green,
+      backgroundColor: colors.greenBg,
+    },
+    unitText: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
+    },
+    unitTextOn: {
+      color: colors.green,
+    },
+    piecesNote: {
+      fontSize: font(11),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
     },
     quantityDone: {
       fontSize: font(13),

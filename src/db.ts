@@ -316,6 +316,11 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!shoppingCols.some((column) => column.name === "price")) {
     await db.execAsync("ALTER TABLE shopping_list ADD COLUMN price REAL");
   }
+  // 2026-11-05: shopping_list.by_pack = 1 when the row is counted in the
+  // product's pack ("2 cases"). The quantity is still saved in PIECES.
+  if (!shoppingCols.some((column) => column.name === "by_pack")) {
+    await db.execAsync("ALTER TABLE shopping_list ADD COLUMN by_pack INTEGER NOT NULL DEFAULT 0");
+  }
 
   // v11: customers.phone (for SMS reminders) and customers.utang_limit
   // (warn before their utang goes over it). NULL = not set.
@@ -2143,6 +2148,9 @@ export type ShoppingItem = {
   priceEach: number | null; // what we count with: typed price, else puhunan
   photo: string | null;
   category: string | null; // the product's category, for its icon (null = typed by hand)
+  packName: string | null; // the product's pack ("case"), if it comes in one
+  packSize: number | null; // pieces in that pack (24)
+  byPack: boolean; // counted in packs on the list ("2 cases"); quantity is still pieces
 };
 
 // The whole list: still to buy first, then the bought ones; oldest first
@@ -2160,11 +2168,14 @@ export async function getShoppingList(db: SQLiteDatabase): Promise<ShoppingItem[
     price: number | null;
     photo: string | null;
     category: string | null;
+    pack_name: string | null;
+    pack_size: number | null;
+    by_pack: number;
   }>(
     `SELECT shopping_list.id, shopping_list.product_id, shopping_list.name,
             shopping_list.quantity, shopping_list.checked, shopping_list.stocked,
-            shopping_list.price, products.stock, products.cost, products.photo,
-            products.category
+            shopping_list.price, shopping_list.by_pack, products.stock, products.cost,
+            products.photo, products.category, products.pack_name, products.pack_size
      FROM shopping_list
      LEFT JOIN products ON products.id = shopping_list.product_id
      ORDER BY shopping_list.checked, shopping_list.id`
@@ -2183,6 +2194,9 @@ export async function getShoppingList(db: SQLiteDatabase): Promise<ShoppingItem[
     priceEach: row.price ?? row.cost,
     photo: row.photo,
     category: row.category,
+    packName: row.pack_name,
+    packSize: row.pack_size,
+    byPack: row.by_pack === 1,
   }));
 }
 
@@ -2254,6 +2268,12 @@ export async function addLowStockToList(db: SQLiteDatabase): Promise<number> {
 
 export async function setShoppingChecked(db: SQLiteDatabase, id: number, checked: boolean) {
   await db.runAsync("UPDATE shopping_list SET checked = ? WHERE id = ?", checked ? 1 : 0, id);
+}
+
+// Count a row in its product's pack (byPack true) or in pieces, with its
+// quantity (still in pieces, e.g. 48 for 2 cases of 24)
+export async function setShoppingByPack(db: SQLiteDatabase, id: number, byPack: boolean, quantity: number) {
+  await db.runAsync("UPDATE shopping_list SET by_pack = ?, quantity = ? WHERE id = ?", [byPack ? 1 : 0, quantity, id]);
 }
 
 export async function setShoppingQuantity(db: SQLiteDatabase, id: number, quantity: number) {

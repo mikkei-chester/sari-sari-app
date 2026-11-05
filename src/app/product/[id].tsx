@@ -27,7 +27,7 @@ import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import Input from "@/components/Input";
 import KeyboardSafe from "@/components/KeyboardSafe";
-import ListRow from "@/components/ListRow";
+import PressableScale from "@/components/PressableScale";
 import Sheet from "@/components/Sheet";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
@@ -37,7 +37,8 @@ import { categoryIcon } from "@/categoryIcon";
 import { keyTap } from "@/feedback";
 import { packBreakdown, packWord, RestockPreset, suggestRestock } from "@/packs";
 import { photoUri } from "@/photos";
-import { fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
+import { CartoonIconName } from "@/icons/cartoonIcons";
+import { cardShadow, fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { isStoreCode } from "@/labels";
@@ -347,15 +348,26 @@ export default function ProductDetailScreen() {
         <Stack.Screen
           options={{
             title: product.name,
+            // Edit (needs the owner PIN if one is set) and the star (Quick sell)
             headerRight: () => (
-              <Pressable
-                onPress={toggleFavorite}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={product.favorite ? t("product.unfavorite") : t("product.favorite")}
-              >
-                <Icon name={product.favorite ? "star" : "star-outline"} size={26} color={product.favorite ? colors.yellow : colors.textMuted} />
-              </Pressable>
+              <View style={styles.headerButtons}>
+                <Pressable
+                  onPress={() => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("product.edit")}
+                >
+                  <Icon name="edit" size={24} color={colors.textSoft} />
+                </Pressable>
+                <Pressable
+                  onPress={toggleFavorite}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={product.favorite ? t("product.unfavorite") : t("product.favorite")}
+                >
+                  <Icon name={product.favorite ? "star" : "star-outline"} size={26} color={product.favorite ? colors.yellow : colors.textMuted} />
+                </Pressable>
+              </View>
             ),
           }}
         />
@@ -374,6 +386,15 @@ export default function ProductDetailScreen() {
           <Text style={styles.name}>{product.name}</Text>
           <Money value={product.price} size={40} color={colors.text} smallCents />
           <Text style={[styles.stockLine, isLow || isSoldOut ? styles.stockLineLow : null]}>{stockLine}</Text>
+          {/* Puhunan and tubo: information, not a button (hidden in Simple mode) */}
+          {simpleMode ? null : (
+            <Text style={styles.infoLine}>
+              {product.cost !== null
+                ? t("product.costTubo", { cost: formatPeso(product.cost), tubo: formatPeso(product.price - product.cost) })
+                : t("product.noCost")}
+            </Text>
+          )}
+          {detailsText !== undefined ? <Text style={styles.infoLine}>{detailsText}</Text> : null}
         </View>
 
         {/* ── Sell ── */}
@@ -429,34 +450,32 @@ export default function ProductDetailScreen() {
           ) : null}
         </Card>
 
-        {/* ── Everything else: one grouped list. Each row says what it does,
-            with its number under the title or on the right. ── */}
-        <Card>
+        {/* ── What you can do with it: tiles with Sarry's cartoon icons (like
+            Home's), 2 per row. Which ones show depends on the product. ── */}
+        <View style={styles.tiles}>
           {/* A whole pack at its pack price (cigarettes, a tray of eggs) */}
           {pack !== null ? (
-            <ListRow
-              icon="albums-outline"
-              tone="green"
-              title={t("hold.sellPack", {
-                pack: packWord(pack.name, 1),
-                count: pack.size,
-                price: formatPeso(pack.price),
-              })}
-              onPress={product.trackStock && product.stock < pack.size ? undefined : handleSellPack}
+            <ActionTile
+              cartoon="sell"
+              tint={colors.greenBg}
+              title={t("product.sellPackTile", { pack: packWord(pack.name, 1) })}
+              subtitle={t("product.sellPackSub", { price: formatPeso(pack.price), count: pack.size })}
+              disabled={product.trackStock && product.stock < pack.size}
+              onPress={handleSellPack}
             />
           ) : null}
           {product.trackStock ? (
             <>
-              <ListRow
-                icon="cube-outline"
-                tone="green"
+              <ActionTile
+                cartoon="restock"
+                tint={colors.greenBg}
                 title={t("product.restock")}
                 subtitle={packText !== null ? packText : t("product.alertAt", { count: product.lowStockLevel })}
                 onPress={() => setRestockPreset([suggestRestock(product)])}
               />
-              <ListRow
-                icon="clipboard-outline"
-                tone="blue"
+              <ActionTile
+                cartoon="checklist"
+                tint={colors.blueBg}
                 title={t("product.countShelf")}
                 subtitle={t("product.lastCount", { text: lastCountText })}
                 onPress={() => setCounting(true)}
@@ -466,41 +485,42 @@ export default function ProductDetailScreen() {
           {/* No factory barcode: reference photos for Snap, and a label */}
           {needsSnap ? (
             <>
-              <ListRow
-                icon="camera-outline"
-                tone="purple"
-                title={t("product.snapRow")}
+              <ActionTile
+                cartoon="camera"
+                tint={colors.purpleBg}
+                title={t("product.snapTile")}
                 subtitle={t("product.snapRowSub")}
                 onPress={() => setSnapOpen(true)}
               />
-              <ListRow
-                icon="pricetag-outline"
-                tone="green"
-                title={t("labels.makeLabel")}
+              <ActionTile
+                cartoon="qr"
+                tint={colors.yellowBg}
+                title={t("product.labelTile")}
+                // What the sticker does: a loose item's scan always sells 1 at
+                // its price (so it fits fixed-price ones like ₱10 ice)
+                subtitle={
+                  !product.trackStock
+                    ? t("product.labelSubLoose", { price: formatPeso(product.price) })
+                    : product.barcode !== null && isStoreCode(product.barcode)
+                      ? t("product.labelSubAgain")
+                      : t("product.labelSub")
+                }
                 onPress={() => router.push({ pathname: "/labels", params: { id: product.id } })}
               />
             </>
           ) : null}
-          {/* Tubo, with the puhunan under it (hidden in Simple mode) */}
-          {simpleMode ? null : (
-            <ListRow
-              icon="cash-outline"
-              tone="blue"
-              title={t("product.statTubo")}
-              subtitle={product.cost !== null ? t("product.costEach", { amount: formatPeso(product.cost) }) : t("product.noCost")}
-              right={<Text style={styles.rowValue}>{product.cost !== null ? formatPeso(product.price - product.cost) : "—"}</Text>}
-            />
-          )}
-          {/* Edit / Remove need the owner PIN if one is set */}
-          <ListRow
-            icon="create-outline"
-            tone="blue"
-            title={t("product.edit")}
-            subtitle={detailsText}
-            onPress={() => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))}
-          />
-          <ListRow icon="trash-outline" tone="red" title={t("product.remove")} onPress={() => askPin(handleRemove)} last />
-        </Card>
+        </View>
+
+        {/* Remove: a quiet red link at the bottom, away from everything else
+            (needs the owner PIN if one is set; removed products can come back) */}
+        <Pressable
+          style={styles.removeLink}
+          onPress={() => askPin(handleRemove)}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Text style={styles.removeText}>{t("product.removeThis")}</Text>
+        </Pressable>
         {!product.trackStock ? <Text style={styles.small}>{t("product.looseNote")}</Text> : null}
 
         {/* Count the shelf: one box in a sheet */}
@@ -541,6 +561,43 @@ export default function ProductDetailScreen() {
   );
 }
 
+// One action on the product screen: Sarry's cartoon icon on a soft tinted
+// square, the action, and one short line under it. Half the width, so two
+// sit side by side (an odd last one takes the whole row).
+type ActionTileProps = {
+  cartoon: CartoonIconName;
+  tint: string;
+  title: string;
+  subtitle?: string;
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+function ActionTile(props: ActionTileProps) {
+  const { font } = useTheme();
+  const styles = useStyles(makeStyles);
+  return (
+    <PressableScale
+      style={[styles.tile, props.disabled ? styles.tileDisabled : null]}
+      onPress={props.onPress}
+      disabled={props.disabled}
+      accessibilityLabel={props.subtitle !== undefined ? props.title + ", " + props.subtitle : props.title}
+    >
+      <View style={[styles.tileIcon, { backgroundColor: props.tint }]}>
+        <SarryIcon name={props.cartoon} size={font(28)} />
+      </View>
+      <Text style={styles.tileTitle} numberOfLines={2}>
+        {props.title}
+      </Text>
+      {props.subtitle !== undefined ? (
+        <Text style={styles.tileSub} numberOfLines={2}>
+          {props.subtitle}
+        </Text>
+      ) : null}
+    </PressableScale>
+  );
+}
+
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
@@ -569,11 +626,65 @@ function makeStyles({ colors, font }: Theme) {
     stockLineLow: {
       color: colors.red,
     },
-    rowValue: {
-      fontSize: font(16),
-      fontFamily: fonts.money,
-      fontVariant: ["tabular-nums"],
-      color: colors.blue,
+    infoLine: {
+      marginTop: 2,
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      textAlign: "center",
+    },
+    headerButtons: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 18,
+    },
+    tiles: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 10,
+    },
+    tile: {
+      flexBasis: "45%",
+      flexGrow: 1,
+      minHeight: 116,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    tileDisabled: {
+      opacity: 0.5,
+    },
+    tileIcon: {
+      width: 46,
+      height: 46,
+      borderRadius: 14, // the same soft rounded square as Home's tiles
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 8,
+    },
+    tileTitle: {
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    tileSub: {
+      marginTop: 2,
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    removeLink: {
+      alignSelf: "center",
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 12,
+      marginTop: 4,
+    },
+    removeText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.red,
     },
     sheetButton: {
       marginTop: 12,
