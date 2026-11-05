@@ -14,6 +14,7 @@ import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
 import { deleteService, getServices, getWalletBalances, ServiceRow, setWalletBalance, WalletBalance } from "@/db";
 import { sarryAlert, sarryError } from "@/dialog";
+import { walletLowAt } from "@/services";
 import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -25,12 +26,8 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 // On top: the wallets (GCash, Maya, the load SIM) with what each has now; tap
 // one to type its real balance (2026-11-05).
 
-// The three wallets, and when each counts as low (a warning, nothing more)
-const WALLETS: { id: string; low: number }[] = [
-  { id: "gcash", low: 500 },
-  { id: "maya", low: 500 },
-  { id: "load", low: 100 },
-];
+// The three wallets (when each counts as low: walletLowAt in services.ts)
+const WALLETS = ["gcash", "maya", "load"];
 
 export default function ServicesScreen() {
   const { colors } = useTheme();
@@ -133,18 +130,18 @@ export default function ServicesScreen() {
       {/* The wallets: what each has now. Tap = type the real balance. */}
       <Text style={styles.sectionTitle}>{t("services.walletsTitle")}</Text>
       <View style={styles.wallets}>
-        {WALLETS.map((wallet) => {
-          const now = balances[wallet.id];
-          const low = now !== undefined && now.balance < wallet.low;
+        {WALLETS.map((id) => {
+          const now = balances[id];
+          const low = now !== undefined && now.balance < walletLowAt(id);
           return (
             <Pressable
-              key={wallet.id}
+              key={id}
               style={styles.walletCard}
-              onPress={() => openBalance(wallet.id)}
+              onPress={() => openBalance(id)}
               accessibilityRole="button"
-              accessibilityLabel={t("services.setBalanceTitle", { wallet: walletName(wallet.id) })}
+              accessibilityLabel={t("services.setBalanceTitle", { wallet: walletName(id) })}
             >
-              <Text style={styles.walletName}>{walletName(wallet.id)}</Text>
+              <Text style={styles.walletName}>{walletName(id)}</Text>
               {now !== undefined ? (
                 <Text style={[styles.walletAmount, low ? { color: colors.orange } : null]} numberOfLines={1} adjustsFontSizeToFit>
                   {formatPeso(now.balance)}

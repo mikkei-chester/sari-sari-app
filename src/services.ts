@@ -15,6 +15,12 @@ export const FEE_RULE_KEY = "service_fee_per500";
 export const LOAD_MARKUP_KEY = "load_markup"; // the last markup typed for load
 export const LOAD_WALLET_KEY = "load_wallet"; // where load came from last time (gcash / maya / load)
 
+// Below this a wallet counts as low (a warning only): GCash / Maya ₱500, the
+// load SIM ₱100
+export function walletLowAt(wallet: string): number {
+  return wallet === "load" ? 100 : 500;
+}
+
 // The fee for an amount: ₱1,200 → 3 blocks of ₱500 → 3 × ₱10 = ₱30.
 // Math.ceil rounds UP: 1,200 / 500 = 2.4 → 3 ("or part of it").
 export function feeFor(amount: number, feePer500: number): number {

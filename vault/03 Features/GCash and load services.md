@@ -28,7 +28,7 @@ Code: `src/services.ts` (`feeFor`, `moneyMoves`), db `services` table (`drawer_c
 - [x] Load can come from GCash, Maya or the load SIM (the last one used is remembered: setting `load_wallet`); the GCash helper's Load uses the wallet of the notification (Mikkei: "your call" on where load comes from)
 - [x] `wallets` table (balance typed + when); `getWalletBalances` = typed + services + GCash/Maya sales + GCash/Maya bayad since then (checked on a test database: 1,000 − 500 + 300 + 30 + 200 = 1,030)
 - [x] GCash & load history: 3 wallet cards (tap = type the real balance; orange "Low" under ₱500, load SIM under ₱100)
-- [x] The sheet: "GCash has ₱1,030" under the wallet chips; "Not enough? GCash has only ₱600" (a warning, not a block); "Set what GCash has" link when never set
+- [x] The sheet (changed 2026-11-05 after Mikkei: "cash in 500, it doesn't warn"): always "GCash ₱1,000 → ₱500 after this"; orange "running low" under ₱500 (load SIM ₱100, `walletLowAt`); red "Not enough" below 0. Was: only a warning when the amount was bigger than the whole balance; "Not enough? GCash has only ₱600" (a warning, not a block); "Set what GCash has" link when never set
 - [ ] Tested on the phone
 
 **Step 3: history**

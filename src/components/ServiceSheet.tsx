@@ -18,6 +18,7 @@ import {
   LOAD_MARKUP_KEY,
   LOAD_WALLET_KEY,
   moneyMoves,
+  walletLowAt,
   ServiceKind,
   ServiceWallet,
 } from "@/services";
@@ -180,7 +181,10 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   // This wallet's balance now (null = never set), and whether a cash-in or
   // load would need more than it has (a warning only: the owner may know better)
   const balance = balances[wallet] ?? null;
-  const notEnough = balance !== null && kind !== "cashout" && valid && amount > balance.balance;
+  // What it will have after this one (only once the amount is valid)
+  const after = balance !== null && moves !== null ? Math.round((balance.balance + moves.wallet) * 100) / 100 : null;
+  const notEnough = after !== null && after < 0;
+  const lowAfter = after !== null && !notEnough && after < walletLowAt(wallet);
 
   // The history screen (wallet balances are set there)
   function openHistory() {
@@ -270,10 +274,21 @@ export default function ServiceSheet(props: ServiceSheetProps) {
       </View>
       {/* What this wallet has now, or how to set it */}
       {balance !== null ? (
-        <Text style={[styles.balanceLine, notEnough ? { color: colors.orange } : null]}>
-          {notEnough
-            ? t("services.notEnough", { wallet: walletName, amount: formatPeso(balance.balance) })
-            : t("services.balance", { wallet: walletName, amount: formatPeso(balance.balance) })}
+        // Before → after, so every cash-in / cash-out / load shows what it does
+        // to the wallet. Red: not enough. Orange: low after this.
+        <Text
+          style={[
+            styles.balanceLine,
+            notEnough ? { color: colors.red } : lowAfter ? { color: colors.orange } : null,
+          ]}
+        >
+          {after === null
+            ? t("services.balance", { wallet: walletName, amount: formatPeso(balance.balance) })
+            : notEnough
+              ? t("services.notEnough", { wallet: walletName, amount: formatPeso(balance.balance) })
+              : lowAfter
+                ? t("services.lowAfter", { wallet: walletName, now: formatPeso(balance.balance), after: formatPeso(after) })
+                : t("services.balanceAfter", { wallet: walletName, now: formatPeso(balance.balance), after: formatPeso(after) })}
         </Text>
       ) : (
         <Pressable onPress={openHistory} hitSlop={6} accessibilityRole="link">
