@@ -90,6 +90,8 @@ function AppStack() {
         <Stack.Screen name="snap-test" options={{ title: t("titles.snapTest") }} />
         <Stack.Screen name="error-log" options={{ title: t("titles.errorLog") }} />
         <Stack.Screen name="speed-test" options={{ title: t("titles.speedTest") }} />
+        <Stack.Screen name="motion-lab" options={{ title: t("titles.motionLab") }} />
+        <Stack.Screen name="learn" options={{ title: t("titles.learn") }} />
         <Stack.Screen name="essentials" options={{ title: t("titles.essentials") }} />
         <Stack.Screen name="backup" options={{ title: t("titles.backup") }} />
         <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />

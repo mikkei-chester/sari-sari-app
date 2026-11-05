@@ -29,11 +29,15 @@ import Money from "@/components/Money";
 import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
-import Mascot from "@/components/Mascot";
 import SarrySays from "@/components/SarrySays";
 import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
+import CheckDraw from "@/components/CheckDraw";
+import DayClosedShutter from "@/components/DayClosedShutter";
+import { pickTomorrowTip, TomorrowTip } from "@/tomorrowTip";
+import { getStreak } from "@/streak";
 import Chevron from "@/components/Chevron";
+import RippleRing from "@/components/RippleRing";
 import Shake from "@/components/Shake";
 import { busiestRange, busyHourBars } from "@/busyHours";
 import { localDateText } from "@/dates";
@@ -86,7 +90,11 @@ export default function TodayScreen() {
   // One Sarry at a time: her report line waits until the first-time tip is closed
   const tipShowing = useTipShowing("report");
   // The day's story after closing (null = closed / not shown): the drawer result
-  const [story, setStory] = useState<{ difference: number } | null>(null);
+  // After Close the day: the drawer's difference and one tip for tomorrow
+  const [story, setStory] = useState<{ difference: number; tip: TomorrowTip | null; day: number | null } | null>(null);
+  // Goes up by 1 each time a day is closed, once its popup is gone: the
+  // Close the day row's ✓ then draws itself and ripples (see CloseMark)
+  const [closedBurst, setClosedBurst] = useState(0);
   const [startText, setStartText] = useState("");
   const [drawerText, setDrawerText] = useState("");
   // A wrong starting change / count: the box shakes and says why (no popup)
@@ -239,19 +247,38 @@ export default function TodayScreen() {
       const difference = await saveDrawerCount(db, totals.cashExpected, startingChange, counted);
       setCloseOpen(false);
       await loadReport();
-      // Sarry tells the day's story (with her off: the short message as before)
-      if (sarryOn) {
-        setStory({ difference: difference });
-      } else if (difference < 0) {
-        sarryAlert(t("story.closed"), t("story.short", { amount: formatPeso(-difference) }));
-      } else if (difference > 0) {
-        sarryAlert(t("story.closed"), t("story.over", { amount: formatPeso(difference) }));
-      } else {
-        sarryAlert(t("story.closed"), t("story.matches"));
+      // The shutter comes down: "Day closed" with the day's numbers
+      // (DayClosedShutter; Sarry is on it only when she's on)
+      // One tip for tomorrow (a failed check just means no tip)
+      let tip: TomorrowTip | null = null;
+      try {
+        tip = await pickTomorrowTip(db);
+      } catch (error) {
+        console.log("Couldn't pick a tip for tomorrow:", error);
       }
+      // "DAY 12" on the sign: the selling streak (it includes today once
+      // something sold today; a day without sales gets no badge)
+      let day: number | null = null;
+      try {
+        const streak = await getStreak(db);
+        day = streak > 0 ? streak : null;
+      } catch (error) {
+        console.log("Couldn't read the streak:", error);
+      }
+      setStory({ difference: difference, tip: tip, day: day });
     } catch (error) {
       sarryAlert(t("common.couldntSave"), String(error));
     }
+  }
+
+  // The day's popup is gone and the Close the day row is in view again
+  function celebrateClose() {
+    setClosedBurst((count) => count + 1);
+  }
+
+  function closeStory() {
+    setStory(null);
+    celebrateClose();
   }
 
   // The result line, e.g. "Closed 20:05 · ₱15.00 short"
@@ -509,6 +536,7 @@ export default function TodayScreen() {
       {/* Close the day: one compact row, only on the Today view */}
       {isToday ? (
         <View style={styles.closeRow}>
+          {closing !== null ? <CloseMark burst={closedBurst} /> : null}
           <Pressable style={styles.flex1} onPress={() => router.push("/closings")} accessibilityRole="link">
             <Text style={closing === null ? styles.closeHint : closing.difference < 0 ? styles.closeShort : styles.closeOk}>
               {closing !== null ? closingText : t("report.notClosed")}
@@ -697,63 +725,64 @@ export default function TodayScreen() {
           </ScrollView>
         </KeyboardSafe>
       </Modal>
-      {/* E: the day's story (after Close the day) */}
-      <Sheet visible={story !== null} title={t("story.closed")} onClose={() => setStory(null)}>
-        {story !== null ? (
-          <View style={styles.storyBox}>
-            <Mascot pose={story.difference < 0 ? "worried" : "celebrate"} size={110} />
-            <Text style={styles.storyTitle}>{story.difference < 0 ? t("story.titleShort") : t("story.title")}</Text>
-            <Text style={styles.storyLine}>
-              {t("story.sales", { amount: formatPeso(totals.pesos), count: totals.items })}
-            </Text>
-            {byProduct.length > 0 ? (
-              <Text style={styles.storyLine}>{t("story.best", { name: byProduct[0].name, count: byProduct[0].quantity })}</Text>
-            ) : null}
-            {!simpleMode && totals.pesosWithoutCost < totals.pesos ? (
-              <Text style={styles.storyLine}>{t("story.tubo", { amount: formatPeso(totals.netProfit) })}</Text>
-            ) : null}
-            <Text style={[styles.storyLine, { color: story.difference < 0 ? colors.red : colors.green }]}>
-              {story.difference < 0
-                ? t("story.short", { amount: formatPeso(-story.difference) })
-                : story.difference > 0
-                  ? t("story.over", { amount: formatPeso(story.difference) })
-                  : t("story.matches")}
-            </Text>
-            <View style={styles.storyButtons}>
-              <Button title={t("summary.share")} mIcon="share" color="green" outline style={styles.flex1} onPress={shareSummary} />
-              <Button title={t("story.done")} color="green" style={styles.flex1} onPress={() => setStory(null)} />
-            </View>
-          </View>
-        ) : null}
-      </Sheet>
+      {/* After Close the day: the store's shutter comes down with the day's numbers */}
+      <DayClosedShutter
+        visible={story !== null}
+        pesos={totals.pesos}
+        items={totals.items}
+        tubo={!simpleMode && totals.pesosWithoutCost < totals.pesos ? totals.netProfit : null}
+        best={byProduct.length > 0 ? { name: byProduct[0].name, count: byProduct[0].quantity } : null}
+        difference={story !== null ? story.difference : 0}
+        tip={story !== null ? story.tip : null}
+        dayNumber={story !== null ? story.day : null}
+        showSarry={sarryOn}
+        onShare={shareSummary}
+        onDone={closeStory}
+      />
+    </View>
+  );
+}
+
+// The orange ✓ on the Close the day row (orange = the drawer / closing).
+// burst 0 = just there; each new number (a day just closed, its popup gone)
+// draws the check again and sends two rings out. key = burst makes React
+// build them new, so they play again.
+function CloseMark(props: { burst: number }) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const fresh = props.burst > 0;
+  return (
+    <View style={styles.closeMark}>
+      {fresh ? (
+        <>
+          <RippleRing key={`a${props.burst}`} size={28} color={colors.orange} delayMs={200} style={styles.closeRipple} />
+          <RippleRing key={`b${props.burst}`} size={28} color={colors.orange} delayMs={360} style={styles.closeRipple} />
+        </>
+      ) : null}
+      <View style={[styles.closeDisc, { backgroundColor: colors.orange }]}>
+        <CheckDraw key={props.burst} size={20} color={colors.white} ring={false} still={!fresh} delayMs={200} />
+      </View>
     </View>
   );
 }
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
-    storyBox: {
+    closeMark: {
+      width: 28,
+      height: 28,
+    },
+    closeRipple: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+    },
+    closeDisc: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
       alignItems: "center",
-      gap: 6,
-    },
-    storyTitle: {
-      fontSize: font(20),
-      fontFamily: fonts.title,
-      color: colors.text,
-      textAlign: "center",
-      marginBottom: 4,
-    },
-    storyLine: {
-      fontSize: font(15),
-      fontFamily: fonts.body,
-      color: colors.textSoft,
-      textAlign: "center",
-    },
-    storyButtons: {
-      flexDirection: "row",
-      gap: 8,
-      marginTop: 14,
-      alignSelf: "stretch",
+      justifyContent: "center",
     },
     noTubo: {
       fontSize: font(17),

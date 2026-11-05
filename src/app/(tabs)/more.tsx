@@ -295,6 +295,13 @@ export default function MoreScreen() {
       {/* Settings */}
       <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.settingsGroup")}</Text>
       <View style={styles.card}>
+        {/* The how-tos, the tour again and common questions */}
+        <Row
+          cartoon="tour"
+          title={t("more.learn")}
+          description={t("more.learnDesc")}
+          onPress={() => router.push("/learn")}
+        />
         <Row
           cartoon="settings"
           title={t("more.settings")}
