@@ -23,9 +23,14 @@ import {
 import { fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
+// What the sheet can open with already filled in (the GCash helper: a
+// notification said "You have received ₱500" → Cash-out, GCash, ₱500)
+export type ServicePrefill = { kind: ServiceKind; wallet: ServiceWallet; amount: number };
+
 type ServiceSheetProps = {
-  // Home calls openRef.current() to open it (like the More sheet)
-  openRef: { current: (() => void) | null };
+  // Home calls openRef.current() to open it (like the More sheet), or
+  // openRef.current(prefill) to open it filled in
+  openRef: { current: ((prefill?: ServicePrefill) => void) | null };
   // After saving: the new service's id and a "Cash-in ₱500 · fee ₱10" line,
   // so Home can reload the drawer and offer UNDO
   onSaved: (serviceId: number, message: string) => void;
@@ -62,13 +67,14 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const [amountShake, setAmountShake] = useState(0);
   const [feeShake, setFeeShake] = useState(0);
 
-  // Open: start clean (Cash-in, GCash), with the saved rule and markup
+  // Open: start clean (Cash-in, GCash), or filled in from a notification.
+  // The fee fills in from the rule as if the amount had been typed.
   useEffect(() => {
-    props.openRef.current = () => {
-      setKind("cashin");
-      setWallet("gcash");
-      setAmountText("");
-      setFeeText("");
+    props.openRef.current = (prefill?: ServicePrefill) => {
+      setKind(prefill !== undefined ? prefill.kind : "cashin");
+      setWallet(prefill !== undefined ? prefill.wallet : "gcash");
+      setAmountText(prefill !== undefined ? String(prefill.amount) : "");
+      setFeeText(prefill !== undefined ? autoFeeRef.current(prefill.kind, prefill.amount) : "");
       setFeeTouched(false);
       setRuleOpen(false);
       setOpen(true);
@@ -101,6 +107,10 @@ export default function ServiceSheet(props: ServiceSheetProps) {
     const fee = feeFor(amount, feePer500);
     return fee > 0 ? String(fee) : "";
   }
+  // The open function above is made once, so it reaches the NEWEST autoFee
+  // (with the rule loaded from settings) through this ref
+  const autoFeeRef = useRef(autoFee);
+  autoFeeRef.current = autoFee;
 
   function changeAmount(text: string) {
     setAmountText(text);

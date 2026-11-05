@@ -45,7 +45,7 @@ import { CartoonIconName } from "@/icons/cartoonIcons";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import EmptyState from "@/components/EmptyState";
-import ServiceSheet from "@/components/ServiceSheet";
+import ServiceSheet, { ServicePrefill } from "@/components/ServiceSheet";
 import Mascot, { MascotPose } from "@/components/Mascot";
 import SarryGreeting, { SarryReaction } from "@/components/SarryGreeting";
 import { BubbleKind } from "@/components/SpeechBubble";
@@ -61,6 +61,7 @@ import AmountChips from "@/components/AmountChips";
 import { announceStockMove, useStockMove } from "@/stockMoves";
 import CheckDraw from "@/components/CheckDraw";
 import FloatUp from "@/components/FloatUp";
+import WalletInbox from "@/components/WalletInbox";
 import RollText from "@/components/RollText";
 import {
   CustomerWithBalance,
@@ -762,7 +763,7 @@ export default function Index() {
   // MoreOpsSheet), so opening or closing it doesn't redraw all of Home.
   const openMoreRef = useRef<(() => void) | null>(null);
   // Opens the GCash & load sheet (ServiceSheet sets it)
-  const openServicesRef = useRef<(() => void) | null>(null);
+  const openServicesRef = useRef<((prefill?: ServicePrefill) => void) | null>(null);
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
@@ -2084,6 +2085,18 @@ export default function Index() {
             </Gradient>
             </View>
           ) : null}
+
+          {/* The GCash helper: GCash / Maya notifications to record in one tap
+              (only in real builds; asks once to be turned on) */}
+          <WalletInbox
+            openService={(prefill) => openServicesRef.current?.(prefill)}
+            onMessage={(message, tone) => {
+              setToastSale(null);
+              setToastRestock(null);
+              setToastTone(tone);
+              setToast(message);
+            }}
+          />
 
           {/* "Finish setting up Sarry · 3 of 7": until every step is done (or hidden) */}
           {!setupHidden && setupSteps.length > 0 && setupDone < setupSteps.length ? (

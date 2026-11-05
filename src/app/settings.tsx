@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
+import { AppState, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
 
 import Icon from "@/components/Icon";
 import { IconName } from "@/components/Button";
@@ -30,6 +30,7 @@ import { LanguageSetting, LANGUAGES } from "@/i18n";
 import { fonts, parsePeso, TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
 import { snapNeedsDevBuild } from "@/snap";
+import { hasWalletAccess, openWalletAccessSettings, walletWatchAvailable } from "@/walletWatch";
 
 // The choices, as lists, so the screen can draw one row per choice.
 // The words are translation KEYS (the screen turns them into words with t()).
@@ -70,6 +71,18 @@ const TEXT_SIZE_CHOICES: {
 // This file is the route "/settings": how the app looks and which language.
 // Changes show right away (every screen redraws) and are saved.
 export default function SettingsScreen() {
+  // The GCash helper: on when Sarry has notification access (checked again
+  // when coming back from Android's settings)
+  const [walletOn, setWalletOn] = useState(hasWalletAccess());
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        setWalletOn(hasWalletAccess());
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
   const {
     colors,
     font,
@@ -671,8 +684,20 @@ export default function SettingsScreen() {
               .then(() => router.navigate("/"))
               .catch((error) => console.log("Couldn't restart the tour:", error));
           }}
-          last
+          last={!walletWatchAvailable()}
         />
+        {/* The GCash helper (real builds only): says whether it's on and what
+            it needs; tapping opens Android's Notification access page */}
+        {walletWatchAvailable() ? (
+          <ListRow
+            icon="phone-portrait-outline"
+            tone="blue"
+            title={t("wallet.settingsTitle")}
+            subtitle={walletOn ? t("wallet.settingsOn") : t("wallet.settingsOff")}
+            onPress={openWalletAccessSettings}
+            last
+          />
+        ) : null}
       </Card>
 
       {/* A sample, so you can see the size before leaving this screen */}

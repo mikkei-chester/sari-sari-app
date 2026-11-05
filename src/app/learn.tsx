@@ -91,6 +91,7 @@ export default function LearnScreen() {
     { title: t("learn.qPinTitle"), text: t("learn.qPinText") },
     { title: t("learn.qPhoneTitle"), text: t("learn.qPhoneText") },
     { title: t("learn.qSnapTitle"), text: t("learn.qSnapText") },
+    { title: t("learn.qGcashTitle"), text: t("learn.qGcashText") },
     { title: t("learn.qUndoTitle"), text: t("learn.qUndoText") },
   ];
 
