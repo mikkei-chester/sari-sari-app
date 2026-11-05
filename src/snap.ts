@@ -954,27 +954,44 @@ export function snapKnows(productId: number): boolean {
   return (trust[productId] ?? 0) >= EARN_PICKS;
 }
 
+// How many right picks in a row this product has (for "Snap learning ●●○")
+export function snapPicks(productId: number): number {
+  return trust[productId] ?? 0;
+}
+
+// "●●○" for 2 of 3: one dot per pick needed, filled for the ones done
+export function pickDots(picks: number): string {
+  let dots = "";
+  for (let i = 0; i < EARN_PICKS; i++) {
+    dots += i < picks ? "●" : "○";
+  }
+  return dots;
+}
+
 async function setTrust(db: SQLiteDatabase, productId: number, rightPicks: number) {
   trust[productId] = rightPicks;
   await setSnapTrust(db, productId, rightPicks);
 }
 
 // A product was tapped in the 3 choices. Never throws (a sale must not
-// fail because of this).
-export async function recordSnapPick(db: SQLiteDatabase, result: SnapResult, pickedId: number) {
+// fail because of this). Gives back true when this pick was the one that
+// made Snap know the item (the 3rd right pick in a row): the screen says so.
+export async function recordSnapPick(db: SQLiteDatabase, result: SnapResult, pickedId: number): Promise<boolean> {
   try {
     if (!result.sure || result.choices.length === 0) {
-      return; // Snap wasn't sure: nothing to praise or blame
+      return false; // Snap wasn't sure: nothing to praise or blame
     }
     const top = result.choices[0].product.id;
     if (pickedId === top) {
-      await setTrust(db, top, (trust[top] ?? 0) + 1);
-    } else {
-      await setTrust(db, top, 0); // Snap's number 1 was wrong
+      const before = trust[top] ?? 0;
+      await setTrust(db, top, before + 1);
+      return before + 1 === EARN_PICKS;
     }
+    await setTrust(db, top, 0); // Snap's number 1 was wrong
   } catch (error) {
     console.log("Couldn't save the Snap pick:", error);
   }
+  return false;
 }
 
 // Snap was wrong about this product (Undo on a Snap sale, or None after

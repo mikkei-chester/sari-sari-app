@@ -17,6 +17,9 @@ type SnapChoicesProps = {
   onNone: () => void;
   // What tapping the big card does, e.g. "Tap to sell" (the default)
   actionLabel?: string;
+  // One line under the big card about learning, e.g. "●●○ 1 more right pick
+  // and Snap knows Kopiko" (null / left out = no line)
+  hint?: string | null;
 };
 
 // After a Snap at the counter, right under the camera: Snap's best guess as
@@ -97,6 +100,8 @@ export default function SnapChoices(props: SnapChoicesProps) {
         )}
       </PressableScale>
 
+      {props.hint !== undefined && props.hint !== null ? <Text style={styles.hint}>{props.hint}</Text> : null}
+
       {/* The other guesses as small chips, and None */}
       <View style={styles.othersRow}>
         <Text style={styles.notIt}>{t("snapResults.notIt")}</Text>
@@ -124,6 +129,12 @@ export default function SnapChoices(props: SnapChoicesProps) {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    hint: {
+      marginTop: 6,
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+    },
     box: {
       marginTop: 10,
       marginBottom: 6, // never touching the card under it

@@ -13,6 +13,7 @@ import CheckDraw from "@/components/CheckDraw";
 import Icon from "@/components/Icon";
 import RollText from "@/components/RollText";
 import Shake from "@/components/Shake";
+import SnapModeSheet from "@/components/SnapModeSheet";
 import Input from "@/components/Input";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
@@ -35,6 +36,9 @@ import {
   learnFromSnap,
   recordSnapPick,
   snapKnows,
+  snapPicks,
+  pickDots,
+  EARN_PICKS,
   snapWasWrong,
   timesNote,
   LiveFrame,
@@ -67,6 +71,7 @@ import {
   sell,
   undoSale,
   Product,
+  getNothingPhotos,
 } from "@/db";
 import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
@@ -157,6 +162,10 @@ export default function SellScreen() {
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
   // Settings → "Snap sells by itself when sure" (on unless turned off)
   const [snapAuto, setSnapAuto] = useState(true);
+  // How many "Not an item" photos there are (Snap asks first without one)
+  const [nothingCount, setNothingCount] = useState(0);
+  // The sheet from the camera's Snap chips
+  const [snapModeOpen, setSnapModeOpen] = useState(false);
   // Settings → "Hands-free Snap" (on unless turned off): recognize items
   // without tapping Snap. The watcher remembers the last pictures (a ref:
   // it stays the same object while the screen is open).
@@ -198,6 +207,10 @@ export default function SellScreen() {
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
+    // Without a "Not an item" photo Snap asks first (the chips say so)
+    getNothingPhotos(db)
+      .then((photos) => setNothingCount(photos.length))
+      .catch((error) => console.log("Couldn't count the Not an item photos:", error));
     // Snap details under the camera: Sarry Dev only, and only when turned on
     // (Settings → Scanning). A ref too: the frame code reads it many times a second.
     getSetting(db, "snap_details")
@@ -410,7 +423,16 @@ export default function SellScreen() {
     let learning: Promise<number | null> | null = null;
     if (snapResult !== null) {
       learning = learnFromSnap(db, product.id, snapResult);
-      recordSnapPick(db, snapResult, product.id);
+      // The 3rd right pick in a row: Snap now knows it. Said a moment after
+      // the sale's own message, so both are seen.
+      recordSnapPick(db, snapResult, product.id).then((learned) => {
+        if (learned) {
+          setTimeout(() => {
+            setMessage(t("snap.learnedIt", { name: product.name }));
+            setMessageIsError(false);
+          }, 1200);
+        }
+      });
     }
     setSnapResult(null);
     if (mode === "price") {
@@ -908,6 +930,24 @@ export default function SellScreen() {
   // Waiting for a decision: tapping the camera mustn't skip it
   const waitingForChoice = unknownCode !== null || outProduct !== null;
 
+  // The chips on the camera: only where Snap runs, and only when selling
+  const showSnapChips = LiveScanner !== null && !snapNeedsDevBuild() && mode === "sell";
+  // Snap really sells by itself only with the switch on AND a Not an item photo
+  const sellsItself = snapAuto && nothingCount > 0;
+
+  // One line under Snap's best guess about learning it (or null)
+  function snapHint(result: SnapResult): string | null {
+    if (mode !== "sell" || !result.sure || result.choices.length === 0 || !snapAuto) {
+      return null;
+    }
+    const best = result.choices[0].product;
+    const picks = snapPicks(best.id);
+    if (picks >= EARN_PICKS) {
+      return nothingCount === 0 ? t("snap.knowsNeedsNothing") : null;
+    }
+    return `${pickDots(picks)}  ${t("snap.oneMore", { count: EARN_PICKS - picks, name: best.name })}`;
+  }
+
   return (
     <View style={[styles.screen, { paddingBottom: 16 + insets.bottom }]}>
       {/* Sarry's tip, the first time only */}
@@ -983,7 +1023,28 @@ export default function SellScreen() {
             )}
           </View>
         )}
+        {/* What Snap is doing right now, on the camera itself. Tap = what it
+            means + the switches (SnapModeSheet). */}
+        {showSnapChips ? (
+          <View style={styles.snapChips} pointerEvents="box-none">
+            <Pressable style={styles.snapChip} onPress={() => setSnapModeOpen(true)} hitSlop={6} accessibilityRole="button">
+              <Text style={styles.snapChipText}>{handsFree ? t("snap.chipLooking") : t("snap.chipTap")}</Text>
+            </Pressable>
+            <Pressable style={styles.snapChip} onPress={() => setSnapModeOpen(true)} hitSlop={6} accessibilityRole="button">
+              <Text style={styles.snapChipText}>{sellsItself ? t("snap.chipSells") : t("snap.chipAsks")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
+      <SnapModeSheet
+        visible={snapModeOpen}
+        handsFree={handsFree}
+        sellsItself={snapAuto}
+        hasNothingPhotos={nothingCount > 0}
+        onHandsFree={setHandsFree}
+        onSellsItself={setSnapAuto}
+        onClose={() => setSnapModeOpen(false)}
+      />
 
       {/* Snap details (Sarry Dev + Settings → Scanning → Show Snap details) */}
       {showDetails && snapReadout !== "" ? <Text style={styles.snapReadout}>{snapReadout}</Text> : null}
@@ -995,6 +1056,7 @@ export default function SellScreen() {
           onPick={handleSnapPick}
           onNone={handleSnapNone}
           actionLabel={mode === "price" ? t("snapResults.tapForPrice") : t("snapResults.tapToSell")}
+          hint={snapHint(snapResult)}
         />
       ) : (
         <View style={[styles.messagePill, messageIsError ? styles.messageError : styles.messageOk]}>
@@ -1359,6 +1421,27 @@ function makeStyles({ colors, font }: Theme) {
     },
     pressed: {
       opacity: 0.7,
+    },
+    snapChips: {
+      position: "absolute",
+      top: 8,
+      left: 0,
+      right: 0,
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 6,
+    },
+    snapChip: {
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 999,
+      backgroundColor: colors.card,
+      opacity: 0.92,
+    },
+    snapChipText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.text,
     },
     cameraArea: {
       height: 280,

@@ -56,7 +56,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 **Shared components (`src/components/`)**
 - Building blocks: `Button`, `Card`, `Input`, `Badge`, `ListRow`, `Sheet`, `Header`, `EmptyState`, `Toast`, `PressableScale`, `Gradient`, `Money`, `ProgressBar`, `Icon`, `SarryIcon`, `Logo`, `KeyboardSafe`
 - Selling: `WalletInbox` (GCash helper card on Home), `ProductForm`, `ProductPicker`, `ReceiptModal`, `ChangeCalculator`, `SoldMark`, `LastSaleBar`, `CounterMode`, `ServiceSheet`, `PaymentQr`, `BayadReceipt`
-- Cameras: `LiveScanner` (VisionCamera + Snap), `BarcodeScanner` (Expo Go), `ScanCorners`, `SnapResults`, `SnapChoices`, `SnapPhotosCard`, `NothingPhotosCard`, `SnapCapture`
+- Cameras: `SnapModeSheet` (the camera's Snap chips → what Snap does + switches), `LiveScanner` (VisionCamera + Snap), `BarcodeScanner` (Expo Go), `ScanCorners`, `SnapResults`, `SnapChoices`, `SnapPhotosCard`, `NothingPhotosCard`, `SnapCapture`
 - Motion: `CheckDraw`, `RollText`, `FloatUp`, `RippleRing`, `Shake`, `Hop`, `Tick`, `Chevron`, `SlidingSegment`, `DayClosedShutter`, `motion/` (lab tab bars + loaders)
 - Sarry and safety: `Mascot`, `SarrySays`, `ScreenTip`, `Tour` / `TourHost`, `PinGate`, `AppLock`, `DialogHost`
 

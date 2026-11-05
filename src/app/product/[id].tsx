@@ -7,8 +7,10 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import {
   archiveProduct,
   countStock,
+  getAllSnapTrust,
   getLastCount,
   getProductById,
+  getSnapPhotos,
   LastCount,
   Product,
   restock,
@@ -42,6 +44,7 @@ import { cardShadow, fonts, formatPeso, parseCount, parsePeso, radius } from "@/
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { isStoreCode } from "@/labels";
+import { EARN_PICKS, pickDots } from "@/snap";
 import { showUndo } from "@/undo";
 import { waitForSaves } from "@/pendingSave";
 
@@ -61,6 +64,8 @@ export default function ProductDetailScreen() {
 
   // `Product | null`: null while loading, or if the product doesn't exist
   const [product, setProduct] = useState<Product | null>(null);
+  // Snap's progress with this product (null = no Snap photos yet)
+  const [snapStatus, setSnapStatus] = useState<{ picks: number } | null>(null);
   const [loaded, setLoaded] = useState(false);
   // How many to sell with the big Sell button
   const [quantity, setQuantity] = useState(1);
@@ -87,6 +92,10 @@ export default function ProductDetailScreen() {
       setProduct(found);
       const count = await getLastCount(db, id);
       setLastCount(count);
+      // Snap: does it have photos, and how many right picks in a row?
+      const snapPhotos = await getSnapPhotos(db, id);
+      const trust = await getAllSnapTrust(db);
+      setSnapStatus(snapPhotos.length > 0 ? { picks: trust[id] ?? 0 } : null);
     } catch (error) {
       console.log("Couldn't load product:", error);
     }
@@ -336,6 +345,13 @@ export default function ProductDetailScreen() {
   if (product.packName !== null && product.packSize !== null && product.packPrice !== null) {
     pack = { name: product.packName, size: product.packSize, price: product.packPrice };
   }
+  // "Snap knows it ✓" / "Snap learning ●●○" (under the price and on the tile)
+  let snapText: string | null = null;
+  if (snapStatus !== null) {
+    snapText =
+      snapStatus.picks >= EARN_PICKS ? t("snap.knowsShort") : t("snap.learningShort", { dots: pickDots(snapStatus.picks) });
+  }
+
   // Under Edit: the barcode, so it's still easy to find
   const detailsText = product.barcode !== null ? t("product.barcodeLine", { code: product.barcode }) : undefined;
 
@@ -395,6 +411,11 @@ export default function ProductDetailScreen() {
             </Text>
           )}
           {detailsText !== undefined ? <Text style={styles.infoLine}>{detailsText}</Text> : null}
+          {snapText !== null ? (
+            <Text style={[styles.infoLine, snapStatus !== null && snapStatus.picks >= EARN_PICKS ? { color: colors.green } : null]}>
+              {snapText}
+            </Text>
+          ) : null}
         </View>
 
         {/* ── Sell ── */}
@@ -489,7 +510,7 @@ export default function ProductDetailScreen() {
                 cartoon="camera"
                 tint={colors.purpleBg}
                 title={t("product.snapTile")}
-                subtitle={t("product.snapRowSub")}
+                subtitle={snapText !== null ? snapText : t("product.snapRowSub")}
                 onPress={() => setSnapOpen(true)}
               />
               <ActionTile
