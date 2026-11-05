@@ -202,6 +202,13 @@ export default function MoreScreen() {
             onPress={() => router.push("/transactions")}
           />
         )}
+        {/* GCash / Maya / Load SIM: what each has, tap a card to correct it */}
+        <Row
+          cartoon="phone"
+          title={t("services.walletsTitle")}
+          description={t("more.walletsDesc")}
+          onPress={() => router.push("/services")}
+        />
         <Row
           cartoon="receipts"
           title={t("more.receipts")}

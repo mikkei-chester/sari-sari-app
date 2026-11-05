@@ -62,6 +62,7 @@ import { announceStockMove, useStockMove } from "@/stockMoves";
 import CheckDraw from "@/components/CheckDraw";
 import FloatUp from "@/components/FloatUp";
 import WalletInbox from "@/components/WalletInbox";
+import WalletLine from "@/components/WalletLine";
 import RollText from "@/components/RollText";
 import {
   CustomerWithBalance,
@@ -87,6 +88,8 @@ import {
   undoRestock,
   undoSale,
   deleteService,
+  getWalletBalances,
+  WalletBalance,
 } from "@/db";
 import { photoUri, takeProductPhoto } from "@/photos";
 import { logSpeed } from "@/speedLog";
@@ -705,6 +708,8 @@ export default function Index() {
   const [filter, setFilter] = useState<Filter>("all");
   // "Hide" on the money card: true = "₱ ••••" instead of the amounts (saved in settings)
   const [hideMoney, setHideMoney] = useState(false);
+  // What each wallet has (GCash, Maya, Load SIM), for the money card's line
+  const [walletBalances, setWalletBalances] = useState<Record<string, WalletBalance>>({});
   // Categories that products use (for the chips), and the chosen one (null = all)
   const [categories, setCategories] = useState<string[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
@@ -892,6 +897,7 @@ export default function Index() {
         closed,
         streakDays,
         bestSellers,
+        wallets,
       ] = await Promise.all([
         getAllProducts(db),
         getSnapPhotoCounts(db),
@@ -904,6 +910,7 @@ export default function Index() {
         getClosedState(db),
         getStreak(db),
         getSalesByProduct(db, 30), // for the Best sellers order
+        getWalletBalances(db),
       ]);
       const steps = await getSetupSteps(db, allProducts);
       // The settings Home uses (each is text, or null if never set)
@@ -935,6 +942,7 @@ export default function Index() {
       setClosedToday(drawerCount !== null);
       setClosedState(closed);
       setStreak(streakDays);
+      setWalletBalances(wallets);
       askAboutMissedDays(); // no await: Home doesn't wait for it
       setSalesRank(rank);
       setSetupSteps(steps);
@@ -2021,6 +2029,8 @@ export default function Index() {
                 </Pressable>
                 )}
               </View>
+              {/* The wallets: "GCash ₱1,500 · Load SIM ₱80" (only ones set) */}
+              <WalletLine balances={walletBalances} hidden={hideMoney} textStyle={styles.walletLine} />
 
               {/* Today's sales | the utang outside: two halves, each a small
                   label, the amount, and a short note UNDER it ("39 items
@@ -2966,6 +2976,11 @@ function makeStyles({ colors, font }: Theme) {
       justifyContent: "space-between",
       gap: 8,
       marginTop: 4,
+    },
+    walletLine: {
+      marginTop: 4,
+      color: colors.white,
+      opacity: 0.9,
     },
     drawerLink: {
       fontSize: font(12),

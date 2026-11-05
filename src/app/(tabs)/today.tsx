@@ -16,6 +16,8 @@ import {
   ProductSales,
   saveDrawerCount,
   SalesTotals,
+  getWalletBalances,
+  WalletBalance,
 } from "@/db";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { listFade } from "@/motion";
@@ -34,6 +36,7 @@ import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
 import CheckDraw from "@/components/CheckDraw";
 import DayClosedShutter from "@/components/DayClosedShutter";
+import WalletLine from "@/components/WalletLine";
 import { pickTomorrowTip, TomorrowTip } from "@/tomorrowTip";
 import { getStreak } from "@/streak";
 import Chevron from "@/components/Chevron";
@@ -95,6 +98,8 @@ export default function TodayScreen() {
   // Goes up by 1 each time a day is closed, once its popup is gone: the
   // Close the day row's ✓ then draws itself and ripples (see CloseMark)
   const [closedBurst, setClosedBurst] = useState(0);
+  // What each wallet has now (GCash, Maya, Load SIM)
+  const [walletBalances, setWalletBalances] = useState<Record<string, WalletBalance>>({});
   const [startText, setStartText] = useState("");
   const [drawerText, setDrawerText] = useState("");
   // A wrong starting change / count: the box shakes and says why (no popup)
@@ -125,6 +130,11 @@ export default function TodayScreen() {
       setWeek(loadedWeek);
       setHours(loadedHours);
       setClosing(loadedClosing);
+      try {
+        setWalletBalances(await getWalletBalances(db));
+      } catch (error) {
+        console.log("Couldn't load the wallet balances:", error);
+      }
       logSpeed("report", Date.now() - started);
     } catch (error) {
       console.log("Couldn't load the report:", error);
@@ -521,6 +531,14 @@ export default function TodayScreen() {
         </Pressable>
       ) : null}
 
+      {/* What each wallet has now (only wallets that were set) */}
+      {Object.keys(walletBalances).length > 0 ? (
+        <View style={styles.walletCard}>
+          <Text style={styles.walletTitle}>{t("services.walletsTitle")}</Text>
+          <WalletLine balances={walletBalances} textStyle={styles.walletText} />
+        </View>
+      ) : null}
+
       {/* Expenses in this period */}
       {totals.expenses > 0 ? (
         <Pressable style={styles.expenseCard} onPress={() => router.push("/expenses")} accessibilityRole="button">
@@ -768,6 +786,22 @@ function CloseMark(props: { burst: number }) {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    walletCard: {
+      gap: 4,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    walletTitle: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
+    walletText: {
+      fontSize: font(14),
+      color: colors.text,
+    },
     closeMark: {
       width: 28,
       height: 28,
