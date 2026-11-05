@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -142,6 +142,13 @@ export default function SpeedTestScreen() {
               onPress={removeTest}
             />
           </View>
+          <Button
+            title={t("speedTest.motionLab")}
+            mIcon="animation"
+            color="grey"
+            outline
+            onPress={() => router.push("/motion-lab")}
+          />
         </Card>
       ) : null}
     </ScrollView>

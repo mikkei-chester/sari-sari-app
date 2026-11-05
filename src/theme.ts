@@ -49,6 +49,13 @@ export const lightColors = {
   glowTab: "#d6eedf",
   gradPurpleFrom: "#9356d6",
   gradPurpleTo: "#5b2696",
+
+  // The store's wooden window and cardboard sign (Day closed, 2026-11-05)
+  wood: "#9b6a3c",
+  woodLight: "#ab7a4a",
+  woodDark: "#6e4826",
+  cardboard: "#dcbf91",
+  marker: "#33261a", // marker-pen writing on the cardboard
 };
 
 // The type of a color set: "an object with exactly these keys".
@@ -84,7 +91,7 @@ export const darkColors: Colors = {
   disabled: "#5a615d",
   white: "#fff",
   black: "#000",
-  background: "#1b1e1d",
+  background: "#161918", // a step darker than before (#1b1e1d) so cards stand out (2026-11-05)
   card: "#262a28",
 
   gradGreenFrom: "#2fa067",
@@ -93,6 +100,12 @@ export const darkColors: Colors = {
   glowTab: "#22412f",
   gradPurpleFrom: "#a86ce4",
   gradPurpleTo: "#5e2f94",
+
+  wood: "#6b4a2d",
+  woodLight: "#77543a",
+  woodDark: "#4a321e",
+  cardboard: "#b39770",
+  marker: "#241a10",
 };
 
 // Rounded corners, the same everywhere

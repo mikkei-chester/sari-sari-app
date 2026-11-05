@@ -32,6 +32,43 @@ function beep() {
   }
 }
 
+// The Day closed shutter's sounds (made by scripts/make-shutter-sounds.py).
+// Same rule as the beep: only when the Scan sound setting is on. Each player
+// is made the first time it's needed, then reused.
+const shutterSounds = {
+  roll: require("../assets/sounds/shutter-roll.wav"),
+  clang: require("../assets/sounds/shutter-clang.wav"),
+  click: require("../assets/sounds/padlock-click.wav"),
+};
+type ShutterSound = keyof typeof shutterSounds;
+const shutterPlayers: Partial<Record<ShutterSound, AudioPlayer>> = {};
+
+export function playShutterSound(name: ShutterSound) {
+  if (!soundOn) {
+    return;
+  }
+  try {
+    let player = shutterPlayers[name];
+    if (player === undefined) {
+      player = createAudioPlayer(shutterSounds[name]);
+      shutterPlayers[name] = player;
+    }
+    player.seekTo(0);
+    player.play();
+  } catch (error) {
+    console.log("Couldn't play a sound:", error); // a sound never matters more than the app
+  }
+}
+
+// Tap to skip: the rattle stops at once (it would play on after the shutter is down)
+export function stopShutterSounds() {
+  try {
+    shutterPlayers.roll?.pause();
+  } catch (error) {
+    console.log("Couldn't stop a sound:", error);
+  }
+}
+
 // .catch: some phones have no vibration motor; that's fine, just skip it
 export function scanOk() {
   if (soundOn) {
@@ -47,6 +84,16 @@ export function scanError() {
 // A tiny tick when a key on the PIN pad is pressed
 export function keyTap() {
   Haptics.selectionAsync().catch(() => {});
+}
+
+// A heavy bump: the store's shutter landing when the day is closed
+export function thud() {
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+}
+
+// A firm bump: the TAMA stamp landing on the Day closed card
+export function stampBump() {
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 }
 
 export function saleDone() {
