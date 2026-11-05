@@ -487,7 +487,7 @@ export const en = {
     moneyTitle: "Today's money",
     moneyText: "Cash that should be in the drawer, today's sales and the utang outside. Tap Hide to cover the amounts.",
     tilesTitle: "Fast operations",
-    tilesText: "Add items, restock, utang, low stock. More opens every tool: Price check, Counter Mode, your QR and more.",
+    tilesText: "Add items, restock, utang, low stock. All tools opens the rest: GCash & load, Wallets, Price check, Counter Mode, your QR.",
     productsTitle: "Your products",
     productsText: "Below this are your products. Tap one to sell 1. Hold it (or tap ⋯) to sell more or restock.",
     productsEmptyText: "Your products will show here. Scan your first item or pick from common items, then tap a product to sell 1.",
