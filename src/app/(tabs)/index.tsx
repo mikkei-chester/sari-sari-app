@@ -58,6 +58,9 @@ import { SarrySweeping, usePullRefresh } from "@/components/PullRefresh";
 import Sheet from "@/components/Sheet";
 import Toast from "@/components/Toast";
 import AmountChips from "@/components/AmountChips";
+import { announceStockMove, useStockMove } from "@/stockMoves";
+import CheckDraw from "@/components/CheckDraw";
+import FloatUp from "@/components/FloatUp";
 import RollText from "@/components/RollText";
 import {
   CustomerWithBalance,
@@ -404,6 +407,37 @@ type ProductCardProps = {
   onHold: (product: Product, x: number, y: number) => void; // x, y = the finger
 };
 
+// One pill floating on a card: its id (for React's key), its words, and
+// whether it sinks (an undo) instead of rising
+type Float = { id: number; text: string; sink: boolean };
+
+// A card's floating pills: a tap that sells adds "−1" (see `sold`); an undo
+// or restock done on Home adds "+1" sinking / "+12" rising (stockMoves.ts)
+function useFloats(productId: number) {
+  const [floats, setFloats] = useState<Float[]>([]);
+  function add(text: string, sink: boolean) {
+    setFloats((list) => [...list, { id: Date.now() + Math.random(), text: text, sink: sink }]);
+  }
+  function remove(id: number) {
+    setFloats((list) => list.filter((float) => float.id !== id));
+  }
+  useStockMove(productId, (move) => {
+    // Undo: the sale goes back the way it came (grey, sinking in).
+    // Restock: new stock arriving (green, rising).
+    add("+" + move.amount, move.kind === "undone");
+  });
+  return { floats: floats, add: add, remove: remove };
+}
+
+// What floats up from a card when it sells: "−1" (one fewer on the shelf),
+// or the price for a loose item that doesn't count stock ("+₱15")
+function soldText(product: Product) {
+  if (product.trackStock) {
+    return "−1";
+  }
+  return "+" + formatPeso(product.price);
+}
+
 const ProductCard = memo(function ProductCard(props: ProductCardProps) {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
@@ -434,12 +468,18 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
     transform: [{ scale: 0.8 + flash.value * 0.2 }],
   }));
 
+  const floats = useFloats(item.id);
+  // A new number each sale: the ✓ is drawn again for every tap (key below)
+  const [saleCount, setSaleCount] = useState(0);
+
   function tap() {
     if (!isSoldOut) {
       flash.value = withSequence(
         withTiming(1, { duration: 90 }),
         withDelay(140, withTiming(0, { duration: 200 }))
       );
+      setSaleCount((count) => count + 1);
+      floats.add(soldText(item), false);
     }
     props.onSell(item);
   }
@@ -476,9 +516,13 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
           />
           <Animated.View style={[styles.soldFlash, flashStyle]} pointerEvents="none">
             <View style={styles.soldFlashDot}>
-              <Icon name="check" size={font(22)} color={colors.white} />
+              {/* key: a new key = a new CheckDraw, so the check draws itself again */}
+              <CheckDraw key={saleCount} size={font(26)} color={colors.white} ring={false} />
             </View>
           </Animated.View>
+          {floats.floats.map((float) => (
+            <FloatUp key={float.id} text={float.text} sink={float.sink} onDone={() => floats.remove(float.id)} />
+          ))}
           <Pressable
             style={styles.moreButton}
             onPress={() => props.onMore(item)}
@@ -501,7 +545,7 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
             {formatPeso(item.price)}
           </Text>
           {/* Rolls to the new number right after a sale ("8 left" → "7 left") */}
-          <RollText text={stockText} style={[styles.gridStock, { color: stockColor }]} numberOfLines={1} />
+          <RollText text={stockText} value={item.stock} style={[styles.gridStock, { color: stockColor }]} numberOfLines={1} />
         </View>
       </PressableScale>
     </Animated.View>
@@ -536,16 +580,28 @@ const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
   // No factory barcode and fewer than SNAP_MIN Snap photos: a small reminder
   const noFactoryCode = item.barcode === null || item.barcode === "" || isStoreCode(item.barcode);
   const needsSnapPhotos = noFactoryCode && props.snapCount < SNAP_MIN;
+  const floats = useFloats(item.id);
+
+  function tap() {
+    if (!isSoldOut) {
+      floats.add(soldText(item), false);
+    }
+    props.onSell(item);
+  }
+
   return (
     <View style={styles.photoCard}>
       <PressableScale
         style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
-        onPress={() => props.onSell(item)}
+        onPress={tap}
         onLongPress={(event) => props.onHold(item, event.nativeEvent.pageX, event.nativeEvent.pageY)}
         accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
       >
         <View>
           <Thumb photo={item.photo} name={item.name} category={item.category} size={props.size} />
+          {floats.floats.map((float) => (
+            <FloatUp key={float.id} text={float.text} sink={float.sink} onDone={() => floats.remove(float.id)} />
+          ))}
           {/* No photo yet: take one right here (like the Catalogue) */}
           {item.photo === null ? (
             <Pressable
@@ -575,6 +631,7 @@ const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
           </Text>
           <RollText
             text={stockText}
+            value={item.stock}
             style={[styles.gridStock, { color: isSoldOut || isLow ? colors.red : colors.textSoft }]}
             numberOfLines={1}
           />
@@ -1127,6 +1184,7 @@ export default function Index() {
     try {
       await undoSale(db, sale);
       await loadAll(); // the bar now shows the sale before it, or disappears
+      announceStockMove(sale.productId, { kind: "undone", amount: sale.quantity });
     } catch (error) {
       sarryAlert(t("home.couldntUndo"), String(error));
     }
@@ -1141,6 +1199,7 @@ export default function Index() {
     try {
       await undoSale(db, sale);
       await loadAll();
+      announceStockMove(sale.productId, { kind: "undone", amount: sale.quantity });
       setToast(t("home.undoneToast", { quantity: sale.quantity, name: sale.productName }));
     } catch (error) {
       sarryAlert(t("home.couldntUndo"), String(error));
@@ -1417,6 +1476,10 @@ export default function Index() {
         pieces = pieces + item.quantity;
       }
       await loadAll();
+      // Each restocked card shows "+12" rising
+      for (const item of items) {
+        announceStockMove(item.product.id, { kind: "restocked", amount: item.quantity });
+      }
       // A toast with UNDO, like Low stock (was a popup you had to tap OK on)
       showUndo(t("home.addedToStockMessage", { pieces: pieces, count: items.length }), async () => {
         for (const restockId of restockIds) {
@@ -1776,7 +1839,8 @@ export default function Index() {
       />
       <Chip
         label={t("home.chipLowCount", { count: lowProducts.length })}
-        tone="red"
+        // Red only when something IS low: "Low stock (0)" in red looked like an alarm
+        tone={lowProducts.length > 0 ? "red" : "grey"}
         active={filter === "low"}
         onPress={() => pickChip(() => setFilter(filter === "low" ? "all" : "low"))}
       />
@@ -2037,7 +2101,7 @@ export default function Index() {
                 <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
                 <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
               </View>
-              <ProgressBar value={setupDone / setupSteps.length} color={colors.green} track={colors.greyBg} height={4} />
+              <ProgressBar value={setupDone / setupSteps.length} color={colors.green} track={colors.divider} height={4} />
             </PressableScale>
           ) : null}
 

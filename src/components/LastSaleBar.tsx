@@ -1,11 +1,19 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
-import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
+import Animated, {
+  FadeInDown,
+  FadeOut,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
 import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import { RecentSale } from "@/db";
+import { easeOutStrong } from "@/motion";
 import { cardShadow, fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -32,6 +40,9 @@ export default function LastSaleBar(props: LastSaleBarProps) {
   const { t } = useTranslation();
   const [closedId, setClosedId] = useState(closedSaleId);
   const [small, setSmall] = useState(false);
+  // The ↺ turns back once (−360°) when Undo is tapped: "going back"
+  const turn = useSharedValue(0);
+  const turnStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
 
   // Each new sale starts full, then shrinks
   useEffect(() => {
@@ -42,6 +53,12 @@ export default function LastSaleBar(props: LastSaleBarProps) {
 
   if (closedId === props.sale.id) {
     return null;
+  }
+
+  function undo() {
+    turn.value = withSequence(withTiming(0, { duration: 0 }), withTiming(-360, { duration: 320, easing: easeOutStrong }));
+    // The undo starts at once; the turn plays while it happens
+    props.onUndo(props.sale);
   }
 
   function close() {
@@ -67,11 +84,13 @@ export default function LastSaleBar(props: LastSaleBarProps) {
         )}
         <Pressable
           style={({ pressed }) => [styles.undo, pressed ? styles.pressed : null]}
-          onPress={() => props.onUndo(props.sale)}
+          onPress={undo}
           hitSlop={8}
           accessibilityRole="button"
         >
-          {small ? <Icon name="undo" size={font(16)} color={colors.blue} /> : null}
+          <Animated.View style={turnStyle}>
+            <Icon name="undo" size={font(16)} color={colors.blue} />
+          </Animated.View>
           <Text style={styles.undoText}>{t("home.undo")}</Text>
         </Pressable>
         <Pressable
