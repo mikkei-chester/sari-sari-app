@@ -13,3 +13,6 @@ Code: `src/components/ChangeCalculator.tsx` (`splitIntoBills` = greedy: biggest 
 - [x] Sukli + which bills; Kulang when short; Other = type an amount
 - [ ] Tested on the phone (light + dark)
 - [x] Same box in Counter Mode (step 2): a "Sukli ›" pill on the green total (cash only) → a sheet with the calculator + Next customer
+
+## Gap found (audit 2026-11-02)
+- Home's tap-to-sell (no receipt) has no sukli helper. [[Sarry Audit 2026-11-02]].

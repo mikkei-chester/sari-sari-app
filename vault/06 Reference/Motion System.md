@@ -56,7 +56,7 @@ Three original ideas were weighed:
 ## F. Priorities
 - **Must-have (done):** press feedback, scan lock-on, sold/undo/restock feedback, wrong-input shakes, reduce-motion everywhere.
 - **Strongly recommended (next):** a focus ring on the text box being typed in; test everything on Dad's phone (the slowest one).
-- **Optional polish:** pick a loader from the Motion lab for the real waits (Snap "Looking...", backup steps).
+- **Loaders (picked 2026-11-05, Motion lab removed):** `ShimmerText` on Snap "Looking...", `Hourglass` on Backup → Shrink old photos and the Speed test. `SkeletonPulse` and `StepStatus` are kept but unused: no screen is slow enough, and backup has no real steps to show.
 
 ## Cut on purpose
 | Idea from the brief | Why not |

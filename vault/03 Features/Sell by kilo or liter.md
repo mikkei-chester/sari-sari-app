@@ -24,3 +24,6 @@ Stock and `sales.quantity` are whole numbers everywhere today (− / + pickers, 
 - [ ] Spec agreed with Mikkei (units, chips, rounding: 2 decimals?)
 - [ ] Built in steps: form → selling → stock / low stock → reports / export
 - [ ] Tested on the phone
+
+## Gap found (audit 2026-11-02)
+- Confirmed: nothing in the code yet. Waits for how big the loose share is (question 1 in [[Sarry Audit 2026-11-02]]).

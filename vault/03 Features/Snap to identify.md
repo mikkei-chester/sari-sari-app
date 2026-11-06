@@ -55,3 +55,6 @@ See [[Version 1.8 plan]]: faster picture, warm-up + memory cache, 3 big tiles un
 
 ## Links
 [[Future Roadmap]] · [[Feedback 2026-10-24]]
+
+## Gap found (audit 2026-11-02)
+- Not proven in a real APK yet ([[no protocol assets_models_snapembedder]]); a face, hand or empty counter can still be sold as a product, and hands-free is on by default. Audit says wait: [[Sarry Audit 2026-11-02]].

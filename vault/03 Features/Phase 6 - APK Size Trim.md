@@ -22,3 +22,6 @@ A small app installs and updates faster on cheap phones with little storage and 
 - ⚠ Right now `app.json` builds for `arm64-v8a` AND `armeabi-v7a` (v7a was kept for older 32-bit phones). Before dropping v7a, check that my parents' phone is 64-bit (almost all phones since about 2017 are).
 - The size settings from v8 are already committed (v1.0.1, not built yet).
 - [[Week 2 Plan]] · [[Build the Android app]]
+
+## Gap found (audit 2026-11-02)
+- The 101 MB number is from 1.3, before VisionCamera, ML Kit barcodes, fast-tflite and the 4 MB model. Today's size is unknown: write it down from the new APK. [[Sarry Audit 2026-11-02]].

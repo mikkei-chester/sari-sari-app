@@ -22,3 +22,6 @@ My parents should use the app in the language they're most comfortable with, and
 ## Notes / links
 - A real speaker (me / my parents) should check the translations, not only AI.
 - [[Week 2 Plan]] · [[Design Brief]]
+
+## Gap found (audit 2026-11-02)
+- `tl.ts` and `ceb.ts` are still empty, but Settings offers Tagalog and Bisaya (they show all English). About 30 English strings are typed straight into screens, not in `en.ts` (Report close-the-day sheet, Backup, Insights, Expenses, Transactions, Payment QR). [[Sarry Audit 2026-11-02]].

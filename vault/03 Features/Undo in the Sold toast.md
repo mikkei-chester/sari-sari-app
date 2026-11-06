@@ -11,3 +11,6 @@ Code: `Toast` got an optional `action={{ label, onPress }}` (stays longer, `poin
 ## Done when
 - [x] UNDO on the Sold toast takes the sale back and the stock returns
 - [ ] Tested on the phone
+
+## Gap found (audit 2026-11-02)
+- Home's Last sale bar can undo a sale that was put on utang: the sale goes, the utang stays (`getRecentSale` + `undoSale` ignore `receipt_id`). Risk 1 in [[Sarry Audit 2026-11-02]].

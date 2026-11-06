@@ -30,5 +30,8 @@ Mikkei couldn't see some effects and asked for tab bars that feel "livelier, acc
 - New: `color-sweep` (tabs light up exactly where the pill passes: the lit row drawn twice inside a sliding window) and `pop-ripple` (circle pops in + ring spreads out). Faint ones made bolder (worm, dot, lamp, trail, spotlight, lens).
 - If one goes into the real bar, DESIGN.md §8 gets a line about the tab bar's overshoot.
 
+## Update 2026-11-05: picks made, lab removed
+Mikkei's picks: tab bar **color-sweep** (keep its shrink-and-pop), loaders **Hourglass** and **shimmer-text**, skeleton **pulse**, **step status**. Everything else (9 tab bar variants, 6 loaders, the shimmer skeleton, the progress bar) and the `/motion-lab` screen were deleted. Used now: shimmer on Snap's "Looking...", Hourglass on Backup → Shrink old photos and in the Speed test. Skeleton pulse and step status stay as unused components (screens load fast; backup has no real steps).
+
 ## Update 2026-11-04 (later still): in the real tab bar
 Mikkei wanted the effect on the real switch between Home, Utang, Report and More, not only in the lab ("useless" where you can't see it). The bar is now our own (`src/components/SarryTabBar.tsx`, via `tabBar` in `(tabs)/_layout.tsx`): color-sweep + tick + pop, and the page shifts in 220 ms from the side you moved toward (react-navigation's built-in `shift`, off with Remove animations). The bar never leaves the screen, so the whole effect is seen. Recorded in DESIGN.md §8.
