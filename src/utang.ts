@@ -53,6 +53,16 @@ export function shortDate(at: string): string {
   return `${MONTHS[month - 1]} ${day}`;
 }
 
+// "2026-10-18 14:05:00" → "2:05 PM" (12-hour, like people say it; "00:26" → "12:26 AM")
+export function clockTime(at: string): string {
+  const hour24 = parseInt(at.slice(11, 13), 10);
+  const minutes = at.slice(14, 16);
+  const ampm = hour24 >= 12 ? "PM" : "AM";
+  // 0 → 12, 13 → 1, 12 stays 12
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12}:${minutes} ${ampm}`;
+}
+
 // Would adding `adding` pesos put this customer over their utang limit?
 // No limit (null or 0) → never over.
 export function isOverLimit(balance: number, adding: number, limit: number | null): boolean {

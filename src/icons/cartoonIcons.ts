@@ -310,6 +310,31 @@ export const CARTOON_ICONS = {
     `<rect x="3.5" y="8.5" width="17" height="11.5" rx="2.5" fill="{G}" ${S}/>` +
     `<rect x="14.5" y="12.5" width="6.5" height="4" rx="1.5" fill="{L}" ${S}/>` +
     `<circle cx="17.2" cy="14.5" r="0.9" fill="{Y}" ${S}/>`,
+  // GoTyme: a purple bank card with a stripe and a cream chip
+  "wallet-gotyme":
+    `<rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="{P}" ${S}/>` +
+    `<path d="M3 10 H21" fill="none" ${S}/>` +
+    `<rect x="6" y="13" width="5" height="3" rx="1" fill="{C}" ${S}/>`,
+  // ShopeePay: a yellow shopping bag with a handle and a cream coin
+  "wallet-shopeepay":
+    `<path d="M8.5 8.5 V7 a3.5 3.5 0 0 1 7 0 V8.5" fill="none" ${S}/>` +
+    `<path d="M5.5 8.5 H18.5 L19.5 19 a1.5 1.5 0 0 1 -1.5 1.6 H6 A1.5 1.5 0 0 1 4.5 19 Z" fill="{Y}" ${S}/>` +
+    `<circle cx="12" cy="14.2" r="2.6" fill="{C}" ${S}/>`,
+  // Coins.ph: two stacked blue coins
+  "wallet-coins":
+    `<ellipse cx="12" cy="16" rx="7" ry="3.2" fill="{B}" ${S}/>` +
+    `<path d="M5 16 V12 M19 16 V12" fill="none" ${S}/>` +
+    `<ellipse cx="12" cy="12" rx="7" ry="3.2" fill="{B}" ${S}/>` +
+    `<ellipse cx="12" cy="8" rx="7" ry="3.2" fill="{C}" ${S}/>`,
+  // GrabPay: a green map pin with a cream dot
+  "wallet-grabpay":
+    `<path d="M12 21 C7 15.5 5.5 12.8 5.5 9.7 a6.5 6.5 0 0 1 13 0 C18.5 12.8 17 15.5 12 21 Z" fill="{G}" ${S}/>` +
+    `<circle cx="12" cy="9.7" r="2.4" fill="{C}" ${S}/>`,
+  // Own-named wallet: a tan purse with a flap and a clasp (any bank or wallet the owner adds)
+  "wallet-custom":
+    `<rect x="3.5" y="7" width="17" height="13" rx="2.5" fill="{T}" ${S}/>` +
+    `<path d="M3.5 11 H20.5" fill="none" ${S}/>` +
+    `<circle cx="12" cy="15.5" r="1.3" fill="{Y}" ${S}/>`,
   // Globe: a purple globe with a meridian and an equator
   "load-globe":
     `<circle cx="12" cy="12" r="8.8" fill="{P}" ${S}/>` +

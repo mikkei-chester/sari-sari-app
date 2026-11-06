@@ -2,17 +2,20 @@ import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import Icon from "@/components/Icon";
 import BarChart, { Bar } from "@/components/BarChart";
 import Card from "@/components/Card";
+import SarryIcon from "@/components/SarryIcon";
 import SarrySays from "@/components/SarrySays";
 import { daysAgo, daysSince, localDateText, speedDaysOf } from "@/dates";
 import {
+  addShoppingItem,
   getFirstSaleDate,
   getProductMovement,
   getSalesByCategory,
+  getShoppingList,
   getSalesByHour,
   getSalesByWeekday,
   getSalesPerDay,
@@ -29,6 +32,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 type RunningOut = {
   id: number;
   name: string;
+  stock: number;
   daysLeft: number;
   order: number;
 };
@@ -63,6 +67,22 @@ export default function InsightsScreen() {
   const [topTubo, setTopTubo] = useState<ProductTubo[]>([]);
   // The weekday that sells the most (for Sarry's bubble), -1 = not known yet
   const [bestWeekday, setBestWeekday] = useState(-1);
+  // The products already on the shopping list (not bought yet): id → how many.
+  // A product that's here shows "On list ×12" instead of the button, so we
+  // never change a quantity Mikkei already set on the list.
+  const [onList, setOnList] = useState<Record<number, number>>({});
+
+  // Put a running-out product on the shopping list, with the amount we suggest.
+  // await = wait for the database to finish before showing "On list".
+  async function addToList(item: RunningOut) {
+    try {
+      await addShoppingItem(db, item.name, item.order, item.id);
+      setOnList({ ...onList, [item.id]: item.order });
+    } catch (error) {
+      console.log("Couldn't add to the shopping list:", error);
+      Alert.alert(t("insightsScreen.addFailed"));
+    }
+  }
 
   async function loadInsights() {
     const started = Date.now(); // load time → the Expo terminal
@@ -92,6 +112,14 @@ export default function InsightsScreen() {
       // The selling speed uses the last 14 days, or fewer if the app is newer
       const speedDays = speedDaysOf(history);
       setRunningOut(findRunningOut(movement, speedDays));
+      // What's already on the shopping list (still to buy)
+      const listed: Record<number, number> = {};
+      for (const entry of await getShoppingList(db)) {
+        if (entry.productId !== null && !entry.checked) {
+          listed[entry.productId] = entry.quantity;
+        }
+      }
+      setOnList(listed);
       // "Hasn't sold in 14 days" only means something after a week of history
       setSlowMovers(history >= 7 ? findSlowMovers(movement) : []);
 
@@ -147,12 +175,20 @@ export default function InsightsScreen() {
   // Up or down compared with the week before (only if there was one)
   const trend = lastWeek > 0 ? ((thisWeek - lastWeek) / lastWeek) * 100 : null;
 
+  // Under a week of sales the forecast is a rough guess: show it quietly
+  const thin = historyDays < 7;
+  const forecastText = thin ? colors.text : colors.white;
+
   // For the category bars: the biggest category = a full-width bar
   let biggestCategory = 1;
   let categoryTotal = 0;
+  let noCategoryPesos = 0;
   for (const c of categories) {
     biggestCategory = Math.max(biggestCategory, c.pesos);
     categoryTotal = categoryTotal + c.pesos;
+    if (c.category === "No category") {
+      noCategoryPesos = c.pesos;
+    }
   }
 
   return (
@@ -160,6 +196,7 @@ export default function InsightsScreen() {
       {/* Sarry with her magnifying glass: what she found */}
       <SarrySays
         pose="investigating"
+        size={52}
         kind="think"
         title={
           trend === null
@@ -170,36 +207,10 @@ export default function InsightsScreen() {
         }
         text={bestWeekday >= 0 ? t("sarrySays.insightsBestDay", { day: WEEKDAYS[bestWeekday] }) : t("sarrySays.insightsSame")}
       />
-      {/* ── Forecast ── */}
-      <View style={styles.forecastCard}>
-        <Text style={styles.forecastLabel}>NEXT 7 DAYS (FORECAST)</Text>
-        <Text style={styles.forecast}>≈ {formatPeso(forecast)}</Text>
-        <Text style={styles.forecastSub}>
-          about {formatPeso(averagePerDay)} a day, like the last {daysCounted} day
-          {daysCounted === 1 ? "" : "s"}
-        </Text>
-        {trend !== null ? (
-          <View style={styles.trendPill}>
-            <Icon
-              name={trend >= 0 ? "trending-up" : "trending-down"}
-              size={14}
-              color={colors.white}
-            />
-            <Text style={styles.trendText}>
-              {trend >= 0 ? "+" : ""}
-              {Math.round(trend)}% vs last week
-            </Text>
-          </View>
-        ) : null}
-        {historyDays < 7 ? (
-          <Text style={styles.forecastSub}>{t("insightsScreen.moreAccurate")}</Text>
-        ) : null}
-      </View>
-
-      {/* ── Running out soon ── */}
+      {/* ── Running out soon (first: it's the one card you can act on) ── */}
       <Card>
         <Text style={styles.cardTitle}>{t("insightsScreen.runningOut")}</Text>
-        <Text style={styles.hint}>At the speed they sold in the last 2 weeks · order enough for a week</Text>
+        <Text style={styles.hint}>{t("insightsScreen.runningOutHint")}</Text>
         {runningOut.length === 0 ? (
           <Text style={styles.empty}>{t("insightsScreen.nothingRunsOut")}</Text>
         ) : (
@@ -210,17 +221,83 @@ export default function InsightsScreen() {
               onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
               accessibilityRole="button"
             >
-              <Text style={styles.rowName} numberOfLines={1}>
-                {item.name}
+              {/* Name on top, then what to do about it in plain words */}
+              <View style={styles.rowText}>
+                <Text style={styles.rowName} numberOfLines={1}>
+                  {item.name}
+                </Text>
+                <Text style={styles.rowSub}>
+                  {item.order > 0
+                    ? t("insightsScreen.runningOutRow", { left: item.stock, order: item.order })
+                    : t("insightsScreen.runningOutRowEnough", { left: item.stock })}
+                </Text>
+              </View>
+              {/* Red = 3 days or less, orange = a few more days */}
+              <Text style={[styles.pill, item.daysLeft < 3 ? styles.pillRed : styles.pillOrange]}>
+                {item.daysLeft < 1
+                  ? t("insightsScreen.dayToday")
+                  : Math.floor(item.daysLeft) === 1
+                    ? t("insightsScreen.dayOne")
+                    : t("insightsScreen.dayMany", { count: Math.floor(item.daysLeft) })}
               </Text>
-              <Text style={[styles.pill, item.daysLeft < 2 ? styles.pillRed : styles.pillOrange]}>
-                {item.daysLeft < 1 ? "today" : Math.floor(item.daysLeft) === 1 ? "1 day" : `${Math.floor(item.daysLeft)} days`}
-              </Text>
-              <Text style={styles.order}>order {item.order}</Text>
+              {/* Nothing to buy = no button */}
+              {item.order > 0 ? (
+                onList[item.id] !== undefined ? (
+                  // Already on the list: show how many, and tap to open the list
+                  <Pressable
+                    style={styles.listDone}
+                    onPress={() => router.push("/shopping-list")}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("insightsScreen.openList")}
+                    hitSlop={6}
+                  >
+                    <SarryIcon name="shopping-list" size={18} />
+                    <Text style={styles.listDoneText}>{t("insightsScreen.onList", { count: onList[item.id] })}</Text>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    style={styles.listButton}
+                    onPress={() => addToList(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("insightsScreen.addToList")}
+                    hitSlop={6}
+                  >
+                    <SarryIcon name="shopping-list" size={18} />
+                    <Text style={styles.listButtonText}>{t("insightsScreen.list")}</Text>
+                  </Pressable>
+                )
+              ) : null}
             </Pressable>
           ))
         )}
       </Card>
+
+      {/* ── Forecast: quiet gray while it's still a guess, blue after a week of sales ── */}
+      <View style={[styles.forecastCard, thin ? styles.forecastCardThin : null]}>
+        <View style={styles.forecastTop}>
+          <Text style={[styles.forecastLabel, { color: forecastText }]}>{t("insightsScreen.forecastLabel")}</Text>
+          {thin ? <Text style={styles.learningTag}>{t("insightsScreen.stillLearning")}</Text> : null}
+        </View>
+        <Text style={[styles.forecast, { color: forecastText }]}>≈ {formatPeso(forecast)}</Text>
+        <Text style={[styles.forecastSub, { color: forecastText }]}>
+          {daysCounted === 1
+            ? t("insightsScreen.forecastDaily1", { amount: formatPeso(averagePerDay) })
+            : t("insightsScreen.forecastDailyMany", { amount: formatPeso(averagePerDay), count: daysCounted })}
+        </Text>
+        {trend !== null ? (
+          <View style={[styles.trendPill, thin ? styles.trendPillThin : null]}>
+            <Icon name={trend >= 0 ? "trending-up" : "trending-down"} size={14} color={forecastText} />
+            <Text style={[styles.trendText, { color: forecastText }]}>
+              {t("insightsScreen.trendVsLastWeek", {
+                percent: (trend >= 0 ? "+" : "") + Math.round(trend),
+              })}
+            </Text>
+          </View>
+        ) : null}
+        {thin ? (
+          <Text style={[styles.forecastSub, { color: forecastText }]}>{t("insightsScreen.moreAccurate")}</Text>
+        ) : null}
+      </View>
 
       {/* ── Best days of the week ── */}
       <Card>
@@ -231,9 +308,14 @@ export default function InsightsScreen() {
           </Text>
         ) : null}
         <Text style={styles.hint}>{t("report.bestDaysHint")}</Text>
-        <View style={styles.chart}>
-          <BarChart bars={weekdayBars} height={90} />
-        </View>
+        {/* One lonely bar says nothing: draw the chart once 3 days have sales */}
+        {filledBars(weekdayBars) >= 3 ? (
+          <View style={styles.chart}>
+            <BarChart bars={weekdayBars} height={90} />
+          </View>
+        ) : (
+          <Text style={styles.empty}>{t("insightsScreen.thinChart")}</Text>
+        )}
       </Card>
 
       {/* ── Busy hours ── */}
@@ -243,15 +325,19 @@ export default function InsightsScreen() {
           <Text style={styles.chartLine}>{t("report.busiestLine", { range: busiestRange(hourBars) ?? "" })}</Text>
         ) : null}
         <Text style={styles.hint}>{t("report.busyHint")}</Text>
-        <View style={styles.chart}>
-          <BarChart bars={hourBars} height={80} money={false} />
-        </View>
+        {filledBars(hourBars) >= 3 ? (
+          <View style={styles.chart}>
+            <BarChart bars={hourBars} height={80} money={false} />
+          </View>
+        ) : (
+          <Text style={styles.empty}>{t("insightsScreen.thinChart")}</Text>
+        )}
       </Card>
 
       {/* ── Sales by category ── */}
       <Card>
         <Text style={styles.cardTitle}>{t("insightsScreen.byCategory")}</Text>
-        <Text style={styles.hint}>Last 30 days</Text>
+        <Text style={styles.hint}>{t("insightsScreen.last30")}</Text>
         {categories.length === 0 ? (
           <Text style={styles.empty}>{t("insightsScreen.noSales")}</Text>
         ) : (
@@ -262,7 +348,7 @@ export default function InsightsScreen() {
                   {c.category}
                 </Text>
                 {/* Its share of all the category sales, then the amount */}
-                <Text style={styles.small}>{Math.round((c.pesos / categoryTotal) * 100)}%</Text>
+                <Text style={styles.categoryPercent}>{Math.round((c.pesos / categoryTotal) * 100)}%</Text>
                 <Text style={styles.categoryPesos}>{formatPeso(c.pesos)}</Text>
               </View>
               {/* A bar as wide as this category's share of the biggest one */}
@@ -272,12 +358,16 @@ export default function InsightsScreen() {
             </View>
           ))
         )}
+        {/* When most sales have no category, the chart can't help: say what to do */}
+        {categoryTotal > 0 && noCategoryPesos / categoryTotal >= 0.5 ? (
+          <Text style={styles.nudge}>{t("insightsScreen.sortCategories")}</Text>
+        ) : null}
       </Card>
 
       {/* ── Most tubo ── */}
       <Card>
         <Text style={styles.cardTitle}>{t("insightsScreen.mostTubo")}</Text>
-        <Text style={styles.hint}>Profit per product, last 30 days · only sales with a puhunan</Text>
+        <Text style={styles.hint}>{t("insightsScreen.tuboHint")}</Text>
         {topTubo.length === 0 ? (
           <Text style={styles.empty}>{t("insightsScreen.addPuhunan")}</Text>
         ) : (
@@ -293,18 +383,20 @@ export default function InsightsScreen() {
               </Text>
               <Text style={styles.small}>{item.pieces} sold</Text>
               <Text style={styles.order}>{formatPeso(item.tubo)}</Text>
+              <Icon name="chevron-right" size={18} color={colors.textMuted} />
             </Pressable>
           ))
         )}
+        {/* One product alone looks lonely: tell how to fill the list */}
+        {topTubo.length === 1 ? <Text style={styles.nudge}>{t("insightsScreen.tuboMore")}</Text> : null}
       </Card>
 
-      {/* ── Slow movers ── */}
+      {/* ── Slow movers: "no sales in 2 weeks" means nothing in the first week, so the card waits ── */}
+      {historyDays >= 7 ? (
       <Card>
         <Text style={styles.cardTitle}>{t("insightsScreen.slow")}</Text>
-        <Text style={styles.hint}>No sales in 2 weeks · money sitting on the shelf</Text>
-        {historyDays < 7 ? (
-          <Text style={styles.empty}>{t("insightsScreen.afterWeek")}</Text>
-        ) : slowMovers.length === 0 ? (
+        <Text style={styles.hint}>{t("insightsScreen.slowHint")}</Text>
+        {slowMovers.length === 0 ? (
           <Text style={styles.empty}>{t("insightsScreen.allSell")}</Text>
         ) : (
           slowMovers.map((item) => (
@@ -319,12 +411,25 @@ export default function InsightsScreen() {
               </Text>
               <Text style={styles.small}>{item.stock} left</Text>
               <Text style={styles.order}>{formatPeso(item.tiedUp)}</Text>
+              <Icon name="chevron-right" size={18} color={colors.textMuted} />
             </Pressable>
           ))
         )}
       </Card>
+      ) : null}
     </ScrollView>
   );
+}
+
+// How many bars have something in them (a bar with 0 is just an empty slot)
+function filledBars(bars: Bar[]): number {
+  let count = 0;
+  for (const bar of bars) {
+    if (bar.value > 0) {
+      count = count + 1;
+    }
+  }
+  return count;
 }
 
 // "6a", "12p", "3p" …
@@ -349,7 +454,7 @@ function findRunningOut(movement: ProductMovement[], speedDays: number): Running
     const daysLeft = p.stock / perDay;
     if (daysLeft <= 7) {
       const order = Math.max(0, Math.ceil(perDay * 7) + p.lowStockLevel - p.stock);
-      list.push({ id: p.id, name: p.name, daysLeft: daysLeft, order: order });
+      list.push({ id: p.id, name: p.name, stock: p.stock, daysLeft: daysLeft, order: order });
     }
   }
   // The ones running out first at the top
@@ -383,6 +488,27 @@ function makeStyles({ colors, font }: Theme) {
       borderRadius: radius.large,
       backgroundColor: colors.blue,
       marginBottom: 10,
+    },
+    forecastCardThin: {
+      backgroundColor: colors.greyBg,
+    },
+    forecastTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    learningTag: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
+      paddingVertical: 2,
+      paddingHorizontal: 8,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.dividerLight,
+    },
+    trendPillThin: {
+      backgroundColor: colors.dividerLight,
     },
     forecastLabel: {
       fontSize: font(11),
@@ -455,6 +581,52 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(15),
       color: colors.text,
     },
+    rowText: {
+      flex: 1,
+    },
+    rowSub: {
+      fontSize: font(12),
+      color: colors.textMuted,
+      marginTop: 1,
+    },
+    categoryPercent: {
+      width: 44,
+      textAlign: "right",
+      fontSize: font(13),
+      color: colors.textMuted,
+    },
+    listButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 2,
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.blue,
+    },
+    listButtonText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.blue,
+    },
+    listDone: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 2,
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+    },
+    listDoneText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.green,
+    },
+    nudge: {
+      marginTop: 6,
+      fontSize: font(13),
+      color: colors.textSoft,
+    },
     pill: {
       fontSize: font(12),
       fontFamily: fonts.label,
@@ -490,6 +662,8 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
     },
     categoryPesos: {
+      minWidth: 84,
+      textAlign: "right",
       fontSize: font(14),
       fontFamily: fonts.money,
       color: colors.text,

@@ -5,9 +5,10 @@ import { useTranslation } from "react-i18next";
 import { AppState, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
 
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 import { IconName } from "@/components/Button";
 import Card from "@/components/Card";
-import NothingPhotosCard from "@/components/NothingPhotosCard";
 import { ClosedState, closeStore, dayFromToday, getClosedState, openStore } from "@/closed";
 import { shortDate } from "@/utang";
 import Header from "@/components/Header";
@@ -27,7 +28,7 @@ import {
 } from "@/notify";
 import { scanOk, setScanSoundOn } from "@/feedback";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
-import { fonts, parsePeso, TextSize } from "@/theme";
+import { fonts, parsePeso, radius, TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
 import { snapNeedsDevBuild } from "@/snap";
 import { hasWalletAccess, openWalletAccessSettings, walletWatchAvailable } from "@/walletWatch";
@@ -51,22 +52,67 @@ const THEME_CHOICES: {
   value: ThemeSetting;
   title: "settings.themeSystem" | "settings.themeLight" | "settings.themeDark";
   subtitle: "settings.themeSystemHint" | "settings.themeLightHint" | "settings.themeDarkHint";
-  icon: IconName;
+  icon: CartoonIconName; // Sarry's cartoon, so the choice is found by its picture too
 }[] = [
-  { value: "system", title: "settings.themeSystem", subtitle: "settings.themeSystemHint", icon: "phone-portrait-outline" },
-  { value: "light", title: "settings.themeLight", subtitle: "settings.themeLightHint", icon: "sunny-outline" },
-  { value: "dark", title: "settings.themeDark", subtitle: "settings.themeDarkHint", icon: "moon-outline" },
+  { value: "system", title: "settings.themeSystem", subtitle: "settings.themeSystemHint", icon: "phone" },
+  { value: "light", title: "settings.themeLight", subtitle: "settings.themeLightHint", icon: "sun" },
+  { value: "dark", title: "settings.themeDark", subtitle: "settings.themeDarkHint", icon: "close-day" },
 ];
 
+// iconSize: the same "Aa" cartoon, drawn bigger for each size (a picture of the size)
 const TEXT_SIZE_CHOICES: {
   value: TextSize;
   title: "settings.sizeSmall" | "settings.sizeNormal" | "settings.sizeLarge" | "settings.sizeXlarge";
+  iconSize: number;
 }[] = [
-  { value: "small", title: "settings.sizeSmall" },
-  { value: "normal", title: "settings.sizeNormal" },
-  { value: "large", title: "settings.sizeLarge" },
-  { value: "xlarge", title: "settings.sizeXlarge" },
+  { value: "small", title: "settings.sizeSmall", iconSize: 16 },
+  { value: "normal", title: "settings.sizeNormal", iconSize: 20 },
+  { value: "large", title: "settings.sizeLarge", iconSize: 24 },
+  { value: "xlarge", title: "settings.sizeXlarge", iconSize: 28 },
 ];
+
+// One tile of the Look section: the cartoon on top, the word under it. The
+// tiles of a row share the width equally (flex: 1), so nothing wraps and
+// nothing hides. The chosen tile has a green border, a light green fill and
+// a small tick (never color alone). Tap = choose it.
+function LookTile(props: {
+  label: string;
+  icon: CartoonIconName;
+  iconSize?: number;
+  chosen: boolean;
+  onPress: () => void;
+}) {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const size = font(props.iconSize ?? 28);
+  return (
+    <Pressable
+      style={[styles.lookTile, props.chosen ? styles.lookTileOn : null]}
+      onPress={props.onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: props.chosen }}
+    >
+      {/* The same height for every tile, so the words line up even when
+          the cartoons are different sizes */}
+      <View style={styles.lookPicture}>
+        <SarryIcon name={props.icon} size={size} />
+      </View>
+      <Text
+        style={[styles.lookTileText, props.chosen ? styles.lookTileTextOn : null]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+      >
+        {props.label}
+      </Text>
+      {props.chosen ? (
+        <View style={styles.lookTick}>
+          <Icon name="check" size={font(12)} color={colors.white} />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
 
 // This file is the route "/settings": how the app looks and which language.
 // Changes show right away (every screen redraws) and are saved.
@@ -108,12 +154,8 @@ export default function SettingsScreen() {
   // Beep on a good scan (the vibration is always on)
   const [soundOn, setSoundOn] = useState(true);
   // Snap: sell by itself when Sarry is very sure (off by default)
-  const [snapAuto, setSnapAuto] = useState(true);
   // How many "Not an item" photos there are (null = not known yet)
-  const [nothingCount, setNothingCount] = useState<number | null>(null);
   // Snap: recognize items without tapping Snap (on unless turned off)
-  const [handsFree, setHandsFree] = useState(true);
-  const [snapDetails, setSnapDetails] = useState(false); // Sarry Dev: Snap details + Snap test
   // Reminders (phone notifications): which are on, and the closing hour
   const [remindLow, setRemindLow] = useState(false);
   const [remindClose, setRemindClose] = useState(false);
@@ -161,18 +203,6 @@ export default function SettingsScreen() {
     getSetting(db, "auto_backup_at")
       .then(setAutoBackupAt)
       .catch((error) => console.log("Couldn't load the backup time:", error));
-    // "Snap sells items it knows": ON unless turned off (since 2026-10-29,
-    // 810589d: only items with 3 right picks in a row sell by themselves).
-    // Since 2026-11-05 it also needs "Not an item" photos (snap.ts resultFor).
-    getSetting(db, "snap_sells_itself")
-      .then((saved) => setSnapAuto(saved !== "0"))
-      .catch((error) => console.log("Couldn't load the Snap choice:", error));
-    getSetting(db, "snap_hands_free")
-      .then((saved) => setHandsFree(saved !== "0"))
-      .catch((error) => console.log("Couldn't load the Snap choice:", error));
-    getSetting(db, "snap_details")
-      .then((saved) => setSnapDetails(saved === "1"))
-      .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "scan_sound")
       .then((saved) => setSoundOn(saved !== "0"))
       .catch((error) => console.log("Couldn't load the scan sound:", error));
@@ -180,27 +210,6 @@ export default function SettingsScreen() {
       .then((saved) => setGoalText(saved ?? ""))
       .catch((error) => console.log("Couldn't load the goal:", error));
   }, []);
-
-  function toggleHandsFree(on: boolean) {
-    setHandsFree(on);
-    setSetting(db, "snap_hands_free", on ? "1" : "0").catch((error) =>
-      console.log("Couldn't save the Snap choice:", error)
-    );
-  }
-
-  function toggleSnapDetails(on: boolean) {
-    setSnapDetails(on);
-    setSetting(db, "snap_details", on ? "1" : "0").catch((error) =>
-      console.log("Couldn't save the Snap choice:", error)
-    );
-  }
-
-  function toggleSnapAuto(on: boolean) {
-    setSnapAuto(on);
-    setSetting(db, "snap_sells_itself", on ? "1" : "0").catch((error) =>
-      console.log("Couldn't save the Snap choice:", error)
-    );
-  }
 
   function toggleSound(on: boolean) {
     setSoundOn(on);
@@ -380,6 +389,70 @@ export default function SettingsScreen() {
         )}
       </Card>
 
+      {/* Look: theme, text size (with the sample right under it) and language, as chips */}
+      <Header title={t("settings.look")} />
+      <Card>
+        <Text style={styles.lookLabel}>{t("settings.theme")}</Text>
+        <View style={styles.lookRow}>
+          {THEME_CHOICES.map((choice) => (
+            <LookTile
+              key={choice.value}
+              label={t(choice.title)}
+              icon={choice.icon}
+              chosen={themeSetting === choice.value}
+              onPress={() => setThemeSetting(choice.value)}
+            />
+          ))}
+        </View>
+        {/* The words that explain the chosen one */}
+        {THEME_CHOICES.filter((choice) => choice.value === themeSetting).map((choice) => (
+          <Text key={choice.value} style={[styles.note, styles.lookNote]}>{t(choice.subtitle)}</Text>
+        ))}
+
+        <Text style={[styles.lookLabel, styles.lookGap]}>{t("settings.textSize")}</Text>
+        <View style={styles.lookRow}>
+          {TEXT_SIZE_CHOICES.map((choice) => (
+            <LookTile
+              key={choice.value}
+              label={t(choice.title)}
+              icon="text-size"
+              iconSize={choice.iconSize}
+              chosen={textSize === choice.value}
+              onPress={() => setTextSize(choice.value)}
+            />
+          ))}
+        </View>
+        {/* A sample, so you can see the size right where you choose it */}
+        <View style={styles.sampleBox}>
+          <Text style={styles.sampleLabel}>{t("settings.previewLabel")}</Text>
+          <Money value={1250.5} size={30} color={colors.green} />
+          <Text style={styles.sampleText}>{t("settings.previewText")}</Text>
+        </View>
+
+        <Text style={[styles.lookLabel, styles.lookGap]}>{t("settings.language")}</Text>
+        <View style={styles.hourRow}>
+          {languageChoices.map((choice) => {
+            const chosen = languageSetting === choice.value;
+            return (
+              <Pressable
+                key={choice.value}
+                style={[styles.lookChip, chosen ? styles.hourChipOn : null]}
+                onPress={() => setLanguageSetting(choice.value)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: chosen }}
+              >
+                <Text style={[styles.lookChipText, chosen ? styles.hourTextOn : null]}>{choice.title}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {/* Tagalog and Bisaya aren't translated yet (src/i18n/tl.ts, ceb.ts are empty): say so */}
+        <View style={[styles.noteRow, styles.lookNote]}>
+          <Icon name="info-outline" size={font(16)} color={colors.textMuted} />
+          <Text style={styles.note}>{t("settings.translationNote")}</Text>
+        </View>
+      </Card>
+
       <Header title={t("settings.homeProductsTitle")} />
       <Card>
         {/* Two sections that can be switched off, for a shorter Home */}
@@ -450,6 +523,23 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
+      <Header title={t("settings.sarryTitle")} />
+      <Card>
+        <View style={styles.switchRow}>
+          <View style={styles.switchText}>
+            <Text style={styles.switchTitle}>{t("settings.sarryOn")}</Text>
+            <Text style={styles.note}>{t("settings.sarryHint")}</Text>
+          </View>
+          <Switch
+            value={sarryOn}
+            onValueChange={setSarryOn}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel={t("settings.sarryOn")}
+          />
+        </View>
+      </Card>
+
       <Header title={t("settings.remindersTitle")} />
       <Card>
         <Text style={styles.note}>{t("settings.remindersHint")}</Text>
@@ -500,26 +590,13 @@ export default function SettingsScreen() {
         ))}
       </Card>
 
-      <Header title={t("settings.sarryTitle")} />
-      <Card>
-        <View style={styles.switchRow}>
-          <View style={styles.switchText}>
-            <Text style={styles.switchTitle}>{t("settings.sarryOn")}</Text>
-            <Text style={styles.note}>{t("settings.sarryHint")}</Text>
-          </View>
-          <Switch
-            value={sarryOn}
-            onValueChange={setSarryOn}
-            trackColor={{ false: colors.border, true: colors.green }}
-            thumbColor={colors.white}
-            accessibilityLabel={t("settings.sarryOn")}
-          />
-        </View>
-      </Card>
-
       <Header title={t("settings.scanning")} />
       <Card>
         <View style={styles.switchRow}>
+          {/* Sarry's barcode-scanner cartoon, the same round space as the Snap row's */}
+          <View style={styles.soundIcon}>
+            <SarryIcon name="scan" size={font(26)} />
+          </View>
           <View style={styles.switchText}>
             <Text style={styles.switchTitle}>{t("settings.scanSound")}</Text>
             <Text style={styles.note}>{t("settings.scanSoundHint")}</Text>
@@ -532,117 +609,23 @@ export default function SettingsScreen() {
             accessibilityLabel={t("settings.scanSound")}
           />
         </View>
-        {/* Snap choices: only where Snap can run (not Expo Go) */}
+        {/* The Snap switches and "Not an item" photos live on their own screen
+            (only where Snap can run, not Expo Go) */}
         {snapNeedsDevBuild() ? null : (
-          <View style={[styles.switchRow, styles.switchRowGap]}>
-            <View style={styles.switchText}>
-              <Text style={styles.switchTitle}>{t("settings.handsFree")}</Text>
-              <Text style={styles.note}>{t("settings.handsFreeHint")}</Text>
-            </View>
-            <Switch
-              value={handsFree}
-              onValueChange={toggleHandsFree}
-              trackColor={{ false: colors.border, true: colors.green }}
-              thumbColor={colors.white}
-              accessibilityLabel={t("settings.handsFree")}
-            />
-          </View>
-        )}
-        {snapNeedsDevBuild() ? null : (
-          <View style={[styles.switchRow, styles.switchRowGap]}>
-            <View style={styles.switchText}>
-              <Text style={styles.switchTitle}>{t("settings.snapAuto")}</Text>
-              <Text style={styles.note}>{t("settings.snapAutoHint")}</Text>
-              {/* On, but nothing to compare a hand or the counter with yet:
-                  Snap keeps asking until there's a "Not an item" photo */}
-              {snapAuto && nothingCount === 0 ? (
-                <Text style={[styles.note, { color: colors.orange }]}>{t("settings.snapAutoNeedsNothing")}</Text>
-              ) : null}
-            </View>
-            <Switch
-              value={snapAuto}
-              onValueChange={toggleSnapAuto}
-              trackColor={{ false: colors.border, true: colors.green }}
-              thumbColor={colors.white}
-              accessibilityLabel={t("settings.snapAuto")}
-            />
-          </View>
-        )}
-        {/* For testing Snap: Sarry Dev only (__DEV__ is false in the real app) */}
-        {!__DEV__ || snapNeedsDevBuild() ? null : (
-          <View style={[styles.switchRow, styles.switchRowGap]}>
-            <View style={styles.switchText}>
-              <Text style={styles.switchTitle}>{t("settings.snapDetails")}</Text>
-              <Text style={styles.note}>{t("settings.snapDetailsHint")}</Text>
-            </View>
-            <Switch
-              value={snapDetails}
-              onValueChange={toggleSnapDetails}
-              trackColor={{ false: colors.border, true: colors.green }}
-              thumbColor={colors.white}
-              accessibilityLabel={t("settings.snapDetails")}
+          <View style={styles.switchRowGap}>
+            <ListRow
+              icon="camera-outline"
+              tone="green"
+              title={t("settings.snapRow")}
+              subtitle={t("settings.snapRowHint")}
+              onPress={() => router.push("/snap-settings")}
+              last
             />
           </View>
         )}
       </Card>
-      {/* What Snap should ignore (empty counter, hand, face): every user can
-          reach it here (it used to be only in Snap test, a Sarry Dev screen) */}
-      {snapNeedsDevBuild() ? null : <NothingPhotosCard style={styles.nothingCard} onCount={setNothingCount} />}
 
-      <Header title={t("settings.theme")} />
-      <Card>
-        {THEME_CHOICES.map((choice, index) => (
-          <ListRow
-            key={choice.value}
-            icon={choice.icon}
-            tone="green"
-            title={t(choice.title)}
-            subtitle={t(choice.subtitle)}
-            right={check(themeSetting === choice.value)}
-            onPress={() => setThemeSetting(choice.value)}
-            last={index === THEME_CHOICES.length - 1}
-          />
-        ))}
-      </Card>
-
-      <Header title={t("settings.textSize")} />
-      <Card>
-        {TEXT_SIZE_CHOICES.map((choice, index) => (
-          <ListRow
-            key={choice.value}
-            icon="text-outline"
-            tone="blue"
-            title={t(choice.title)}
-            right={check(textSize === choice.value)}
-            onPress={() => setTextSize(choice.value)}
-            last={index === TEXT_SIZE_CHOICES.length - 1}
-          />
-        ))}
-      </Card>
-
-      <Header title={t("settings.language")} />
-      <Card>
-        {languageChoices.map((choice, index) => (
-          <ListRow
-            key={choice.value}
-            icon="language-outline"
-            tone="purple"
-            title={choice.title}
-            // Tagalog and Bisaya aren't translated yet (src/i18n/tl.ts, ceb.ts
-            // are empty): say so, instead of a choice that shows English
-            subtitle={choice.value === "tl" || choice.value === "ceb" ? t("settings.languageSoon") : undefined}
-            right={check(languageSetting === choice.value)}
-            onPress={() => setLanguageSetting(choice.value)}
-            last={index === languageChoices.length - 1}
-          />
-        ))}
-      </Card>
-      <View style={styles.noteRow}>
-        <Icon name="info-outline" size={font(16)} color={colors.textMuted} />
-        <Text style={styles.note}>{t("settings.translationNote")}</Text>
-      </View>
-
-      <Header title={t("settings.backup")} />
+      <Header title={t("settings.safetyData")} />
       <Card>
         <ListRow
           icon="cloud-done-outline"
@@ -661,19 +644,31 @@ export default function SettingsScreen() {
               : t("settings.noAutoBackup")
           }
           onPress={() => router.push("/backup")}
-          last
         />
-      </Card>
-
-      <Header title={t("settings.security")} />
-      <Card>
         <ListRow
           icon="lock-closed-outline"
           tone="purple"
           title={t("settings.security")}
           subtitle={t("settings.securityHint")}
           onPress={() => router.push("/security")}
+          last={!walletWatchAvailable()}
         />
+        {/* The GCash helper (real builds only): says whether it's on and what
+            it needs; tapping opens Android's Notification access page */}
+        {walletWatchAvailable() ? (
+          <ListRow
+            icon="phone-portrait-outline"
+            tone="blue"
+            title={t("wallet.settingsTitle")}
+            subtitle={walletOn ? t("wallet.settingsOn") : t("wallet.settingsOff")}
+            onPress={openWalletAccessSettings}
+            last
+          />
+        ) : null}
+      </Card>
+
+      <Header title={t("settings.help")} />
+      <Card>
         <ListRow
           icon="school-outline"
           tone="green"
@@ -692,28 +687,8 @@ export default function SettingsScreen() {
               .then(() => router.navigate("/"))
               .catch((error) => console.log("Couldn't restart the tour:", error));
           }}
-          last={!walletWatchAvailable()}
+          last
         />
-        {/* The GCash helper (real builds only): says whether it's on and what
-            it needs; tapping opens Android's Notification access page */}
-        {walletWatchAvailable() ? (
-          <ListRow
-            icon="phone-portrait-outline"
-            tone="blue"
-            title={t("wallet.settingsTitle")}
-            subtitle={walletOn ? t("wallet.settingsOn") : t("wallet.settingsOff")}
-            onPress={openWalletAccessSettings}
-            last
-          />
-        ) : null}
-      </Card>
-
-      {/* A sample, so you can see the size before leaving this screen */}
-      <Header title={t("settings.preview")} />
-      <Card>
-        <Text style={styles.sampleLabel}>{t("settings.previewLabel")}</Text>
-        <Money value={1250.5} size={30} color={colors.green} />
-        <Text style={styles.sampleText}>{t("settings.previewText")}</Text>
       </Card>
       {pinModal}
     </ScrollView>
@@ -722,9 +697,6 @@ export default function SettingsScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
-    nothingCard: {
-      marginTop: 10,
-    },
     reminderRow: {
       marginTop: 10,
     },
@@ -760,6 +732,95 @@ function makeStyles({ colors, font }: Theme) {
     },
     hourTextOn: {
       color: colors.white,
+    },
+    // The Look chips (theme, text size, language): bigger than the hour chips, easy to tap
+    lookLabel: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    lookGap: {
+      marginTop: 16,
+    },
+    lookNote: {
+      marginTop: 6,
+    },
+    lookChip: {
+      minHeight: 44,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    lookChipText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    // The tiles of the Look section (theme, text size): equal widths in one row
+    lookRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 8,
+    },
+    lookTile: {
+      flex: 1,
+      alignItems: "center",
+      gap: 6,
+      paddingVertical: 10,
+      paddingHorizontal: 4,
+      minHeight: 72,
+      borderRadius: radius.medium,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+    },
+    lookTileOn: {
+      borderColor: colors.green,
+      backgroundColor: colors.greenBg,
+    },
+    // A fixed-height box for the cartoon (so the words line up)
+    lookPicture: {
+      minHeight: 36,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    lookTileText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    lookTileTextOn: {
+      color: colors.green,
+    },
+    // The small green tick in the corner of the chosen tile
+    lookTick: {
+      position: "absolute",
+      top: 5,
+      right: 5,
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      backgroundColor: colors.green,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sampleBox: {
+      marginTop: 12,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
+    },
+    soundIcon: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: colors.greenBg,
+      alignItems: "center",
+      justifyContent: "center",
     },
     switchRowGap: {
       marginTop: 14,

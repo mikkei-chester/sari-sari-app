@@ -1,9 +1,9 @@
 import Constants from "expo-constants";
-import { router, useFocusEffect } from "expo-router";
+import { Href, router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { useAskStartCounter } from "@/components/AppLock";
@@ -12,7 +12,9 @@ import { usePinGate } from "@/components/PinGate";
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import PressableScale from "@/components/PressableScale";
-import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting } from "@/db";
+import ProgressBar from "@/components/ProgressBar";
+import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting, setSetting } from "@/db";
+import { getSetupSteps, SetupStep } from "@/setupChecklist";
 import { daysSince, localDateText } from "@/dates";
 import { hasPin, isLockEnabled } from "@/lock";
 import { logSpeed } from "@/speedLog";
@@ -83,6 +85,9 @@ export default function MoreScreen() {
   const [lockOn, setLockOn] = useState(false);
   const [storeName, setStoreName] = useState<string | null>(null);
   const [snapDetails, setSnapDetails] = useState(false); // Sarry Dev: show Snap test
+  // "Finish setting up Sarry": the steps (it used to be a card on Home)
+  const [setupSteps, setSetupSteps] = useState<SetupStep[]>([]);
+  const [setupHidden, setSetupHidden] = useState(true); // true until loaded (no flash)
   // false until the first load is done: then the screen fades in whole
   const [loaded, setLoaded] = useState(false);
 
@@ -92,7 +97,7 @@ export default function MoreScreen() {
   async function load() {
     const started = Date.now(); // load time → the Expo terminal
     try {
-      const [today, customers, products, backupAt, pin, lock, store, snap] = await Promise.all([
+      const [today, customers, products, backupAt, pin, lock, store, snap, setupHiddenText] = await Promise.all([
         getSalesTotals(db, 1),
         getCustomersWithBalance(db),
         getAllProducts(db),
@@ -101,7 +106,10 @@ export default function MoreScreen() {
         isLockEnabled(),
         getSetting(db, "store_name"),
         getSetting(db, "snap_details"),
+        getSetting(db, "setup_card_hidden"),
       ]);
+      // The checklist needs the product list, so it runs after it was read
+      const steps = await getSetupSteps(db, products);
       let total = 0;
       for (const customer of customers) {
         if (customer.balance > 0) {
@@ -117,6 +125,8 @@ export default function MoreScreen() {
       setLockOn(lock);
       setStoreName(store);
       setSnapDetails(snap === "1");
+      setSetupSteps(steps);
+      setSetupHidden(setupHiddenText === "1");
       setLoaded(true);
       logSpeed("more", Date.now() - started);
     } catch (error) {
@@ -145,6 +155,22 @@ export default function MoreScreen() {
   // Expo Go can't run Snap), and only when Settings → Scanning → Show Snap
   // details is on
   const showSnapTest = __DEV__ && !snapNeedsDevBuild() && snapDetails;
+
+  // Setup: how many steps are done, and the ones still to do
+  const setupDone = setupSteps.filter((step) => step.done).length;
+  const setupTodo = setupSteps.filter((step) => !step.done);
+  const showSetup = !setupHidden && setupTodo.length > 0;
+
+  function hideSetup() {
+    setSetupHidden(true);
+    setSetting(db, "setup_card_hidden", "1").catch((error) => console.log("Couldn't hide:", error));
+  }
+
+  // Hidden by mistake? One quiet line brings the steps back
+  function showSetupAgain() {
+    setSetupHidden(false);
+    setSetting(db, "setup_card_hidden", "0").catch((error) => console.log("Couldn't show:", error));
+  }
 
   // Not loaded yet: an empty screen for a moment, then it all fades in at once
   if (!loaded) {
@@ -184,6 +210,41 @@ export default function MoreScreen() {
           </View>
         </View>
       </View>
+
+      {/* Finish setting up Sarry: only the steps still to do, until all are done (or hidden) */}
+      {showSetup ? (
+        <>
+          <View style={styles.setupHead}>
+            <Text style={[styles.sectionCaps, styles.setupTitle]}>{t("setup.title")}</Text>
+            <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
+          </View>
+          <View style={styles.setupBar}>
+            <ProgressBar value={setupDone / setupSteps.length} color={colors.green} track={colors.divider} height={6} />
+          </View>
+          <View style={styles.card}>
+            {setupTodo.map((step, index) => (
+              <Row
+                key={step.key}
+                cartoon={step.icon}
+                title={t(`setup.${step.key}Title`)}
+                description={t(`setup.${step.key}Hint`)}
+                last={index === setupTodo.length - 1}
+                onPress={() => router.push(step.route as Href)}
+              />
+            ))}
+          </View>
+          <Pressable style={styles.setupHide} onPress={hideSetup} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.setupHideText}>{t("setup.hide")}</Text>
+          </Pressable>
+        </>
+      ) : setupHidden && setupTodo.length > 0 ? (
+        // Hidden, with steps still to do: a way back (the steps count follows the real state)
+        <Pressable style={styles.setupAgain} onPress={showSetupAgain} hitSlop={8} accessibilityRole="button">
+          <Text style={styles.setupHideText}>
+            {t("setup.showAgain", { done: setupDone, total: setupSteps.length })}
+          </Text>
+        </Pressable>
+      ) : null}
 
       {/* Money. Simple mode hides what's about reports and tubo */}
       <Text style={styles.sectionCaps}>{t("more.groupMoney")}</Text>
@@ -436,6 +497,39 @@ function makeStyles({ colors, font }: Theme) {
       fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
       marginTop: 2,
+    },
+
+    // Finish setting up Sarry
+    setupHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    setupTitle: {
+      flex: 1,
+    },
+    setupCount: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.green,
+      marginBottom: 8,
+    },
+    setupBar: {
+      marginBottom: 10,
+    },
+    setupHide: {
+      alignSelf: "center",
+      marginTop: 10,
+      marginBottom: 18,
+    },
+    setupAgain: {
+      alignSelf: "center",
+      marginBottom: 18,
+    },
+    setupHideText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
     },
 
     // Section titles

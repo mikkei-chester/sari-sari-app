@@ -17,14 +17,18 @@ import {
   DEFAULT_FEE_PER_500,
   FEE_RULE_KEY,
   feeFor,
+  EXTRA_WALLETS,
+  isCustomWallet,
   isLoadWallet,
   LOAD_MARKUP_KEY,
   LOAD_PROVIDERS,
   LOAD_WALLET_KEY,
   MONEY_WALLETS,
   moneyMoves,
+  WALLET_ORDER,
   walletLowAt,
   walletName,
+  walletsInOrder,
   ServiceKind,
   ServiceWallet,
 } from "@/services";
@@ -112,7 +116,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
         const rule = await getSetting(db, FEE_RULE_KEY);
         const markup = await getSetting(db, LOAD_MARKUP_KEY);
         const savedLoadWallet = await getSetting(db, LOAD_WALLET_KEY);
-        if (savedLoadWallet === "gcash" || savedLoadWallet === "maya" || (savedLoadWallet !== null && isLoadWallet(savedLoadWallet))) {
+        if (savedLoadWallet !== null && ((WALLET_ORDER as string[]).includes(savedLoadWallet) || isCustomWallet(savedLoadWallet))) {
           setLoadWallet(savedLoadWallet as ServiceWallet);
         }
         if (rule !== null && !isNaN(parsePeso(rule))) {
@@ -194,13 +198,25 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const fee = feeText.trim() === "" ? 0 : parsePeso(feeText);
   const valid = !isNaN(amount) && amount > 0 && !isNaN(fee) && fee >= 0 && (kind !== "cashout" || fee < amount);
   const moves = valid ? moneyMoves(kind, amount, fee) : null;
-  const walletLabel = walletName(wallet, t("services.loadWallet"));
+  const walletLabel = walletName(wallet, t("services.loadWallet"), balances[wallet]?.name);
   // The wallet chips: load can also come from a SIM provider (Globe, Smart,
   // DITO), or the old single Load SIM while it still has a balance
   // Only the SIMs whose balance was set on the GCash & load screen show here
   // (2026-11-06): a SIM you haven't set doesn't exist yet. "+ Add a load SIM"
   // takes you there.
   let walletChoices: ServiceWallet[] = [...MONEY_WALLETS];
+  // The extra e-wallets (GoTyme, ShopeePay...) show the same way: only once set
+  for (const extra of EXTRA_WALLETS) {
+    if (balances[extra] !== undefined || wallet === extra) {
+      walletChoices.push(extra);
+    }
+  }
+  // The wallets the owner named themselves come after the built-in e-wallets
+  for (const id of walletsInOrder(balances)) {
+    if (isCustomWallet(id)) {
+      walletChoices.push(id as ServiceWallet);
+    }
+  }
   let hiddenSims = 0; // the providers not set yet
   if (kind === "load") {
     for (const provider of LOAD_PROVIDERS) {
@@ -227,7 +243,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const typedOk = balanceText.trim() !== "" && !isNaN(typedBalance) && typedBalance >= 0;
   let balance: WalletBalance | null = saved;
   if (showBalanceBox) {
-    balance = typedOk ? { balance: typedBalance, setAt: "" } : null;
+    balance = typedOk ? { balance: typedBalance, setAt: "", name: null } : null;
   }
   // What it will have after this one (only once the amount is valid)
   const after = balance !== null && moves !== null ? Math.round((balance.balance + moves.wallet) * 100) / 100 : null;
@@ -333,7 +349,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
           >
             <WalletBadge wallet={choice} size={28} />
             <Text style={[styles.walletText, wallet === choice ? styles.walletTextOn : null]}>
-              {walletName(choice, t("services.loadWallet"))}
+              {walletName(choice, t("services.loadWallet"), balances[choice]?.name)}
             </Text>
           </Pressable>
         ))}
@@ -344,6 +360,10 @@ export default function ServiceSheet(props: ServiceSheetProps) {
           <Text style={styles.balanceLink}>+ {t("services.addLoad")} ›</Text>
         </Pressable>
       ) : null}
+      {/* Always there: any bank or wallet can be added with its own name */}
+      <Pressable onPress={openHistory} hitSlop={6} accessibilityRole="button">
+        <Text style={styles.balanceLink}>+ {t("services.addWallet")} ›</Text>
+      </Pressable>
       {/* What this wallet has now: typed here once, then always shown */}
       {showBalanceBox ? (
         <Input

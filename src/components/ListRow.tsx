@@ -30,6 +30,7 @@ const CARTOON_TWIN: Partial<Record<IconName, CartoonIconName>> = {
   "lock-closed-outline": "pin-lock",
   "school-outline": "tour",
   "map-outline": "checklist",
+  "camera-outline": "camera",
 };
 
 type ListRowProps = {

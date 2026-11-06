@@ -8,7 +8,6 @@ import {
   DrawerCount,
   getLastStartingChange,
   getSetting,
-  getSalesByHour,
   getSalesByProduct,
   getSalesTotals,
   getSalesPerDay,
@@ -36,15 +35,15 @@ import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
 import CheckDraw from "@/components/CheckDraw";
 import DayClosedShutter from "@/components/DayClosedShutter";
-import WalletLine from "@/components/WalletLine";
+import WalletTiles from "@/components/WalletTiles";
 import { pickTomorrowTip, TomorrowTip } from "@/tomorrowTip";
 import { getStreak } from "@/streak";
 import Chevron from "@/components/Chevron";
 import QuickModal from "@/components/QuickModal";
 import RippleRing from "@/components/RippleRing";
 import Shake from "@/components/Shake";
-import { busiestRange, busyHourBars } from "@/busyHours";
 import { localDateText } from "@/dates";
+import { clockTime } from "@/utang";
 import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, parsePeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -81,10 +80,10 @@ export default function TodayScreen() {
   const db = useSQLiteContext();
   // 1 = today, 7 = the last 7 days, 30 = the last 30 days (today included)
   const [days, setDays] = useState(1);
-  // Sales per 2-hour block (last 30 days), for the busy-hours chart
-  const [hours, setHours] = useState<Bar[]>([]);
   const [totals, setTotals] = useState<SalesTotals | null>(null);
   const [byProduct, setByProduct] = useState<ProductSales[]>([]);
+  // The last 7 days' best-sellers (loaded on Today only): shown while today has no sales
+  const [weekProducts, setWeekProducts] = useState<ProductSales[]>([]);
   // Close the day: today's last closing count (null = not closed yet),
   // whether the form is open, and what's typed in it
   const [closing, setClosing] = useState<DrawerCount | null>(null);
@@ -119,18 +118,19 @@ export default function TodayScreen() {
       // All at once (Promise.all), then shown together = one redraw. Before,
       // the totals showed first and the charts / best-sellers popped in after
       // (also when switching Today / 7 days / 30 days).
-      const [loadedTotals, loadedByProduct, loadedWeek, loadedHours, loadedClosing] = await Promise.all([
+      const [loadedTotals, loadedByProduct, loadedWeek, loadedClosing, loadedWeekProducts] = await Promise.all([
         getSalesTotals(db, days),
         getSalesByProduct(db, days),
         loadWeek(),
-        loadHours(),
         getTodayDrawerCount(db),
+        // Today only: the week's best-sellers, for when today has no sales yet
+        days === 1 ? getSalesByProduct(db, 7) : Promise.resolve([] as ProductSales[]),
       ]);
       setTotals(loadedTotals);
       setByProduct(loadedByProduct);
       setWeek(loadedWeek);
-      setHours(loadedHours);
       setClosing(loadedClosing);
+      setWeekProducts(loadedWeekProducts);
       try {
         setWalletBalances(await getWalletBalances(db));
       } catch (error) {
@@ -170,6 +170,12 @@ export default function TodayScreen() {
     day: "numeric",
   });
   const isToday = days === 1;
+  // First thing in the morning: today has nothing yet. The big zeros say
+  // nothing, so the two small tiles wait for the first sale.
+  const quietDay = isToday && totals.pesos === 0 && totals.expenses === 0 && totals.cashExpected === 0;
+  // Today with no sales: show the week's best-sellers instead of an empty list
+  const showWeekProducts = isToday && byProduct.length === 0 && weekProducts.length > 0;
+  const shownProducts = showWeekProducts ? weekProducts : byProduct;
 
   // The end-of-day summary as plain text, for the family chat (Z-reading).
   // Built from what the screen already loaded: no new database query.
@@ -301,8 +307,8 @@ export default function TodayScreen() {
     } else if (closing.difference > 0) {
       result = t("report.closedOver", { amount: formatPeso(closing.difference) });
     }
-    // characters 11–15 of "2026-10-18 20:05:00" = "20:05"
-    closingText = t("report.closedLine", { time: closing.countedAt.slice(11, 16), result: result });
+    // "2026-10-18 20:05:00" → "8:05 PM" (12-hour, like the rest of the app)
+    closingText = t("report.closedLine", { time: clockTime(closing.countedAt), result: result });
   }
 
   // In the close form: what the whole drawer should have = starting change + cash expected
@@ -327,11 +333,6 @@ export default function TodayScreen() {
       });
     }
     return bars;
-  }
-
-  // Busy hours: the same 2-hour blocks as Insights (src/busyHours.ts)
-  async function loadHours(): Promise<Bar[]> {
-    return busyHourBars(await getSalesByHour(db));
   }
 
   // The ⓘ button: the explanations, only when asked for
@@ -424,18 +425,20 @@ export default function TodayScreen() {
           ) : (
             <Text style={styles.heroSub}>{t("report.afterExpenses", { amount: formatPeso(totals.expenses) })}</Text>
           )}
-          <View style={styles.heroMiniRow}>
-            <View style={styles.heroMini}>
-              <Text style={styles.heroMiniLabel}>{t("report.totalSales")}</Text>
-              <Text style={styles.heroMiniValue}>{formatPeso(totals.pesos)}</Text>
-              <Text style={styles.heroMiniSub}>{t("report.itemsCount", { count: totals.items, sales: totals.sales })}</Text>
+          {quietDay ? null : (
+            <View style={styles.heroMiniRow}>
+              <View style={styles.heroMini}>
+                <Text style={styles.heroMiniLabel}>{t("report.totalSales")}</Text>
+                <Text style={styles.heroMiniValue}>{formatPeso(totals.pesos)}</Text>
+                <Text style={styles.heroMiniSub}>{t("report.itemsCount", { count: totals.items, sales: totals.sales })}</Text>
+              </View>
+              <View style={styles.heroMini}>
+                <Text style={styles.heroMiniLabel}>{isToday ? t("report.cashDrawer") : t("report.cashIn")}</Text>
+                <Text style={styles.heroMiniValue}>{formatPeso(totals.cashExpected)}</Text>
+                <Text style={styles.heroMiniSub}>{t("report.cashSub")}</Text>
+              </View>
             </View>
-            <View style={styles.heroMini}>
-              <Text style={styles.heroMiniLabel}>{isToday ? t("report.cashDrawer") : t("report.cashIn")}</Text>
-              <Text style={styles.heroMiniValue}>{formatPeso(totals.cashExpected)}</Text>
-              <Text style={styles.heroMiniSub}>{t("report.cashSub")}</Text>
-            </View>
-          </View>
+          )}
         </Gradient>
       </Animated.View>
 
@@ -493,16 +496,7 @@ export default function TodayScreen() {
         </View>
       </Animated.View>
 
-      {/* Busy hours (last 30 days) */}
-      {hours.some((bar) => bar.value > 0) ? (
-        <Animated.View entering={FadeInDown.delay(180).duration(260)} style={styles.card}>
-          <Text style={styles.cardTitle}>{t("report.busyHours")}</Text>
-          <Text style={styles.chartLine}>{t("report.busiestLine", { range: busiestRange(hours) ?? "" })}</Text>
-          <View style={styles.gapTop}>
-            <BarChart bars={hours} money={false} />
-          </View>
-        </Animated.View>
-      ) : null}
+      {/* (Busy hours moved to Insights only: it's about the shop's pattern, not about today) */}
 
       {/* Shortcuts */}
       <View style={styles.linkRow}>
@@ -534,10 +528,7 @@ export default function TodayScreen() {
 
       {/* What each wallet has now (only wallets that were set) */}
       {Object.keys(walletBalances).length > 0 ? (
-        <View style={styles.walletCard}>
-          <Text style={styles.walletTitle}>{t("services.walletsTitle")}</Text>
-          <WalletLine balances={walletBalances} textStyle={styles.walletText} />
-        </View>
+        <WalletTiles balances={walletBalances} />
       ) : null}
 
       {/* Expenses in this period */}
@@ -566,6 +557,7 @@ export default function TodayScreen() {
             title={closing !== null ? "Close again" : "Close the day"}
             cartoon="close-day"
             color="orange"
+            outline={closing !== null} // already closed: a calm outline, not a loud button
             size="small"
             onPress={openClose}
           />
@@ -634,17 +626,22 @@ export default function TodayScreen() {
         </View>
       ) : null}
 
-      <Text style={styles.listTitle}>{t("report.bestSellers")}</Text>
+      {/* Hidden while there's nothing to list on a quiet day (Sarry already said so above) */}
+      {shownProducts.length > 0 || !isToday ? (
+        <Text style={styles.listTitle}>{showWeekProducts ? t("report.bestSellersWeek") : t("report.bestSellers")}</Text>
+      ) : null}
     </View>
   );
 
   return (
     <View style={styles.screen}>
       <FlatList
-        data={byProduct}
+        data={shownProducts}
         keyExtractor={(item) => item.productId.toString()}
         ListHeaderComponent={header}
-        ListEmptyComponent={<EmptyState icon="bar-chart-outline" title={t("empty.noSalesTitle")} message={t("empty.noSalesMessage")} />}
+        ListEmptyComponent={
+          isToday ? null : <EmptyState icon="bar-chart-outline" title={t("empty.noSalesTitle")} message={t("empty.noSalesMessage")} />
+        }
         contentContainerStyle={styles.content}
         renderItem={({ item, index }) => (
           <Animated.View entering={listFade(index)} style={styles.row}>
@@ -785,22 +782,6 @@ function CloseMark(props: { burst: number }) {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
-    walletCard: {
-      gap: 4,
-      padding: 12,
-      borderRadius: radius.medium,
-      backgroundColor: colors.card,
-      ...cardShadow,
-    },
-    walletTitle: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.textSoft,
-    },
-    walletText: {
-      fontSize: font(14),
-      color: colors.text,
-    },
     closeMark: {
       width: 28,
       height: 28,

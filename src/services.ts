@@ -7,10 +7,67 @@ export type ServiceKind = "cashin" | "cashout" | "load";
 // The wallets: GCash and Maya, and one load balance per SIM provider (2026-11-05).
 // "load" is the old single Load SIM balance: it stays so nothing already saved
 // breaks, and shows only while it has a balance.
-export type ServiceWallet = "gcash" | "maya" | "load_globe" | "load_smart" | "load_dito" | "load";
+// 2026-11-06: four more e-wallets a store may handle (GoTyme, ShopeePay, Coins.ph,
+// GrabPay). They only count for cash-in, cash-out, load and the balance: "paid
+// by" on a sale or utang is still cash / GCash / Maya.
+export type ServiceWallet =
+  | "gcash"
+  | "maya"
+  | "gotyme"
+  | "shopeepay"
+  | "coins"
+  | "grabpay"
+  | "load_globe"
+  | "load_smart"
+  | "load_dito"
+  | "load"
+  | `custom_${number}`; // a wallet the owner named: "custom_1", "custom_2"...
 
+// GCash and Maya always show. The extra wallets show once their balance is set;
+// until then they wait behind "+ Add a wallet".
 export const MONEY_WALLETS: ServiceWallet[] = ["gcash", "maya"];
+export const EXTRA_WALLETS: ServiceWallet[] = ["gotyme", "shopeepay", "coins", "grabpay"];
 export const LOAD_PROVIDERS: ServiceWallet[] = ["load_globe", "load_smart", "load_dito"];
+
+// Every wallet in the order they are listed (Home, Report, the sheet)
+export const WALLET_ORDER: ServiceWallet[] = [...MONEY_WALLETS, ...EXTRA_WALLETS, ...LOAD_PROVIDERS, "load"];
+
+// A wallet the owner named themselves (BDO, Palawan, PayPal...). Its name is
+// saved with its balance (db.ts, wallets.name).
+export function isCustomWallet(wallet: string): boolean {
+  return wallet.startsWith("custom_");
+}
+
+// The id for the next own-named wallet: custom_1, then custom_2...
+// `existing` = the ids already saved (the keys of getWalletBalances).
+export function nextCustomWallet(existing: string[]): ServiceWallet {
+  let highest = 0;
+  for (const id of existing) {
+    if (isCustomWallet(id)) {
+      const number = parseInt(id.slice("custom_".length), 10);
+      if (!isNaN(number) && number > highest) {
+        highest = number;
+      }
+    }
+  }
+  return `custom_${highest + 1}`;
+}
+
+// The wallets that have a balance, in the order they are listed: the built-in
+// ones as in WALLET_ORDER, the own-named ones after the extra e-wallets (oldest first).
+export function walletsInOrder(balances: Record<string, unknown>): string[] {
+  const customs = Object.keys(balances)
+    .filter(isCustomWallet)
+    .sort((a, b) => parseInt(a.slice(7), 10) - parseInt(b.slice(7), 10));
+  const order: string[] = [];
+  for (const id of WALLET_ORDER) {
+    order.push(id);
+    if (id === "grabpay") {
+      order.push(...customs); // right after the last built-in e-wallet
+    }
+  }
+  return order.filter((id) => balances[id] !== undefined);
+}
 
 // Every load balance (the three providers, and the old one) starts with "load"
 export function isLoadWallet(wallet: string): boolean {
@@ -19,12 +76,28 @@ export function isLoadWallet(wallet: string): boolean {
 
 // The name shown for a wallet. Brand names are the same in every language;
 // only the old "Load SIM" needs a translated word (pass it in).
-export function walletName(wallet: string, oldLoadName: string): string {
+// `customName` = the saved name of an own-named wallet (balances[id].name).
+export function walletName(wallet: string, oldLoadName: string, customName?: string | null): string {
+  if (isCustomWallet(wallet)) {
+    return customName !== undefined && customName !== null && customName !== "" ? customName : "?";
+  }
   if (wallet === "gcash") {
     return "GCash";
   }
   if (wallet === "maya") {
     return "Maya";
+  }
+  if (wallet === "gotyme") {
+    return "GoTyme";
+  }
+  if (wallet === "shopeepay") {
+    return "ShopeePay";
+  }
+  if (wallet === "coins") {
+    return "Coins.ph";
+  }
+  if (wallet === "grabpay") {
+    return "GrabPay";
   }
   if (wallet === "load_globe") {
     return "Globe";

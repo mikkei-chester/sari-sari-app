@@ -1,13 +1,13 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
-import Card from "@/components/Card";
 import KeyboardSafe from "@/components/KeyboardSafe";
+import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import Shake from "@/components/Shake";
 import { addExpense, deleteWithUndo, Expense, getExpenses, putBack } from "@/db";
@@ -15,6 +15,40 @@ import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { showUndo } from "@/undo";
+
+// The quick reasons shown as chips. Each one is [translation key, what gets typed in the box].
+// The typed words stay the same in every language (they are store words).
+const CHIPS = [
+  { key: "expensesScreen.chipKuryente" as const, word: "Kuryente" },
+  { key: "expensesScreen.chipTubig" as const, word: "Tubig" },
+  { key: "expensesScreen.chipYelo" as const, word: "Yelo" },
+  { key: "expensesScreen.chipGas" as const, word: "Gas" },
+  { key: "expensesScreen.chipTransport" as const, word: "Transport" },
+  { key: "expensesScreen.chipPlastik" as const, word: "Plastik" },
+  { key: "expensesScreen.chipLoad" as const, word: "Load" },
+];
+
+// One item of the list: either a day title ("Today") or an expense row.
+type ListItem = { kind: "day"; id: string; label: string } | { kind: "expense"; id: string; expense: Expense };
+
+// A Date turned into "2026-11-06" (local time), the same shape as the start of spentAt.
+function dayKey(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return date.getFullYear() + "-" + month + "-" + day;
+}
+
+// "2026-11-06 14:05:00" → "2:05 PM"
+function niceTime(spentAt: string): string {
+  const hour24 = parseInt(spentAt.slice(11, 13), 10);
+  const minutes = spentAt.slice(14, 16);
+  if (isNaN(hour24)) {
+    return "";
+  }
+  const suffix = hour24 >= 12 ? "PM" : "AM";
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return hour12 + ":" + minutes + " " + suffix;
+}
 
 // This file is the route "/expenses": what the store spends (kuryente, transport...).
 export default function ExpensesScreen() {
@@ -49,6 +83,55 @@ export default function ExpensesScreen() {
       loadExpenses();
     }, [])
   );
+
+  // Totals for the hero card, worked out from the list we already loaded
+  const totals = useMemo(() => {
+    const now = new Date();
+    const todayKey = dayKey(now);
+    const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+    const weekKey = dayKey(weekStart);
+    let today = 0;
+    let week = 0;
+    for (const expense of expenses) {
+      const day = expense.spentAt.slice(0, 10);
+      if (day === todayKey) {
+        today += expense.amount;
+      }
+      if (day >= weekKey) {
+        week += expense.amount;
+      }
+    }
+    return { today, week };
+  }, [expenses]);
+
+  // The list with a day title before each new day
+  const items = useMemo(() => {
+    const now = new Date();
+    const todayKey = dayKey(now);
+    const yesterdayKey = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    const result: ListItem[] = [];
+    let lastDay = "";
+    for (const expense of expenses) {
+      const day = expense.spentAt.slice(0, 10);
+      if (day !== lastDay) {
+        let label = "";
+        if (day === todayKey) {
+          label = t("expensesScreen.today");
+        } else if (day === yesterdayKey) {
+          label = t("expensesScreen.yesterday");
+        } else {
+          const year = parseInt(day.slice(0, 4), 10);
+          const month = parseInt(day.slice(5, 7), 10);
+          const date = parseInt(day.slice(8, 10), 10);
+          label = new Date(year, month - 1, date).toLocaleDateString("en-PH", { month: "short", day: "numeric" });
+        }
+        result.push({ kind: "day", id: "day-" + day, label });
+        lastDay = day;
+      }
+      result.push({ kind: "expense", id: "e-" + expense.id, expense });
+    }
+    return result;
+  }, [expenses, t]);
 
   async function handleAdd() {
     const cleanDescription = description.trim();
@@ -90,10 +173,41 @@ export default function ExpensesScreen() {
     }
   }
 
-  return (
-    <KeyboardSafe style={styles.screen}>
-      <Card>
+  // Tapping a chip types its word in the box (tap it again to clear it)
+  function pickChip(word: string) {
+    setDescription(description === word ? "" : word);
+    setDescBad(null);
+  }
+
+  // Everything above the list: the total, then the new-expense form
+  const header = (
+    <View>
+      <View style={styles.hero}>
+        <Text style={styles.heroLabel}>{t("expensesScreen.spentToday")}</Text>
+        <Money value={totals.today} size={32} color={colors.darkRed} countUp smallCents />
+        <Text style={styles.heroSub}>{t("expensesScreen.thisWeek", { amount: formatPeso(totals.week) })}</Text>
+      </View>
+
+      <View style={styles.formCard}>
         <Text style={styles.cardTitle}>{t("expensesScreen.new")}</Text>
+        <Text style={styles.hint}>{t("expensesScreen.quickPick")}</Text>
+        <View style={styles.chipRow}>
+          {CHIPS.map((chip) => {
+            const picked = description === chip.word;
+            return (
+              <Pressable
+                key={chip.word}
+                onPress={() => pickChip(chip.word)}
+                style={({ pressed }) => [styles.chip, picked ? styles.chipPicked : null, pressed ? styles.pressed : null]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: picked }}
+              >
+                <Text style={[styles.chipText, picked ? styles.chipTextPicked : null]}>{t(chip.key)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
         <Shake trigger={descBad !== null ? descBad.count : 0}>
           <TextInput
             style={[styles.input, descBad !== null ? { borderColor: colors.red } : null]}
@@ -107,6 +221,7 @@ export default function ExpensesScreen() {
           />
         </Shake>
         {descBad !== null ? <Text style={styles.badText}>{descBad.message}</Text> : null}
+
         <View style={styles.row}>
           <Shake trigger={amountBad !== null ? amountBad.count : 0} style={styles.amountInput}>
             <TextInput
@@ -121,9 +236,10 @@ export default function ExpensesScreen() {
               }}
             />
           </Shake>
-          <Button title={t("expensesScreen.add")} mIcon="add" color="red" style={styles.gapLeft} onPress={handleAdd} />
+          <Button title={t("expensesScreen.add")} mIcon="add" color="blue" style={styles.gapLeft} onPress={handleAdd} />
         </View>
         {amountBad !== null ? <Text style={styles.badText}>{amountBad.message}</Text> : null}
+
         <View style={styles.switchRow}>
           <Text style={styles.switchText}>
             {t("expensesScreen.fromDrawer")}{"\n"}
@@ -136,31 +252,43 @@ export default function ExpensesScreen() {
             thumbColor={colors.white}
           />
         </View>
-      </Card>
+      </View>
 
       <Text style={styles.sectionTitle}>{t("expensesScreen.recent")}</Text>
       <Text style={styles.hint}>{t("expensesScreen.tapDelete")}</Text>
+    </View>
+  );
+
+  return (
+    <KeyboardSafe style={styles.screen}>
       <FlatList
-        data={expenses}
-        keyExtractor={(item) => item.id.toString()}
+        data={items}
+        keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={header}
         ListEmptyComponent={<EmptyState mascot="cash" icon="receipt-outline" title={t("empty.expensesTitle")} message={t("empty.expensesMessage")} />}
-        renderItem={({ item }) => (
-          <Pressable
-            style={({ pressed }) => [styles.listRow, pressed ? styles.pressed : null]}
-            onPress={() => askPin(() => deleteIt(item))}
-            accessibilityRole="button"
-          >
-            <View style={styles.listText}>
-              <Text style={styles.description}>{item.description}</Text>
-              <Text style={styles.date}>
-                {item.spentAt.slice(0, 16)}
-                {item.fromDrawer ? " · from drawer" : " · own money"}
-              </Text>
-            </View>
-            <Text style={styles.amount}>−{formatPeso(item.amount)}</Text>
-          </Pressable>
-        )}
+        contentContainerStyle={styles.listContent}
+        renderItem={({ item }) => {
+          if (item.kind === "day") {
+            return <Text style={styles.dayTitle}>{item.label}</Text>;
+          }
+          const expense = item.expense;
+          const source = expense.fromDrawer ? t("expensesScreen.fromDrawerShort") : t("expensesScreen.ownMoneyShort");
+          return (
+            <Pressable
+              style={({ pressed }) => [styles.listRow, pressed ? styles.pressed : null]}
+              onPress={() => askPin(() => deleteIt(expense))}
+              accessibilityRole="button"
+            >
+              <View style={styles.listText}>
+                <Text style={styles.description}>{expense.description}</Text>
+                <Text style={styles.date}>{t("expensesScreen.rowMeta", { time: niceTime(expense.spentAt), source })}</Text>
+              </View>
+              <Text style={styles.amount}>−{formatPeso(expense.amount)}</Text>
+            </Pressable>
+          );
+        }}
       />
       {pinModal}
     </KeyboardSafe>
@@ -171,7 +299,35 @@ function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
       flex: 1,
+      paddingHorizontal: 16,
+      paddingTop: 12,
+    },
+    listContent: {
+      paddingBottom: 24,
+    },
+    // The total at the top: a soft red card (money going out)
+    hero: {
+      backgroundColor: colors.redBg,
+      borderRadius: radius.large,
       padding: 16,
+      marginBottom: 12,
+    },
+    heroLabel: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
+    heroSub: {
+      marginTop: 2,
+      fontSize: font(13),
+      color: colors.textSoft,
+    },
+    formCard: {
+      backgroundColor: colors.card,
+      borderRadius: radius.large,
+      padding: 14,
+      marginBottom: 16,
+      ...cardShadow,
     },
     // The reason under a wrong box, in red
     badText: {
@@ -179,6 +335,33 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(12),
       fontFamily: fonts.label,
       color: colors.red,
+    },
+    chipRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      marginTop: 8,
+      marginBottom: 10,
+    },
+    chip: {
+      minHeight: 40,
+      justifyContent: "center",
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    chipPicked: {
+      backgroundColor: colors.greenBg,
+      borderColor: colors.green,
+    },
+    chipText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    chipTextPicked: {
+      color: colors.green,
     },
     input: {
       color: colors.text,
@@ -200,7 +383,7 @@ function makeStyles({ colors, font }: Theme) {
     switchRow: {
       flexDirection: "row",
       alignItems: "center",
-      marginTop: 8,
+      marginTop: 10,
     },
     switchText: {
       color: colors.text, // dark mode: never the default black
@@ -210,6 +393,14 @@ function makeStyles({ colors, font }: Theme) {
     hint: {
       fontSize: font(12),
       color: colors.textMuted,
+    },
+    // A day title like "Today" above its rows
+    dayTitle: {
+      marginTop: 12,
+      marginBottom: 6,
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
     },
     listRow: {
       flexDirection: "row",
@@ -227,7 +418,6 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(16),
       fontFamily: fonts.label,
       color: colors.text,
-      marginBottom: 8,
     },
     sectionTitle: {
       fontSize: font(18),

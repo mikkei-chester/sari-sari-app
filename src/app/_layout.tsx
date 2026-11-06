@@ -95,6 +95,7 @@ function AppStack() {
         <Stack.Screen name="backup" options={{ title: t("titles.backup") }} />
         <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />
         <Stack.Screen name="security" options={{ title: t("titles.security") }} />
+        <Stack.Screen name="snap-settings" options={{ title: t("titles.snapSettings") }} />
         <Stack.Screen name="catalogue" options={{ title: t("titles.catalogue") }} />
         <Stack.Screen name="shopping-list" options={{ title: t("titles.shopping") }} />
         <Stack.Screen name="alerts" options={{ title: t("titles.alerts") }} />

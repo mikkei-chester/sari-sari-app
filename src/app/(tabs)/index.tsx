@@ -1,4 +1,4 @@
-import { Href, router, useFocusEffect, useScrollToTop } from "expo-router";
+import { router, useFocusEffect, useScrollToTop } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,7 +28,6 @@ import { keyTap, scanError } from "@/feedback";
 import { autoBackupIfDue } from "@/backup";
 import { packWord, RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
-import { getSetupSteps, SetupStep } from "@/setupChecklist";
 import { useAppLock } from "@/components/AppLock";
 import { TourStep } from "@/components/Tour";
 import { closeTour, openTour, setTourTarget } from "@/tour";
@@ -139,6 +138,14 @@ const RUNNING_MS = 45000;
 const HOME_PRODUCT_LIMIT = 12;
 const HOME_TILES = 5;
 
+// The bell button and its red dot. The dot's place is worked out from these
+// two sizes (see bellDot in the styles), so changing a size moves the dot too.
+const BELL_SIZE = 42;
+const BELL_DOT_SIZE = 10;
+// From the corner of the bell's inside box to where the dot's top-left must be,
+// so the dot's centre is on the rim at 45°: r × (1 − cos 45°) − dot ÷ 2
+const bellDotOffset = ((BELL_SIZE - 2) / 2) * (1 - Math.SQRT1_2) - BELL_DOT_SIZE / 2;
+
 // Loose items (ice, kakanin) sold by peso amount: the quick amounts, in pesos
 const AMOUNT_CHIPS = [5, 10, 20, 50];
 
@@ -176,7 +183,10 @@ const CLOSE_CARD_HOUR = 17; // 5 PM
 function Tile(props: TileProps) {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
-  const tone = toneColors(colors, props.tone);
+  // Every tile (Home and the All tools sheet) uses one quiet grey for its
+  // icon square: the cartoon brings the color, so a tile isn't two layers of
+  // color (it was too loud in the dark). The count bubble keeps its own color.
+  const tone = toneColors(colors, "grey");
   const showCount = props.count !== undefined && props.count > 0;
   return (
     // The fade-in is on this wrapper; the press-shrink is on the tile inside
@@ -361,7 +371,7 @@ function CardHoldMenu(props: CardHoldMenuProps) {
 
 // A product's picture: the photo, or (no photo / the file is missing, e.g.
 // after a restore) its category's cartoon icon on a soft colored tile.
-// Products in the same category get the same color.
+// The tile is a quiet grey; the cartoon is the color.
 // size = the width; height = only when it isn't a square (the grid's 4:3)
 function Thumb(props: { photo: string | null; name: string; category: string | null; size: number; height?: number }) {
   const { colors } = useTheme();
@@ -369,7 +379,10 @@ function Thumb(props: { photo: string | null; name: string; category: string | n
   const [broken, setBroken] = useState(false); // true after the picture failed to load
   const height = props.height ?? props.size;
   const box = { width: props.size, height: height };
-  const tone = toneColors(colors, toneForName(props.category ?? props.name));
+  // One quiet grey for every product tile: the category cartoon brings the
+  // color. (A different tint per category made a grid of photoless products
+  // look like a patchwork; toneForName is no longer used here.)
+  const tone = toneColors(colors, "grey");
   if (props.photo !== null && !broken) {
     return (
       // The category's soft color sits UNDER the photo, so while the file is
@@ -784,10 +797,6 @@ export default function Index() {
   const [closedState, setClosedState] = useState<ClosedState>({ closed: false, until: null });
   // Has today's drawer been counted (the day closed)? For the evening card
   const [closedToday, setClosedToday] = useState(false);
-  // "Finish setting up Sarry": the steps, the sheet, and whether the card is hidden
-  const [setupSteps, setSetupSteps] = useState<SetupStep[]>([]);
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [setupHidden, setSetupHidden] = useState(true); // true until loaded (no flash)
   // The feature tour, and the parts of Home it lights up (they register
   // themselves in src/tour.ts so the tour can measure them)
   // tourWanted = it should show; it only really shows while Sarry is NOT
@@ -912,9 +921,8 @@ export default function Index() {
         getSalesByProduct(db, 30), // for the Best sellers order
         getWalletBalances(db),
       ]);
-      const steps = await getSetupSteps(db, allProducts);
       // The settings Home uses (each is text, or null if never set)
-      const [hideText, storeText, goalText, homeText, moneyText, tilesText, sortText, setupText] = await Promise.all([
+      const [hideText, storeText, goalText, homeText, moneyText, tilesText, sortText] = await Promise.all([
         getSetting(db, "hide_money"),
         getSetting(db, "store_name"),
         getSetting(db, "daily_goal"),
@@ -922,7 +930,6 @@ export default function Index() {
         getSetting(db, "home_show_money"),
         getSetting(db, "home_show_tiles"),
         getSetting(db, "home_sort"),
-        getSetting(db, "setup_card_hidden"),
       ]);
       // { productId: pieces } from the best-sellers list of the last 30 days
       const rank: Record<number, number> = {};
@@ -945,7 +952,6 @@ export default function Index() {
       setWalletBalances(wallets);
       askAboutMissedDays(); // no await: Home doesn't wait for it
       setSalesRank(rank);
-      setSetupSteps(steps);
       setHideMoney(hideText === "1");
       setStoreName(storeText);
       setDailyGoal(goalText !== null ? Number(goalText) : null);
@@ -954,7 +960,6 @@ export default function Index() {
       setShowTiles(tilesText !== "0");
       // Best sellers first unless A–Z was chosen: Home only shows the first few
       setSortBest(sortText !== "az");
-      setSetupHidden(setupText === "1");
       setLoaded(true);
       logSpeed("home", Date.now() - started);
       planReminders(db); // phone reminders with today's numbers (no await)
@@ -1591,29 +1596,12 @@ export default function Index() {
   // what's on Home, change the order here.
   const fastOps: FastOp[] = [
     {
-      icon: "barcode-reader",
-      cartoon: "scan",
-      title: t("home.fastSell"),
-      subtitle: t("home.fastSellSub"),
-      tone: "green",
-      highlight: true,
-      onPress: () => router.push("/sell"),
-    },
-    {
       icon: "add-circle",
       cartoon: "add-product",
       title: t("home.addItem"),
       subtitle: t("home.addItemSub"),
       tone: "blue",
       onPress: () => router.push("/add"),
-    },
-    {
-      icon: "menu-book",
-      cartoon: "utang",
-      title: t("home.tileUtang"),
-      subtitle: t("home.utangSub"),
-      tone: "purple",
-      onPress: () => router.push("/customers"),
     },
     {
       icon: "warning",
@@ -1636,6 +1624,40 @@ export default function Index() {
       },
     },
     {
+      icon: "checklist",
+      cartoon: "shopping-list",
+      title: t("home.shoppingTile"),
+      subtitle: t("home.shoppingSub"),
+      tone: "yellow",
+      onPress: () => router.push("/shopping-list"),
+    },
+    {
+      icon: "receipt-long",
+      cartoon: "expenses",
+      title: t("home.tileExpenses"),
+      subtitle: t("home.expensesSub"),
+      tone: "red",
+      advanced: true,
+      onPress: () => router.push("/expenses"),
+    },
+    {
+      icon: "barcode-reader",
+      cartoon: "scan",
+      title: t("home.fastSell"),
+      subtitle: t("home.fastSellSub"),
+      tone: "green",
+      highlight: true,
+      onPress: () => router.push("/sell"),
+    },
+    {
+      icon: "menu-book",
+      cartoon: "utang",
+      title: t("home.tileUtang"),
+      subtitle: t("home.utangSub"),
+      tone: "purple",
+      onPress: () => router.push("/customers"),
+    },
+    {
       // GCash / Maya cash-in, cash-out and e-load: the quick sheet
       icon: "phone-android",
       cartoon: "phone",
@@ -1655,23 +1677,6 @@ export default function Index() {
           : t("services.walletsTileSet"),
       tone: "green",
       onPress: () => router.push("/services"),
-    },
-    {
-      icon: "checklist",
-      cartoon: "shopping-list",
-      title: t("home.shoppingTile"),
-      subtitle: t("home.shoppingSub"),
-      tone: "yellow",
-      onPress: () => router.push("/shopping-list"),
-    },
-    {
-      icon: "receipt-long",
-      cartoon: "expenses",
-      title: t("home.tileExpenses"),
-      subtitle: t("home.expensesSub"),
-      tone: "red",
-      advanced: true,
-      onPress: () => router.push("/expenses"),
     },
     {
       icon: "photo-library",
@@ -1724,9 +1729,6 @@ export default function Index() {
       onPress: () => router.push({ pathname: "/sell", params: { mode: "price" } }),
     },
   ];
-
-  // How many setup steps are done (the card hides when it's all of them)
-  const setupDone = setupSteps.filter((step) => step.done).length;
 
   // Simple mode: leave out the money/report tools
   const shownOps = simpleMode ? fastOps.filter((op) => op.advanced !== true) : fastOps;
@@ -1858,25 +1860,33 @@ export default function Index() {
           })
         }
       />
-      <Chip
-        label={t("home.chipLowCount", { count: lowProducts.length })}
-        // Red only when something IS low: "Low stock (0)" in red looked like an alarm
-        tone={lowProducts.length > 0 ? "red" : "grey"}
-        active={filter === "low"}
-        onPress={() => pickChip(() => setFilter(filter === "low" ? "all" : "low"))}
-      />
-      <Chip
-        label={t("home.chipLooseCount", { count: looseProducts.length })}
-        tone="grey"
-        active={filter === "loose"}
-        onPress={() => pickChip(() => setFilter(filter === "loose" ? "all" : "loose"))}
-      />
-      <Chip
-        label={t("home.chipNoBarcodeCount", { count: noBarcodeProducts.length })}
-        tone="grey"
-        active={filter === "nobarcode"}
-        onPress={() => pickChip(() => setFilter(filter === "nobarcode" ? "all" : "nobarcode"))}
-      />
+      {/* A filter with nothing in it ("Low stock (0)") says nothing, so it waits
+          until it has something. The one that's switched on stays, so it can be switched off. */}
+      {lowProducts.length > 0 || filter === "low" ? (
+        <Chip
+          label={t("home.chipLowCount", { count: lowProducts.length })}
+          // Red only when something IS low: "Low stock (0)" in red looked like an alarm
+          tone={lowProducts.length > 0 ? "red" : "grey"}
+          active={filter === "low"}
+          onPress={() => pickChip(() => setFilter(filter === "low" ? "all" : "low"))}
+        />
+      ) : null}
+      {looseProducts.length > 0 || filter === "loose" ? (
+        <Chip
+          label={t("home.chipLooseCount", { count: looseProducts.length })}
+          tone="grey"
+          active={filter === "loose"}
+          onPress={() => pickChip(() => setFilter(filter === "loose" ? "all" : "loose"))}
+        />
+      ) : null}
+      {noBarcodeProducts.length > 0 || filter === "nobarcode" ? (
+        <Chip
+          label={t("home.chipNoBarcodeCount", { count: noBarcodeProducts.length })}
+          tone="grey"
+          active={filter === "nobarcode"}
+          onPress={() => pickChip(() => setFilter(filter === "nobarcode" ? "all" : "nobarcode"))}
+        />
+      ) : null}
       {categories.map((name) => (
         <Chip
           key={name}
@@ -2034,15 +2044,17 @@ export default function Index() {
                 <Pressable
                   onPress={() => router.push("/today")}
                   hitSlop={8}
+                  style={styles.hidePill} // the same pill as "Hide" above
                   accessibilityRole="link"
                   accessibilityLabel={t("home.drawerCount")}
                 >
-                  <Text style={styles.drawerLink}>{t("home.drawerCount")} ›</Text>
+                  <Text style={styles.hideText}>{t("home.drawerCount")}</Text>
+                  <Icon name="chevron-right" size={font(15)} color={colors.white} />
                 </Pressable>
                 )}
               </View>
               {/* The wallets: "GCash ₱1,500 · Load SIM ₱80" (only ones set) */}
-              <WalletLine balances={walletBalances} hidden={hideMoney} textStyle={styles.walletLine} />
+              <WalletLine compact balances={walletBalances} hidden={hideMoney} textStyle={styles.walletLine} />
 
               {/* Today's sales | the utang outside: two halves, each a small
                   label, the amount, and a short note UNDER it ("39 items
@@ -2120,25 +2132,8 @@ export default function Index() {
             }}
           />
 
-          {/* "Finish setting up Sarry · 3 of 7": until every step is done (or hidden) */}
-          {!setupHidden && setupSteps.length > 0 && setupDone < setupSteps.length ? (
-            <PressableScale
-              style={styles.setupCard}
-              onPress={() => setSetupOpen(true)}
-              accessibilityLabel={t("setup.cardLabel", { done: setupDone, total: setupSteps.length })}
-            >
-              {/* One slim line + a thin bar (Sarry already greets you just
-                  above, so no second Sarry here) */}
-              <View style={styles.setupTop}>
-                <Text style={[styles.setupTitle, styles.flex1]} numberOfLines={1}>
-                  {t("setup.title")}
-                </Text>
-                <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
-                <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
-              </View>
-              <ProgressBar value={setupDone / setupSteps.length} color={colors.green} track={colors.divider} height={4} />
-            </PressableScale>
-          ) : null}
+          {/* ("Finish setting up Sarry" moved to the More tab, 2026-11-06: it sat between
+              the money and the shortcuts on every visit) */}
 
           {/* Fast operations: the first 5 tiles + "More", 3 per row (Settings can hide them).
               No "FAST OPERATIONS" heading: the tiles say what they are (~30 px more for products) */}
@@ -2656,57 +2651,6 @@ export default function Index() {
 
       {/* The feature tour ("Ipakita ni Sarry") */}
 
-      {/* The setup checklist: each step opens the screen where it's done */}
-      <Sheet visible={setupOpen} title={t("setup.title")} onClose={() => setSetupOpen(false)}>
-        <Text style={styles.setupIntro}>{t("setup.intro")}</Text>
-        <View style={styles.setupBarRow}>
-          <View style={styles.flex1}>
-            <ProgressBar value={setupSteps.length > 0 ? setupDone / setupSteps.length : 0} color={colors.green} track={colors.greyBg} height={8} />
-          </View>
-          <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
-        </View>
-        {setupSteps.map((step) => (
-          <Pressable
-            key={step.key}
-            style={({ pressed }) => [styles.setupRow, pressed ? styles.pressed : null]}
-            onPress={() => {
-              setSetupOpen(false);
-              router.push(step.route as Href);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ checked: step.done }}
-          >
-            <View style={[styles.setupIcon, step.done ? styles.setupIconDone : null]}>
-              {/* Done = a white tick on green; to do = the step's cartoon icon */}
-              {step.done ? (
-                <Icon name="check" size={font(18)} color={colors.white} />
-              ) : (
-                <SarryIcon name={step.icon} size={font(24)} />
-              )}
-            </View>
-            <View style={styles.flex1}>
-              <Text style={[styles.setupStepTitle, step.done ? styles.setupStepDone : null]}>
-                {t(`setup.${step.key}Title`)}
-              </Text>
-              {!step.done ? <Text style={styles.setupStepHint}>{t(`setup.${step.key}Hint`)}</Text> : null}
-            </View>
-            {!step.done ? <Icon name="chevron-right" size={font(20)} color={colors.textMuted} /> : null}
-          </Pressable>
-        ))}
-        <Pressable
-          style={styles.setupHide}
-          onPress={() => {
-            setSetupOpen(false);
-            setSetupHidden(true);
-            setSetting(db, "setup_card_hidden", "1").catch((error) => console.log("Couldn't hide:", error));
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-        >
-          <Text style={styles.setupHideText}>{t("setup.hide")}</Text>
-        </Pressable>
-      </Sheet>
-
       {/* The More tile: every fast operation, same big tiles */}
       <MoreOpsSheet ops={shownOps} openRef={openMoreRef} />
       {/* GCash & load: saved → the drawer reloads, with UNDO */}
@@ -2729,84 +2673,6 @@ export default function Index() {
 // they look.
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
-    setupCard: {
-      gap: 8,
-      paddingVertical: 10,
-      paddingLeft: 14,
-      paddingRight: 8,
-      marginBottom: 12,
-      borderRadius: radius.large,
-      backgroundColor: colors.card,
-      ...cardShadow,
-    },
-    setupTop: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-    },
-    setupTitle: {
-      fontSize: font(14),
-      fontFamily: fonts.label,
-      color: colors.text,
-    },
-    setupBarRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-    },
-    setupCount: {
-      fontSize: font(12),
-      fontFamily: fonts.label,
-      color: colors.green,
-    },
-    setupIntro: {
-      fontSize: font(14),
-      fontFamily: fonts.body,
-      color: colors.textSoft,
-      marginBottom: 10,
-    },
-    setupRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
-    },
-    setupIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: colors.greenBg,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    setupIconDone: {
-      backgroundColor: colors.green,
-    },
-    setupStepTitle: {
-      fontSize: font(15),
-      fontFamily: fonts.bodySemibold,
-      color: colors.text,
-    },
-    setupStepDone: {
-      color: colors.textMuted,
-      textDecorationLine: "line-through",
-    },
-    setupStepHint: {
-      fontSize: font(12),
-      fontFamily: fonts.body,
-      color: colors.textMuted,
-    },
-    setupHide: {
-      alignSelf: "center",
-      marginTop: 14,
-    },
-    setupHideText: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.textMuted,
-    },
     screen: {
       flex: 1,
     },
@@ -2862,22 +2728,26 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 2,
     },
     bell: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
+      width: BELL_SIZE,
+      height: BELL_SIZE,
+      borderRadius: BELL_SIZE / 2,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
       alignItems: "center",
       justifyContent: "center",
     },
+    // Worked out from the bell's size, not guessed: the dot's centre sits on
+    // the bell's rim at the 45° (top-right) point. A square corner would put
+    // it outside a round bell. (The bell has a 1 px border, so the room
+    // inside is BELL_SIZE − 2.)
     bellDot: {
       position: "absolute",
-      top: 0,
-      right: 1,
-      width: 10,
-      height: 10,
-      borderRadius: 5,
+      top: bellDotOffset,
+      right: bellDotOffset,
+      width: BELL_DOT_SIZE,
+      height: BELL_DOT_SIZE,
+      borderRadius: BELL_DOT_SIZE / 2,
       borderWidth: 1.5,
       borderColor: colors.background,
       backgroundColor: colors.red,
@@ -2993,12 +2863,6 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 4,
       color: colors.white,
       opacity: 0.9,
-    },
-    drawerLink: {
-      fontSize: font(12),
-      fontFamily: fonts.label,
-      color: colors.white,
-      textDecorationLine: "underline",
     },
     miniRow: {
       flexDirection: "row",
@@ -3207,9 +3071,11 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.text,
     },
     tileSubtitle: {
-      fontSize: font(10),
+      // Only the big tiles (All tools sheet) show this line: a size up and
+      // textSoft, so it reads on the dark card and in bright light
+      fontSize: font(11),
       fontFamily: fonts.body,
-      color: colors.textMuted,
+      color: colors.textSoft,
       marginTop: 1,
     },
     // Compact tiles: the bubble on the tile's outer corner (inside, it would

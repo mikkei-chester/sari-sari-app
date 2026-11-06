@@ -24,7 +24,9 @@ import {
   addShoppingItem,
   deleteWithUndo,
   getAllProducts,
+  getSetting,
   getShoppingList,
+  setSetting,
   restockBoughtShopping,
   saveShoppingTrip,
   setShoppingByPack,
@@ -103,11 +105,20 @@ export default function ShoppingListScreen() {
   // A wrong price in the price sheet: the box shakes and says why
   const [sheetPriceBad, setSheetPriceBad] = useState<{ message: string; count: number } | null>(null);
 
+  // The trip's budget (null = none set), kept in the settings table
+  const [budget, setBudget] = useState<number | null>(null);
+  const [budgetOpen, setBudgetOpen] = useState(false);
+  const [budgetText, setBudgetText] = useState("");
+  const [budgetBad, setBudgetBad] = useState<{ message: string; count: number } | null>(null);
+
   async function load() {
     try {
       await waitForSaves(); // "Add as product" may still be saving
       const list = await getShoppingList(db);
       setItems(list);
+      const savedBudget = await getSetting(db, "shopping_budget");
+      const budgetNumber = savedBudget !== null ? parsePeso(savedBudget) : NaN;
+      setBudget(isNaN(budgetNumber) || budgetNumber <= 0 ? null : budgetNumber);
       // Low products that aren't on the list (not bought) yet
       const products = await getAllProducts(db);
       const listed = list.filter((item) => !item.checked && item.productId !== null).map((item) => item.productId);
@@ -254,6 +265,14 @@ export default function ShoppingListScreen() {
     setPriceText(item.priceEach !== null ? String(Math.round(item.priceEach * size * 100) / 100) : "");
   }
 
+  // The "N items have no price yet" line: open the first one still to buy
+  function openFirstUnpriced() {
+    const first = items.find((item) => !item.checked && item.priceEach === null);
+    if (first !== undefined) {
+      openPrice(first);
+    }
+  }
+
   async function savePrice(price: number | null) {
     if (priceItem === null) {
       return;
@@ -277,6 +296,34 @@ export default function ShoppingListScreen() {
     // and the trip history stay the same). 4 decimals so ₱500 ÷ 24 stays ₱500.
     const size = priceItem !== null ? packSizeOf(priceItem) ?? 1 : 1;
     savePrice(Math.round((price / size) * 10000) / 10000);
+  }
+
+  // ─── The budget sheet ───────────────────────────────────────────────
+
+  function openBudget() {
+    setBudgetText(budget !== null ? String(budget) : "");
+    setBudgetBad(null);
+    setBudgetOpen(true);
+  }
+
+  // amount = a number to keep, or null to take the budget away
+  async function saveBudget(amount: number | null) {
+    try {
+      await setSetting(db, "shopping_budget", amount !== null ? String(amount) : null);
+      setBudget(amount);
+      setBudgetOpen(false);
+    } catch (error) {
+      sarryError(error);
+    }
+  }
+
+  function handleSaveBudget() {
+    const amount = parsePeso(budgetText);
+    if (isNaN(amount) || amount <= 0) {
+      setBudgetBad((before) => ({ message: t("shopping.badBudget"), count: before === null ? 1 : before.count + 1 }));
+      return;
+    }
+    saveBudget(amount);
   }
 
   // A bought thing that isn't a product yet → the Add product form, filled
@@ -386,6 +433,16 @@ export default function ShoppingListScreen() {
   const toStockCount = boughtNotStocked.length + newBought.length;
   const boughtCount = items.filter((item) => item.checked).length;
 
+  // Budget: everything on the list that has a price (bought or not) against it
+  const tripCost = toSpend + spent;
+  const overBudget = budget !== null && tripCost > budget;
+  let budgetWords = t("shopping.setBudget");
+  if (budget !== null) {
+    budgetWords = overBudget
+      ? t("shopping.budgetOver", { over: formatPeso(tripCost - budget), budget: formatPeso(budget) })
+      : t("shopping.budgetLeft", { left: formatPeso(budget - tripCost), budget: formatPeso(budget) });
+  }
+
   const header = (
     <View>
       {/* Sarry's tip, the first time only. Inside the list, so it scrolls
@@ -403,16 +460,46 @@ export default function ShoppingListScreen() {
             <Text style={styles.topSub}>{t("shopping.itemsLeft", { count: toBuy.length })}</Text>
           </View>
         </View>
+        {/* The budget: tap to set or change it. Over budget = a warm pill
+            (words say it too, so it's not color alone) */}
+        <Pressable
+          style={[styles.budgetPill, overBudget ? styles.budgetPillOver : null]}
+          onPress={openBudget}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={budgetWords}
+        >
+          <View style={styles.budgetDisc}>
+            <SarryIcon name="cash" size={font(16)} />
+          </View>
+          <Text
+            style={[styles.budgetText, overBudget ? styles.budgetTextOver : null]}
+            numberOfLines={2}
+          >
+            {budgetWords}
+          </Text>
+          <Icon name="chevron-right" size={font(16)} color={overBudget ? colors.orange : colors.white} />
+        </Pressable>
         {spent > 0 || noPrice > 0 ? (
           <View style={styles.topExtra}>
             {spent > 0 ? (
               <Text style={styles.topExtraText}>{t("shopping.spentSoFar", { amount: formatPeso(spent) })}</Text>
             ) : null}
             {noPrice > 0 ? (
-              <View style={styles.noPriceRow}>
-                <Icon name="info" size={font(14)} color={colors.white} />
-                <Text style={styles.topExtraText}>{t("shopping.noPriceCount", { count: noPrice })}</Text>
-              </View>
+              // Tap = the price sheet of the first item that has no price yet
+              <Pressable
+                style={styles.noPriceRow}
+                onPress={openFirstUnpriced}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t("shopping.noPriceCount", { count: noPrice })}
+              >
+                <View style={styles.budgetDisc}>
+                  <SarryIcon name="price-check" size={font(16)} />
+                </View>
+                <Text style={[styles.topExtraText, styles.flex1]}>{t("shopping.noPriceCount", { count: noPrice })}</Text>
+                <Icon name="chevron-right" size={font(16)} color={colors.white} />
+              </Pressable>
             ) : null}
           </View>
         ) : null}
@@ -540,7 +627,7 @@ export default function ShoppingListScreen() {
 
                 <View style={styles.flex1}>
                 <Pressable onLongPress={() => deleteItem(item)} onPress={() => toggle(item)} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }}>
-                  <StrikeText text={item.name} struck={item.checked} style={[styles.name, item.checked ? styles.nameChecked : null]} />
+                  <StrikeText text={item.name} struck={item.checked} lines={2} style={[styles.name, item.checked ? styles.nameChecked : null]} />
                   <Text style={[styles.sub, item.stocked ? styles.subStocked : null]} numberOfLines={1}>
                     {item.stocked
                       ? t("shopping.inStock")
@@ -683,6 +770,29 @@ export default function ShoppingListScreen() {
         <Button title={t("shopping.add")} mIcon="playlist-add" color="green" outline style={styles.gapTop} onPress={handleAddTyped} />
       </Sheet>
 
+      {/* The budget for this trip */}
+      <Sheet visible={budgetOpen} title={t("shopping.budgetTitle")} onClose={() => setBudgetOpen(false)}>
+        <Text style={styles.priceHint}>{t("shopping.budgetHint")}</Text>
+        <Input
+          label={t("shopping.budgetLabel")}
+          prefix="₱"
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          value={budgetText}
+          onChangeText={(text) => {
+            setBudgetText(text);
+            setBudgetBad(null);
+          }}
+          shake={budgetBad !== null ? budgetBad.count : 0}
+          error={budgetBad !== null ? budgetBad.message : null}
+          autoFocus
+        />
+        <Button title={t("shopping.saveBudget")} mIcon="check" color="green" style={styles.gapTop} onPress={handleSaveBudget} />
+        {budget !== null ? (
+          <Button title={t("shopping.clearBudget")} color="grey" outline style={styles.gapTop} onPress={() => saveBudget(null)} />
+        ) : null}
+      </Sheet>
+
       {/* The price of one list item */}
       <Sheet
         visible={priceItem !== null}
@@ -804,6 +914,40 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.title,
       color: colors.white,
     },
+    // The budget line on the green card
+    budgetPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 8,
+      marginTop: 12,
+      minHeight: 36,
+      paddingVertical: 5,
+      paddingLeft: 6,
+      paddingRight: 10,
+      borderRadius: 999,
+      backgroundColor: "rgba(255, 255, 255, 0.2)",
+    },
+    budgetPillOver: {
+      backgroundColor: colors.yellowBg,
+    },
+    budgetDisc: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      backgroundColor: colors.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    budgetText: {
+      flexShrink: 1,
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.white,
+    },
+    budgetTextOver: {
+      color: colors.orange,
+    },
     topExtra: {
       marginTop: 12,
       paddingTop: 10,
@@ -819,7 +963,8 @@ function makeStyles({ colors, font }: Theme) {
     noPriceRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
+      gap: 8,
+      minHeight: 32,
     },
     priceLine: {
       fontSize: font(12),

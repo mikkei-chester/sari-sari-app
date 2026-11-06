@@ -19,7 +19,7 @@ import ProgressBar from "@/components/ProgressBar";
 import { SarrySweeping, usePullRefresh } from "@/components/PullRefresh";
 import Sheet from "@/components/Sheet";
 import SwipeRow from "@/components/SwipeRow";
-import ScreenTip from "@/components/ScreenTip";
+import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -72,6 +72,9 @@ export default function CustomersScreen() {
   // instead of "No customers yet" (which would look like the utang is gone)
   const [loadFailed, setLoadFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
+  // Sarry's first-time tip already says how reminders work, so the grey
+  // hint at the bottom waits until the tip is gone (true = tip on show)
+  const tipShowing = useTipShowing("utang");
   // The "New customer" sheet
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState("");
@@ -182,19 +185,22 @@ export default function CustomersScreen() {
       return a.name.localeCompare(b.name);
     });
 
-  function chip(key: Filter, label: string, tone: "purple" | "red" | "green") {
+  function chip(key: Filter, label: string, tone: "purple" | "red" | "green", empty: boolean = false) {
     const active = filter === key;
     const strong = tone === "red" ? colors.red : tone === "green" ? colors.green : colors.purple;
     const pale = tone === "red" ? colors.redBg : tone === "green" ? colors.greenBg : colors.purpleBg;
+    // A chip with nobody in it (Overdue 0) goes quiet grey, so red only
+    // shows up when something is really overdue. Still tappable.
+    const quiet = empty && !active;
     return (
       <Pressable
         key={key}
-        style={[styles.chip, { backgroundColor: active ? strong : pale }]}
+        style={[styles.chip, { backgroundColor: active ? strong : quiet ? colors.greyBg : pale }]}
         onPress={() => setFilter(key)}
         accessibilityRole="button"
         accessibilityState={{ selected: active }}
       >
-        <Text style={[styles.chipText, { color: active ? colors.white : strong }]}>{label}</Text>
+        <Text style={[styles.chipText, { color: active ? colors.white : quiet ? colors.textMuted : strong }]}>{label}</Text>
       </Pressable>
     );
   }
@@ -258,8 +264,8 @@ export default function CustomersScreen() {
       {customers.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           {chip("all", t("utang.filterAll", { count: customers.length }), "purple")}
-          {chip("overdue", t("utang.filterOverdue", { count: overdueCount }), "red")}
-          {chip("paid", t("utang.filterPaid", { count: paidUpCount }), "green")}
+          {chip("overdue", t("utang.filterOverdue", { count: overdueCount }), "red", overdueCount === 0)}
+          {chip("paid", t("utang.filterPaid", { count: paidUpCount }), "green", paidUpCount === 0)}
         </ScrollView>
       ) : null}
     </View>
@@ -276,7 +282,7 @@ export default function CustomersScreen() {
         ListHeaderComponent={header}
         refreshControl={pull.control}
         ListFooterComponent={
-          peopleOwing > 0 ? (
+          peopleOwing > 0 && tipShowing === false ? (
             <View style={styles.hintRow}>
               <SarryIcon name="remind" size={font(20)} />
               <Text style={styles.hintText}>{t("utang.remindHint")}</Text>
@@ -388,7 +394,10 @@ export default function CustomersScreen() {
                     {owes && item.unpaidSince !== null ? (
                       <Text style={[styles.since, overdue ? styles.sinceOverdue : null]} numberOfLines={1}>
                         {overdue ? `${t("utang.overdueLabel")} · ` : ""}
-                        {t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
+                        {/* today / yesterday: "since yesterday" (a date would repeat it) */}
+                        {days <= 1
+                          ? t("utang.owingSinceRecent", { days: daysWords(days) })
+                          : t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
                       </Text>
                     ) : null}
                     {/* Promise to pay: "Promised Fri, Oct 25" (red when missed) */}
@@ -456,6 +465,7 @@ export default function CustomersScreen() {
           shake={nameBad !== null ? nameBad.count : 0}
           error={nameBad !== null ? nameBad.message : null}
           autoFocus
+          autoCapitalize="words" // "aling nena" → "Aling Nena"
           // The keyboard's Enter/Done key also saves
           onSubmitEditing={handleAdd}
           returnKeyType="done"
@@ -680,9 +690,9 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.green,
     },
     since: {
-      fontSize: font(11),
+      fontSize: font(12),
       fontFamily: fonts.body,
-      color: colors.textMuted,
+      color: colors.textSoft,
       marginTop: 1,
     },
     sinceOverdue: {
@@ -696,9 +706,9 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 6,
     },
     percent: {
-      fontSize: font(10),
+      fontSize: font(11),
       fontFamily: fonts.label,
-      color: colors.textMuted,
+      color: colors.textSoft,
     },
     remindButton: {
       width: 38,

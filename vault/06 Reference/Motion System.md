@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-05
+updated: 2026-11-06
 ---
 # Sarry's motion system
 
@@ -34,7 +34,7 @@ Class: **E** essential feedback · **H** helpful guidance · **D** delight · (n
 | Report | Close the day → the store shutter (below); row ✓ ripples after | Moment | D |
 | Forms | Wrong box shakes with the reason under it | Tap | E |
 | Shopping list | Tick pops, check + strike line draw, row drops after 0.45 s | Change | E |
-| Sheets / popups | Slide up 250 ms / `popIn` 160 ms, close at once | Change | E |
+| Sheets / popups | Slide up 250 ms / `popIn` 160 ms, close at once; sheets also drag down to close (top of the panel, far drag or flick, dim layer follows) | Change | E |
 | Lists | First screen fades in (≤ 12 rows), nothing while scrolling | Change | H |
 | Money | Counts to its new value (300 ms) | Change | H |
 

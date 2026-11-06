@@ -47,17 +47,21 @@ import AmountChips from "@/components/AmountChips";
 import { photoUri } from "@/photos";
 import { cardShadow, fonts, formatPeso, minTap, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, payerBadge, smsLink } from "@/utang";
+import { clockTime, daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, payerBadge, smsLink } from "@/utang";
 import { sarryAlert } from "@/dialog";
 import { withAmount } from "@/qrph";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// "2026-10-18 14:05:00" → "Oct 18, 2026"
+// "2026-10-18 14:05:00" → "Oct 18" (this year) or "Oct 18, 2025" (another year)
 function dayTitle(at: string): string {
   const month = parseInt(at.slice(5, 7), 10); // "10" → 10
   const day = parseInt(at.slice(8, 10), 10);
-  return `${MONTHS[month - 1]} ${day}, ${at.slice(0, 4)}`;
+  const year = parseInt(at.slice(0, 4), 10);
+  if (year === new Date().getFullYear()) {
+    return `${MONTHS[month - 1]} ${day}`;
+  }
+  return `${MONTHS[month - 1]} ${day}, ${year}`;
 }
 
 // The label of a payment method ("GCash"), from PAYMENT_METHODS in db.ts
@@ -755,12 +759,18 @@ export default function CustomerScreen() {
               </Text>
               <Money value={Math.abs(balance)} size={30} color={colors.white} countUp smallCents />
               {balance < 0 ? <Text style={styles.balanceSub}>{t("utang.creditHint")}</Text> : null}
-              <Text style={styles.balanceSub}>
-                {t("customer.tookPaid", { took: formatPeso(totalTaken), paid: formatPeso(totalPaid) })}
-              </Text>
+              {/* Nothing taken yet: "took ₱0 · paid ₱0" says nothing, so it's left out */}
+              {totalTaken > 0 ? (
+                <Text style={styles.balanceSub}>
+                  {t("customer.tookPaid", { took: formatPeso(totalTaken), paid: formatPeso(totalPaid) })}
+                </Text>
+              ) : null}
               {unpaidSince !== null ? (
                 <Text style={[styles.balanceSince, owedDays > OLD_UTANG_DAYS ? styles.balanceSinceOld : null]}>
-                  {t("customer.owingSince", { date: dayTitle(unpaidSince), days: daysWords(owedDays) })}
+                  {/* today / yesterday: no date (it would only repeat the word) */}
+                  {owedDays <= 1
+                    ? t("customer.owingSinceRecent", { days: daysWords(owedDays) })
+                    : t("customer.owingSince", { date: dayTitle(unpaidSince), days: daysWords(owedDays) })}
                 </Text>
               ) : null}
               {/* How they pay (owner only): Good payer / Slow / Promise missed */}
@@ -782,27 +792,28 @@ export default function CustomerScreen() {
               ) : null}
             </Gradient>
 
-            {/* The actions in one row: Bayad (THE main one, filled), Pay online
-                (QR), Add utang. Without a balance, only Add utang. */}
-            <View style={styles.actionRow}>
+            {/* Bayad is THE main action: its own full-width button. Under it,
+                Pay online (QR) and Add utang side by side, with room to breathe.
+                Without a balance, only Add utang (filled). */}
+            {balance > 0 ? (
+              <Button
+                title={t("customer.bayadShort")}
+                cartoon="cash"
+                color="green"
+                size="big"
+                onPress={openBayad}
+              />
+            ) : null}
+            <View style={[styles.actionRow, balance > 0 ? styles.gapTop : null]}>
               {balance > 0 ? (
-                <>
-                  <Button
-                    title={t("customer.bayadShort")}
-                    cartoon="cash"
-                    color="green"
-                    style={styles.flex1}
-                    onPress={openBayad}
-                  />
-                  <Button
-                    title={t("customer.payOnline")}
-                    cartoon="qr"
-                    color="blue"
-                    outline
-                    style={styles.flex1}
-                    onPress={openOnline}
-                  />
-                </>
+                <Button
+                  title={t("customer.payOnline")}
+                  cartoon="qr"
+                  color="blue"
+                  outline
+                  style={styles.flex1}
+                  onPress={openOnline}
+                />
               ) : null}
               <Button
                 title={t("customer.utangShort")}
@@ -938,8 +949,8 @@ export default function CustomerScreen() {
                     </Text>
                   </View>
                   <View style={styles.entryBottom}>
-                    {/* .slice(11, 16) = "14:05" (the time only) */}
-                    <Text style={styles.time}>{item.at.slice(11, 16)}</Text>
+                    {/* "2:05 PM" (12-hour) */}
+                    <Text style={styles.time}>{clockTime(item.at)}</Text>
                     {isPayment && item.method !== null ? (
                       <Badge text={methodLabel(item.method)} tone={item.method === "cash" ? "green" : "blue"} />
                     ) : null}
@@ -1169,7 +1180,7 @@ export default function CustomerScreen() {
       </Sheet>
 
       <Sheet visible={sheet === "details"} title={t("customer.details")} onClose={() => setSheet(null)}>
-        <Input label={t("customer.nameLabel")} value={nameText} onChangeText={setNameText} />
+        <Input label={t("customer.nameLabel")} value={nameText} onChangeText={setNameText} autoCapitalize="words" />
         <Input
           label={t("customer.phone")}
           placeholder="09171234567"
@@ -1339,7 +1350,7 @@ function makeStyles({ colors, font }: Theme) {
       marginLeft: "auto",
       fontSize: font(13),
       fontFamily: fonts.label,
-      color: colors.blue,
+      color: colors.purple, // the utang color (blue was only used here)
     },
     screen: {
       flex: 1,

@@ -19,7 +19,16 @@ import WalletBadge from "@/components/WalletBadge";
 import { deleteService, getServices, getWalletBalances, ServiceRow, setWalletBalance, WalletBalance } from "@/db";
 import { sarryAlert, sarryError } from "@/dialog";
 import { listFade } from "@/motion";
-import { LOAD_PROVIDERS, MONEY_WALLETS, walletLowAt, walletName } from "@/services";
+import {
+  EXTRA_WALLETS,
+  isCustomWallet,
+  LOAD_PROVIDERS,
+  MONEY_WALLETS,
+  nextCustomWallet,
+  walletLowAt,
+  walletName,
+  walletsInOrder,
+} from "@/services";
 import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -43,10 +52,14 @@ export default function ServicesScreen() {
   const [balances, setBalances] = useState<Record<string, WalletBalance>>({});
   const [loaded, setLoaded] = useState(false); // false until the balances are read (so "Not set" doesn't flash)
   const [pickingLoad, setPickingLoad] = useState(false); // the "Which load SIM?" sheet
+  const [pickingWallet, setPickingWallet] = useState(false); // the "Which wallet?" sheet (GoTyme, ShopeePay...)
   // The "What GCash has now" sheet: which wallet (null = closed) and the box
   const [editing, setEditing] = useState<string | null>(null);
   const [balanceText, setBalanceText] = useState("");
   const [balanceBad, setBalanceBad] = useState<{ message: string; count: number } | null>(null);
+  // The name box, only for a wallet the owner names themselves ("custom_1"...)
+  const [nameText, setNameText] = useState("");
+  const [nameBad, setNameBad] = useState<string | null>(null);
 
   async function load(period: number) {
     try {
@@ -59,7 +72,7 @@ export default function ServicesScreen() {
   }
 
   function nameOf(id: string): string {
-    return walletName(id, t("services.loadWallet"));
+    return walletName(id, t("services.loadWallet"), balances[id]?.name);
   }
 
   // The wallets, in Sarry's own list style (2026-11-06): a Card with ListRows,
@@ -109,10 +122,32 @@ export default function ServicesScreen() {
   // The ones not set yet: they live behind the "+ Add a load SIM" row
   const hiddenLoad: string[] = LOAD_PROVIDERS.filter((id) => balances[id] === undefined);
 
+  // The extra e-wallets the owner has set, and the ones still hidden behind "+ Add a wallet"
+  // (and the wallets named by the owner, after them: walletsInOrder puts them there)
+  const setOnes = walletsInOrder(balances);
+  const shownMoney: string[] = [
+    ...MONEY_WALLETS,
+    ...setOnes.filter((id) => (EXTRA_WALLETS as string[]).includes(id) || isCustomWallet(id)),
+  ];
+  const hiddenExtras: string[] = EXTRA_WALLETS.filter((id) => balances[id] === undefined);
+
   // Open a SIM's balance box after the picker has closed (two sheets at once fight on Android)
   function pickLoad(id: string) {
     setPickingLoad(false);
     setTimeout(() => openBalance(id), 250);
+  }
+
+  // Same for a wallet picked from "+ Add a wallet"
+  function pickWallet(id: string) {
+    setPickingWallet(false);
+    setTimeout(() => openBalance(id), 250);
+  }
+
+  // "Other wallet": a new own-named wallet. It gets the next id (custom_1,
+  // custom_2...); nothing is saved until the owner types a name and Save.
+  function pickOther() {
+    setPickingWallet(false);
+    setTimeout(() => openBalance(nextCustomWallet(Object.keys(balances))), 250);
   }
 
   function openBalance(id: string) {
@@ -120,10 +155,18 @@ export default function ServicesScreen() {
     const now = balances[id];
     setBalanceText(now !== undefined ? String(now.balance) : "");
     setBalanceBad(null);
+    setNameText(now !== undefined && now.name !== null ? now.name : "");
+    setNameBad(null);
   }
 
   async function saveBalance() {
     if (editing === null) {
+      return;
+    }
+    // An own-named wallet needs a name (trim removes spaces at the ends)
+    const customName = nameText.trim();
+    if (isCustomWallet(editing) && customName === "") {
+      setNameBad(t("services.badName"));
       return;
     }
     const value = parsePeso(balanceText);
@@ -132,7 +175,7 @@ export default function ServicesScreen() {
       return;
     }
     try {
-      await setWalletBalance(db, editing, value);
+      await setWalletBalance(db, editing, value, isCustomWallet(editing) ? customName : undefined);
       setEditing(null);
       await load(days);
     } catch (error) {
@@ -189,12 +232,22 @@ export default function ServicesScreen() {
     <View style={styles.header}>
       {/* The wallets: what each has now. Tap = type the real balance. */}
       <Text style={styles.sectionTitle}>{t("services.walletsTitle")}</Text>
-      <Card style={styles.group}>{MONEY_WALLETS.map((id, i) => renderWalletRow(id, i, i === MONEY_WALLETS.length - 1))}</Card>
+      <Card style={styles.group}>
+        {shownMoney.map((id, i) => renderWalletRow(id, i, false))}
+        {/* The other e-wallets wait behind one row until the owner sets their balance */}
+        <ListRow
+          leading={<WalletBadge wallet="custom_0" size={42} />}
+          title={t("services.addWallet")}
+          subtitle={t("services.addWalletSub")}
+          onPress={() => setPickingWallet(true)}
+          last
+        />
+      </Card>
 
       {/* Load: one balance per SIM provider; unused ones stay hidden behind one row */}
       <Text style={styles.sectionTitle}>{t("services.loadTitle")}</Text>
       <Card style={styles.group}>
-        {shownLoad.map((id, i) => renderWalletRow(id, i + 2, i === shownLoad.length - 1 && hiddenLoad.length === 0))}
+        {shownLoad.map((id, i) => renderWalletRow(id, i + shownMoney.length, i === shownLoad.length - 1 && hiddenLoad.length === 0))}
         {hiddenLoad.length > 0 ? (
           <ListRow
             leading={
@@ -276,6 +329,28 @@ export default function ServicesScreen() {
         )}
       />
       {pinModal}
+      {/* Which e-wallet to add */}
+      <Sheet visible={pickingWallet} title={t("services.pickWalletTitle")} onClose={() => setPickingWallet(false)}>
+        <Card style={styles.group}>
+          {hiddenExtras.map((id, i) => (
+            <ListRow
+              key={id}
+              leading={<WalletBadge wallet={id} size={42} />}
+              title={nameOf(id)}
+              onPress={() => pickWallet(id)}
+              last={false}
+            />
+          ))}
+          {/* Any other bank or wallet: type its name */}
+          <ListRow
+            leading={<WalletBadge wallet="custom_0" size={42} />}
+            title={t("services.otherWallet")}
+            subtitle={t("services.otherWalletSub")}
+            onPress={pickOther}
+            last
+          />
+        </Card>
+      </Sheet>
       {/* Which load SIM to add */}
       <Sheet visible={pickingLoad} title={t("services.pickLoadTitle")} onClose={() => setPickingLoad(false)}>
         <Card style={styles.group}>
@@ -292,10 +367,34 @@ export default function ServicesScreen() {
       </Sheet>
       <Sheet
         visible={editing !== null}
-        title={editing !== null ? t("services.setBalanceTitle", { wallet: nameOf(editing) }) : ""}
+        title={
+          editing === null
+            ? ""
+            : isCustomWallet(editing)
+              ? balances[editing] === undefined
+                ? t("services.newWalletTitle")
+                : t("services.setBalanceTitle", { wallet: nameOf(editing) })
+              : t("services.setBalanceTitle", { wallet: nameOf(editing) })
+        }
         onClose={() => setEditing(null)}
       >
-        <Text style={styles.hint}>{editing !== null ? t("services.setBalanceHint", { wallet: nameOf(editing) }) : ""}</Text>
+        {/* Only for a wallet named by the owner: its name (also how to rename it) */}
+        {editing !== null && isCustomWallet(editing) ? (
+          <Input
+            label={t("services.walletNameLabel")}
+            placeholder={t("services.walletNamePlaceholder")}
+            value={nameText}
+            maxLength={24}
+            onChangeText={(text) => {
+              setNameText(text);
+              setNameBad(null);
+            }}
+            error={nameBad}
+            autoFocus={balances[editing] === undefined}
+          />
+        ) : (
+          <Text style={styles.hint}>{editing !== null ? t("services.setBalanceHint", { wallet: nameOf(editing) }) : ""}</Text>
+        )}
         <Input
           label={t("services.balanceNow")}
           prefix="₱"
@@ -308,7 +407,7 @@ export default function ServicesScreen() {
           }}
           shake={balanceBad !== null ? balanceBad.count : 0}
           error={balanceBad !== null ? balanceBad.message : null}
-          autoFocus
+          autoFocus={editing === null || !isCustomWallet(editing) || balances[editing] !== undefined}
         />
         <Button title={t("product.save")} mIcon="check" color="green" style={styles.saveBalance} onPress={saveBalance} />
       </Sheet>

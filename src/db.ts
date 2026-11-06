@@ -155,9 +155,10 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     -- everything after set_at (getWalletBalances), so a deleted service or a
     -- voided sale corrects it by itself.
     CREATE TABLE IF NOT EXISTS wallets (
-      wallet TEXT PRIMARY KEY,        -- 'gcash' | 'maya' | 'load'
+      wallet TEXT PRIMARY KEY,        -- 'gcash' | 'maya' | ... | 'custom_1' (own name)
       balance REAL NOT NULL,
-      set_at TEXT DEFAULT CURRENT_TIMESTAMP
+      set_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      name TEXT                       -- only for 'custom_N' wallets: what the owner called it
     );
 
     CREATE TABLE IF NOT EXISTS services (
@@ -1644,6 +1645,68 @@ export async function getClosingHistory(db: SQLiteDatabase): Promise<DrawerCount
   });
 }
 
+// What made up the drawer's expected cash on ONE day (for the Closing History detail).
+// Same rules as `cashExpected` in getSalesTotals, but for a single date.
+export type DayDrawerBreakdown = {
+  cashSales: number; // sales paid in cash (not utang, not GCash / Maya)
+  utangPaymentsCash: number; // utang paid back in cash
+  servicesDrawer: number; // GCash / load services (+ cash-in, − cash-out)
+  expensesFromDrawer: number; // expenses paid with drawer cash (shown as a minus)
+  total: number; // all of the above added up
+};
+
+// `day` is a local date like "2026-11-05"
+export async function getDayDrawerBreakdown(
+  db: SQLiteDatabase,
+  day: string
+): Promise<DayDrawerBreakdown> {
+  const salesRow = await db.getFirstAsync<{ cash: number }>(
+    `SELECT COALESCE(SUM(CASE WHEN method IN ('gcash', 'maya') THEN 0
+                              ELSE quantity * price_each END), 0) AS cash
+     FROM sales
+     WHERE date(sold_at, 'localtime') = ?`,
+    day
+  );
+  // Sales put on utang are in `sales` too, so take them out here
+  const utangRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS total
+     FROM utang_entries
+     WHERE from_sale = 1 AND date(created_at, 'localtime') = ?`,
+    day
+  );
+  const paymentsRow = await db.getFirstAsync<{ cash: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS cash
+     FROM utang_payments
+     WHERE method = 'cash' AND date(paid_at, 'localtime') = ?`,
+    day
+  );
+  const servicesRow = await db.getFirstAsync<{ drawer: number }>(
+    `SELECT COALESCE(SUM(drawer_change), 0) AS drawer
+     FROM services
+     WHERE date(done_at, 'localtime') = ?`,
+    day
+  );
+  const expensesRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS total
+     FROM expenses
+     WHERE from_drawer = 1 AND date(spent_at, 'localtime') = ?`,
+    day
+  );
+
+  const cashSales = (salesRow !== null ? salesRow.cash : 0) - (utangRow !== null ? utangRow.total : 0);
+  const utangPaymentsCash = paymentsRow !== null ? paymentsRow.cash : 0;
+  const servicesDrawer = servicesRow !== null ? servicesRow.drawer : 0;
+  const expensesFromDrawer = expensesRow !== null ? expensesRow.total : 0;
+
+  return {
+    cashSales: Math.round(cashSales * 100) / 100,
+    utangPaymentsCash: Math.round(utangPaymentsCash * 100) / 100,
+    servicesDrawer: Math.round(servicesDrawer * 100) / 100,
+    expensesFromDrawer: Math.round(expensesFromDrawer * 100) / 100,
+    total: Math.round((cashSales + utangPaymentsCash + servicesDrawer - expensesFromDrawer) * 100) / 100,
+  };
+}
+
 // ─── v5: expenses ─────────────────────────────────────────────────────
 
 export type Expense = {
@@ -2495,24 +2558,43 @@ export async function copyTripToList(
 export type WalletBalance = {
   balance: number; // now: what was typed + everything since
   setAt: string; // when it was typed (UTC, like every saved time)
+  name: string | null; // the owner's own name for a 'custom_N' wallet (null for the others)
 };
 
 // The wallets table is made when the app starts (setUpDatabase). After an
 // update while the app was open that hasn't happened yet, so these two make
 // it first if it's missing (IF NOT EXISTS: nothing happens when it's there).
+// 2026-11-06 migration: phones that made the table earlier have no `name`
+// column (own-named wallets), so add it when PRAGMA table_info doesn't list it.
+let walletsTableReady = false; // checked once per app start, not on every Home load
+
 async function ensureWalletsTable(db: SQLiteDatabase) {
+  if (walletsTableReady) {
+    return;
+  }
   await db.execAsync(
-    "CREATE TABLE IF NOT EXISTS wallets (wallet TEXT PRIMARY KEY, balance REAL NOT NULL, set_at TEXT DEFAULT CURRENT_TIMESTAMP)"
+    "CREATE TABLE IF NOT EXISTS wallets (wallet TEXT PRIMARY KEY, balance REAL NOT NULL, set_at TEXT DEFAULT CURRENT_TIMESTAMP, name TEXT)"
   );
+  const columns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(wallets)");
+  if (!columns.some((column) => column.name === "name")) {
+    await db.execAsync("ALTER TABLE wallets ADD COLUMN name TEXT");
+  }
+  walletsTableReady = true;
 }
 
 // The owner checked the GCash app (or the load SIM) and types what it shows.
-// INSERT OR REPLACE: one row per wallet, the new number replaces the old one.
-export async function setWalletBalance(db: SQLiteDatabase, wallet: string, balance: number) {
+// One row per wallet: the new number replaces the old one. `name` is only for
+// an own-named wallet; leaving it out keeps the name that is already saved
+// (COALESCE = "the first one that isn't empty").
+export async function setWalletBalance(db: SQLiteDatabase, wallet: string, balance: number, name?: string) {
   await ensureWalletsTable(db);
   await db.runAsync(
-    "INSERT OR REPLACE INTO wallets (wallet, balance, set_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
-    [wallet, balance]
+    `INSERT INTO wallets (wallet, balance, set_at, name) VALUES (?, ?, CURRENT_TIMESTAMP, ?)
+     ON CONFLICT(wallet) DO UPDATE SET
+       balance = excluded.balance,
+       set_at = excluded.set_at,
+       name = COALESCE(excluded.name, wallets.name)`,
+    [wallet, balance, name !== undefined ? name : null]
   );
 }
 
@@ -2525,8 +2607,8 @@ export async function setWalletBalance(db: SQLiteDatabase, wallet: string, balan
 // that's why the owner can type the real number again any time.
 export async function getWalletBalances(db: SQLiteDatabase): Promise<Record<string, WalletBalance>> {
   await ensureWalletsTable(db);
-  const rows = await db.getAllAsync<{ wallet: string; balance: number; set_at: string }>(
-    "SELECT wallet, balance, set_at FROM wallets"
+  const rows = await db.getAllAsync<{ wallet: string; balance: number; set_at: string; name: string | null }>(
+    "SELECT wallet, balance, set_at, name FROM wallets"
   );
   const result: Record<string, WalletBalance> = {};
   for (const row of rows) {
@@ -2546,7 +2628,7 @@ export async function getWalletBalances(db: SQLiteDatabase): Promise<Record<stri
       );
       total = total + (sales?.total ?? 0) + (payments?.total ?? 0);
     }
-    result[row.wallet] = { balance: Math.round(total * 100) / 100, setAt: row.set_at };
+    result[row.wallet] = { balance: Math.round(total * 100) / 100, setAt: row.set_at, name: row.name };
   }
   return result;
 }

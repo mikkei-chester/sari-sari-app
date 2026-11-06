@@ -21,5 +21,8 @@ Mikkei, 2026-10-29: "my hand might be lazy with all that tap". Picked: one item 
 - [x] Shopping list: Add bought items to stock pinned at the bottom (⚠ not tested)
 - [ ] Tested on the phone
 
+## Picker look (2026-11-06)
+Made quieter without removing a chip: [[Restock picker - quieter, keep every chip]]. Idea still open: tap the count to type it.
+
 ## Gap found (audit 2026-11-02)
 - Restock from Home still ends with an "Added to stock" popup to dismiss (`handleRestockPicked`); a toast with Undo would save that tap. [[Sarry Audit 2026-11-02]].

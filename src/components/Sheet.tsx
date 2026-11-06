@@ -1,12 +1,11 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   Easing,
   FadeIn,
   interpolate,
-  SlideInDown,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -76,6 +75,38 @@ export default function Sheet(props: SheetProps) {
   // Close hides the sheet first, so it goes at once even over a big screen
   const { shown, close } = useQuickClose(props.visible, props.onClose);
 
+  // Is the keyboard open (its height, 0 = closed)? KeyboardAvoidingView only gets
+  // to lift the panel while it is open (`enabled`), so with the keyboard closed
+  // NOTHING can lift it: the sheet sometimes sat ~70 px above the bottom on a
+  // later open (Mikkei, 2026-11-06). A hand-made lift using this height was
+  // ~30 dp short and hid the Save button (12:05 screenshot), so the lift itself
+  // is KeyboardAvoidingView's, which measures the real overlap.
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  useEffect(() => {
+    const showListener = Keyboard.addListener("keyboardDidShow", (event) =>
+      setKeyboardHeight(event.endCoordinates.height)
+    );
+    const hideListener = Keyboard.addListener("keyboardDidHide", () => setKeyboardHeight(0));
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
+  }, []);
+
+  // The slide up. It was `entering={SlideInDown}` (a Reanimated layout
+  // animation, which measures the panel when it appears); now it is a plain
+  // number: 700 = below the screen, 0 = in place. It goes back to 700 while the
+  // sheet is hidden, so the next open starts from below.
+  const slide = useSharedValue(700);
+  useEffect(() => {
+    if (shown) {
+      slide.value = withTiming(0, { duration: 250, easing: Easing.out(Easing.cubic) });
+    } else {
+      slide.value = 700;
+    }
+  }, [shown]);
+
+
   // Drag the top of the panel down to close it. Far enough OR a quick flick
   // both count. Dragging up barely moves it, like pulling against a wall.
   // These functions run on the UI thread (smooth even when JavaScript is
@@ -95,7 +126,7 @@ export default function Sheet(props: SheetProps) {
       }
     });
 
-  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: dragY.value }] }));
+  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: dragY.value + slide.value }] }));
   // The dim layer lightens as the panel is pulled down (0 px = full dim, 400 px = gone)
   const dimStyle = useAnimatedStyle(() => ({
     opacity: interpolate(dragY.value, [0, 400], [1, 0], "clamp"),
@@ -108,12 +139,17 @@ export default function Sheet(props: SheetProps) {
       animationType="none" // Reanimated does the animation instead
       onRequestClose={close} // Android back button
       statusBarTranslucent
+      // Without this the popup's window stops above Android's bottom bar: the dim
+      // doesn't reach the bottom (the page shows under the sheet) and the space for
+      // the bar (insets.bottom below) is counted twice = a big empty gap
+      // (Mikkei's screenshots, 2026-11-06)
+      navigationBarTranslucent
     >
       {/* A Modal is its own little window on Android, so gestures need their
           own root here (the one in _layout.tsx doesn't reach inside) */}
       <GestureHandlerRootView style={styles.flex1}>
-      {/* KeyboardAvoidingView: the panel moves up when the keyboard opens */}
-      <KeyboardAvoidingView behavior="padding" style={styles.flex1}>
+      {/* The panel moves up by the keyboard's height (0 when it is closed) */}
+      <KeyboardAvoidingView behavior="padding" enabled={keyboardHeight > 0} style={styles.flex1}>
         <Animated.View entering={FadeIn.duration(150)} style={styles.backdrop}>
           <Animated.View pointerEvents="none" style={[styles.dim, dimStyle]} />
           {/* Tapping the dim area closes the sheet */}
@@ -123,10 +159,9 @@ export default function Sheet(props: SheetProps) {
             accessibilityRole="button"
             accessibilityLabel={t("common.close")}
           />
-          {/* The slide-in is on this wrapper, the drag on the panel inside:
-              two animations on one view's transform would fight */}
-          <Animated.View entering={SlideInDown.duration(250)} style={styles.panelWrap}>
-            <Animated.View style={[styles.panel, { paddingBottom: 16 + insets.bottom }, dragStyle]}>
+          {/* The slide-in and the drag are both on the panel inside (one transform) */}
+          <View style={styles.panelWrap}>
+            <Animated.View style={[styles.panel, { paddingBottom: 10 + (keyboardHeight > 0 ? 0 : insets.bottom) }, dragStyle]}>
               {/* Only the top part drags, so lists and text boxes inside keep working.
                   The Close button is NOT inside the drag area: a tap that drifts
                   8 px up or down used to count as a drag and cancel the press,
@@ -146,7 +181,7 @@ export default function Sheet(props: SheetProps) {
               </View>
               {props.children}
             </Animated.View>
-          </Animated.View>
+          </View>
         </Animated.View>
       </KeyboardAvoidingView>
       </GestureHandlerRootView>

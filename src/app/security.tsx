@@ -9,6 +9,7 @@ import Button from "@/components/Button";
 import Card from "@/components/Card";
 import Header from "@/components/Header";
 import PinPad from "@/components/PinPad";
+import SarryIcon from "@/components/SarryIcon";
 import { usePinGate } from "@/components/PinGate";
 import Sheet from "@/components/Sheet";
 import {
@@ -53,6 +54,8 @@ export default function SecurityScreen() {
 
   // The "set / change PIN" sheet
   const [pinSheet, setPinSheet] = useState<"set" | "change" | null>(null);
+  // The "More" sheet with the rare PIN actions (Remove PIN, new recovery code)
+  const [moreSheet, setMoreSheet] = useState(false);
   // The pad's step, the first new PIN (to compare), and a shake counter
   const [pinStep, setPinStep] = useState<"current" | "new" | "again">("new");
   const [firstPin, setFirstPin] = useState("");
@@ -216,34 +219,28 @@ export default function SecurityScreen() {
           {pinIsSet ? `✓ ${t("security.pinSet")}` : t("security.pinNotSet")}
         </Text>
         <Text style={styles.hint}>{t("security.pinHint")}</Text>
-        {pinIsSet ? <Text style={styles.hint}>{t("security.pinOnce", { minutes: PIN_GRACE_MINUTES })}</Text> : null}
+        {pinIsSet ? <Text style={styles.small}>{t("security.pinOnce", { minutes: PIN_GRACE_MINUTES })}</Text> : null}
         {pinIsSet ? (
           <>
-            <Button
-              title={t("security.changePin")}
-              cartoon="pin-lock"
-              color="blue"
-              outline
-              onPress={() => openPinSheet("change")}
-            />
-            <Button
-              title={t("security.removePin")}
-              mIcon="delete"
-              color="red"
-              outline
-              style={styles.gapTop}
-              onPress={() => askPin(confirmRemovePin)}
-            />
             {!recoveryIsSet ? <Text style={styles.warning}>{t("security.noRecovery")}</Text> : null}
-            <Button
-              title={t("security.newRecovery")}
-              mIcon="key"
-              color="grey"
-              outline
-              style={styles.gapTop}
-              onPress={() => askPin(handleNewRecovery)}
-            />
-            <Text style={styles.small}>{t("security.newRecoveryHint")}</Text>
+            {/* The everyday action is big; the rare, risky ones wait behind "More" */}
+            <View style={styles.pinActions}>
+              <Button
+                title={t("security.changePin")}
+                cartoon="pin-lock"
+                color="blue"
+                outline
+                style={styles.flex1}
+                onPress={() => openPinSheet("change")}
+              />
+              <Button
+                title={t("security.more")}
+                mIcon="more-horiz"
+                color="grey"
+                outline
+                onPress={() => setMoreSheet(true)}
+              />
+            </View>
           </>
         ) : (
           <Button
@@ -251,6 +248,7 @@ export default function SecurityScreen() {
             cartoon="pin-lock"
             color="green"
             size="big"
+            style={styles.gapTop}
             onPress={() => openPinSheet("set")}
           />
         )}
@@ -319,15 +317,45 @@ export default function SecurityScreen() {
       {/* Counter Mode */}
       <Header title={t("security.counterGroup")} />
       <Card>
-        <Text style={styles.hint}>{t("security.counterHint")}</Text>
+        <View style={styles.counterTop}>
+          <SarryIcon name="counter" size={44} />
+          <Text style={[styles.small, styles.flex1]}>{t("security.counterHint")}</Text>
+        </View>
         <Button
           title={t("security.startCounter")}
           cartoon="counter"
           color="green"
           outline
+          style={styles.gapTop}
           onPress={handleStartCounter}
         />
       </Card>
+
+      {/* The rare PIN actions. The sheet closes first, then the PIN is asked. */}
+      <Sheet visible={moreSheet} title={t("security.moreTitle")} onClose={() => setMoreSheet(false)}>
+        <Button
+          title={t("security.newRecovery")}
+          mIcon="key"
+          color="grey"
+          outline
+          onPress={() => {
+            setMoreSheet(false);
+            askPin(handleNewRecovery);
+          }}
+        />
+        <Text style={styles.small}>{t("security.newRecoveryHint")}</Text>
+        <Button
+          title={t("security.removePin")}
+          mIcon="delete"
+          color="red"
+          outline
+          style={styles.gapTop}
+          onPress={() => {
+            setMoreSheet(false);
+            askPin(confirmRemovePin);
+          }}
+        />
+      </Sheet>
 
       {/* Set / change PIN */}
       <Sheet
@@ -390,6 +418,16 @@ function makeStyles({ colors, font }: Theme) {
     gapTop: {
       marginTop: 10,
     },
+    pinActions: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 12,
+    },
+    counterTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
     gapBottom: {
       marginBottom: 10,
     },
@@ -398,10 +436,9 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
     },
     hint: {
-      fontSize: font(15),
+      fontSize: font(14),
       color: colors.textSoft,
       marginTop: 4,
-      marginBottom: 12,
     },
     small: {
       fontSize: font(13),
@@ -413,6 +450,7 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.orange,
       marginTop: 12,
+      marginBottom: 4,
     },
     switchRow: {
       flexDirection: "row",

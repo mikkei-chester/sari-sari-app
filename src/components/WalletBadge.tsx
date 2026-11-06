@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
+import { isCustomWallet } from "@/services";
 import { Colors, fonts } from "@/theme";
 import { useTheme } from "@/useTheme";
 
@@ -10,9 +11,13 @@ import { useTheme } from "@/useTheme";
 // icons (thick outline, flat fills) in a soft tinted circle, the same look as
 // every other list row in the app. They are our own drawings, NOT the
 // companies' logos (those are trademarks, so we don't copy them).
-// The five are told apart by color AND drawing, never by color alone:
+// They are told apart by color AND drawing, never by color alone:
 //   GCash  blue    coin
 //   Maya   green   wallet
+//   GoTyme purple  bank card
+//   ShopeePay yellow shopping bag
+//   Coins.ph  blue  stacked coins
+//   GrabPay   green map pin
 //   Globe  purple  globe
 //   Smart  yellow  SIM card
 //   DITO   red     tower
@@ -27,6 +32,10 @@ type WalletBadgeProps = {
 const CARTOON: Record<string, CartoonIconName> = {
   gcash: "wallet-gcash",
   maya: "wallet-maya",
+  gotyme: "wallet-gotyme",
+  shopeepay: "wallet-shopeepay",
+  coins: "wallet-coins",
+  grabpay: "wallet-grabpay",
   load_globe: "load-globe",
   load_smart: "load-smart",
   load_dito: "load-dito",
@@ -39,6 +48,18 @@ export function walletColors(wallet: string, colors: Colors): { color: string; t
     return { color: colors.blue, tint: colors.blueBg };
   }
   if (wallet === "maya") {
+    return { color: colors.green, tint: colors.greenBg };
+  }
+  if (wallet === "gotyme") {
+    return { color: colors.purple, tint: colors.purpleBg };
+  }
+  if (wallet === "shopeepay") {
+    return { color: colors.yellow, tint: colors.yellowBg };
+  }
+  if (wallet === "coins") {
+    return { color: colors.blue, tint: colors.blueBg };
+  }
+  if (wallet === "grabpay") {
     return { color: colors.green, tint: colors.greenBg };
   }
   if (wallet === "load_globe") {
@@ -57,7 +78,8 @@ export default function WalletBadge(props: WalletBadgeProps) {
   const { colors } = useTheme();
   const size = props.size !== undefined ? props.size : 42;
   const tint = walletColors(props.wallet, colors).tint;
-  const cartoon = CARTOON[props.wallet];
+  // An own-named wallet has one shared purse drawing; its name is written next to it
+  const cartoon = isCustomWallet(props.wallet) ? "wallet-custom" : CARTOON[props.wallet];
 
   return (
     <View

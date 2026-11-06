@@ -58,6 +58,9 @@ type StrikeTextProps = {
   text: string;
   struck: boolean;
   style?: StyleProp<TextStyle>;
+  // How many lines the name may use while it is NOT struck (default 1).
+  // A struck name is always one line: the line is drawn through the middle.
+  lines?: number;
 };
 
 export function StrikeText(props: StrikeTextProps) {
@@ -66,7 +69,7 @@ export function StrikeText(props: StrikeTextProps) {
   return (
     // As wide as the words (not the whole row), so the line ends where they end
     <View style={styles.strikeWrap}>
-      <Text style={props.style} numberOfLines={1}>
+      <Text style={props.style} numberOfLines={props.struck ? 1 : props.lines ?? 1}>
         {props.text}
       </Text>
       {props.struck ? (
