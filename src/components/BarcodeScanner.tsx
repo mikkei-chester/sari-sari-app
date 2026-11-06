@@ -371,8 +371,12 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
     },
+    // At the top of the camera, so it never sits behind the round buttons
+    // at the bottom right (the camera on Add Product is short)
     aimText: {
-      marginTop: 14,
+      position: "absolute",
+      top: 12,
+      textAlign: "center",
       color: colors.white,
       fontSize: font(13),
       fontFamily: fonts.label,

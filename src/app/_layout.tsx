@@ -18,6 +18,7 @@ import Celebration from "@/components/Celebration";
 import DialogHost from "@/components/DialogHost";
 import HeaderGlow from "@/components/HeaderGlow";
 import NotificationTaps from "@/components/NotificationTaps";
+import PriceAskHost from "@/components/PriceAskHost";
 import WidgetRefresh from "@/components/WidgetRefresh";
 import Opening from "@/components/Opening";
 import TourHost from "@/components/TourHost";
@@ -156,6 +157,7 @@ export default function RootLayout() {
             {/* Sarry's popups (sarryAlert), instead of Android's grey boxes */}
             {/* The feature tour, over the whole app (Home asks for it) */}
             <TourHost />
+            <PriceAskHost />
             <DialogHost />
             {/* "Deleted: … · UNDO" after a delete (showUndo) */}
             <UndoToast />

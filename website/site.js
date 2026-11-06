@@ -29,7 +29,10 @@ if (!reduceMotion) {
 const moveFiles = {};
 
 // How long each of Sarry's moves lasts, in ms (printed by scripts/make-sarry-moves.py)
-const moveLengths = { hello: 913, point: 913, think: 996, magnify: 830, write: 996, celebrate: 996, money: 830, search: 913 };
+const moveLengths = {
+  hello: 913, point: 913, think: 996, magnify: 830, write: 996, celebrate: 996, money: 830, search: 913,
+  box: 1079, clipboard: 1079, key: 830, receipt: 996, scanner: 913, sleep: 2075, worried: 996
+};
 
 // Give a Sarry a different move: the next play uses it
 function setMove(sarry, move) {
@@ -130,16 +133,16 @@ function softSwap(element) {
 const guideSteps = {
   sell: [
     { screen: "home-products", move: "point", words: "Tap a product's photo to sell it, or scan it. Tap the phone to see what's next." },
-    { screen: "scan-to-sell", move: "search", words: "Each item joins this customer's basket, and the stock goes down by itself." },
-    { screen: "sold", move: "money", words: "Pick how they paid and what they gave. I work out the sukli." }
+    { screen: "scan-to-sell", move: "scanner", words: "Each item joins this customer's basket, and the stock goes down by itself." },
+    { screen: "sold", move: "receipt", words: "Pick how they paid and what they gave. I work out the sukli." }
   ],
   utang: [
     { screen: "utang", move: "write", words: "Every suki who owes is here, with how long they've owed. Tap the phone to see what's next." },
     { screen: "utang-person", move: "magnify", words: "Open a name to see what they took and when, and what they've paid." },
     { screen: "bayad", move: "celebrate", words: "They paid a little? Tap Bayad, and I show what they still owe." }
   ],
-  low: [{ screen: "low-stock", move: "magnify", words: "When something runs low, it shows up here, with a +5 restock button." }],
-  list: [{ screen: "shopping-list", move: "search", words: "Your shopping list: what to buy at the market and how much you'll spend." }],
+  low: [{ screen: "low-stock", move: "box", words: "When something runs low, it shows up here, with a +5 restock button." }],
+  list: [{ screen: "shopping-list", move: "clipboard", words: "Your shopping list: what to buy at the market and how much you'll spend." }],
   report: [{ screen: "sales-report", move: "money", words: "At closing I count it all up: sales, tubo and how customers paid." }]
 };
 
@@ -454,13 +457,13 @@ const day = document.querySelector("#day");
 // The sky's color at points through the section (0 = top, 1 = bottom), in cartoon colors:
 // sunrise, morning, noon, afternoon, sunset, night
 const skyStops = [
-  [0, [255, 214, 160]],
-  [0.2, [191, 231, 255]],
-  [0.45, [169, 220, 255]],
-  [0.62, [255, 224, 138]],
-  [0.76, [255, 171, 122]],
-  [0.84, [44, 58, 122]],
-  [1, [34, 46, 102]]
+  [0, [246, 227, 200]],
+  [0.2, [226, 236, 240]],
+  [0.45, [220, 235, 242]],
+  [0.62, [243, 226, 190]],
+  [0.76, [236, 200, 166]],
+  [0.84, [42, 54, 84]],
+  [1, [31, 42, 68]]
 ];
 
 function skyColorAt(p) {
@@ -1099,7 +1102,7 @@ if (heroSection && hasMouse && !reduceMotion) {
 
   function drawHero() {
     phone.style.transform =
-      "perspective(900px) rotateX(" + now.y * -6 + "deg) rotateY(" + now.x * 8 + "deg) rotate(-6deg)";
+      "perspective(900px) rotateX(" + now.y * -6 + "deg) rotateY(" + now.x * 8 + "deg) rotate(-2deg)";
     stickers.forEach(function (sticker) {
       const x = now.x * sticker.depth;
       const y = now.y * sticker.depth;
@@ -1185,7 +1188,8 @@ if (ctaButton && ctaSarry && !reduceMotion) {
 
 // ---------- 10. Questions: Sarry "types" for a moment, then answers ----------
 
-// While an answer is open she points at the chat; when they're all closed she goes back to thinking.
+// While an answer is open she points at the chat (some questions have their own move, in the
+// question's data-move); when they're all closed she goes back to thinking.
 const faqItems = document.querySelectorAll(".faq.chat details");
 const faqSarry = document.querySelector(".faq-sarry img");
 
@@ -1193,7 +1197,10 @@ faqItems.forEach(function (item) {
   const bubble = item.querySelector(".a-bubble");
   item.addEventListener("toggle", function () {
     const anyOpen = document.querySelector(".faq.chat details[open]") !== null;
-    const nextMove = anyOpen ? "point" : "think";
+    let nextMove = anyOpen ? "point" : "think";
+    if (item.open && item.dataset.move) {
+      nextMove = item.dataset.move;
+    }
     if (faqSarry.dataset.anim.indexOf(nextMove) === -1) {
       setMove(faqSarry, nextMove);
       if (reduceMotion) {

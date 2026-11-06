@@ -18,9 +18,6 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Sarry: your sari-sari store, counted for you. The app's Home screen and Sarry waving.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -97,12 +94,6 @@
               </span>
             </button>
           </figure>
-
-          <!-- Little stickers in Sarry's style (from Mikkei's Manus set); they drift with the mouse -->
-          <img class="sticker sticker-coin" src="images/art/sticker-coin.webp" alt="" width="64" height="64">
-          <img class="sticker sticker-egg" src="images/art/sticker-egg.webp" alt="" width="64" height="64">
-          <img class="sticker sticker-sachet" src="images/art/sticker-sachet.webp" alt="" width="64" height="64">
-          <img class="sticker sticker-spark" src="images/art/sticker-sparkle.webp" alt="" width="64" height="64">
           <img class="hero-sarry sarry-pop" src="images/sarry/hello-start.webp" data-anim="images/sarry/hello.webp" data-end="images/sarry/hello-end.webp" data-ms="913" data-loop="6000" alt="" width="150" height="150">
         </div>
       </div>
@@ -196,28 +187,28 @@
       <span class="sky-edge" aria-hidden="true"></span>
       <div class="sky-layer" aria-hidden="true">
         <div class="sky-sticky">
-          <!-- Sun, moon, stars and clouds in Sarry's style (from Mikkei's Manus set).
-               The sun's rays are a separate picture, so they can turn while the face stays upright. -->
+          <!-- A flat sun, moon, stars and clouds in the website's colors. The sun's soft rays are
+               their own drawing, so they can turn slowly as the day goes on. -->
           <div class="sun">
-            <img class="sun-rays" src="images/art/sun-rays.webp" alt="" width="150" height="150" loading="lazy">
-            <img class="sun-face" src="images/art/sun-face.webp" alt="" width="75" height="75" loading="lazy">
+            <svg class="sun-rays" viewBox="0 0 150 150"><circle cx="75" cy="75" r="50" fill="#f6c453" opacity="0.18"/><g fill="none" stroke="#f2b33d" stroke-width="5" stroke-linecap="round" opacity="0.6"><path d="M75 13v12" transform="rotate(0 75 75)"/><path d="M75 13v12" transform="rotate(30 75 75)"/><path d="M75 13v12" transform="rotate(60 75 75)"/><path d="M75 13v12" transform="rotate(90 75 75)"/><path d="M75 13v12" transform="rotate(120 75 75)"/><path d="M75 13v12" transform="rotate(150 75 75)"/><path d="M75 13v12" transform="rotate(180 75 75)"/><path d="M75 13v12" transform="rotate(210 75 75)"/><path d="M75 13v12" transform="rotate(240 75 75)"/><path d="M75 13v12" transform="rotate(270 75 75)"/><path d="M75 13v12" transform="rotate(300 75 75)"/><path d="M75 13v12" transform="rotate(330 75 75)"/></g></svg>
+            <svg class="sun-face" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#f6c453"/></svg>
           </div>
-          <img class="moon" src="images/art/moon.webp" alt="" width="110" height="110" loading="lazy">
+          <svg class="moon" viewBox="0 0 120 120"><path d="M74 16a46 46 0 1 0 30 76 38 38 0 0 1-30-76Z" fill="#f4e6b8"/></svg>
           <!-- The time of day as you scroll (site.js sets the words) -->
           <p class="sky-clock"><span class="sky-clock-dot"></span><span class="sky-clock-time">6:00 AM</span></p>
           <div class="stars" aria-hidden="true">
-            <img src="images/art/star.webp" alt="" style="left: 7%; top: 26%; width: 30px" width="30" height="30" loading="lazy">
-            <img src="images/art/star.webp" alt="" style="left: 15%; top: 50%; width: 22px" width="22" height="22" loading="lazy">
-            <img src="images/art/star.webp" alt="" style="left: 4%; top: 68%; width: 26px" width="26" height="26" loading="lazy">
-            <img src="images/art/star.webp" alt="" style="left: 90%; top: 24%; width: 28px" width="28" height="28" loading="lazy">
-            <img src="images/art/star.webp" alt="" style="left: 95%; top: 52%; width: 22px" width="22" height="22" loading="lazy">
-            <img src="images/art/star.webp" alt="" style="left: 87%; top: 74%; width: 26px" width="26" height="26" loading="lazy">
+            <i style="left: 7%; top: 26%; width: 9px"></i>
+            <i style="left: 15%; top: 50%; width: 6px"></i>
+            <i style="left: 4%; top: 68%; width: 7px"></i>
+            <i style="left: 90%; top: 24%; width: 8px"></i>
+            <i style="left: 95%; top: 52%; width: 6px"></i>
+            <i style="left: 87%; top: 74%; width: 7px"></i>
           </div>
-          <img class="cloud cloud-1" src="images/art/cloud-plain.webp" alt="" width="160" height="90" loading="lazy">
-          <img class="cloud cloud-2" src="images/art/cloud-plain.webp" alt="" width="160" height="90" loading="lazy">
-          <img class="cloud cloud-3" src="images/art/cloud-plain.webp" alt="" width="160" height="90" loading="lazy">
-          <img class="cloud cloud-4" src="images/art/cloud-plain.webp" alt="" width="160" height="90" loading="lazy">
-          <img class="cloud cloud-5" src="images/art/cloud-plain.webp" alt="" width="160" height="90" loading="lazy">
+          <svg class="cloud cloud-1" viewBox="0 0 120 60"><path d="M18 52a16 16 0 0 1 2-31 22 22 0 0 1 40-10 20 20 0 0 1 36 12 14 14 0 0 1 4 29Z"/></svg>
+          <svg class="cloud cloud-2" viewBox="0 0 120 60"><path d="M18 52a16 16 0 0 1 2-31 22 22 0 0 1 40-10 20 20 0 0 1 36 12 14 14 0 0 1 4 29Z"/></svg>
+          <svg class="cloud cloud-3" viewBox="0 0 120 60"><path d="M18 52a16 16 0 0 1 2-31 22 22 0 0 1 40-10 20 20 0 0 1 36 12 14 14 0 0 1 4 29Z"/></svg>
+          <svg class="cloud cloud-4" viewBox="0 0 120 60"><path d="M18 52a16 16 0 0 1 2-31 22 22 0 0 1 40-10 20 20 0 0 1 36 12 14 14 0 0 1 4 29Z"/></svg>
+          <svg class="cloud cloud-5" viewBox="0 0 120 60"><path d="M18 52a16 16 0 0 1 2-31 22 22 0 0 1 40-10 20 20 0 0 1 36 12 14 14 0 0 1 4 29Z"/></svg>
         </div>
       </div>
 
@@ -256,7 +247,7 @@
               <div class="phone phone-small">
                 <div class="screen"><img src="screens/shopping-list.webp" alt="Shopping list with the total to spend, eggs and sugar to buy" width="540" height="1200" loading="lazy"></div>
               </div>
-              <img class="moment-sarry sarry-pop" src="images/sarry/search-start.webp" data-anim="images/sarry/search.webp" data-end="images/sarry/search-end.webp" data-ms="913" alt="" width="200" height="200" loading="lazy">
+              <img class="moment-sarry sarry-pop" src="images/sarry/box-start.webp" data-anim="images/sarry/box.webp" data-end="images/sarry/box-end.webp" data-ms="1079" alt="" width="200" height="200" loading="lazy">
             </div>
           </li>
 
@@ -284,7 +275,7 @@
                 <div class="phone phone-small">
                   <div class="screen"><img src="screens/sold.webp" alt="Sold: the items and total, how the customer paid, and ₱1.00 sukli" width="540" height="1200" loading="lazy"></div>
                 </div>
-                <img class="moment-sarry sarry-pop" src="images/sarry/point-start.webp" data-anim="images/sarry/point.webp" data-end="images/sarry/point-end.webp" data-ms="913" alt="" width="200" height="200" loading="lazy">
+                <img class="moment-sarry sarry-pop" src="images/sarry/scanner-start.webp" data-anim="images/sarry/scanner.webp" data-end="images/sarry/scanner-end.webp" data-ms="913" alt="" width="200" height="200" loading="lazy">
               </div>
               <ul class="tag-notes rush-right">
                 <li>
@@ -366,7 +357,7 @@
     </section>
 
     <!-- Records + easy for everyone: the actual store. A striped awning, one wooden cabinet with
-         two shelves of Filipino store products (generic labels, see scripts/make-website-art.py), and Sarry at the counter. Tap a product and it comes down
+         two shelves of jars, each holding a feature's icon, and Sarry at the counter. Tap a product and it comes down
          to her, and she tells you about it (site.js). -->
     <section class="section band bg-cream" id="records" aria-labelledby="records-title">
       <div class="awning" aria-hidden="true"></div>
@@ -379,7 +370,6 @@
         <div class="store" data-shelf>
           <div class="store-case">
             <!-- Sachets hanging in strips, the way every sari-sari store shows them -->
-            <div class="sachets" aria-hidden="true"></div>
 
             <div class="shelf-row">
               <p class="shelf-sign">Your records</p>
@@ -387,32 +377,32 @@
                 <button type="button" class="shelf-item" aria-pressed="false" data-move="celebrate"
                   data-title="Works offline" data-text="Selling, utang, stock and reports all work without internet, and everything is saved on the phone. You only need internet if you choose to send a backup to Google Drive or Messenger.">
                   <span class="item-art">
-                    <img class="item-photo" src="images/art/product-sardinas.webp" alt="" width="400" height="480" loading="lazy">
-                    <span class="item-seal" style="left: 50%; top: 69%"><img src="icons/phone.svg" alt="" width="24" height="24"></span>
+                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="24" y="14" width="52" height="16" rx="5" fill="#1b7f4b"/><rect x="30" y="29" width="40" height="7" fill="#cfc6b3"/><path d="M20 36h60c8 0 12 5 12 12v52c0 10-8 18-18 18H26c-10 0-18-8-18-18V48c0-7 4-12 12-12Z" fill="#ffffff" stroke="#d9d3c4" stroke-width="2"/><path d="M18 52c0-6 3-9 7-10" fill="none" stroke="#eaf3ec" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="item-seal" style="left: 50%; top: 72%"><img src="icons/phone.svg" alt="" width="24" height="24"></span>
                   </span>
                   <span class="item-tag">Offline</span>
                 </button>
                 <button type="button" class="shelf-item" aria-pressed="false" data-move="write"
                   data-title="No account, no sign-up" data-text="There's no email or password. Type your store's name, then add products by scanning their barcodes or taking photos. Sarry has no server, no ads and no analytics.">
                   <span class="item-art">
-                    <img class="item-photo" src="images/art/product-sabon.webp" alt="" width="400" height="480" loading="lazy">
-                    <span class="item-seal" style="left: 55%; top: 82%"><img src="icons/pin-lock.svg" alt="" width="24" height="24"></span>
+                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="30" y="4" width="40" height="16" rx="5" fill="#f2b33d"/><rect x="34" y="19" width="32" height="7" fill="#cfc6b3"/><path d="M26 26h48c7 0 12 5 12 12v66c0 8-6 14-14 14H28c-8 0-14-6-14-14V38c0-7 5-12 12-12Z" fill="#ffffff" stroke="#d9d3c4" stroke-width="2"/><path d="M22 42c0-6 3-9 7-10" fill="none" stroke="#eaf3ec" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="item-seal" style="left: 50%; top: 64%"><img src="icons/pin-lock.svg" alt="" width="24" height="24"></span>
                   </span>
                   <span class="item-tag">No account</span>
                 </button>
-                <button type="button" class="shelf-item" aria-pressed="false" data-move="money"
+                <button type="button" class="shelf-item" aria-pressed="false" data-move="key"
                   data-title="Counter Mode for helpers" data-text="Turn on Counter Mode before a helper takes the phone. They can sell and take payments, but changing prices, deleting sales or leaving Counter Mode needs your PIN.">
                   <span class="item-art">
-                    <img class="item-photo" src="images/art/product-kendi.webp" alt="" width="400" height="480" loading="lazy">
-                    <span class="item-seal" style="left: 50%; top: 62%"><img src="icons/counter.svg" alt="" width="24" height="24"></span>
+                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="24" y="14" width="52" height="16" rx="5" fill="#0f4d2e"/><rect x="30" y="29" width="40" height="7" fill="#cfc6b3"/><path d="M20 36h60c8 0 12 5 12 12v52c0 10-8 18-18 18H26c-10 0-18-8-18-18V48c0-7 4-12 12-12Z" fill="#ffffff" stroke="#d9d3c4" stroke-width="2"/><path d="M18 52c0-6 3-9 7-10" fill="none" stroke="#eaf3ec" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="item-seal" style="left: 50%; top: 72%"><img src="icons/counter.svg" alt="" width="24" height="24"></span>
                   </span>
                   <span class="item-tag">Counter</span>
                 </button>
                 <button type="button" class="shelf-item" aria-pressed="false" data-move="think"
                   data-title="Backups you control" data-text="Sarry reminds you to make a backup. One tap saves a file you can send to Google Drive, Messenger or anywhere. On a new phone, open Sarry and restore that file.">
                   <span class="item-art">
-                    <img class="item-photo" src="images/art/product-toyo.webp" alt="" width="400" height="480" loading="lazy">
-                    <span class="item-seal" style="left: 50%; top: 42%"><img src="icons/backup.svg" alt="" width="24" height="24"></span>
+                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="30" y="4" width="40" height="16" rx="5" fill="#1b7f4b"/><rect x="34" y="19" width="32" height="7" fill="#cfc6b3"/><path d="M26 26h48c7 0 12 5 12 12v66c0 8-6 14-14 14H28c-8 0-14-6-14-14V38c0-7 5-12 12-12Z" fill="#ffffff" stroke="#d9d3c4" stroke-width="2"/><path d="M22 42c0-6 3-9 7-10" fill="none" stroke="#eaf3ec" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="item-seal" style="left: 50%; top: 64%"><img src="icons/backup.svg" alt="" width="24" height="24"></span>
                   </span>
                   <span class="item-tag">Backups</span>
                 </button>
@@ -426,31 +416,31 @@
                 <button type="button" class="shelf-item" aria-pressed="false" data-move="magnify"
                   data-title="Big text if you need it" data-text="Pick one of four text sizes in Settings and the whole app follows it, for anyone who uses reading glasses.">
                   <span class="item-art">
-                    <img class="item-photo" src="images/art/product-pancit.webp" alt="" width="400" height="480" loading="lazy">
-                    <span class="item-seal" style="left: 50%; top: 82%"><img src="icons/text-size.svg" alt="" width="24" height="24"></span>
+                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="30" y="4" width="40" height="16" rx="5" fill="#f2b33d"/><rect x="34" y="19" width="32" height="7" fill="#cfc6b3"/><path d="M26 26h48c7 0 12 5 12 12v66c0 8-6 14-14 14H28c-8 0-14-6-14-14V38c0-7 5-12 12-12Z" fill="#ffffff" stroke="#d9d3c4" stroke-width="2"/><path d="M22 42c0-6 3-9 7-10" fill="none" stroke="#eaf3ec" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="item-seal" style="left: 50%; top: 64%"><img src="icons/text-size.svg" alt="" width="24" height="24"></span>
                   </span>
                   <span class="item-tag">Big text</span>
                 </button>
-                <button type="button" class="shelf-item" aria-pressed="false" data-move="search"
+                <button type="button" class="shelf-item" aria-pressed="false" data-move="sleep"
                   data-title="Light and dark" data-text="Sarry follows your phone's setting, or you can pick Light or Dark yourself in Settings. Bright for a sunny store, dark for late nights.">
                   <span class="item-art">
-                    <img class="item-photo" src="images/art/product-kape.webp" alt="" width="400" height="480" loading="lazy">
-                    <span class="item-seal" style="left: 50%; top: 70%"><img src="icons/sun.svg" alt="" width="24" height="24"></span>
+                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="24" y="14" width="52" height="16" rx="5" fill="#0f4d2e"/><rect x="30" y="29" width="40" height="7" fill="#cfc6b3"/><path d="M20 36h60c8 0 12 5 12 12v52c0 10-8 18-18 18H26c-10 0-18-8-18-18V48c0-7 4-12 12-12Z" fill="#ffffff" stroke="#d9d3c4" stroke-width="2"/><path d="M18 52c0-6 3-9 7-10" fill="none" stroke="#eaf3ec" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="item-seal" style="left: 50%; top: 72%"><img src="icons/sun.svg" alt="" width="24" height="24"></span>
                   </span>
                   <span class="item-tag">Light, dark</span>
                 </button>
                 <button type="button" class="shelf-item" aria-pressed="false" data-move="point"
                   data-title="Photos, not codes" data-text="Every product can have its photo. Items with no barcode show up as photos you tap to sell, and you can print small barcode labels for them.">
                   <span class="item-art">
-                    <img class="item-photo" src="images/art/product-itlog.webp" alt="" width="400" height="480" loading="lazy">
-                    <span class="item-seal" style="left: 50%; top: 70%"><img src="icons/catalogue.svg" alt="" width="24" height="24"></span>
+                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="30" y="4" width="40" height="16" rx="5" fill="#1b7f4b"/><rect x="34" y="19" width="32" height="7" fill="#cfc6b3"/><path d="M26 26h48c7 0 12 5 12 12v66c0 8-6 14-14 14H28c-8 0-14-6-14-14V38c0-7 5-12 12-12Z" fill="#ffffff" stroke="#d9d3c4" stroke-width="2"/><path d="M22 42c0-6 3-9 7-10" fill="none" stroke="#eaf3ec" stroke-width="5" stroke-linecap="round"/></svg>
+                    <span class="item-seal" style="left: 50%; top: 64%"><img src="icons/catalogue.svg" alt="" width="24" height="24"></span>
                   </span>
                   <span class="item-tag">Photos</span>
                 </button>
                 <button type="button" class="shelf-item" aria-pressed="false" data-move="hello"
                   data-title="English today" data-text="Sarry is in English now, using the store's own words like utang, suki, tubo and sukli. Tagalog and Bisaya are being added.">
                   <span class="item-art">
-                    <img class="item-photo" src="images/art/product-chichirya.webp" alt="" width="400" height="480" loading="lazy">
+                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="24" y="14" width="52" height="16" rx="5" fill="#f2b33d"/><rect x="30" y="29" width="40" height="7" fill="#cfc6b3"/><path d="M20 36h60c8 0 12 5 12 12v52c0 10-8 18-18 18H26c-10 0-18-8-18-18V48c0-7 4-12 12-12Z" fill="#ffffff" stroke="#d9d3c4" stroke-width="2"/><path d="M18 52c0-6 3-9 7-10" fill="none" stroke="#eaf3ec" stroke-width="5" stroke-linecap="round"/></svg>
                     <span class="item-seal" style="left: 50%; top: 72%"><img src="icons/language.svg" alt="" width="24" height="24"></span>
                   </span>
                   <span class="item-tag">English</span>
@@ -595,14 +585,14 @@
               <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">Yes. Products without a barcode show up as photos you tap to sell. You can also print small barcode labels for them, and sell loose items like rice or sugar by amount (for example ₱20 worth).</p></div>
             </div>
           </details>
-          <details>
+          <details data-move="worried">
             <summary><span class="q-bubble">What if my phone gets lost or broken?</span></summary>
             <div class="a-row">
               <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
               <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">Your records live on the phone, so make backups. Sarry reminds you, and one tap saves a backup file to Google Drive, Messenger or wherever you like. On a new phone, open Sarry and restore that file.</p></div>
             </div>
           </details>
-          <details>
+          <details data-move="key">
             <summary><span class="q-bubble">Can my helper use it without touching my prices?</span></summary>
             <div class="a-row">
               <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">

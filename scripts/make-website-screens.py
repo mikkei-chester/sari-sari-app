@@ -6,6 +6,8 @@ only some are used, and each one is cleaned first:
   - Real product photos and packaging become free stock photos (website/images/products/,
     credits in website/screens/CREDITS.md).
   - The store's real name becomes the sample name "Rosa's Store".
+  - The phone's status bar (time, Messenger and other app icons, battery) becomes a plain one:
+    9:41, full signal, full battery.
 Never use the screens with the GCash QR, the camera view (it shows the room and Mikkei's face)
 or Essentials (real brand names).
 
@@ -151,11 +153,54 @@ def check_badge(picture, cx, cy):
     smooth_shape(picture, (cx - 28, cy - 28, cx + 28, cy + 28), draw_it)
 
 
+STATUS_BAR = 70  # rows at the top of the screenshot that hold the status bar
+
+
+def plain_status_bar(picture):
+    """Paint over the real status bar and draw a plain one in its place."""
+    pixels = np.asarray(picture).astype(np.float32).copy()
+    # Each row is rebuilt as a blend from its left edge color to its right edge color,
+    # so screens with a sideways color change still look right
+    steps = np.linspace(0, 1, pixels.shape[1])[:, None]
+    for y in range(STATUS_BAR):
+        left, right = pixels[y, 4], pixels[y, -5]
+        pixels[y] = left * (1 - steps) + right * steps
+    picture.paste(Image.fromarray(pixels.clip(0, 255).astype(np.uint8), "RGB"))
+
+    # Dark marks on a light screen, white marks on a dark one
+    background = pixels[28, 360]
+    is_dark = (0.299 * background[0] + 0.587 * background[1] + 0.114 * background[2]) < 140
+    color = (255, 255, 255, 255) if is_dark else (28, 36, 32, 255)
+
+    # Drawn 4 times bigger first, so the small shapes stay smooth
+    s = 4
+    marks = Image.new("RGBA", (720 * s, STATUS_BAR * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(marks)
+    draw.text((40 * s, 29 * s), "9:41", font=title_font(26 * s, 700), fill=color, anchor="lm")
+    # Signal: four bars
+    for index in range(4):
+        height = (6 + index * 4) * s
+        left = (566 + index * 8) * s
+        draw.rounded_rectangle((left, 37 * s - height, left + 5 * s, 37 * s), radius=s, fill=color)
+    # Wi-Fi: a dot and two arcs
+    middle_x, base_y = 616 * s, 37 * s
+    draw.ellipse((middle_x - 3 * s, base_y - 6 * s, middle_x + 3 * s, base_y), fill=color)
+    for radius in (11, 18):
+        draw.arc((middle_x - radius * s, base_y - radius * s - 2 * s, middle_x + radius * s, base_y + radius * s - 2 * s), 225, 315, fill=color, width=3 * s)
+    # Battery: full
+    draw.rounded_rectangle((642 * s, 20 * s, 676 * s, 38 * s), radius=4 * s, outline=color, width=2 * s)
+    draw.rounded_rectangle((645 * s, 23 * s, 673 * s, 35 * s), radius=2 * s, fill=color)
+    draw.rounded_rectangle((678 * s, 25 * s, 681 * s, 33 * s), radius=s, fill=color)
+    marks = marks.resize((720, STATUS_BAR), Image.LANCZOS)
+    picture.paste(marks, (0, 0), marks)
+
+
 def shot(stamp):
     return Image.open(os.path.join(shots, "Screenshot_20261031-" + stamp + ".png")).convert("RGB")
 
 
 def save(picture, name):
+    plain_status_bar(picture)
     path = os.path.join(out_dir, name + ".webp")
     picture.resize((540, 1200), Image.LANCZOS).save(path, quality=84, method=6)
     print(name, os.path.getsize(path) // 1024, "KB")

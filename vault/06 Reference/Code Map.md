@@ -45,6 +45,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `scan.tsx`: Find by barcode (look up a product, add if new)
 - `product/[id].tsx`: one product: sell, action tiles (restock, count shelf, Snap photos, label)
 - `add.tsx`, `edit/[id].tsx`: add / edit a product (both use ProductForm)
+- `askPrice.ts`, `components/PriceAskHost.tsx`: "What's the price?" for products saved with Price later (price 0); asked before every sell
 - `catalogue.tsx`, `low-stock.tsx`, `removed.tsx`, `essentials.tsx`: all products; running low; removed ones; add common products
 - `shopping-list.tsx`, `shopping-trips.tsx`: what to buy (by piece or case), past trips
 - `receipts.tsx`, `transactions.tsx`, `expenses.tsx`, `closings.tsx`, `insights.tsx`, `streak.tsx`: money history and reports
@@ -108,6 +109,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 | `src/components/Button.tsx` | `<Button title icon color size outline disabled style onPress />`, the one button for the whole app; exports `IconName` |
 | `src/components/PinGate.tsx` | `usePinGate()` custom hook → `{ askPin(action), pinModal }`; checks the hashed PIN (`src/lock.ts`), offers the fingerprint first; `useRef` holds the waiting action; no PIN set = runs right away |
 | `src/components/BarcodeScanner.tsx` | Camera permission + `CameraView`; reads ONE code and calls the `onScanned(code)` prop |
+| `src/askPrice.ts` + `src/components/PriceAskHost.tsx` | `askPrice(product)`: a product with price 0 ("Price later") opens the "What's the price?" sheet (suggestion = puhunan + median markup, `getTypicalMarkupPercent`) and gives back the product with its new price, or null (cancelled = sell nothing). Called before `sell()` in Home, product, sell.tsx, customer, CounterMode; `hasNoPrice(p)`. Host mounted in `_layout.tsx` |
 | `src/app/add.tsx` | `/add` (optional `?barcode=` param → ProductForm `startBarcode`) uses ProductForm → `checkBarcodeIsFree` → `addProduct`, then `router.back()` |
 | `src/app/edit/[id].tsx` | `/edit/3` uses ProductForm (no stock box) → `checkBarcodeIsFree` → `updateProduct`, then back |
 | `src/app/scan.tsx` | `/scan` find by barcode (live camera + Snap pill → `SnapResults` → Open; Expo Go: BarcodeScanner): known → name/price/stock + Open; unknown → "Add as new product" (`/add?barcode=...`); removed → message. Lookup runs in `useFocusEffect([scannedCode])` so it's fresh after adding. Blue Scan button on the list |

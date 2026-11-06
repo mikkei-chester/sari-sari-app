@@ -104,6 +104,12 @@ export default function ShoppingListScreen() {
   const [priceText, setPriceText] = useState("");
   // A wrong price in the price sheet: the box shakes and says why
   const [sheetPriceBad, setSheetPriceBad] = useState<{ message: string; count: number } | null>(null);
+  // "Set prices" round: chainOn = the sheet walks through every item without a
+  // price; chainSkipped = ones skipped this round; step / total = "2 of 5"
+  const [chainOn, setChainOn] = useState(false);
+  const [chainSkipped, setChainSkipped] = useState<number[]>([]);
+  const [chainStep, setChainStep] = useState(1);
+  const [chainTotal, setChainTotal] = useState(0);
 
   // The trip's budget (null = none set), kept in the settings table
   const [budget, setBudget] = useState<number | null>(null);
@@ -265,11 +271,45 @@ export default function ShoppingListScreen() {
     setPriceText(item.priceEach !== null ? String(Math.round(item.priceEach * size * 100) / 100) : "");
   }
 
-  // The "N items have no price yet" line: open the first one still to buy
+  // The next item still to buy that has no price, leaving out the one we are
+  // on and the ones skipped on this round
+  function findNextUnpriced(currentId: number, skipped: number[]): ShoppingItem | undefined {
+    return items.find(
+      (item) => !item.checked && item.priceEach === null && item.id !== currentId && !skipped.includes(item.id)
+    );
+  }
+
+  // The "N items have no price yet" line: start a round. The price sheet opens
+  // on the first one, and "Save and next" walks through the rest.
   function openFirstUnpriced() {
     const first = items.find((item) => !item.checked && item.priceEach === null);
     if (first !== undefined) {
+      setChainOn(true);
+      setChainSkipped([]);
+      setChainStep(1);
+      setChainTotal(items.filter((item) => !item.checked && item.priceEach === null).length);
       openPrice(first);
+    }
+  }
+
+  // Close the price sheet and end the round
+  function closePriceSheet() {
+    setPriceItem(null);
+    setChainOn(false);
+  }
+
+  // After a save or a skip: go to the next unpriced item, or finish the round
+  function goToNext(currentId: number, skipped: number[]) {
+    const next = chainOn ? findNextUnpriced(currentId, skipped) : undefined;
+    if (next !== undefined) {
+      setChainStep((step) => step + 1);
+      openPrice(next);
+      setSheetPriceBad(null);
+    } else {
+      if (chainOn && skipped.length === 0) {
+        setToast(t("shopping.allPriced"));
+      }
+      closePriceSheet();
     }
   }
 
@@ -279,11 +319,21 @@ export default function ShoppingListScreen() {
     }
     try {
       await setShoppingPrice(db, priceItem.id, price);
-      setPriceItem(null);
       await load();
+      goToNext(priceItem.id, chainSkipped);
     } catch (error) {
       sarryError(error);
     }
+  }
+
+  // Skip: leave this one without a price and move on
+  function handleSkipPrice() {
+    if (priceItem === null) {
+      return;
+    }
+    const skipped = [...chainSkipped, priceItem.id];
+    setChainSkipped(skipped);
+    goToNext(priceItem.id, skipped);
   }
 
   function handleSavePrice() {
@@ -767,6 +817,7 @@ export default function ShoppingListScreen() {
           shake={priceBad !== null ? priceBad.count : 0}
           error={priceBad !== null ? priceBad.message : null}
         />
+        <Text style={styles.priceHint}>{t("shopping.priceLaterHint")}</Text>
         <Button title={t("shopping.add")} mIcon="playlist-add" color="green" outline style={styles.gapTop} onPress={handleAddTyped} />
       </Sheet>
 
@@ -797,8 +848,11 @@ export default function ShoppingListScreen() {
       <Sheet
         visible={priceItem !== null}
         title={priceItem !== null ? priceItem.name : t("shopping.priceTitle")}
-        onClose={() => setPriceItem(null)}
+        onClose={closePriceSheet}
       >
+        {chainOn && chainTotal > 1 ? (
+          <Text style={styles.priceHint}>{t("shopping.priceStep", { step: chainStep, total: chainTotal })}</Text>
+        ) : null}
         <Text style={styles.priceHint}>
           {priceItem !== null && packSizeOf(priceItem) !== null && priceItem.packName !== null
             ? t("shopping.priceHintPack", { pack: packWord(priceItem.packName, 1) })
@@ -822,7 +876,16 @@ export default function ShoppingListScreen() {
           error={sheetPriceBad !== null ? sheetPriceBad.message : null}
           autoFocus
         />
-        <Button title={t("shopping.savePrice")} mIcon="check" color="green" style={styles.gapTop} onPress={handleSavePrice} />
+        <Button
+          title={chainOn && chainStep < chainTotal ? t("shopping.saveAndNext") : t("shopping.savePrice")}
+          mIcon="check"
+          color="green"
+          style={styles.gapTop}
+          onPress={handleSavePrice}
+        />
+        {chainOn && chainStep < chainTotal ? (
+          <Button title={t("shopping.skipPrice")} color="grey" outline style={styles.gapTop} onPress={handleSkipPrice} />
+        ) : null}
         {priceItem !== null && priceItem.price !== null ? (
           // A typed price can be taken away again: back to the puhunan (or no price)
           <Button

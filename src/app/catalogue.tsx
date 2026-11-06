@@ -117,7 +117,7 @@ const ProductCard = memo(function ProductCard(props: CardProps) {
             {product.name}
           </Text>
           <View style={styles.priceRow}>
-            <Text style={styles.price}>{formatPeso(product.price)}</Text>
+            <Text style={styles.price}>{product.price > 0 ? formatPeso(product.price) : t("priceAsk.setPrice")}</Text>
             {product.category !== null ? (
               <Text style={styles.category} numberOfLines={1}>
                 {product.category}

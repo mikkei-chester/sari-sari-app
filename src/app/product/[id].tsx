@@ -43,6 +43,7 @@ import { CartoonIconName } from "@/icons/cartoonIcons";
 import { cardShadow, fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { askPrice, hasNoPrice } from "@/askPrice";
 import { isStoreCode } from "@/labels";
 import { EARN_PICKS, pickDots } from "@/snap";
 import { showUndo } from "@/undo";
@@ -153,9 +154,18 @@ export default function ProductDetailScreen() {
     if (product === null) {
       return;
     }
+    // "Price later" product: ask the price first, never sell for ₱0
+    let toSell = product;
+    if (hasNoPrice(product)) {
+      const ready = await askPrice(product);
+      if (ready === null) {
+        return;
+      }
+      toSell = ready;
+    }
     keyTap();
     try {
-      const saleId = await sell(db, product, quantity);
+      const saleId = await sell(db, toSell, quantity);
       const sold = quantity;
       setQuantity(1); // ready for the next customer
       await loadProduct(); // show the new stock
@@ -164,13 +174,24 @@ export default function ProductDetailScreen() {
         offerUndo(
           saleId,
           sold,
-          t("home.soldManyToast", { quantity: sold, name: product.name, price: formatPeso(product.price * sold) })
+          t("home.soldManyToast", { quantity: sold, name: product.name, price: formatPeso(toSell.price * sold) })
         );
       } else {
         sarryAlert(t("counter.outOfStock", { name: product.name }));
       }
     } catch (error) {
       sarryAlert(t("product.couldntSell"), String(error));
+    }
+  }
+
+  // "Set price" (a "Price later" product): the same popup as when selling
+  async function handleSetPrice() {
+    if (product === null) {
+      return;
+    }
+    const ready = await askPrice(product);
+    if (ready !== null) {
+      await loadProduct();
     }
   }
 
@@ -400,14 +421,23 @@ export default function ProductDetailScreen() {
             </View>
           )}
           <Text style={styles.name}>{product.name}</Text>
-          <Money value={product.price} size={40} color={colors.text} smallCents />
+          {product.price > 0 ? (
+            <Money value={product.price} size={40} color={colors.text} smallCents />
+          ) : (
+            // No price yet ("Price later"): tap to set it
+            <Pressable onPress={handleSetPrice} hitSlop={8} accessibilityRole="button">
+              <Text style={styles.setPrice}>{t("priceAsk.setPrice")}</Text>
+            </Pressable>
+          )}
           <Text style={[styles.stockLine, isLow || isSoldOut ? styles.stockLineLow : null]}>{stockLine}</Text>
           {/* Puhunan and tubo: information, not a button (hidden in Simple mode) */}
           {simpleMode ? null : (
             <Text style={styles.infoLine}>
-              {product.cost !== null
+              {product.cost !== null && product.price > 0
                 ? t("product.costTubo", { cost: formatPeso(product.cost), tubo: formatPeso(product.price - product.cost) })
-                : t("product.noCost")}
+                : product.cost !== null
+                  ? t("priceAsk.puhunan", { amount: formatPeso(product.cost) })
+                  : t("product.noCost")}
             </Text>
           )}
           {detailsText !== undefined ? <Text style={styles.infoLine}>{detailsText}</Text> : null}
@@ -724,6 +754,13 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
       marginBottom: 4,
+    },
+    setPrice: {
+      fontSize: font(24),
+      fontFamily: fonts.title,
+      color: colors.green,
+      textAlign: "center",
+      marginVertical: 6,
     },
     name: {
       fontSize: font(20),

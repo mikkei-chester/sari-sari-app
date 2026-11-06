@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-06
+updated: 2026-11-07
 ---
 # Conversations
 
@@ -22,7 +22,7 @@ updated: 2026-11-06
 ## Parked (not a conversation yet)
 **Mikkei's "something big" on 2026-11-02 (not known yet: ask first).** Bundle prices (3 for ₱25), price history, profit per product, expiry dates, "Help & words" screen
 (waiting for an OK), APK size trim ([[Phase 6 - APK Size Trim]]), two phones sharing data, new skills
-to check; **after the test pass:** new puhunan when restocking from Low stock, the balance going below zero when a partly paid utang sale is cancelled; **after 1.7.0 ships:** habit streaks, monthly family card, Sarry outfits, one shared code path for Scan to sell and Counter Mode, Home loading less; a real basket on Home (needs 2 directions), deleting a customer; website: test on a real cheap Android phone, keep or remove the shelf's hanging sachets, seals at 34% if 40% hides the products too much, show the shelf to real store owners. **2026-11-06 (wallets):** a one-time "Set up balances" sheet for a brand-new store (option B), is the All tools sheet's Close still slow on the phone, Maya's wallet drawing vs the Expenses icon (too alike?), Impeccable `init` (PRODUCT.md) if more design work comes, more SIM providers (TNT, TM, GOMO) only if asked. **A new idea that comes up in the middle of a conversation goes here; it isn't built then.**
+to check; **after the test pass:** Price later step 2 (Set prices chain for products), new puhunan when restocking from Low stock, the balance going below zero when a partly paid utang sale is cancelled; **after 1.7.0 ships:** habit streaks, monthly family card, Sarry outfits, one shared code path for Scan to sell and Counter Mode, Home loading less; a real basket on Home (needs 2 directions), deleting a customer; website: test on a real cheap Android phone, keep or remove the shelf's hanging sachets, seals at 34% if 40% hides the products too much, show the shelf to real store owners. **2026-11-06 (wallets):** a one-time "Set up balances" sheet for a brand-new store (option B), is the All tools sheet's Close still slow on the phone, Maya's wallet drawing vs the Expenses icon (too alike?), Impeccable `init` (PRODUCT.md) if more design work comes, more SIM providers (TNT, TM, GOMO) only if asked. **A new idea that comes up in the middle of a conversation goes here; it isn't built then.**
 
 ## Rules
 - One row per conversation. Don't mix app work and website work.

@@ -1,6 +1,6 @@
 ---
-updated: 2026-11-06
-last_commit: GCash & load wallets (per-SIM balances, Sarry rows and icons) + vault (2026-11-06), branch feature/1.8
+updated: 2026-11-07
+last_commit: Price later for products (step 1) + shopping list set-prices round + vault (2026-11-07), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
@@ -31,10 +31,11 @@ last_commit: GCash & load wallets (per-SIM balances, Sarry rows and icons) + vau
 **2026-11-06 later: Look tiles in Settings (cartoon + word, [[Look chips - cartoon plus word]]), Snap row cartoon, shopping list trip budget ([[Shopping List]]). NOT tested on the phone yet. "No price yet" line is tappable now. Shopping list ideas left: ask price paid when ticking, "already stocked" hint, group by place.**
 **2026-11-06 later: Home money card calmer: one "Wallets ₱920 ›" row + low dot instead of every wallet, see [[Home money card - one wallets row, not every wallet]]. NOT tested on the phone yet.** Then: more e-wallets (GoTyme, ShopeePay, Coins.ph, GrabPay) behind "+ Add a wallet", same note; then own-named wallets ("Other wallet", `wallets.name` migration, new column: do a full reload). NOT tested on the phone yet.
 **2026-11-06 later: Home cleanup (new shortcut set, setup checklist moved to More, empty chips hidden, dots sized from the layout), see [[2026-11-06]]. NOT tested on the phone yet.**
+**2026-11-07: Shopping list "set prices later" built (Save and next / Skip, [[Shopping List]]). NOT tested on the phone yet. BUILT step 1 the same day (NOT tested on the phone): [[Price later for products]] (Add Item "Price later", price 0 = none, selling asks the price first; chain comes second), decision [[Price later - 0 means no price yet]].**
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
-**Pushed to GitHub:** `feature/1.8`, pushed 2026-11-06 at /wrap. Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.
+**Pushed to GitHub:** `feature/1.8`, pushed 2026-11-07 at /wrap. Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.
 Open bugs: **[[no protocol assets_models_snapembedder]] (Snap in real builds, needs a new build to confirm)**, [[The screen (tabs) was removed natively]] (needs the steps), dev-only: [[Cannot connect to Expo CLI]], [[ngrok tunnel took too long to connect]], [[Can't perform a React state update on a component that hasn't mounted yet]].
 **Website: paused for now.** Screens and a tappable demo added 2026-10-31, more changes later. Committed and pushed. The six originals with real brand logos in `assets/imgs/sarry-cartoon-assets/products/` are git-ignored: never commit or publish them. See [[Website look - dark hero, light page]].
 The old long version of this part: [[Roadmap history]].

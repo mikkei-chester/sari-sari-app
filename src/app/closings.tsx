@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import Icon from "@/components/Icon";
 import QuickModal from "@/components/QuickModal";
 import { dayTitle, daysAgo, localDateText } from "@/dates";
 import { DayDrawerBreakdown, DrawerCount, getClosingHistory, getDayDrawerBreakdown } from "@/db";
@@ -21,6 +22,7 @@ const PERIODS = [
 // This file is the route "/closings": every closed day, short / over / matches.
 export default function ClosingsScreen() {
   const styles = useStyles(makeStyles);
+  const { colors, font } = useTheme();
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const [closings, setClosings] = useState<DrawerCount[]>([]);
@@ -153,15 +155,10 @@ export default function ClosingsScreen() {
               <View style={styles.rowText}>
                 {/* "2026-10-18 20:05:00" → date and time */}
                 <Text style={styles.day}>{dayTitle(item.countedAt)}</Text>
-                <Text style={styles.detail}>
-                  {t("closings.detail", {
-                    time: clockTime(item.countedAt),
-                    expected: formatPeso(item.expected),
-                    counted: formatPeso(item.counted - item.startingChange),
-                  })}
-                </Text>
+                <Text style={styles.detail}>{t("closings.detail", { time: clockTime(item.countedAt) })}</Text>
               </View>
               <Text style={resultStyle}>{result}</Text>
+              <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
             </Pressable>
           );
         }}

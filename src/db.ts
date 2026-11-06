@@ -675,6 +675,12 @@ export async function sell(
   const priceEach = amount !== undefined ? amount : product.price;
   const costEach = amount !== undefined ? null : product.cost;
 
+  // Safety net: a product with no price yet (0) is never sold for ₱0. Screens
+  // call askPrice() first, so this should never happen.
+  if (priceEach <= 0) {
+    throw new Error("sell(): product " + product.id + " has no price yet");
+  }
+
   await db.withTransactionAsync(async () => {
     // Loose items (trackStock false) skip this: no stock to lower
     if (product.trackStock) {
@@ -2366,6 +2372,30 @@ export async function linkShoppingToProduct(db: SQLiteDatabase, shoppingId: numb
 // The price each for one list item (null = clear it, use the puhunan again)
 export async function setShoppingPrice(db: SQLiteDatabase, id: number, price: number | null) {
   await db.runAsync("UPDATE shopping_list SET price = ? WHERE id = ?", price, id);
+}
+
+// ─── Price later: a product with price 0 has no selling price yet ─────
+
+// Save a price on a product that had none (or change it)
+export async function setProductPrice(db: SQLiteDatabase, id: number, price: number) {
+  await db.runAsync("UPDATE products SET price = ? WHERE id = ?", price, id);
+}
+
+// The store's usual markup, in percent: for each product that has both a
+// price and a puhunan, (price - puhunan) / puhunan. We give back the MIDDLE
+// one (the median), so one odd product doesn't pull it. Fewer than 3 products
+// to learn from = null (the caller then uses a plain guess).
+export async function getTypicalMarkupPercent(db: SQLiteDatabase): Promise<number | null> {
+  const rows = await db.getAllAsync<{ price: number; cost: number }>(
+    "SELECT price, cost FROM products WHERE archived = 0 AND price > 0 AND cost > 0"
+  );
+  if (rows.length < 3) {
+    return null;
+  }
+  const markups = rows.map((row) => ((row.price - row.cost) / row.cost) * 100);
+  markups.sort((a, b) => a - b);
+  const middle = Math.floor(markups.length / 2);
+  return markups.length % 2 === 1 ? markups[middle] : (markups[middle - 1] + markups[middle]) / 2;
 }
 
 // ─── 1.6: undo ───────────────────────────────────────────────────────

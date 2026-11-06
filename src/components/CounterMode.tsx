@@ -41,6 +41,7 @@ import {
 import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
+import { askPrice, hasNoPrice } from "@/askPrice";
 import SnapChoices from "@/components/SnapChoices";
 import SoldMark from "@/components/SoldMark";
 import Hop from "@/components/Hop";
@@ -317,7 +318,16 @@ export default function CounterMode() {
   // Sell, and add a line to the list. Gives back the new line, or null if
   // there was no stock. (current) => ... uses the newest list, even if another
   // sale finished just before this one and the screen hasn't redrawn yet.
-  async function sellAndAdd(product: Product, quantity: number): Promise<CounterItem | null> {
+  async function sellAndAdd(chosen: Product, quantity: number): Promise<CounterItem | null> {
+    // "Price later" product: ask the price first, never sell for ₱0
+    let product = chosen;
+    if (hasNoPrice(product)) {
+      const ready = await askPrice(product);
+      if (ready === null) {
+        return null;
+      }
+      product = ready;
+    }
     const saleId = await sell(db, product, quantity);
     if (saleId === null) {
       return null;

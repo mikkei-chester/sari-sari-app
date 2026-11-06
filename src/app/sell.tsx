@@ -80,6 +80,7 @@ import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { askPrice, hasNoPrice } from "@/askPrice";
 import { waitForSaves } from "@/pendingSave";
 import { useOpenBasket } from "@/openBasket";
 
@@ -487,7 +488,16 @@ export default function SellScreen() {
   // Sell 1 of a product and add it to this customer's list.
   // (A scan in Sell mode, or "Sell 1" on the price check card.)
   // Gives back the new sale's id (null = not sold).
-  async function sellOne(product: Product): Promise<number | null> {
+  async function sellOne(scanned: Product): Promise<number | null> {
+    // "Price later" product: ask the price first, never sell for ₱0
+    let product = scanned;
+    if (hasNoPrice(product)) {
+      const ready = await askPrice(product);
+      if (ready === null) {
+        return null;
+      }
+      product = ready;
+    }
     try {
       const saleId = await sell(db, product, 1);
       if (saleId === null) {
@@ -573,7 +583,16 @@ export default function SellScreen() {
   async function handlePicked(picked: PickedItem[]) {
     setProductPickerOpen(false);
     try {
-      for (const item of picked) {
+      for (const pickedItem of picked) {
+        // "Price later" product: ask the price first, never sell for ₱0
+        let item = pickedItem;
+        if (hasNoPrice(item.product)) {
+          const ready = await askPrice(item.product);
+          if (ready === null) {
+            continue;
+          }
+          item = { ...item, product: ready };
+        }
         const saleId = await sell(db, item.product, item.quantity);
         if (saleId === null) {
           sarryAlert(t("counter.outOfStock", { name: item.product.name }));

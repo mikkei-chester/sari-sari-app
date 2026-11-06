@@ -1,4 +1,4 @@
-"""Draw the website's share preview (flat green, like the hero): the picture Messenger / Facebook show when someone
+"""Draw the website's share preview (deep green, like the hero; palette A): the picture Messenger / Facebook show when someone
 shares the Sarry link. 1200 x 630 px, made only from Sarry's own pieces.
 
 Usage: python scripts/make-share-image.py <folder with PlusJakartaSans.ttf and Inter.ttf>
@@ -14,11 +14,11 @@ fonts = sys.argv[1]
 site = os.path.join(os.path.dirname(__file__), "..", "website")
 W, H = 1200, 630
 
-GREEN = (27, 127, 75)
+GREEN = (15, 77, 46)  # deep green, like the hero
 TEXT = (238, 243, 240)
 SOFT = (255, 255, 255)
-WORD = (255, 216, 74)
-YELLOW = (246, 185, 59)
+WORD = (242, 179, 61)
+YELLOW = (242, 179, 61)
 
 
 def font(name, size, weight):
@@ -27,12 +27,12 @@ def font(name, size, weight):
     return f
 
 
-# Background: flat Sarry green, like the hero (no glow, no lines)
+# Background: flat deep green, like the hero (no glow, no lines)
 card = Image.new("RGB", (W, H), GREEN)
 draw = ImageDraw.Draw(card)
 
-# The awning edge along the bottom, in the mint of the next section
-mint = (234, 246, 239)
+# The scalloped edge along the bottom, in the green mist of the next section
+mint = (234, 243, 236)
 for x in range(-18, W + 36, 36):
     draw.ellipse((x, H - 18, x + 36, H + 18), fill=mint)
 
@@ -42,7 +42,7 @@ logo = logo.resize((150, round(150 * logo.height / logo.width)), Image.LANCZOS)
 card.paste(logo, (64, 56), logo)
 
 # Headline, three lines like the hero
-title = font("PlusJakartaSans.ttf", 74, b"Medium")
+title = font("PlusJakartaSans.ttf", 74, b"SemiBold")
 draw.text((64, 178), "Your sari-sari", font=title, fill=TEXT)
 draw.text((64, 258), "store, ", font=title, fill=TEXT)
 word_x = 64 + draw.textlength("store, ", font=title)
@@ -59,9 +59,9 @@ label = "Android app  ·  works offline"
 box = draw.textbbox((0, 0), label, font=pill_font)
 pw, ph = box[2] - box[0] + 44, 50
 draw.rounded_rectangle((64, 530, 64 + pw, 530 + ph), radius=25, fill=YELLOW)
-draw.text((64 + 22, 530 + 11), label, font=pill_font, fill=(20, 32, 26))
+draw.text((64 + 22, 530 + 11), label, font=pill_font, fill=(28, 36, 32))
 
-# The real Home screen in a phone, tilted
+# The real Home screen in a phone, nearly straight
 shot = Image.open(os.path.join(site, "screens/home.webp")).convert("RGB")
 pw_, ph_ = 250, round(250 * shot.height / shot.width)
 shot = shot.resize((pw_, ph_), Image.LANCZOS)
@@ -72,7 +72,7 @@ pd.rounded_rectangle((0, 0, phone.width - 1, phone.height - 1), radius=44, fill=
 mask = Image.new("L", shot.size, 0)
 ImageDraw.Draw(mask).rounded_rectangle((0, 0, pw_ - 1, ph_ - 1), radius=34, fill=255)
 phone.paste(shot, (pad, pad), mask)
-phone = phone.rotate(8, expand=True, resample=Image.BICUBIC)
+phone = phone.rotate(3, expand=True, resample=Image.BICUBIC)
 shadow = Image.new("RGBA", phone.size, (0, 0, 0, 0))
 shadow.paste((0, 0, 0, 110), (0, 0), phone.getchannel("A"))
 shadow = shadow.filter(ImageFilter.GaussianBlur(24))

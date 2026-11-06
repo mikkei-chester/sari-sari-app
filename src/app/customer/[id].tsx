@@ -49,6 +49,7 @@ import { cardShadow, fonts, formatPeso, minTap, parsePeso, radius } from "@/them
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { clockTime, daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, payerBadge, smsLink } from "@/utang";
 import { sarryAlert } from "@/dialog";
+import { askPrice, hasNoPrice } from "@/askPrice";
 import { withAmount } from "@/qrph";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -243,7 +244,16 @@ export default function CustomerScreen() {
     let receiptId: number | null = null;
 
     try {
-      for (const item of items) {
+      for (const listItem of items) {
+        // "Price later" product: ask the price first, never sell for ₱0
+        let item = listItem;
+        if (hasNoPrice(item.product)) {
+          const ready = await askPrice(item.product);
+          if (ready === null) {
+            continue;
+          }
+          item = { ...item, product: ready };
+        }
         // sell() gives back null if there wasn't enough stock
         const saleId = await sell(db, item.product, item.quantity);
         if (saleId === null) {

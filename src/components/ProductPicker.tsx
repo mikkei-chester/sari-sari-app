@@ -321,7 +321,7 @@ export default function ProductPicker(props: ProductPickerProps) {
                     {item.name}
                   </Text>
                   <Text style={styles.info}>
-                    {formatPeso(item.price)}
+                    {item.price > 0 ? formatPeso(item.price) : t("priceAsk.setPrice")}
                     {item.trackStock ? ` · ${item.stock} left` : " · loose"}
                   </Text>
                   {/* Restocking: the quick chips (the pcs / box choice is under the count) */}

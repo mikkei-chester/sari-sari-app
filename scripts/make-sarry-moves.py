@@ -1,10 +1,11 @@
 """Turn Mikkei's SVGator Sarry moves into small animations for the website.
 
-The zip from SVGator (assets/sarry-animations/sarry-svgator.zip) has 24 PNG frames per move,
-already see-through, but its ready-made WebP files are too heavy for phones (280-570 KB each).
+The SVGator exports have PNG frames per move (png-frames/<move>/<move>_00.png ...), already
+see-through, but their ready-made WebP files are too heavy for phones (280-570 KB each).
+The frames can be read from the zip or from an unpacked folder.
 
 What it does, step by step:
-  1. Reads each move's frames straight from the zip (nothing gets unpacked).
+  1. Reads each move's frames (every move found in png-frames/).
   2. Drops the frames at the end where nothing moves any more.
   3. Keeps every 2nd frame (12 per second is smooth enough and half the size).
   4. Saves the move as an animated WebP, plus a still of its first and last frame.
@@ -12,6 +13,7 @@ What it does, step by step:
 
 Usage:
   python scripts/make-sarry-moves.py assets/sarry-animations/sarry-svgator.zip website/images/sarry
+  python scripts/make-sarry-moves.py assets/sarry-animations/sarry-batch2 website/images/sarry
 """
 import io
 import os
@@ -20,21 +22,37 @@ import zipfile
 
 from PIL import Image, ImageChops
 
-zip_path, out_dir = sys.argv[1], sys.argv[2]
+source, out_dir = sys.argv[1], sys.argv[2]
 os.makedirs(out_dir, exist_ok=True)
-
-MOVES = ["hello", "point", "think", "magnify", "write", "celebrate", "money", "search"]
 FPS = 24
 STEP = 2
 SIZE = 320  # output is SIZE x SIZE pixels: sharp at Sarry's biggest size on the page
 
-archive = zipfile.ZipFile(zip_path)
+# Every frame's name, grouped by move, from the zip or the folder
+frame_files = {}
+if source.endswith(".zip"):
+    archive = zipfile.ZipFile(source)
+    names = archive.namelist()
+else:
+    archive = None
+    names = []
+    for folder, _, files in os.walk(os.path.join(source, "png-frames")):
+        for name in files:
+            names.append(os.path.relpath(os.path.join(folder, name), source).replace("\\", "/"))
+for name in sorted(names):
+    parts = name.split("/")
+    if len(parts) == 3 and parts[0] == "png-frames" and parts[2].endswith(".png"):
+        frame_files.setdefault(parts[1], []).append(name)
 
-for move in MOVES:
-    frames = []
-    for number in range(24):
-        data = archive.read(f"png-frames/{move}/{move}_{number:02d}.png")
-        frames.append(Image.open(io.BytesIO(data)).convert("RGBA"))
+
+def read_frame(name):
+    if archive:
+        return Image.open(io.BytesIO(archive.read(name))).convert("RGBA")
+    return Image.open(os.path.join(source, name)).convert("RGBA")
+
+
+for move, files in frame_files.items():
+    frames = [read_frame(name) for name in files]
 
     # Drop the end of the move where the picture no longer changes
     last = len(frames) - 1

@@ -1,3 +1,119 @@
+/* The two fonts, served from the site itself (fonts/), so the page doesn't wait on another
+   server. Only the Latin letters, plus a tiny file with just the peso sign (the only other character used). From Google Fonts,
+   Open Font License. One file per font and set covers every weight (variable fonts). */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/inter-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/inter-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/inter-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/inter-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/inter-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/inter-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/jakarta-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/jakarta-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/jakarta-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/jakarta-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/jakarta-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/jakarta-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(fonts/jakarta-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(fonts/jakarta-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Sarry website styles.
    Colors and fonts come from design/DESIGN.md so the site looks like the app.
    The top (hero) and the footer are dark green-black; the page in between is light,
@@ -145,7 +261,7 @@ a {
 
 .pill-yellow {
   background: var(--yellow);
-  color: #14201a;
+  color: #1c2420;
 }
 
 .pill-yellow:hover {
@@ -271,7 +387,7 @@ a {
 /* The word that changes: yellow, with a hand-drawn-looking underline */
 .swap-word {
   display: inline-block;
-  color: #ffd84a;
+  color: var(--yellow);
   text-decoration: underline;
   text-decoration-thickness: 0.08em;
   text-underline-offset: 0.12em;
@@ -314,7 +430,7 @@ a {
 }
 
 .text-link:hover {
-  color: #ffd84a;
+  color: var(--yellow);
 }
 
 /* The stage: phone on the left, receipt printing on the right, Sarry in front */
@@ -334,7 +450,7 @@ a {
 
 .hero-phone .phone {
   max-width: none;
-  transform: rotate(-6deg);
+  transform: rotate(-2deg);
   box-shadow: inset 0 0 0 1.5px #2c3a33, 0 24px 40px rgba(0, 0, 0, 0.3);
 }
 
@@ -596,10 +712,6 @@ a {
   .section {
     padding: 96px 0;
   }
-}
-
-.section-tint {
-  background: var(--tint);
 }
 
 .section-head {
@@ -1022,11 +1134,6 @@ a {
   opacity: 0;
 }
 
-.stars img {
-  position: absolute;
-  height: auto;
-}
-
 /* Cartoon clouds along the top and bottom edges. They drift sideways as you
    scroll (site.js moves them); each cloud has its own --speed. */
 .cloud {
@@ -1141,7 +1248,7 @@ a {
 
 .sky.is-night .time-pill,
 .sky[data-sky="night"]:not(.is-scrolling) .time-pill {
-  color: #14201a;
+  color: #1c2420;
 }
 
 /* The awning edge of the sky: site.js colors it along with the section */
@@ -1288,7 +1395,7 @@ a {
   border-radius: 18px 18px 18px 4px;
   background: #ffffff;
   border: 2px solid var(--ink);
-  color: #14201a;
+  color: #1c2420;
   font-size: 15px;
 }
 
@@ -1459,7 +1566,7 @@ a {
   padding: 56px 0 28px;
   /* Deep Sarry green: the page starts (hero) and ends in the same world */
   background: var(--green-deep);
-  color: #d6eee0;
+  color: #cfe6d7;
   font-size: 15px;
 }
 
@@ -1487,7 +1594,7 @@ a {
 .site-footer nav a {
   display: block;
   padding: 6px 0;
-  color: #d6eee0;
+  color: #cfe6d7;
   text-decoration: none;
 }
 
@@ -1593,7 +1700,7 @@ a {
   padding: 10px 16px;
   border-radius: 999px;
   background: var(--yellow);
-  color: #14201a;
+  color: #1c2420;
   font-family: var(--font-title);
   font-weight: 700;
   text-decoration: none;
@@ -1639,7 +1746,7 @@ a {
   height: 14px;
   border: 2px solid #2b1f1a;
   border-radius: 50%;
-  background: #ffd84a;
+  background: var(--yellow);
 }
 
 .clock-night .sky-clock {
@@ -1769,7 +1876,7 @@ a {
   transform: rotate(180deg);
 }
 
-/* ---------- Hero: banderitas, a flat circle and floating stickers ---------- */
+/* ---------- Hero: the flag string and a flat circle behind the phone ---------- */
 
 /* Banderitas: a string of small fiesta flags across the top, under the nav */
 .banderitas {
@@ -1780,7 +1887,7 @@ a {
   z-index: 1;
   width: 100%;
   height: 56px;
-  background: url("images/art/banderitas.webp") center top / auto 56px repeat-x;
+  background: url("images/art/flags.svg") center top / auto 56px repeat-x;
   pointer-events: none;
 }
 
@@ -1797,23 +1904,6 @@ a {
   background: #187142;
 }
 
-/* Little stickers around the phone; site.js moves them toward the mouse with a spring.
-   --depth is how far each one drifts, --turn its resting tilt. */
-.sticker {
-  position: absolute;
-  z-index: 5;
-  width: 64px;
-  height: 64px;
-  object-fit: contain;
-  pointer-events: none;
-  transform: rotate(var(--turn, 0deg));
-}
-
-.sticker-coin { --depth: 18; --turn: -12deg; left: -18px; top: 28px; }
-.sticker-egg { --depth: -14; --turn: 14deg; right: 6px; bottom: 30px; width: 54px; height: 54px; }
-.sticker-sachet { --depth: 10; --turn: -16deg; left: -30px; bottom: 6px; width: 50px; height: 70px; }
-.sticker-spark { --depth: -22; right: 40px; top: 6px; width: 40px; height: 40px; }
-
 @media (max-width: 899px) {
   .hero-stage::before {
     width: 340px;
@@ -1821,14 +1911,11 @@ a {
     margin: -170px 0 0 -170px;
   }
 
-  .sticker {
-    width: 48px;
-    height: 48px;
-  }
+  
 
-  .sticker-coin { left: 0; top: 10px; }
-  .sticker-sachet { left: -6px; bottom: 4px; width: 38px; height: 54px; }
-  .sticker-egg { width: 42px; height: 42px; }
+  
+  
+  
 }
 
 /* The stage pieces sit above the circle */
@@ -1877,7 +1964,7 @@ a {
   border: 2px solid #2b1f1a;
   border-radius: 20px 20px 4px 20px;
   background: #ffffff;
-  color: #14201a;
+  color: #1c2420;
   font-family: var(--font-title);
   font-weight: 700;
   font-size: 16px;
@@ -1910,7 +1997,7 @@ a {
 }
 
 .faq.chat details[open] .q-bubble {
-  background: #ffd84a;
+  background: var(--yellow);
 }
 
 .faq.chat details[open] .q-bubble::after {
@@ -2152,16 +2239,6 @@ a {
   box-shadow: inset 0 0 0 8px #c58d52, inset 0 0 0 11px #2b1f1a;
 }
 
-.sachets {
-  display: block;
-  width: calc(100% + 24px);
-  height: 88px;
-  margin: 8px -12px 0;
-  padding: 0 11px;
-  background: url("images/art/sachets.webp") 0 0 / 399px 88px repeat-x content-box;
-  pointer-events: none;
-}
-
 .shelf-row {
   position: relative;
   padding: 40px 8px 0;
@@ -2176,7 +2253,7 @@ a {
   padding: 2px 12px;
   border: 2px solid #2b1f1a;
   border-radius: 8px;
-  background: #ffd84a;
+  background: var(--yellow);
   color: #2b1f1a;
   font-family: var(--font-title);
   font-weight: 800;
@@ -2282,7 +2359,7 @@ a {
 }
 
 .shelf-item.is-picked .item-tag {
-  background: #ffd84a;
+  background: var(--yellow);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2416,7 +2493,7 @@ a {
 
 @media (hover: hover) and (pointer: fine) {
   .put-back:hover {
-    background: #ffd84a;
+    background: var(--yellow);
   }
 }
 
@@ -2448,7 +2525,7 @@ a {
   align-items: center;
   min-height: 44px;
   margin-top: 4px;
-  color: #ffd84a;
+  color: var(--yellow);
   font-weight: 600;
 }
 
@@ -2457,10 +2534,7 @@ a {
     padding: 0 8px 10px;
   }
 
-  .sachets {
-    width: calc(100% + 16px);
-    margin: 8px -8px 0;
-  }
+  
 
   .shelf-row {
     padding: 34px 4px 0;
@@ -2618,7 +2692,6 @@ a {
   vertical-align: 2px;
 }
 
-
 .moment {
   display: grid;
   gap: 28px;
@@ -2743,7 +2816,7 @@ a {
   border: 2px solid var(--ink);
   border-radius: 16px;
   background: #ffffff;
-  color: #14201a;
+  color: #1c2420;
 }
 
 .tag-notes img {
@@ -2805,7 +2878,7 @@ a {
   margin: 0;
   padding: 16px 18px 24px;
   background: #fffdf7;
-  color: #14201a;
+  color: #1c2420;
   font-size: 15px;
   -webkit-mask:
     linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 8px) no-repeat,
@@ -3023,7 +3096,7 @@ a {
   margin-bottom: 6px;
   border: 2px solid #2b1f1a;
   border-radius: 50%;
-  background: #ffd84a;
+  background: var(--yellow);
   color: #2b1f1a;
   font-family: var(--font-title);
   font-weight: 800;
@@ -3591,16 +3664,9 @@ a {
     right: -6px;
   }
 
-  .sticker-coin {
-    left: 56%;
-    top: -18px;
-    width: 48px;
-    height: 48px;
-  }
+  
 
-  .sticker-egg {
-    display: none;
-  }
+  
 }
 
 /* Very small phones: a smaller phone, so the receipt still only overlaps its edge */
@@ -3619,15 +3685,6 @@ a {
 }
 
 /* ---------- Hero: the coin sits off the phone's screen, so it never hides the logo ---------- */
-
-@media (min-width: 900px) {
-  .sticker-coin {
-    left: -70px;
-    top: -6px;
-    width: 64px;
-    height: 64px;
-  }
-}
 
 /* ---------- Text you can read with reading glasses ---------- */
 
@@ -3667,7 +3724,7 @@ a {
   border: 2px solid #2b1f1a;
   border-radius: 12px;
   background: #ffffff;
-  color: #14201a;
+  color: #1c2420;
   line-height: 1.45;
 }
 
@@ -3690,7 +3747,7 @@ a {
 
 /* Only where there's room beside the content: two stars on smaller laptops, none below that */
 @media (max-width: 1399px) {
-  .stars img:not(:nth-child(3), :nth-child(5)) {
+  .stars i:not(:nth-child(3), :nth-child(5)) {
     display: none;
   }
 }
@@ -3809,5 +3866,248 @@ summary {
 
   .sticky-get.is-away {
     transform: translateX(-50%);
+  }
+}
+
+/* ---------- One palette for the whole page (Mikkei picked "A. One green, warm paper") ----------
+   Sarry green is the only strong color. Light sections are warm paper or white, with one
+   green-mist band. Yellow is for the main button and small highlights only.
+   These come last, so they win over the older colors above. */
+
+:root {
+  --green: #1b7f4b;
+  --green-deep: #0f4d2e;
+  --yellow: #f2b33d;
+  --yellow-hover: #f5c262;
+  --yellow-soft: #fbefd4;
+  --text: #1c2420;
+  --text-soft: #5b6660;
+  --paper: #faf7f0;
+  --page: #faf7f0;
+  --mist: #eaf3ec;
+  --line: #e4dfd3;
+  --border: #e4dfd3;
+  --tint: #f1ede4;
+}
+
+/* Which background each section gets */
+.hero {
+  background: var(--green-deep);
+}
+
+.hero-stage::before {
+  background: #145c39;
+}
+
+.bg-mint {
+  --section-bg: var(--mist);
+}
+
+.bg-cream {
+  --section-bg: var(--paper);
+}
+
+.bg-yellow {
+  --section-bg: #ffffff;
+}
+
+#questions {
+  --section-bg: var(--paper);
+}
+
+.site-footer {
+  --section-bg: var(--green-deep);
+  background: var(--green-deep);
+}
+
+/* Small highlights in the one yellow */
+.swap-word,
+.text-link:hover {
+  color: var(--yellow);
+}
+
+.faq.chat details[open] .q-bubble {
+  background: var(--yellow-soft);
+}
+
+/* Hero: Sarry stands beside the phone, not on its buttons */
+.hero-sarry {
+  left: auto;
+  right: 6px;
+  bottom: -6px;
+  width: 132px;
+  height: 132px;
+}
+
+/* The sky: soft colors, a flat sun, moon, stars and clouds */
+.sky {
+  --sky: #f6e3c8;
+}
+
+.sky[data-sky="day"] {
+  --sky: #dcebf2;
+}
+
+.sky[data-sky="afternoon"] {
+  --sky: #f3e2be;
+}
+
+.sky[data-sky="night"] {
+  --sky: #1f2a44;
+}
+
+.sun-rays,
+.sun-face {
+  display: block;
+}
+
+.cloud {
+  fill: #ffffff;
+  opacity: 0.9;
+  filter: none;
+}
+
+.sky.is-night .cloud,
+.sky[data-sky="night"]:not(.is-scrolling) .cloud {
+  fill: #34405e;
+  filter: none;
+}
+
+.stars i {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f4e6b8;
+}
+
+/* The four notes at 10 AM: plain white cards */
+.tag-notes li {
+  border: 1px solid rgba(28, 36, 32, 0.08);
+  box-shadow: var(--shadow);
+}
+
+/* The store: a light cabinet, flat jars, a deep green counter */
+.store-case {
+  padding-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #f4efe4;
+  box-shadow: none;
+}
+
+.shelf-sign {
+  border: 0;
+  background: var(--yellow-soft);
+  color: var(--text);
+  transform: none;
+}
+
+.shelf-plank {
+  border: 0;
+  border-radius: 6px;
+  background: #e6dccb;
+  box-shadow: inset 0 -4px 0 #d9ccb5;
+}
+
+.item-tag {
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.shelf-item.is-picked .item-tag {
+  border-color: #cfe6d7;
+  background: var(--mist);
+  color: var(--green-deep);
+}
+
+.shelf-item.is-picked::before {
+  border-color: #cdbfa6;
+}
+
+/* The round spot in each jar that holds the feature's icon */
+.item-seal {
+  width: 46%;
+  border: 0;
+  background: var(--mist);
+}
+
+.item-seal img {
+  width: 60%;
+  height: 60%;
+}
+
+.store-counter {
+  border: 0;
+  background: var(--green-deep);
+  box-shadow: none;
+  color: var(--mist);
+}
+
+/* Install steps: paper panels on white, the last one in green mist */
+.step:nth-child(1) .step-demo,
+.step:nth-child(2) .step-demo {
+  background: var(--paper);
+}
+
+.step:nth-child(3) .step-demo {
+  background: var(--mist);
+}
+
+.get-sarry::before {
+  background: var(--yellow-soft);
+}
+
+.get-cloud {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .hero-sarry {
+    right: -6px;
+    width: 112px;
+    height: 112px;
+  }
+}
+
+/* Jars stand out a little from the cabinet */
+.item-photo {
+  filter: drop-shadow(0 4px 6px rgba(28, 36, 32, 0.08));
+}
+
+/* Install steps: thin lines instead of thick dark outlines */
+.step-demo,
+.mock,
+.step-text .step-tip {
+  border: 1px solid var(--line);
+}
+
+.step-number {
+  border: 0;
+  background: var(--yellow);
+}
+
+.step:not(:last-child) .step-text::after {
+  border-top-color: #cfc6b3;
+}
+
+/* Speech: a thick dark outline means Sarry is talking. The customer's questions and the
+   reminder to a customer get a thin line instead. */
+.q-bubble,
+.sms-bubble {
+  border: 1.5px solid #cfc6b3;
+}
+
+/* The other pages start like the home page: deep green */
+.page-top,
+.lost {
+  background: var(--green-deep);
+}
+
+/* Laptops: Sarry is taller, so she and her bubble fill the height beside the cabinet */
+@media (min-width: 900px) {
+  .store-sarry {
+    width: 300px;
+    height: 300px;
+    margin: 0 -8px -14px 0;
   }
 }

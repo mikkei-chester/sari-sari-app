@@ -96,6 +96,7 @@ import { cardShadow, Colors, fonts, formatPeso, parsePeso, radius, tabBarClearan
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 import { sarryAlert, sarryError } from "@/dialog";
+import { askPrice, hasNoPrice } from "@/askPrice";
 import { productMatches } from "@/search";
 import { waitForSaves } from "@/pendingSave";
 import { showUndo } from "@/undo";
@@ -319,7 +320,7 @@ function CardHoldMenu(props: CardHoldMenuProps) {
   return (
     <HoldMenu
       at={{ x: hold.x, y: hold.y }}
-      title={`${product.name} · ${formatPeso(product.price)}`}
+      title={product.price > 0 ? `${product.name} · ${formatPeso(product.price)}` : product.name}
       onClose={() => setHold(null)}
       quick={
         !product.trackStock
@@ -559,7 +560,7 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
         <View style={styles.gridBottom}>
           {/* adjustsFontSizeToFit: a long price shrinks a little instead of being cut */}
           <Text style={styles.gridPrice} numberOfLines={1} adjustsFontSizeToFit>
-            {formatPeso(item.price)}
+            {item.price > 0 ? formatPeso(item.price) : t("priceAsk.setPrice")}
           </Text>
           {/* Rolls to the new number right after a sale ("8 left" → "7 left") */}
           <RollText text={stockText} value={item.stock} style={[styles.gridStock, { color: stockColor }]} numberOfLines={1} />
@@ -644,7 +645,7 @@ const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
         </Text>
         <View style={styles.photoBottom}>
           <Text style={styles.photoPrice} numberOfLines={1} adjustsFontSizeToFit>
-            {formatPeso(item.price)}
+            {item.price > 0 ? formatPeso(item.price) : t("priceAsk.setPrice")}
           </Text>
           <RollText
             text={stockText}
@@ -1386,7 +1387,19 @@ export default function Index() {
   // Optimistic: the stock and the toast change the moment you tap, and the
   // database catches up a few milliseconds later. If it refuses (the shelf ran
   // out) or fails, everything goes back and the toast says so.
-  async function handleSell(product: Product, quantity: number) {
+  async function handleSell(soldProduct: Product, quantity: number) {
+    // "Price later" product: ask the price first, never sell for ₱0.
+    // (Normal products skip this, so a sale stays instant.)
+    let product = soldProduct;
+    if (hasNoPrice(product)) {
+      const ready = await askPrice(product);
+      if (ready === null) {
+        return;
+      }
+      product = ready;
+      // The card shows the new price at once
+      setProducts((current) => current.map((p) => (p.id === ready.id ? { ...p, price: ready.price } : p)));
+    }
     keyTap(); // a tiny tick right away, like the PIN pad keys
     const started = Date.now();
     // A NEW object for this one product (so its card redraws); the other
@@ -2185,7 +2198,7 @@ export default function Index() {
                       <Text style={styles.stapleName} numberOfLines={1}>
                         {item.name}
                       </Text>
-                      <Text style={styles.staplePrice}>{soldOut ? t("home.out") : formatPeso(item.price)}</Text>
+                      <Text style={styles.staplePrice}>{soldOut ? t("home.out") : item.price > 0 ? formatPeso(item.price) : t("priceAsk.setPrice")}</Text>
                       <View style={styles.staplePlus}>
                         <Text style={styles.staplePlusText}>{t("home.plusSell")}</Text>
                       </View>

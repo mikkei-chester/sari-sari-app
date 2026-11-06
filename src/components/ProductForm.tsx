@@ -74,6 +74,7 @@ type AddDraft = {
   name: string;
   otherNames: string;
   priceText: string;
+  priceLater?: boolean; // saved without a price (older drafts don't have it)
   costText: string;
   category: string;
   stockText: string;
@@ -128,7 +129,13 @@ export default function ProductForm(props: ProductFormProps) {
   const [otherNames, setOtherNames] = useState(
     props.initial && props.initial.otherNames !== null ? props.initial.otherNames : ""
   );
-  const [priceText, setPriceText] = useState(props.initial ? String(props.initial.price) : "");
+  const [priceText, setPriceText] = useState(
+    props.initial && props.initial.price > 0 ? String(props.initial.price) : ""
+  );
+  // "Price later": the product is saved with price 0 = no price yet. Selling it
+  // asks for the price first (askPrice). Only this link skips the price, so a
+  // forgotten price still gets the warning.
+  const [priceLater, setPriceLater] = useState(props.initial !== undefined && props.initial.price <= 0);
   // Cost (puhunan): empty box = not entered yet (null)
   const [costText, setCostText] = useState(
     props.initial && props.initial.cost !== null ? String(props.initial.cost) : props.startCost ?? ""
@@ -363,7 +370,7 @@ export default function ProductForm(props: ProductFormProps) {
   // Everything typed or chosen, as one text. Different from when the form
   // opened = there's something to lose. (useRef keeps the first one.)
   const formNow = JSON.stringify([
-    name, otherNames, priceText, costText, category, stockText, lowStockText, barcode, trackStock, photo,
+    name, otherNames, priceText, priceLater, costText, category, stockText, lowStockText, barcode, trackStock, photo,
     pendingSnap.length, packOpen, packName, packPriceText, packSellText, packPiecesText,
   ]);
   const formAtStart = useRef(formNow);
@@ -497,7 +504,7 @@ export default function ProductForm(props: ProductFormProps) {
       return;
     }
     const price = parsePeso(priceText);
-    if (isNaN(price) || price <= 0) {
+    if (!priceLater && (isNaN(price) || price <= 0)) {
       showBad("price", t("form.invalidPriceMessage"));
       return;
     }
@@ -569,6 +576,7 @@ export default function ProductForm(props: ProductFormProps) {
     setName(draft.name);
     setOtherNames(draft.otherNames);
     setPriceText(draft.priceText);
+    setPriceLater(draft.priceLater === true);
     setCostText(draft.costText);
     setCategory(draft.category);
     setStockText(draft.stockText);
@@ -594,7 +602,7 @@ export default function ProductForm(props: ProductFormProps) {
     }
     const timer = setTimeout(() => {
       const draft: AddDraft = {
-        step, findMode, name, otherNames, priceText, costText, category, stockText, lowStockText, barcode,
+        step, findMode, name, otherNames, priceText, priceLater, costText, category, stockText, lowStockText, barcode,
         trackStock, photo, pendingSnap, packOpen, packName, packPriceText, packSellText, packPiecesText,
       };
       setSetting(db, DRAFT_KEY, JSON.stringify(draft)).catch((error) => console.log("Couldn't keep the draft:", error));
@@ -627,7 +635,7 @@ export default function ProductForm(props: ProductFormProps) {
       showBad("name", t("form.missingNameMessage"));
       return;
     }
-    if (isNaN(price) || price <= 0) {
+    if (!priceLater && (isNaN(price) || price <= 0)) {
       showBad("price", t("form.invalidPriceMessage"));
       return;
     }
@@ -675,7 +683,7 @@ export default function ProductForm(props: ProductFormProps) {
     try {
       await props.onSave({
         name: cleanName,
-        price: price,
+        price: priceLater ? 0 : price, // 0 = no price yet
         stock: stock,
         lowStockLevel: lowStockLevel,
         // Empty box = no barcode (null), not an empty text
@@ -988,12 +996,30 @@ export default function ProductForm(props: ProductFormProps) {
                     placeholderTextColor={colors.textMuted}
                     keyboardType="decimal-pad"
                     value={priceText}
-                    onChangeText={setPriceText}
+                    onChangeText={(text) => {
+                      setPriceText(text);
+                      setPriceLater(false); // typing a price cancels "Price later"
+                    }}
                     accessibilityLabel={t("form.price")}
                   />
                 </View>
               </Shake>
               {badLine("price")}
+              {priceLater ? (
+                <Text style={styles.laterHint}>{t("priceAsk.laterHint")}</Text>
+              ) : (
+                <Pressable
+                  onPress={() => {
+                    setPriceText("");
+                    setPriceLater(true);
+                    setBad(null);
+                  }}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.laterLink}>{t("priceAsk.later")}</Text>
+                </Pressable>
+              )}
             </View>
             {/* Simple mode: no puhunan box (the saved puhunan stays as it is) */}
             {simpleMode ? null : (
@@ -1575,6 +1601,18 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       gap: 6,
       marginTop: 10,
+    },
+    laterHint: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      marginTop: 6,
+    },
+    laterLink: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.green,
+      marginTop: 6,
     },
     help: {
       flex: 1,
