@@ -3,12 +3,13 @@ import { NavigationAction, usePreventRemove } from "expo-router/react-navigation
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn, FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
+import QuickModal from "@/components/QuickModal";
 import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import SnapPhotosCard from "@/components/SnapPhotosCard";
@@ -1293,7 +1294,8 @@ export default function ProductForm(props: ProductFormProps) {
 
       {/* A Modal pops up over the whole screen while `visible` is true.
           onRequestClose = the phone's back button closes it. */}
-      <Modal visible={scannerOpen} animationType="slide" onRequestClose={() => setScannerOpen(false)}>
+      <QuickModal visible={scannerOpen} animationType="slide" onClose={() => setScannerOpen(false)}>
+        {(close) => (
         <View style={styles.modal}>
           <BarcodeScanner onScanned={handleScanned} />
           <Button
@@ -1301,10 +1303,11 @@ export default function ProductForm(props: ProductFormProps) {
             color="grey"
             size="big"
             style={styles.cancelButton}
-            onPress={() => setScannerOpen(false)}
+            onPress={close}
           />
         </View>
-      </Modal>
+        )}
+      </QuickModal>
     </KeyboardSafe>
   );
 }

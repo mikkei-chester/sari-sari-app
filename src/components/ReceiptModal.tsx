@@ -5,6 +5,7 @@ import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "rea
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { popIn } from "@/motion";
+import { useQuickClose } from "@/useQuickClose";
 
 import CheckDraw from "@/components/CheckDraw";
 import RippleRing from "@/components/RippleRing";
@@ -48,6 +49,8 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets(); // the ✓ stays clear of the status bar
   const [method, setMethod] = useState<PaymentMethod>(props.startMethod);
+  // Done hides the receipt first, so it goes at once (the next customer is waiting)
+  const { shown, close } = useQuickClose(props.visible, props.onDone);
 
   // Every new receipt starts with the method it was paid with
   useEffect(() => {
@@ -92,7 +95,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   }
 
   return (
-    <Modal visible={props.visible} animationType="none" onRequestClose={props.onDone}>
+    <Modal visible={shown} animationType="none" onRequestClose={close}>
       {/* Fades in quickly; Done closes it at once, the next customer is waiting.
           Green gradient behind; the receipt scrolls if the QR makes it tall */}
       <Animated.View entering={FadeIn.duration(120)} style={styles.flex1}>
@@ -178,9 +181,9 @@ export default function ReceiptModal(props: ReceiptModalProps) {
             {/* The one thing to tap next: white on the bright green; in dark
                 mode a normal green button (white would glare) */}
             {dark ? (
-              <Button title={props.doneLabel} color="green" size="big" style={styles.flex1} onPress={props.onDone} />
+              <Button title={props.doneLabel} color="green" size="big" style={styles.flex1} onPress={close} />
             ) : (
-              <Button title={props.doneLabel} onColor="solid" size="big" style={styles.flex1} onPress={props.onDone} />
+              <Button title={props.doneLabel} onColor="solid" size="big" style={styles.flex1} onPress={close} />
             )}
           </View>
         </ScrollView>

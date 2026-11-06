@@ -22,6 +22,7 @@ import {
   undoStartFresh,
 } from "@/backup";
 import Icon from "@/components/Icon";
+import Hourglass from "@/components/motion/loaders/Hourglass";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import Input from "@/components/Input";
@@ -102,6 +103,7 @@ export default function BackupScreen() {
   // UTC time text of the last backup made on this phone (null = never)
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   // Is there a safety copy from before the last restore?
+  const [shrinking, setShrinking] = useState(false); // the photo shrinking takes a while
   const [canUndo, setCanUndo] = useState(false);
   const [canUndoWipe, setCanUndoWipe] = useState(false); // a Start fresh copy exists
   // The daily automatic backups: on/off, and the copies on this phone
@@ -222,6 +224,7 @@ export default function BackupScreen() {
 
   // Make big old product photos small (one time; new ones are small already)
   async function handleShrinkPhotos() {
+    setShrinking(true);
     try {
       const names = await getProductPhotoNames(db);
       const result = await shrinkOldPhotos(names);
@@ -234,6 +237,7 @@ export default function BackupScreen() {
     } catch (error) {
       sarryAlert(t("backup.couldntShrink"), String(error));
     }
+    setShrinking(false);
   }
 
   async function saveAutoTo(backup: AutoBackup) {
@@ -469,7 +473,20 @@ export default function BackupScreen() {
       <Text style={styles.group}>{t("backupScreen.groupPhotos")}</Text>
       <Card>
         <Text style={styles.explain}>{t("backupScreen.photosExplain")}</Text>
-        <Button title={t("backupScreen.shrink")} mIcon="photo-size-select-small" outline onPress={handleShrinkPhotos} />
+        <Button
+          title={t("backupScreen.shrink")}
+          mIcon="photo-size-select-small"
+          outline
+          disabled={shrinking}
+          onPress={handleShrinkPhotos}
+        />
+        {/* The hourglass runs only while the photos are being shrunk */}
+        {shrinking ? (
+          <View style={styles.shrinking}>
+            <Hourglass size={24} />
+            <Text style={styles.hint}>{t("backupScreen.shrinking")}</Text>
+          </View>
+        ) : null}
       </Card>
 
       <Text style={styles.group}>{t("backupScreen.groupSheet")}</Text>
@@ -527,6 +544,12 @@ export default function BackupScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    shrinking: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      marginTop: 10,
+    },
     wipeWarning: {
       marginBottom: 8,
       fontSize: font(16),

@@ -3,7 +3,7 @@ import { NavigationAction, usePreventRemove } from "expo-router/react-navigation
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,12 +11,15 @@ import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
 import CheckDraw from "@/components/CheckDraw";
 import Icon from "@/components/Icon";
+import ShimmerText from "@/components/motion/loaders/ShimmerText";
+import SnapBusy from "@/components/SnapBusy";
 import RollText from "@/components/RollText";
 import Shake from "@/components/Shake";
 import SnapModeSheet from "@/components/SnapModeSheet";
 import Input from "@/components/Input";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import QuickModal from "@/components/QuickModal";
 import SarryIcon from "@/components/SarryIcon";
 import Money from "@/components/Money";
 import ReceiptModal from "@/components/ReceiptModal";
@@ -164,7 +167,7 @@ export default function SellScreen() {
   const [snapAuto, setSnapAuto] = useState(true);
   // How many "Not an item" photos there are (Snap asks first without one)
   const [nothingCount, setNothingCount] = useState(0);
-  // The sheet from the camera's Snap chips
+  // The sheet from the message pill's Snap switches
   const [snapModeOpen, setSnapModeOpen] = useState(false);
   // Settings → "Hands-free Snap" (on unless turned off): recognize items
   // without tapping Snap. The watcher remembers the last pictures (a ref:
@@ -207,7 +210,7 @@ export default function SellScreen() {
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
-    // Without a "Not an item" photo Snap asks first (the chips say so)
+    // Without a "Not an item" photo Snap asks first (the Snap switches say so)
     getNothingPhotos(db)
       .then((photos) => setNothingCount(photos.length))
       .catch((error) => console.log("Couldn't count the Not an item photos:", error));
@@ -930,8 +933,17 @@ export default function SellScreen() {
   // Waiting for a decision: tapping the camera mustn't skip it
   const waitingForChoice = unknownCode !== null || outProduct !== null;
 
-  // The chips on the camera: only where Snap runs, and only when selling
-  const showSnapChips = LiveScanner !== null && !snapNeedsDevBuild() && mode === "sell";
+  // The Snap switches on the message pill: only where Snap runs
+  // Snap's switches are reachable from the message pill (Sell and Price check, live camera)
+  const showSnapMode = LiveScanner !== null && !snapNeedsDevBuild();
+  // The idle words follow hands-free (the state loads after the screen opens,
+  // so the stored message is swapped here, not when it is set)
+  let shownMessage = message;
+  if (showSnapMode && message === t("counter.scanOrSnap")) {
+    shownMessage = handsFree ? t("snap.hintLooking") : t("snap.hintTap");
+  } else if (showSnapMode && message === t("price.scanHint")) {
+    shownMessage = handsFree ? t("snap.hintPriceLooking") : t("snap.hintPriceTap");
+  }
   // Snap really sells by itself only with the switch on AND a Not an item photo
   const sellsItself = snapAuto && nothingCount > 0;
 
@@ -1023,18 +1035,7 @@ export default function SellScreen() {
             )}
           </View>
         )}
-        {/* What Snap is doing right now, on the camera itself. Tap = what it
-            means + the switches (SnapModeSheet). */}
-        {showSnapChips ? (
-          <View style={styles.snapChips} pointerEvents="box-none">
-            <Pressable style={styles.snapChip} onPress={() => setSnapModeOpen(true)} hitSlop={6} accessibilityRole="button">
-              <Text style={styles.snapChipText}>{handsFree ? t("snap.chipLooking") : t("snap.chipTap")}</Text>
-            </Pressable>
-            <Pressable style={styles.snapChip} onPress={() => setSnapModeOpen(true)} hitSlop={6} accessibilityRole="button">
-              <Text style={styles.snapChipText}>{sellsItself ? t("snap.chipSells") : t("snap.chipAsks")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
+        <SnapBusy active={snapLooking} />
       </View>
       <SnapModeSheet
         visible={snapModeOpen}
@@ -1059,11 +1060,27 @@ export default function SellScreen() {
           hint={snapHint(snapResult)}
         />
       ) : (
-        <View style={[styles.messagePill, messageIsError ? styles.messageError : styles.messageOk]}>
-          <Text style={[styles.messageText, { color: messageIsError ? colors.red : colors.green }]}>
-            {message}
-          </Text>
-        </View>
+        // One line, same size as before. Idle: plain words that say how Snap
+        // works right now (hands-free or tap). Shimmer ONLY while it reads.
+        // Tap the pill = the Snap switches (SnapModeSheet).
+        <Pressable
+          style={[styles.messagePill, messageIsError ? styles.messageError : styles.messageOk]}
+          onPress={() => setSnapModeOpen(true)}
+          disabled={!showSnapMode || messageIsError || snapLooking}
+          accessibilityRole="button"
+          accessibilityLabel={shownMessage}
+        >
+          {snapLooking ? (
+            <ShimmerText text={message} style={styles.messageText} />
+          ) : (
+            <Text style={[styles.messageText, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={1}>
+              {shownMessage}
+            </Text>
+          )}
+          {showSnapMode && !messageIsError && !snapLooking ? (
+            <Icon name="tune" size={font(16)} color={colors.green} />
+          ) : null}
+        </Pressable>
       )}
 
       {/* Unknown code: offer to add it (selling stops until a choice is made) */}
@@ -1279,11 +1296,8 @@ export default function SellScreen() {
       />
 
       {/* Pick who takes these items on utang */}
-      <Modal
-        visible={pickerOpen}
-        animationType="none"
-        onRequestClose={closePicker}
-      >
+      <QuickModal visible={pickerOpen} animationType="none" onClose={closePicker}>
+        {(close) => (
         <Animated.View entering={FadeIn.duration(120)} style={styles.flex1}>
         <KeyboardSafe style={[styles.picker, { paddingBottom: 16 + insets.bottom }]}>
           <Text style={styles.pickerTitle}>{t("scanSell.whoseUtang", { total: formatPeso(total) })}</Text>
@@ -1326,10 +1340,11 @@ export default function SellScreen() {
               </Pressable>
             )}
           />
-          <Button title={t("scanSell.cancel")} color="grey" size="big" onPress={closePicker} />
+          <Button title={t("scanSell.cancel")} color="grey" size="big" onPress={close} />
         </KeyboardSafe>
         </Animated.View>
-      </Modal>
+        )}
+      </QuickModal>
 
     </View>
   );
@@ -1422,27 +1437,6 @@ function makeStyles({ colors, font }: Theme) {
     pressed: {
       opacity: 0.7,
     },
-    snapChips: {
-      position: "absolute",
-      top: 8,
-      left: 0,
-      right: 0,
-      flexDirection: "row",
-      justifyContent: "center",
-      gap: 6,
-    },
-    snapChip: {
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 999,
-      backgroundColor: colors.card,
-      opacity: 0.92,
-    },
-    snapChipText: {
-      fontSize: font(12),
-      fontFamily: fonts.label,
-      color: colors.text,
-    },
     cameraArea: {
       height: 280,
       // On a short phone (or with big text) the camera gives way, not the
@@ -1463,6 +1457,9 @@ function makeStyles({ colors, font }: Theme) {
     },
     messagePill: {
       alignSelf: "center",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
       marginTop: 10,
       paddingVertical: 6,
       paddingHorizontal: 14,

@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
+import ShimmerText from "@/components/motion/loaders/ShimmerText";
 import SnapResults from "@/components/SnapResults";
 import { getActiveProductByBarcode, getProductByBarcode, Product } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
@@ -138,7 +139,12 @@ export default function ScanScreen() {
   // What to show under the camera, depending on what we found
   function renderResult() {
     if (snapLooking) {
-      return <Text style={styles.message}>{t("snapResults.looking")}</Text>;
+      // The shimmer needs a box to measure, so it sits in a centered wrapper
+      return (
+        <View style={styles.lookingBox}>
+          <ShimmerText text={t("snapResults.looking")} style={styles.lookingText} />
+        </View>
+      );
     }
     if (scannedCode === null) {
       return <Text style={styles.message}>{snapNeedsDevBuild() ? t("find.aim") : t("find.aimSnap")}</Text>;
@@ -273,6 +279,13 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(16),
       textAlign: "center",
       marginBottom: 12,
+    },
+    lookingBox: {
+      alignSelf: "center",
+      marginBottom: 12,
+    },
+    lookingText: {
+      fontSize: font(16),
     },
     name: {
       color: colors.text, // dark mode: never the default black

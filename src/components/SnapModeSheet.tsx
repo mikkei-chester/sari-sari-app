@@ -8,8 +8,8 @@ import { setSetting } from "@/db";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
-// Opened from the chips on the Scan to sell camera ("Snap is looking",
-// "Asks first"): says in plain words how Snap works right now, with the two
+// Opened from the message pill under the Scan to sell camera (tap it;
+// it has a small tune icon): says in plain words how Snap works right now, with the two
 // switches right there (the same settings as Settings → Scanning).
 type SnapModeSheetProps = {
   visible: boolean;

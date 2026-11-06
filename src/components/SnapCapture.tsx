@@ -13,6 +13,7 @@ import { photoUri } from "@/photos";
 import { CapturedPhoto, CaptureStatus, LiveFrame, saveCapturedBox, SnapPhotoGuide } from "@/snap";
 import { fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { useQuickClose } from "@/useQuickClose";
 
 type SnapCaptureProps = {
   visible: boolean;
@@ -49,6 +50,8 @@ export default function SnapCapture(props: SnapCaptureProps) {
   // A fresh guide every time the camera opens
   const guideRef = useRef(new SnapPhotoGuide());
   const savingRef = useRef(false);
+  // Close hides the camera first, so it goes at once
+  const { shown, close } = useQuickClose(props.visible, props.onClose);
   const [status, setStatus] = useState<CaptureStatus>("empty");
   const [taken, setTaken] = useState<string[]>([]); // file names, this time
 
@@ -98,12 +101,12 @@ export default function SnapCapture(props: SnapCaptureProps) {
   const stepKey = STEPS[(number - 1) % STEPS.length];
 
   return (
-    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
+    <Modal visible={shown} animationType="slide" onRequestClose={close}>
       <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
         {/* Top: close, which photo, what to show */}
         <View style={styles.topRow}>
           <Pressable
-            onPress={props.onClose}
+            onPress={close}
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel={t("common.close")}
@@ -147,7 +150,7 @@ export default function SnapCapture(props: SnapCaptureProps) {
           color={done ? "green" : "grey"}
           outline={!done}
           size={done ? "big" : "normal"}
-          onPress={props.onClose}
+          onPress={close}
         />
       </View>
     </Modal>

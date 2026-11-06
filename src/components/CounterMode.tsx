@@ -9,6 +9,9 @@ import SarryIcon from "@/components/SarryIcon";
 import Gradient from "@/components/Gradient";
 import { useAppLock } from "@/components/AppLock";
 import BarcodeScanner from "@/components/BarcodeScanner";
+import ShimmerText from "@/components/motion/loaders/ShimmerText";
+import SnapBusy from "@/components/SnapBusy";
+import SnapModeSheet from "@/components/SnapModeSheet";
 import Button from "@/components/Button";
 import CheckDraw from "@/components/CheckDraw";
 import Icon from "@/components/Icon";
@@ -25,6 +28,7 @@ import { afterSale } from "@/celebrate";
 import {
   countStock,
   getActiveProductByBarcode,
+  getNothingPhotos,
   getProductById,
   getSetting,
   PAYMENT_METHODS,
@@ -139,6 +143,9 @@ export default function CounterMode() {
   const [snapAuto, setSnapAuto] = useState(true);
   // Settings → "Hands-free Snap" (on unless turned off), and its watcher
   const [handsFree, setHandsFree] = useState(false);
+  const [snapModeOpen, setSnapModeOpen] = useState(false); // the Snap switches (tap the message pill)
+  const [nothingCount, setNothingCount] = useState(0); // "Not an item" photos (Snap asks first without one)
+  const [snapLooking, setSnapLooking] = useState(false); // a Snap is being read (shimmer + hourglass)
   // Show the Snap details (scores, light, speed) under the camera? (testing)
   const [showDetails, setShowDetails] = useState(false);
   const showDetailsRef = useRef(false);
@@ -175,6 +182,9 @@ export default function CounterMode() {
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
+    getNothingPhotos(db)
+      .then((photos) => setNothingCount(photos.length))
+      .catch((error) => console.log("Couldn't count the Not an item photos:", error));
     // Snap details under the camera: Sarry Dev only, and only when turned on
     // (Settings → Scanning). A ref too: the frame code reads it many times a second.
     getSetting(db, "snap_details")
@@ -235,6 +245,7 @@ export default function CounterMode() {
       tapCountRef.current = tapCountRef.current + 1;
       tapRunningRef.current = true;
       setSnapPaused(true);
+      setSnapLooking(true);
       setMessage(t("snapResults.looking"));
       setMessageIsError(false);
       const startedAt = Date.now();
@@ -251,6 +262,7 @@ export default function CounterMode() {
         setMessageIsError(true);
       }
       tapRunningRef.current = false;
+      setSnapLooking(false);
       if (!opened) {
         setSnapPaused(false); // nothing to choose: the camera comes back
       }
@@ -418,6 +430,7 @@ export default function CounterMode() {
   // Snap: the camera took a picture of an item with no barcode
   async function handleSnap(uri: string, size: { width: number; height: number }) {
     setSnapPaused(true);
+    setSnapLooking(true);
     setScanning(false);
     setMessage(t("snapResults.looking"));
     setMessageIsError(false);
@@ -428,6 +441,7 @@ export default function CounterMode() {
       setMessage(t("counter.couldntSell", { error: String(error) }));
       setMessageIsError(true);
     }
+    setSnapLooking(false);
     if (!sheetOpened) {
       setSnapPaused(false); // nothing to choose: the camera comes back
     }
@@ -698,6 +712,13 @@ export default function CounterMode() {
     pieces = pieces + item.quantity;
   }
 
+  // Snap's switches are reachable from the message pill when Snap can run here
+  const snapAvailable = LiveScanner !== null && !snapNeedsDevBuild();
+  // Idle words follow hands-free (it loads after the screen opens, so the
+  // stored message is swapped here)
+  const shownMessage =
+    snapAvailable && message === t("counter.scanOrSnap") ? (handsFree ? t("snap.hintLooking") : t("snap.hintTap")) : message;
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
       {/* Top: title + Exit */}
@@ -774,6 +795,8 @@ export default function CounterMode() {
             <Text style={styles.scanNow}>{t("counter.scanNow")}</Text>
           </Pressable>
         )}
+        {/* On top of the camera */}
+        <SnapBusy active={snapLooking} />
       </View>
       {/* Snap details (Sarry Dev + Settings → Scanning → Show Snap details) */}
       {showDetails && snapReadout !== "" ? <Text style={styles.snapReadout}>{snapReadout}</Text> : null}
@@ -781,13 +804,37 @@ export default function CounterMode() {
       {snapResult !== null ? (
         <SnapChoices result={snapResult} onPick={handleSnapPicked} onNone={handleSnapNone} />
       ) : (
-        // The same colored pill as Scan to sell
-        <View style={[styles.messagePill, messageIsError ? styles.messageError : styles.messageOk]}>
-          <Text style={[styles.message, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={2}>
-            {message}
-          </Text>
-        </View>
+        // The same colored pill as Scan to sell. Idle: words that say how Snap
+        // works now. Shimmer only while Snap reads. Tap = the Snap switches.
+        <Pressable
+          style={[styles.messagePill, messageIsError ? styles.messageError : styles.messageOk]}
+          onPress={() => setSnapModeOpen(true)}
+          disabled={!snapAvailable || messageIsError || snapLooking}
+          accessibilityRole="button"
+          accessibilityLabel={shownMessage}
+        >
+          {snapLooking ? (
+            <ShimmerText text={message} style={styles.message} />
+          ) : (
+            <Text style={[styles.message, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={2}>
+              {shownMessage}
+            </Text>
+          )}
+          {snapAvailable && !messageIsError && !snapLooking ? (
+            <Icon name="tune" size={font(16)} color={colors.green} />
+          ) : null}
+        </Pressable>
       )}
+
+      <SnapModeSheet
+        visible={snapModeOpen}
+        handsFree={handsFree}
+        sellsItself={snapAuto}
+        hasNothingPhotos={nothingCount > 0}
+        onHandsFree={setHandsFree}
+        onSellsItself={setSnapAuto}
+        onClose={() => setSnapModeOpen(false)}
+      />
 
       {/* The app says 0 left, but the item may be right here: fix it and sell */}
       {outProduct !== null ? (
@@ -1011,6 +1058,9 @@ function makeStyles({ colors, font }: Theme) {
     },
     messagePill: {
       alignSelf: "center",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
       marginVertical: 8,
       paddingVertical: 6,
       paddingHorizontal: 14,

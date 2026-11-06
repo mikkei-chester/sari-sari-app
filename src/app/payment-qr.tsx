@@ -3,10 +3,11 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
 import Button from "@/components/Button";
+import QuickModal from "@/components/QuickModal";
 import Card from "@/components/Card";
 import Input from "@/components/Input";
 import { usePinGate } from "@/components/PinGate";
@@ -237,8 +238,8 @@ export default function PaymentQrScreen() {
 
       {/* The QR with the amount, big. A white box around it even in dark
           mode: scanners need dark squares on a light background. */}
-      <Modal visible={shown !== null} animationType="fade" onRequestClose={() => setShown(null)}>
-        {shown !== null ? (
+      <QuickModal visible={shown !== null} animationType="fade" onClose={() => setShown(null)}>
+        {(close) => shown !== null ? (
           <View style={styles.qrScreen}>
             <Text style={styles.qrTitle}>{t("qrScreen.scanToPay", { wallet: shown.label })}</Text>
             <Text style={styles.qrAmount}>{formatPeso(shown.amount)}</Text>
@@ -246,10 +247,10 @@ export default function PaymentQrScreen() {
               <QRCode value={shown.text} size={260} backgroundColor="#FFFFFF" color="#000000" />
             </View>
             <Text style={styles.qrHint}>{t("qrScreen.inCode")}</Text>
-            <Button title={t("qrScreen.done")} color="green" size="big" style={styles.qrDone} onPress={() => setShown(null)} />
+            <Button title={t("qrScreen.done")} color="green" size="big" style={styles.qrDone} onPress={close} />
           </View>
         ) : null}
-      </Modal>
+      </QuickModal>
     </ScrollView>
   );
 }

@@ -1,18 +1,16 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { DimensionValue, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { useState } from "react";
 
 import { easeInOut } from "@/motion";
-import { Theme, useStyles, useTheme } from "@/useTheme";
+import { Theme, useStyles } from "@/useTheme";
 
 import { useLoop, useShowAfter } from "./hooks";
 
-// Grey lines standing in for text that's still loading. Two kinds:
-//   <SkeletonShimmer lines={3} />  a light band sweeps across the lines
-//   <SkeletonPulse lines={3} />    the lines gently fade in and out
+// Grey lines standing in for text that's still loading. The lines gently fade
+// in and out ("skeleton pulse", picked by Mikkei in the Motion lab).
+//   <SkeletonPulse lines={3} />
 //
-// They show NOTHING for the first 250 ms (`delayMs`). Most Sarry screens load
+// It shows NOTHING for the first 250 ms (`delayMs`). Most Sarry screens load
 // in 0.05–0.2 s, and a skeleton that flashes for a moment looks like more
 // things popping. Only a real wait (a slow phone, a big list) shows one.
 
@@ -23,42 +21,6 @@ type SkeletonProps = {
 
 // The lines get shorter, like a paragraph's last line
 const WIDTHS: DimensionValue[] = ["100%", "86%", "62%"];
-
-export function SkeletonShimmer(props: SkeletonProps) {
-  const { colors, mode } = useTheme();
-  const styles = useStyles(makeStyles);
-  const show = useShowAfter(props.delayMs ?? 250);
-  const [width, setWidth] = useState(0);
-  const progress = useLoop(1300, { easing: easeInOut });
-  // The band starts left of the lines and ends past their right edge
-  const bandStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: -BAND + progress.value * (width + BAND) }],
-  }));
-  // The band is a bit lighter than the grey (in dark mode, the border grey is)
-  const shine = mode === "dark" ? colors.border : colors.card;
-
-  if (!show) {
-    return null;
-  }
-  return (
-    <View style={styles.lines} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-      {lineList(props.lines).map((i) => (
-        <View key={i} style={[styles.line, { width: WIDTHS[i % WIDTHS.length] }]}>
-          {width > 0 ? (
-            <Animated.View style={[styles.band, bandStyle]}>
-              <LinearGradient
-                colors={[colors.greyBg, shine, colors.greyBg]}
-                start={{ x: 0, y: 0.5 }}
-                end={{ x: 1, y: 0.5 }}
-                style={StyleSheet.absoluteFill}
-              />
-            </Animated.View>
-          ) : null}
-        </View>
-      ))}
-    </View>
-  );
-}
 
 export function SkeletonPulse(props: SkeletonProps) {
   const styles = useStyles(makeStyles);
@@ -88,8 +50,6 @@ function lineList(lines: number | undefined) {
   return list;
 }
 
-const BAND = 90; // the shine's width in px
-
 function makeStyles({ colors }: Theme) {
   return StyleSheet.create({
     lines: {
@@ -100,14 +60,6 @@ function makeStyles({ colors }: Theme) {
       height: 12,
       borderRadius: 6,
       backgroundColor: colors.greyBg,
-      overflow: "hidden", // keeps the band inside the line
-    },
-    band: {
-      position: "absolute",
-      top: 0,
-      bottom: 0,
-      left: 0,
-      width: BAND,
     },
   });
 }

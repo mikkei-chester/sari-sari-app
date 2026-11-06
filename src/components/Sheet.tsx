@@ -5,9 +5,12 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-g
 import Animated, {
   Easing,
   FadeIn,
+  interpolate,
   SlideInDown,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -39,6 +42,11 @@ type SheetProps = {
 const DRAG_TO_CLOSE = 90;
 const FLICK_TO_CLOSE = 800;
 
+// The first sheet of each app session dips a little and comes back, once, to
+// show that it can be dragged down. A plain variable outside the component
+// lives as long as the app is open, so it only nudges the first time.
+let nudgeShown = false;
+
 export default function Sheet(props: SheetProps) {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
@@ -51,6 +59,17 @@ export default function Sheet(props: SheetProps) {
   useEffect(() => {
     if (props.visible) {
       dragY.value = 0;
+      if (!nudgeShown) {
+        nudgeShown = true;
+        // Waits for the slide-in to finish, then dips 18px and returns
+        dragY.value = withDelay(
+          350,
+          withSequence(
+            withTiming(18, { duration: 140, easing: Easing.out(Easing.cubic) }),
+            withTiming(0, { duration: 180, easing: Easing.out(Easing.cubic) })
+          )
+        );
+      }
     }
   }, [props.visible]);
 
@@ -77,6 +96,10 @@ export default function Sheet(props: SheetProps) {
     });
 
   const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: dragY.value }] }));
+  // The dim layer lightens as the panel is pulled down (0 px = full dim, 400 px = gone)
+  const dimStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(dragY.value, [0, 400], [1, 0], "clamp"),
+  }));
 
   return (
     <Modal
@@ -92,6 +115,7 @@ export default function Sheet(props: SheetProps) {
       {/* KeyboardAvoidingView: the panel moves up when the keyboard opens */}
       <KeyboardAvoidingView behavior="padding" style={styles.flex1}>
         <Animated.View entering={FadeIn.duration(150)} style={styles.backdrop}>
+          <Animated.View pointerEvents="none" style={[styles.dim, dimStyle]} />
           {/* Tapping the dim area closes the sheet */}
           <Pressable
             style={styles.flex1}
@@ -103,18 +127,23 @@ export default function Sheet(props: SheetProps) {
               two animations on one view's transform would fight */}
           <Animated.View entering={SlideInDown.duration(250)} style={styles.panelWrap}>
             <Animated.View style={[styles.panel, { paddingBottom: 16 + insets.bottom }, dragStyle]}>
-              {/* Only the top part drags, so lists and text boxes inside keep working */}
-              <GestureDetector gesture={drag}>
-                <View style={styles.dragArea}>
-                  <View style={styles.handle} />
-                  <View style={styles.titleRow}>
+              {/* Only the top part drags, so lists and text boxes inside keep working.
+                  The Close button is NOT inside the drag area: a tap that drifts
+                  8 px up or down used to count as a drag and cancel the press,
+                  so Close needed several taps. */}
+              <View>
+                <GestureDetector gesture={drag}>
+                  <View style={styles.dragArea}>
+                    <View style={styles.handle} />
                     <Text style={styles.title} accessibilityRole="header">
                       {props.title}
                     </Text>
-                    <Button title={t("common.close")} color="grey" outline size="small" onPress={close} />
                   </View>
+                </GestureDetector>
+                <View style={styles.closeWrap}>
+                  <Button title={t("common.close")} color="grey" outline size="small" onPress={close} />
                 </View>
-              </GestureDetector>
+              </View>
               {props.children}
             </Animated.View>
           </Animated.View>
@@ -132,6 +161,9 @@ function makeStyles({ colors, font }: Theme) {
     },
     backdrop: {
       flex: 1,
+    },
+    dim: {
+      ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0, 0, 0, 0.45)", // the dim layer
     },
     panelWrap: {
@@ -139,6 +171,13 @@ function makeStyles({ colors, font }: Theme) {
     },
     dragArea: {
       paddingTop: 8,
+      paddingBottom: 12,
+    },
+    // Sits on the right of the title row, over the drag area but not part of it
+    closeWrap: {
+      position: "absolute",
+      right: 0,
+      top: 24,
     },
     panel: {
       flexShrink: 1,
@@ -149,20 +188,16 @@ function makeStyles({ colors, font }: Theme) {
     },
     handle: {
       alignSelf: "center",
-      width: 44,
-      height: 5,
+      width: 64,
+      height: 6,
       borderRadius: 3,
-      backgroundColor: colors.border,
-      marginBottom: 8,
-    },
-    titleRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: 12,
+      backgroundColor: colors.textMuted,
+      opacity: 0.55,
+      marginBottom: 10,
     },
     title: {
-      flex: 1,
+      paddingRight: 96, // room for the Close button
+      minHeight: 36,
       fontSize: font(20),
       fontFamily: fonts.title,
       color: colors.text,

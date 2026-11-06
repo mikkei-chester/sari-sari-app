@@ -4,14 +4,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated, { SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "@/components/Gradient";
-import { useSlide } from "@/components/motion/tabbar/indicators";
-import { TabItem } from "@/components/motion/tabbar/TabBar";
 import PressableScale from "@/components/PressableScale";
 import SarryIcon from "@/components/SarryIcon";
+import TabItem from "@/components/TabItem";
 import { keyTap } from "@/feedback";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import { easeOutStrong } from "@/motion";
@@ -165,10 +164,20 @@ type SweepPillProps = {
   children: ReactNode;
 };
 
+// A number that SLIDES to `target` each time it changes (withTiming).
+// The first time it's simply put there, so the pill doesn't slide in from 0.
+function useSlide(target: number, durationMs: number): SharedValue<number> {
+  const value = useSharedValue(target);
+  useEffect(() => {
+    value.value = withTiming(target, { duration: durationMs, easing: easeOutStrong });
+  }, [target]);
+  return value;
+}
+
 function SweepPill(props: SweepPillProps) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
-  const x = useSlide(props.slot * props.slotWidth, 320, easeOutStrong);
+  const x = useSlide(props.slot * props.slotWidth, 320);
   const windowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -x.value }] }));
   return (

@@ -4,7 +4,7 @@ import * as Sharing from "expo-sharing";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Image, Linking, Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { FlatList, Image, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
 import {
@@ -34,6 +34,7 @@ import SarryIcon from "@/components/SarryIcon";
 import Badge from "@/components/Badge";
 import BayadReceipt, { BayadInfo } from "@/components/BayadReceipt";
 import Button from "@/components/Button";
+import QuickModal from "@/components/QuickModal";
 import EmptyState from "@/components/EmptyState";
 import Header from "@/components/Header";
 import Input from "@/components/Input";
@@ -1232,7 +1233,8 @@ export default function CustomerScreen() {
       />
 
       {/* My QR, big, for the customer to scan */}
-      <Modal visible={qrFile !== null} animationType="fade" onRequestClose={() => setQrFile(null)}>
+      <QuickModal visible={qrFile !== null} animationType="fade" onClose={() => setQrFile(null)}>
+        {(close) => (
         <View style={styles.qrScreen}>
           <Text style={styles.qrTitle}>{t("customer.scanToPay", { wallet: payMethod === "maya" ? "Maya" : "GCash" })}</Text>
           <Text style={styles.qrAmount}>{formatPeso(qrAmount)}</Text>
@@ -1246,9 +1248,10 @@ export default function CustomerScreen() {
             />
           ) : null}
           <Text style={styles.qrHint}>{t("customer.qrHint")}</Text>
-          <Button title={t("common.done")} color="green" size="big" style={styles.qrDone} onPress={() => setQrFile(null)} />
+          <Button title={t("common.done")} color="green" size="big" style={styles.qrDone} onPress={close} />
         </View>
-      </Modal>
+        )}
+      </QuickModal>
 
       <ProductPicker
         accent="purple"

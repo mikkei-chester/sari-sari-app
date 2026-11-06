@@ -15,6 +15,7 @@ import { packWord, RestockPreset } from "@/packs";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { productMatches } from "@/search";
+import { useQuickClose } from "@/useQuickClose";
 
 // One chosen product and how many (always in PIECES, also when restocking
 // by the pack: 2 cases of 24 → quantity 48)
@@ -56,6 +57,8 @@ export default function ProductPicker(props: ProductPickerProps) {
   const db = useSQLiteContext();
   const accent = props.accent ?? "green";
   const accentColor = accent === "purple" ? colors.purple : colors.green;
+  // Cancel hides the list first, so it goes at once (cancel() still does the real work)
+  const { shown: popupShown, close } = useQuickClose(props.visible, cancel);
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   // How many of each product: { productId: quantity }.
@@ -261,7 +264,7 @@ export default function ProductPicker(props: ProductPickerProps) {
   }
 
   return (
-    <Modal visible={props.visible} animationType="none" onRequestClose={cancel}>
+    <Modal visible={popupShown} animationType="none" onRequestClose={close}>
       {/* Fades in quickly; Cancel closes it at once */}
       <Animated.View entering={FadeIn.duration(120)} style={styles.screen}>
         <Text style={styles.title}>{props.title}</Text>
@@ -393,7 +396,7 @@ export default function ProductPicker(props: ProductPickerProps) {
           <Text style={[styles.total, { color: accentColor }]}>{isRestock ? `+${pieces} pcs` : formatPeso(total)}</Text>
         </View>
         <View style={styles.buttons}>
-          <Button title={t("common.cancel")} color="grey" outline style={styles.flex1} onPress={cancel} />
+          <Button title={t("common.cancel")} color="grey" outline style={styles.flex1} onPress={close} />
           <Button
             title={props.confirmLabel}
             color={accent}

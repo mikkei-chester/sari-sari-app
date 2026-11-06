@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,10 +7,11 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import EmptyState from "@/components/EmptyState";
+import Hourglass from "@/components/motion/loaders/Hourglass";
 import { addTestProducts, countTestProducts, removeTestProducts } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { clearSpeedLog, getSpeedSummary, SpeedSummary } from "@/speedLog";
-import { cardShadow, fonts, radius } from "@/theme";
+import { fonts } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
 
 // How many products the "real-size store" test adds
@@ -90,12 +91,17 @@ export default function SpeedTestScreen() {
     <ScrollView contentContainerStyle={styles.screen}>
       <Text style={styles.intro}>{t("speedTest.intro")}</Text>
 
+      {/* 1. The results: one card, a thin line between the rows */}
       {summary.length === 0 ? (
         <EmptyState icon="speedometer-outline" title={t("speedTest.emptyTitle")} message={t("speedTest.empty")} />
       ) : (
-        <View style={styles.list}>
-          {summary.map((line) => (
-            <View key={line.kind} style={styles.row}>
+        <Card>
+          <View style={styles.resultsHeader}>
+            <Text style={styles.cardTitle}>{t("speedTest.resultsTitle")}</Text>
+            <Button title={t("speedTest.clear")} mIcon="delete" color="grey" outline size="small" onPress={clear} />
+          </View>
+          {summary.map((line, index) => (
+            <View key={line.kind} style={[styles.row, index > 0 ? styles.rowLine : null]}>
               <View style={styles.flex1}>
                 <Text style={styles.kind}>{t(KIND_WORDS[line.kind])}</Text>
                 <Text style={styles.details}>
@@ -105,51 +111,46 @@ export default function SpeedTestScreen() {
               <Text style={styles.ms}>{t("speedTest.ms", { ms: line.last })}</Text>
             </View>
           ))}
-        </View>
-      )}
-      <Button
-        title={t("speedTest.clear")}
-        mIcon="delete"
-        color="grey"
-        outline
-        disabled={summary.length === 0}
-        onPress={clear}
-      />
-
-      {/* Sarry Dev only (__DEV__ is false in the real app): never put test
-          products in the real store */}
-      {__DEV__ ? (
-        <Card style={styles.testCard}>
-          <Text style={styles.cardTitle}>{t("speedTest.storeTitle")}</Text>
-          <Text style={styles.note}>{t("speedTest.storeText", { count: TEST_COUNT })}</Text>
-          <Text style={styles.note}>{t("speedTest.testCount", { count: testCount })}</Text>
-          <View style={styles.buttons}>
-            <Button
-              title={t("speedTest.add", { count: TEST_COUNT })}
-              mIcon="add"
-              color="blue"
-              style={styles.flex1}
-              disabled={working}
-              onPress={addTest}
-            />
-            <Button
-              title={t("speedTest.remove")}
-              mIcon="delete"
-              color="red"
-              outline
-              style={styles.flex1}
-              disabled={working || testCount === 0}
-              onPress={removeTest}
-            />
-          </View>
-          <Button
-            title={t("speedTest.motionLab")}
-            mIcon="animation"
-            color="grey"
-            outline
-            onPress={() => router.push("/motion-lab")}
-          />
         </Card>
+      )}
+
+      {/* 2. Dev tools, last. Sarry Dev only (__DEV__ is false in the real
+          app): never put test products in the real store */}
+      {__DEV__ ? (
+        <View style={styles.devSection}>
+          <Text style={styles.section}>{t("speedTest.devTitle")}</Text>
+          <Card>
+            <Text style={styles.cardTitle}>{t("speedTest.storeTitle")}</Text>
+            <Text style={styles.note}>{t("speedTest.storeText", { count: TEST_COUNT })}</Text>
+            <Text style={styles.count}>{t("speedTest.testCount", { count: testCount })}</Text>
+            <View style={styles.buttons}>
+              <Button
+                title={t("speedTest.add", { count: TEST_COUNT })}
+                mIcon="add"
+                color="blue"
+                style={styles.flex1}
+                disabled={working}
+                onPress={addTest}
+              />
+              <Button
+                title={t("speedTest.remove")}
+                mIcon="delete"
+                color="red"
+                outline
+                style={styles.flex1}
+                disabled={working || testCount === 0}
+                onPress={removeTest}
+              />
+            </View>
+            {/* The hourglass runs only while the database is busy */}
+            {working ? (
+              <View style={styles.workingRow}>
+                <Hourglass size={24} />
+                <Text style={styles.note}>{t("speedTest.working")}</Text>
+              </View>
+            ) : null}
+          </Card>
+        </View>
       ) : null}
     </ScrollView>
   );
@@ -160,24 +161,27 @@ function makeStyles({ colors, font }: Theme) {
     screen: {
       padding: 14,
       paddingBottom: 32,
+      gap: 12,
     },
     intro: {
       fontSize: font(13),
       color: colors.textSoft,
-      marginBottom: 10,
     },
-    list: {
-      gap: 8,
-      marginBottom: 10,
+    resultsHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 6,
     },
     row: {
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
-      padding: 12,
-      borderRadius: radius.medium,
-      backgroundColor: colors.card,
-      ...cardShadow,
+      paddingVertical: 10,
+    },
+    rowLine: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
     },
     flex1: {
       flex: 1,
@@ -193,28 +197,45 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.textMuted,
     },
     ms: {
-      fontSize: font(15),
+      fontSize: font(17),
       fontFamily: fonts.money,
       color: colors.text,
     },
-    testCard: {
-      marginTop: 16,
+    devSection: {
+      marginTop: 12,
+      gap: 8,
+    },
+    section: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
     },
     cardTitle: {
       fontSize: font(15),
       fontFamily: fonts.label,
       color: colors.text,
-      marginBottom: 4,
     },
     note: {
       fontSize: font(13),
       color: colors.textSoft,
-      marginBottom: 6,
+      marginTop: 4,
+    },
+    count: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.text,
+      marginTop: 6,
     },
     buttons: {
       flexDirection: "row",
       gap: 8,
-      marginTop: 4,
+      marginTop: 10,
+    },
+    workingRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      marginTop: 12,
     },
   });
 }

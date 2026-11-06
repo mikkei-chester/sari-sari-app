@@ -2,7 +2,7 @@ import { Href, router, useFocusEffect, useLocalSearchParams } from "expo-router"
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Modal, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 
 import {
   DrawerCount,
@@ -40,6 +40,7 @@ import WalletLine from "@/components/WalletLine";
 import { pickTomorrowTip, TomorrowTip } from "@/tomorrowTip";
 import { getStreak } from "@/streak";
 import Chevron from "@/components/Chevron";
+import QuickModal from "@/components/QuickModal";
 import RippleRing from "@/components/RippleRing";
 import Shake from "@/components/Shake";
 import { busiestRange, busyHourBars } from "@/busyHours";
@@ -676,12 +677,9 @@ export default function TodayScreen() {
         <Text style={styles.numbersText}>{t("report.numbersTubo")}</Text>
         <Text style={styles.numbersSum}>{t("report.numbersTuboSum")}</Text>
       </Sheet>
-      <Modal
-        visible={closeOpen}
-        animationType="slide"
-        onRequestClose={() => setCloseOpen(false)}
-      >
-        <KeyboardSafe>
+      <QuickModal visible={closeOpen} animationType="slide" onClose={() => setCloseOpen(false)}>
+        {(close) => (
+        <KeyboardSafe style={styles.modalBackground}>
           <ScrollView contentContainerStyle={styles.modal} keyboardShouldPersistTaps="handled">
             <Text style={styles.modalTitle}>{t("reportDetails.closeTitle")}</Text>
             <Text style={styles.explain}>{t("reportDetails.closeExplain")}</Text>
@@ -738,11 +736,12 @@ export default function TodayScreen() {
               color="grey"
               outline
               style={styles.cancelButton}
-              onPress={() => setCloseOpen(false)}
+              onPress={close}
             />
           </ScrollView>
         </KeyboardSafe>
-      </Modal>
+        )}
+      </QuickModal>
       {/* After Close the day: the store's shutter comes down with the day's numbers */}
       <DayClosedShutter
         visible={story !== null}
@@ -1207,6 +1206,10 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.money,
       fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.green,
+    },
+    // The popup is a full-screen Modal: it needs its own background, or dark mode shows white
+    modalBackground: {
+      backgroundColor: colors.background,
     },
     modal: {
       flexGrow: 1, // in a ScrollView: at least full height, can grow longer
