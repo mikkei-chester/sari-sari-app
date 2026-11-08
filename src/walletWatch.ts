@@ -47,8 +47,13 @@ type NativeWalletWatch = {
 const native = Platform.OS === "android" ? requireOptionalNativeModule<NativeWalletWatch>("SarryWalletWatch") : null;
 
 // Can this build read notifications at all?
+// Switched off for v1.8.0: Play Protect blocks sideloaded APKs that declare a
+// notification listener. Set to true AND restore the <service> in
+// modules/sarry-wallet-watch/android/src/main/AndroidManifest.xml to bring it back.
+const WALLET_WATCH_ENABLED = false;
+
 export function walletWatchAvailable(): boolean {
-  return native !== null;
+  return WALLET_WATCH_ENABLED && native !== null;
 }
 
 // Has the owner turned on notification access for Sarry?

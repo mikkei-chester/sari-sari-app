@@ -15,7 +15,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `src/photos.ts`: take / pick / shrink / delete product photos
 - `src/utang.ts`: which utang is still unpaid, how old (30-day rule)
 - `src/services.ts`: GCash / Maya cash-in, cash-out, load: fees and money moves (load from GCash, Maya or a SIM provider); wallet ids: `MONEY_WALLETS` (gcash, maya), `EXTRA_WALLETS` (gotyme, shopeepay, coins, grabpay: shown once set), `WALLET_ORDER`, `walletsInOrder(balances)` (the list for Home / Report / sheet, own-named `custom_N` wallets after GrabPay), `isCustomWallet`, `nextCustomWallet`; `walletName(id, loadName, customName)`, `LOAD_PROVIDERS` (load_globe, load_smart, load_dito) + the old `load`; `walletName`, `isLoadWallet`; balances: `getWalletBalances` / `setWalletBalance` in db.ts
-- `src/walletWatch.ts` + `modules/sarry-wallet-watch/` (Kotlin): the GCash helper: reads GCash / Maya notifications on this phone; `parseWalletNote`
+- `src/walletWatch.ts` + `modules/sarry-wallet-watch/` (Kotlin): the GCash helper: reads GCash / Maya notifications on this phone; `parseWalletNote` **Switched off (2026-11-08):** `WALLET_WATCH_ENABLED = false`, manifest service commented out.
 - `src/qrph.ts`: reads QR Ph codes and adds an amount to them (our own, no library)
 - `src/snap.ts`: Snap: recognise products from the camera (model loading, matching, learning)
 - `src/streak.ts`: the selling streak and its milestones

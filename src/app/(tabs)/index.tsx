@@ -230,7 +230,15 @@ function Tile(props: TileProps) {
         </View>
       ) : null}
       {/* Beside the icon there's less width: up to 2 lines there */}
-      <Text style={[styles.tileTitle, props.compact ? styles.tileTitleRow : null]} numberOfLines={props.compact ? 2 : 1}>
+      {/* A title with a space ("Low stock") may use 2 lines. A ONE-word title
+          ("Restock") stays on 1 line and shrinks a little if it must, so a
+          word is never cut in the middle ("Restoc / k"). */}
+      <Text
+        style={[styles.tileTitle, props.compact ? styles.tileTitleRow : null]}
+        numberOfLines={props.compact && props.title.includes(" ") ? 2 : 1}
+        adjustsFontSizeToFit={props.compact === true && !props.title.includes(" ")}
+        minimumFontScale={0.75}
+      >
         {props.title}
       </Text>
       {props.compact ? null : (

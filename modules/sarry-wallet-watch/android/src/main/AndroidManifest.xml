@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
-    <!-- Reads GCash / Maya notifications on this phone (only after the
-         owner turns on notification access for Sarry in Android's settings) -->
+    <!-- DISABLED for v1.8.0: Play Protect blocks sideloaded APKs that declare a
+         notification listener. To turn the GCash helper back on, remove this
+         comment markers around the service below.
     <service
       android:name="expo.modules.sarrywalletwatch.WalletNotificationService"
       android:label="Sarry: GCash helper"
@@ -11,5 +12,6 @@
         <action android:name="android.service.notification.NotificationListenerService" />
       </intent-filter>
     </service>
+    -->
   </application>
 </manifest>

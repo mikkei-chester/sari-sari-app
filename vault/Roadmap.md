@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-07
-last_commit: Price later for products (step 1) + shopping list set-prices round + vault (2026-11-07), branch feature/1.8
+last_commit: Version 1.8.0, GCash notification helper switched off (Play Protect) (2026-11-08), branch feature/1.8
 ---
 # Roadmap & Checkpoint
 
@@ -9,7 +9,7 @@ last_commit: Price later for products (step 1) + shopping list set-prices round 
 > **Update it after every finished step** (tick the box, move the ▶ marker, fix the code map).
 
 ## Where we are
-**Version:** 1.7.0 / versionCode 11. A new preview APK was started 2026-11-01 for testing, not a release yet. Branch `feature/1.8` (the name only; it ships as 1.7.0). Last shipped: 1.5.0.
+**Version:** 1.8.0 / versionCode 12 (2026-11-08). Play Protect blocked the last APK, so the GCash notification helper is switched off for now ([[Play Protect blocks APK with notification listener]]); next: build a new APK and check it installs. Branch `feature/1.8`. Last shipped: 1.5.0.
 **2026-11-02: Mikkei's test feedback (6 points), all built, Add Item in 3 steps too (with a draft; restock has a draft too): Loose tag fix, Snap count, page slides + background saving (`src/pendingSave.ts`), streak week row, calmer product screen. NONE tested on the phone yet. See [[iOS principles, not the iOS look]].**
 **Also 2026-11-02: the audit's top 5 data-safety fixes are built ([[Sarry Audit 2026-11-02]]): utang-safe Last sale Undo, `parsePeso`, honest backups + separate Start fresh copy, unfinished basket comes back (`src/openBasket.ts`), restock toast; then credit instead of −₱ after a void, all-or-nothing Choose products, languages "coming soon". NOT tested on the phone yet. Left: audit risks 8, 10, 11.**
 **2026-11-03: simpler first run (2-step Welcome with Simple mode choice, empty Home with buttons, short first tour): [[First run - do first, read less]]. NOT tested on the phone yet. Next: the test pass on a new APK.**
