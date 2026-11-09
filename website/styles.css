@@ -1,0 +1,4113 @@
+/* The two fonts, served from the site itself (fonts/), so the page doesn't wait on another
+   server. Only the Latin letters, plus a tiny file with just the peso sign (the only other character used). From Google Fonts,
+   Open Font License. One file per font and set covers every weight (variable fonts). */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/inter-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/inter-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/inter-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/inter-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/inter-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/inter-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/jakarta-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/jakarta-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/jakarta-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/jakarta-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/jakarta-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/jakarta-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(fonts/jakarta-peso.woff2) format('woff2');
+  unicode-range: U+20B1;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(fonts/jakarta-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Sarry website styles.
+   Colors and fonts come from design/DESIGN.md so the site looks like the app.
+   The top (hero) and the footer are dark green-black; the page in between is light,
+   on every phone and computer (Mikkei 2026-10-30: a dark page felt "too much black"). */
+
+:root {
+  /* Motion curves (from Emil Kowalski): strong, so motion feels intentional */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Sarry's colors (same as the app) */
+  --green: #1b7f4b;
+  --green-deep: #0f5c35;
+  --yellow: #f6b93b;
+  --yellow-hover: #f8c863;
+
+  /* The dark parts: hero and footer */
+  --night: #0a1510;
+  --night-raised: #10201a;
+  --night-text: #eef3f0;
+  --night-soft: #b4c4bb;
+  --night-line: rgba(238, 243, 240, 0.12);
+  --night-dot: rgba(238, 243, 240, 0.7);
+
+  /* The light page */
+  /* White: every section now has its own color, so the page color barely shows */
+  --page: #ffffff;
+  --tint: #f4f7f5;
+  --mint: #e9f5ee;
+  --card: #ffffff;
+  --text: #14201a;
+  --text-soft: #55625b;
+  --border: #e2eae5;
+  --link: #1b7f4b;
+
+  --shadow: 0 1px 2px rgba(43, 31, 26, 0.06), 0 6px 18px rgba(27, 90, 55, 0.08);
+  --shadow-phone: 0 24px 48px rgba(10, 21, 16, 0.22);
+
+  --font-title: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+
+  color-scheme: light;
+}
+
+/* ---------- Basics ---------- */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-color: var(--green) var(--page);
+  accent-color: var(--green);
+}
+
+/* Smooth jumps to #sections, but not for people who turned on "reduce motion" */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+
+::selection {
+  background: var(--green);
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Page width: roomy on a laptop, 16px gutter on a phone */
+.wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+@media (min-width: 720px) {
+  .wrap {
+    padding: 0 32px;
+  }
+}
+
+/* ---------- Pill buttons ---------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.pill:active {
+  transform: scale(0.97);
+}
+
+.pill-yellow {
+  background: var(--yellow);
+  color: #1c2420;
+}
+
+.pill-yellow:hover {
+  background: var(--yellow-hover);
+}
+
+.pill-small {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+/* The main button: text, then a round green arrow inside the pill */
+.pill-arrow {
+  padding: 0 6px 0 26px;
+  min-height: 60px;
+  font-size: 17px;
+}
+
+.pill-circle {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #ffffff;
+  transition: transform 150ms var(--ease-out);
+}
+
+.pill-circle svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pill-arrow:hover .pill-circle {
+    transform: rotate(45deg);
+  }
+}
+
+/* ---------- Nav (on top of the hero) ---------- */
+
+.site-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+}
+
+.site-head-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 88px;
+}
+
+.site-logo img {
+  width: 110px;
+  height: auto;
+}
+
+.site-nav {
+  display: flex;
+  gap: 36px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.site-nav a {
+  color: var(--night-text);
+  text-decoration: none;
+  opacity: 0.85;
+}
+
+.site-nav a:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+/* On phones only the logo and the Get Sarry button stay */
+@media (max-width: 760px) {
+  .site-nav {
+    display: none;
+  }
+}
+
+/* ---------- Hero: flat Sarry green, a changing word and a printing receipt ---------- */
+
+.hero {
+  position: relative;
+  overflow: clip;
+  /* One flat color, no glow */
+  background: var(--green);
+  color: #ffffff;
+}
+
+.hero-grid {
+  display: grid;
+  gap: 40px;
+  /* Room for the nav and the banderitas under it */
+  padding-top: 156px;
+  padding-bottom: 72px;
+}
+
+.hero-title {
+  font-weight: 600;
+  /* 10vw keeps the longest line ("store, remembered") inside even a 320 px phone */
+  font-size: clamp(2rem, 10vw, 5.75rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  /* Tight letters squeeze the spaces too, so give the words a little room back */
+  word-spacing: 0.08em;
+}
+
+.hero-title .line {
+  display: block;
+  white-space: nowrap;
+}
+
+/* The word that changes: yellow, with a hand-drawn-looking underline */
+.swap-word {
+  display: inline-block;
+  color: var(--yellow);
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.12em;
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out), filter 160ms var(--ease-out);
+}
+
+.swap-word.is-out {
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateY(-0.25em);
+}
+
+.swap-word.is-in {
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateY(0.25em);
+  transition: none;
+}
+
+.hero-note {
+  max-width: 30em;
+  margin-top: 24px;
+  font-size: 18px;
+  line-height: 1.55;
+  /* White on Sarry green: 5.2:1, easy to read */
+  color: #ffffff;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-top: 32px;
+}
+
+.text-link {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.text-link:hover {
+  color: var(--yellow);
+}
+
+/* The stage: phone on the left, receipt printing on the right, Sarry in front */
+.hero-stage {
+  position: relative;
+  width: min(100%, 440px);
+  height: 500px;
+  margin: 0 auto;
+}
+
+.hero-phone {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 220px;
+}
+
+.hero-phone .phone {
+  max-width: none;
+  transform: rotate(-2deg);
+  box-shadow: inset 0 0 0 1.5px #2c3a33, 0 24px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* The receipt printer: a small dark machine; the paper comes out of its slot */
+.receipt {
+  position: absolute;
+  right: 0;
+  top: 64px;
+  z-index: 3;
+  width: 210px;
+  margin: 0;
+  transform: rotate(3deg);
+}
+
+.printer {
+  position: relative;
+  z-index: 2;
+  height: 22px;
+  border: 3px solid #2b1f1a;
+  border-radius: 12px;
+  background: #24302a;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* The slot hides the paper until it "prints"; it's a button, so a tap prints again */
+.receipt-slot {
+  display: block;
+  width: calc(100% - 20px);
+  margin: -6px auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.receipt-paper {
+  display: block;
+  padding: 18px 14px 26px;
+  background: #fffdf6;
+  color: #2b2b2b;
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.22);
+  /* The torn zigzag edge at the bottom of the paper */
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+}
+
+.receipt-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px dashed #c9c2b0;
+}
+
+.receipt-head strong {
+  font-family: var(--font-title);
+  font-size: 15px;
+}
+
+.receipt-head span {
+  font-size: 13px;
+  color: #6b6658;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.receipt-total {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1.5px dashed #c9c2b0;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.receipt-sukli {
+  font-weight: 700;
+  color: #1b7f4b;
+}
+
+.receipt-thanks {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  font-family: var(--font-title);
+  font-weight: 700;
+}
+
+/* Printing: the paper comes down out of the slot in small jumps, like a real printer.
+   site.js adds .printing when the page opens and when the receipt is tapped. */
+.receipt-slot.printing .receipt-paper {
+  animation: print 1500ms steps(11, end) both;
+}
+
+@keyframes print {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.hero-sarry {
+  position: absolute;
+  left: 150px;
+  bottom: -6px;
+  z-index: 4;
+  width: 150px;
+  height: 150px;
+}
+
+/* Laptop: words on the left, the stage on the right */
+@media (min-width: 900px) {
+  /* The stage keeps its own width; the words get the rest. The headline is sized so even
+     the longest word ("remembered") fits, so nothing moves when the word changes. */
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 48px;
+    padding-top: 140px;
+    padding-bottom: 112px;
+  }
+
+  .hero-title {
+    font-size: clamp(2.75rem, 4.7vw, 4.3rem);
+  }
+
+  .hero-stage {
+    width: 460px;
+    height: 560px;
+    margin: 0 0 0 auto;
+  }
+
+  .hero-phone {
+    width: 250px;
+  }
+
+  .receipt {
+    top: 80px;
+    width: 220px;
+  }
+
+  .hero-sarry {
+    left: 170px;
+  }
+}
+
+/* One short entrance when the page opens: the headline lines rise, the phone tilts in.
+   site.js adds .motion to <html> only when "reduce motion" is off. */
+.motion .hero-title .line,
+.motion .hero-note,
+.motion .hero-actions {
+  animation: rise 360ms var(--ease-out) both;
+}
+
+.motion .hero-title .line:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.motion .hero-title .line:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.motion .hero-note {
+  animation-delay: 160ms;
+}
+
+.motion .hero-actions {
+  animation-delay: 200ms;
+}
+
+.motion .hero-phone {
+  animation: phone-in 420ms var(--ease-out) 120ms both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes phone-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px) rotate(6deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Phones (screenshots in a black frame) ---------- */
+
+.phone {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 9 / 19;
+  padding: 9px;
+  border-radius: 38px;
+  background: #0d1210;
+  box-shadow: inset 0 0 0 1.5px #2c3a33, var(--shadow-phone);
+}
+
+.phone .screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 30px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.phone .screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.phone-small {
+  max-width: 240px;
+}
+
+/* ---------- Sections ---------- */
+
+.section {
+  padding: 64px 0;
+}
+
+@media (min-width: 900px) {
+  .section {
+    padding: 96px 0;
+  }
+}
+
+.section-head {
+  max-width: 640px;
+  margin: 0 auto 32px;
+  text-align: center;
+}
+
+@media (min-width: 900px) {
+  .section-head {
+    margin-bottom: 40px;
+  }
+}
+
+.section-title {
+  font-weight: 700;
+  font-size: clamp(1.9rem, 4.5vw, 2.75rem);
+  letter-spacing: -0.03em;
+}
+
+.section-intro {
+  margin-top: 14px;
+  font-size: 18px;
+  color: var(--text-soft);
+}
+
+/* Section colors: each light section has its own soft color */
+.bg-mint {
+  --section-bg: #eaf6ef;
+}
+
+.bg-cream {
+  --section-bg: #fff8ea;
+}
+
+.bg-yellow {
+  --section-bg: #fff3d6;
+}
+
+/* Scalloped top edge, like a sari-sari store awning: a row of half circles in the
+   section's own color, rising into the section above. --section-bg sets the color. */
+.scallop {
+  position: relative;
+  background-color: var(--section-bg);
+}
+
+.scallop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -17px;
+  height: 18px;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at 18px 18px, var(--section-bg) 17.5px, transparent 18px) 0 0 / 36px 18px repeat-x;
+}
+
+/* ---------- Features: five phones fanned like cards ---------- */
+
+.show {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+
+/* The list comes first in the page (so the keyboard reaches the features before the tour
+   buttons), but on phones the fan with Sarry is shown above it */
+.show-stage {
+  order: -1;
+}
+
+/* The fan: every phone sits in the middle; data-pos (from site.js) moves it.
+   0 = in front, 1 / -1 = just behind on each side, 2 / -2 = furthest back. */
+.fan {
+  --phone-w: 210px;
+  --spread: 64px;
+  position: relative;
+  height: calc(var(--phone-w) * 19 / 9 + 24px);
+  /* On phones the back phones are cut at the edge, so the page never scrolls sideways */
+  overflow-x: clip;
+}
+
+.fan-phone {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: var(--phone-w);
+  max-width: none;
+  margin-left: calc(var(--phone-w) / -2);
+  cursor: pointer;
+  transition: transform 300ms var(--ease-in-out);
+}
+
+/* The phone in front can be tapped too: Sell and Utang have more screens to show */
+.fan-phone[data-pos="0"] {
+  z-index: 5;
+  cursor: pointer;
+  transform: translateY(-6px);
+  box-shadow: inset 0 0 0 1.5px #2c3a33, 0 30px 60px rgba(10, 21, 16, 0.3);
+}
+
+.fan-phone[data-pos="1"] {
+  z-index: 4;
+  transform: translateX(var(--spread)) rotate(7deg) scale(0.86);
+}
+
+.fan-phone[data-pos="-1"] {
+  z-index: 4;
+  transform: translateX(calc(var(--spread) * -1)) rotate(-7deg) scale(0.86);
+}
+
+.fan-phone[data-pos="2"] {
+  z-index: 3;
+  transform: translateX(calc(var(--spread) * 1.8)) rotate(13deg) scale(0.72);
+}
+
+.fan-phone[data-pos="-2"] {
+  z-index: 3;
+  transform: translateX(calc(var(--spread) * -1.8)) rotate(-13deg) scale(0.72);
+}
+
+.show-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One feature row: icon, title and one line. The active row is a white card. */
+.show-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 20px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .show-item:hover {
+    background: rgba(255, 255, 255, 0.6);
+  }
+}
+
+.show-item:active {
+  transform: scale(0.98);
+}
+
+.show-item.is-active {
+  background: var(--card);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+
+.show-item img {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.show-item strong {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 18px;
+}
+
+.show-item > span > span {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+/* On phones only the active row shows its line of text */
+@media (max-width: 899px) {
+  .show-item:not(.is-active) > span > span {
+    display: none;
+  }
+
+  .show-item {
+    align-items: center;
+  }
+}
+
+@media (min-width: 900px) {
+  .show {
+    grid-template-columns: 1fr 1.1fr;
+    gap: 48px;
+  }
+
+  /* Laptop: the fan (with Sarry) on the right, the list on the left */
+  /* Laptops: the phones pulled in so the fan fits its column */
+  .fan {
+    --phone-w: 240px;
+    --spread: 72px;
+  }
+
+  .show-stage {
+    order: 2;
+  }
+
+}
+
+/* Sarry under the fan, with a speech bubble (outlined like her) and the tour buttons */
+.guide {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 480px;
+  margin: 4px auto 0;
+}
+
+.guide-sarry {
+  flex-shrink: 0;
+  width: 112px;
+  height: 112px;
+  margin-bottom: -6px;
+}
+
+.guide-bubble {
+  position: relative;
+  flex: 1;
+  padding: 14px 16px 10px;
+  border: 2px solid #2b1f1a;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: var(--shadow);
+}
+
+/* The bubble's little tail, pointing at Sarry */
+.guide-bubble::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  bottom: 26px;
+  width: 14px;
+  height: 14px;
+  border-left: 2px solid #2b1f1a;
+  border-bottom: 2px solid #2b1f1a;
+  background: #ffffff;
+  transform: rotate(45deg);
+}
+
+.guide-text {
+  min-height: 3.2em;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.tour {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.tour button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--text);
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+.tour button:hover {
+  background: var(--border);
+}
+
+.tour button:active {
+  transform: scale(0.96);
+}
+
+.tour .tour-next {
+  background: var(--green);
+  color: #ffffff;
+}
+
+.tour .tour-next:hover {
+  background: var(--green-deep);
+}
+
+/* Grid columns may shrink below their content, so the guide never pushes the page sideways */
+.show > * {
+  min-width: 0;
+}
+
+/* Very small phones: a smaller Sarry and tighter tour buttons */
+@media (max-width: 360px) {
+  .guide-sarry {
+    width: 84px;
+    height: 84px;
+  }
+
+  .guide-bubble {
+    padding: 12px 12px 8px;
+  }
+
+  .tour button {
+    padding: 0 12px;
+  }
+}
+
+.tour-count {
+  font-size: 13px;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- The day story: a cartoon sky that follows the time of day ---------- */
+
+/* overflow-x: clip cuts off the tilted notebook's corner on small phones;
+   unlike hidden, it keeps the sticky sky working */
+.sky {
+  --sky: #ffd6a0;
+  /* Sarry's own outline color */
+  --ink: #2b1f1a;
+  /* A bit darker grey text, so it stays readable on the colored sky */
+  --text-soft: #3d4842;
+  --section-bg: var(--sky);
+  position: relative;
+  overflow-x: clip;
+  background-color: var(--sky);
+}
+
+/* Without the scroll effect (no JavaScript, or "reduce motion"): one color per moment */
+.sky[data-sky="day"] {
+  --sky: #a9dcff;
+}
+
+.sky[data-sky="afternoon"] {
+  --sky: #ffe08a;
+}
+
+.sky[data-sky="night"] {
+  --sky: #2c3a7a;
+}
+
+.sky:not(.is-scrolling) {
+  transition: background-color 300ms var(--ease-out);
+}
+
+/* The sun, moon and clouds live in a layer that stays on screen while you scroll */
+.sky-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: clip;
+}
+
+.sky-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+/* The sun, moon, stars and clouds are pictures in Sarry's style.
+   site.js sets their transform and opacity directly: changing a variable on the whole
+   section would make the browser recheck every element in it, on every scroll frame. */
+.sun {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 150px;
+  height: 150px;
+  margin: -75px 0 0 -75px;
+  opacity: 0;
+}
+
+/* Only the rays turn as the day goes on; the face stays upright */
+.sun-rays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sun-face {
+  position: absolute;
+  left: 25%;
+  top: 25%;
+  width: 50%;
+  height: 50%;
+}
+
+.moon {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 110px;
+  height: 110px;
+  margin: -55px 0 0 -55px;
+  opacity: 0;
+}
+
+/* Little stars that come out with the moon */
+.stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* Cartoon clouds along the top and bottom edges. They drift sideways as you
+   scroll (site.js moves them); each cloud has its own --speed. */
+.cloud {
+  position: absolute;
+  width: 160px;
+  height: 90px;
+  object-fit: contain;
+}
+
+/* The clouds are white pictures, so at night they're dimmed to match the dark sky */
+.sky.is-night .cloud,
+.sky[data-sky="night"]:not(.is-scrolling) .cloud {
+  filter: brightness(0.62) sepia(1) hue-rotate(185deg) saturate(2.2);
+}
+
+.cloud-1 { --speed: 1; top: 4%; left: -5%; }
+.cloud-2 { --speed: -0.7; top: 9%; right: -2%; width: 118px; height: 66px; }
+/* The clouds stay at the sides, so they never cover the words */
+.cloud-3 { display: none; }
+.cloud-4 { --speed: -0.4; bottom: 5%; left: -4%; width: 128px; height: 72px; }
+.cloud-5 { --speed: 0.8; bottom: 8%; right: -5%; }
+
+/* Wide screens have room beside the fan: no clipping, a wider spread */
+@media (min-width: 1200px) {
+  .fan {
+    --spread: 92px;
+    overflow-x: visible;
+  }
+}
+
+/* Narrower laptops have thin margins: the clouds peek in from the very edges
+   and barely drift, so they stay beside the words */
+@media (max-width: 1399px) {
+  .cloud {
+    --speed: 0.25;
+    width: 120px;
+    height: 68px;
+  }
+
+  .cloud-1,
+  .cloud-4 {
+    left: -64px;
+  }
+
+  .cloud-2,
+  .cloud-5 {
+    right: -64px;
+  }
+}
+
+/* Small laptops, tablets and phones: the margins are thinner still, so only a sliver shows */
+@media (max-width: 1199px) {
+  .cloud-1,
+  .cloud-4 {
+    left: -96px;
+  }
+
+  .cloud-2,
+  .cloud-5 {
+    right: -96px;
+  }
+}
+
+/* On phones the clouds are smaller and fewer, so they don't crowd the words */
+@media (max-width: 899px) {
+  .cloud {
+    width: 100px;
+    height: 56px;
+  }
+
+  .cloud-3,
+  .cloud-4 {
+    display: none;
+  }
+
+  .sun {
+    width: 100px;
+    height: 100px;
+    margin: -50px 0 0 -50px;
+  }
+
+  .moon {
+    width: 76px;
+    height: 76px;
+    margin: -38px 0 0 -38px;
+  }
+}
+
+/* This element is both .wrap and .section; .section's padding would wipe out the
+   side gutters, so they are set again here */
+.sky-content {
+  position: relative;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 720px) {
+  .sky-content {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+/* At night the section's text turns light and the clouds go navy */
+.sky.is-night,
+.sky[data-sky="night"]:not(.is-scrolling) {
+  --text: #eef3f0;
+  --text-soft: #c9d2ec;
+  --ink: #15112a;
+  color: var(--text);
+}
+
+.sky.is-night .time-pill,
+.sky[data-sky="night"]:not(.is-scrolling) .time-pill {
+  color: #1c2420;
+}
+
+/* The awning edge of the sky: site.js colors it along with the section */
+.sky.scallop::before {
+  display: none;
+}
+
+.sky-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -33px;
+  height: 34px;
+  z-index: 1;
+  pointer-events: none;
+  background-color: var(--sky);
+  -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='34'><path d='M0 30H360V34H0Z'/><circle cx='26' cy='34' r='24'/><circle cx='72' cy='34' r='32'/><circle cx='124' cy='34' r='20'/><circle cx='170' cy='34' r='30'/><circle cx='224' cy='34' r='22'/><circle cx='276' cy='36' r='34'/><circle cx='330' cy='34' r='26'/></svg>") 0 0 / 360px 34px repeat-x;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='34'><path d='M0 30H360V34H0Z'/><circle cx='26' cy='34' r='24'/><circle cx='72' cy='34' r='32'/><circle cx='124' cy='34' r='20'/><circle cx='170' cy='34' r='30'/><circle cx='224' cy='34' r='22'/><circle cx='276' cy='36' r='34'/><circle cx='330' cy='34' r='26'/></svg>") 0 0 / 360px 34px repeat-x;
+}
+
+/* The listahan notebook: ruled lines and a red margin, like a real one */
+.notebook {
+  margin-top: 24px;
+  max-width: 440px;
+  padding: 14px 20px 10px 56px;
+  border-radius: 6px;
+  background-color: #fffdf7;
+  background-image:
+    linear-gradient(90deg, transparent 40px, #e5534b 40px 42px, transparent 42px),
+    repeating-linear-gradient(180deg, transparent 0 43px, #cfe0f0 43px 44px);
+  border: 1px solid #e6dfcc;
+  box-shadow: 0 12px 28px rgba(20, 32, 26, 0.1);
+  color: #191c1b;
+  transform: rotate(-1deg);
+}
+
+.notebook-title {
+  height: 44px;
+  line-height: 44px;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.notebook ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notebook button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  font-weight: 500;
+}
+
+.notebook strong {
+  font-family: var(--font-title);
+  color: #7b3fb8;
+  font-variant-numeric: tabular-nums;
+}
+
+.notebook .overdue {
+  white-space: nowrap;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fdebeb;
+  color: #b42424;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Paid: the name gets a pen line through it, the amount turns green */
+.notebook button > span {
+  position: relative;
+}
+
+.notebook button > span::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 52%;
+  height: 2px;
+  border-radius: 2px;
+  background: #1b7f4b;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.motion .notebook button > span::after {
+  transition: transform 240ms var(--ease-out);
+}
+
+.notebook button[aria-pressed="true"] > span::after {
+  transform: scaleX(1);
+}
+
+.notebook button[aria-pressed="true"] > span {
+  color: #5e6360;
+}
+
+.notebook button {
+  transition: transform 160ms var(--ease-out);
+}
+
+.notebook button:active {
+  transform: scale(0.98);
+}
+
+.notebook button[aria-pressed="true"] strong {
+  color: #1b7f4b;
+}
+
+.notebook-hint {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+/* The reminder as a chat bubble */
+.sms figcaption {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.sms-bubble {
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: 18px 18px 18px 4px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  color: #1c2420;
+  font-size: 15px;
+}
+
+/* ---------- Get Sarry: three steps, each with what you'll see ---------- */
+
+/* Drawn Android bits (not screenshots) */
+.mock {
+  width: 100%;
+  max-width: 280px;
+  border-radius: 18px;
+  font-size: 14px;
+}
+
+.mock-download {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+
+.mock-download img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.mock-download div {
+  flex: 1;
+  line-height: 1.3;
+}
+
+.mock-download strong {
+  display: block;
+}
+
+.mock-download div span {
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.mock-button {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.mock-settings {
+  padding: 16px;
+}
+
+.mock-title {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.mock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* The switch turns on when the step scrolls into view (site.js adds .is-on) */
+.mock-toggle {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: #c9d2cd;
+  transition: background-color 200ms var(--ease-out);
+}
+
+.mock-toggle::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 200ms var(--ease-out);
+}
+
+.mock-toggle.is-on {
+  background: var(--green);
+}
+
+.mock-toggle.is-on::after {
+  transform: translateX(18px);
+}
+
+/* Step 3: the top of the Home screen, rising from the bottom of the card */
+.mini-phone {
+  width: 190px;
+  margin-top: 4px;
+  box-shadow: var(--shadow-phone);
+}
+
+/* ---------- Questions ---------- */
+
+.faq {
+  display: grid;
+  gap: 12px;
+}
+
+.faq details {
+  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A + that turns into a − when the answer is open */
+.faq summary::after {
+  content: "";
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--text), var(--text)) center / 12px 2px no-repeat,
+    linear-gradient(var(--text), var(--text)) center / 2px 12px no-repeat,
+    var(--tint);
+}
+
+.faq details[open] summary::after {
+  background:
+    linear-gradient(#ffffff, #ffffff) center / 12px 2px no-repeat,
+    var(--green);
+}
+
+.faq details p {
+  padding: 0 20px 20px;
+  color: var(--text-soft);
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+  --section-bg: var(--green-deep);
+  padding: 56px 0 28px;
+  /* Deep Sarry green: the page starts (hero) and ends in the same world */
+  background: var(--green-deep);
+  color: #cfe6d7;
+  font-size: 15px;
+}
+
+.footer-grid {
+  display: grid;
+  gap: 32px;
+}
+
+.footer-brand img {
+  width: 110px;
+  height: auto;
+}
+
+.footer-brand p {
+  margin-top: 12px;
+  max-width: 260px;
+}
+
+.site-footer h3 {
+  margin-bottom: 12px;
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.site-footer nav a {
+  display: block;
+  padding: 6px 0;
+  color: #cfe6d7;
+  text-decoration: none;
+}
+
+.site-footer nav a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+/* The line above the copyright: drawn as a background so it lines up with the content,
+   not the page's side margins (32 px on laptops, 16 px on phones) */
+.footer-bottom {
+  margin-top: 40px;
+  padding-top: 24px;
+  background: linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18)) center top / calc(100% - 32px) 1px no-repeat;
+  font-size: 14px;
+}
+
+@media (min-width: 720px) {
+  .footer-bottom {
+    background-size: calc(100% - 64px) 1px;
+  }
+}
+
+@media (min-width: 720px) {
+  .footer-grid {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+
+/* ---------- Privacy page (plain reading page) ---------- */
+
+/* A short dark band behind the nav */
+.page-top {
+  height: 88px;
+  background: var(--green);
+}
+
+.reading {
+  max-width: 720px;
+  padding-top: 56px;
+  padding-bottom: 80px;
+}
+
+.reading h1 {
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  letter-spacing: -0.03em;
+}
+
+.reading h2 {
+  margin-top: 36px;
+  font-size: 22px;
+}
+
+.reading p,
+.reading ul {
+  margin-top: 12px;
+}
+
+.reading .updated {
+  color: var(--text-soft);
+  font-size: 15px;
+}
+
+/* ---------- Phones: the bottom "How to get Sarry" button ---------- */
+
+.sticky-get {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 20;
+  transform: translateX(-50%);
+  box-shadow: 0 8px 24px rgba(43, 31, 26, 0.25);
+}
+
+.sticky-get {
+  transition: transform 250ms var(--ease-out), opacity 200ms var(--ease-out), visibility 250ms;
+}
+
+.sticky-get:active {
+  transform: translateX(-50%) scale(0.97);
+}
+
+.sticky-get.is-away {
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(-50%, 150%);
+}
+
+/* Laptops have the button in reach already (the nav's Get Sarry) */
+@media (min-width: 761px) {
+  .sticky-get {
+    display: none;
+  }
+}
+
+/* ---------- Skip link (keyboard users) ---------- */
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #1c2420;
+  font-family: var(--font-title);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+/* ---------- The clock in the day story ---------- */
+
+/* Beside the content on wide screens (on smaller ones it would cover words, so it hides) */
+.sky-clock {
+  display: none;
+}
+
+/* Only where there is room beside the content (1200 px content + margins + the clock) */
+@media (min-width: 1400px) {
+  .is-scrolling .sky-clock {
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px 8px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: #ffffff;
+    color: #2b1f1a;
+    font-family: var(--font-title);
+    font-weight: 800;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transform: translateY(-50%);
+  }
+}
+
+/* A small sun by day, a small moon at night */
+.sky-clock-dot {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #2b1f1a;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+
+.clock-night .sky-clock {
+  background: #1e2a5a;
+  color: #fff3c2;
+  border-color: #fff3c2;
+}
+
+.clock-night .sky-clock-dot {
+  border-color: #fff3c2;
+  background: radial-gradient(circle at 70% 35%, #1e2a5a 45%, transparent 46%), #fff3c2;
+}
+
+/* ---------- The listahan total ---------- */
+
+.notebook-total {
+  display: flex;
+  justify-content: space-between;
+  height: 44px;
+  padding-top: 6px;
+  line-height: 38px;
+  border-top: 2px solid #2b1f1a;
+  font-weight: 700;
+}
+
+.notebook-total strong {
+  color: #7b3fb8;
+}
+
+/* ---------- Tap areas: everything you can tap is at least 44 px tall ----------
+   (the look stays the same; the padding just makes the target easier to hit) */
+
+.site-logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.site-nav a,
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.tour button {
+  min-height: 44px;
+}
+
+.site-footer nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+}
+
+/* ---------- 404: page not found ---------- */
+
+.lost {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 104px 0 64px;
+  background: var(--green);
+  color: #ffffff;
+  text-align: center;
+}
+
+.lost-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 560px;
+}
+
+.lost-sarry {
+  width: 180px;
+  height: 180px;
+}
+
+.lost h1 {
+  margin-top: 12px;
+  font-size: clamp(2rem, 7vw, 3.25rem);
+  letter-spacing: -0.03em;
+}
+
+.lost p {
+  margin-top: 14px;
+  font-size: 18px;
+}
+
+.lost-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 16px 28px;
+  margin-top: 28px;
+}
+
+/* ---------- Questions: answers slide open (Chrome and other new browsers) ---------- */
+
+@supports (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    .faq {
+      interpolate-size: allow-keywords;
+    }
+
+    .faq details::details-content {
+      height: 0;
+      overflow: clip;
+      transition: height 240ms var(--ease-out), content-visibility 240ms allow-discrete;
+    }
+
+    .faq details[open]::details-content {
+      height: auto;
+    }
+  }
+}
+
+.faq summary::after {
+  transition: transform 200ms var(--ease-out), background-color 200ms var(--ease-out);
+}
+
+.faq details[open] summary::after {
+  transform: rotate(180deg);
+}
+
+/* ---------- Hero: the flag string and a flat circle behind the phone ---------- */
+
+/* Banderitas: a string of small fiesta flags across the top, under the nav */
+.banderitas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 84px;
+  z-index: 1;
+  width: 100%;
+  height: 56px;
+  background: url("images/art/flags.svg") center top / auto 56px repeat-x;
+  pointer-events: none;
+}
+
+/* A flat darker circle behind the phone, so the stage sits on something */
+.hero-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 420px;
+  height: 420px;
+  margin: -210px 0 0 -210px;
+  border-radius: 50%;
+  background: #187142;
+}
+
+@media (max-width: 899px) {
+  .hero-stage::before {
+    width: 340px;
+    height: 340px;
+    margin: -170px 0 0 -170px;
+  }
+
+  
+
+  
+  
+  
+}
+
+/* The stage pieces sit above the circle */
+.hero-phone,
+.receipt,
+.hero-sarry {
+  z-index: 2;
+}
+
+.receipt {
+  z-index: 3;
+}
+
+.hero-sarry {
+  z-index: 4;
+}
+
+/* ---------- Questions as a chat at the counter ---------- */
+
+.faq.chat details {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* The question: a customer's bubble on the right, outlined like Sarry's drawings */
+.faq.chat summary {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 0;
+  padding: 0;
+}
+
+.faq.chat summary::after {
+  display: none;
+}
+
+.q-bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 94%;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 2px solid #2b1f1a;
+  border-radius: 20px 20px 4px 20px;
+  background: #ffffff;
+  color: #1c2420;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.35;
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+/* A small + in the bubble; it turns into a check once asked */
+.q-bubble::after {
+  content: "+";
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--tint);
+  font-size: 18px;
+  line-height: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .faq.chat summary:hover .q-bubble {
+    background: #fffbea;
+  }
+}
+
+.faq.chat summary:active .q-bubble {
+  transform: scale(0.98);
+}
+
+.faq.chat details[open] .q-bubble {
+  background: var(--yellow);
+}
+
+.faq.chat details[open] .q-bubble::after {
+  content: "\2212";
+  background: #ffffff;
+}
+
+.faq.chat summary:focus-visible {
+  outline: none;
+}
+
+.faq.chat summary:focus-visible .q-bubble {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+/* Sarry's answer: her face and a green bubble on the left */
+.a-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 10px 0 4px;
+}
+
+.a-face {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #2b1f1a;
+  border-radius: 50%;
+}
+
+.a-bubble {
+  position: relative;
+  max-width: 94%;
+  padding: 14px 18px;
+  border-radius: 20px 20px 20px 4px;
+  background: var(--green);
+  color: #ffffff;
+}
+
+.faq.chat .a-text {
+  transition: opacity 160ms var(--ease-out);
+  padding: 0;
+  color: #ffffff;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* "Sarry is typing": three dots for a moment before the answer shows */
+.typing-dots {
+  position: absolute;
+  left: 18px;
+  top: 16px;
+  display: none;
+  gap: 5px;
+}
+
+.typing-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: typing 900ms ease-in-out infinite;
+}
+
+.typing-dots i:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.typing-dots i:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+.a-bubble.is-typing .typing-dots {
+  display: inline-flex;
+}
+
+.faq.chat .a-bubble.is-typing .a-text {
+  opacity: 0;
+}
+
+/* ---------- Section edges: each border is its own thing, so they don't all repeat ---------- */
+
+/* A section with its own color (the edge comes from one of the classes below) */
+.band {
+  position: relative;
+  background-color: var(--section-bg);
+}
+
+/* Torn paper, like a receipt */
+.edge-zigzag::before,
+.edge-wave::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-color: var(--section-bg);
+}
+
+.edge-zigzag::before {
+  top: -11px;
+  height: 12px;
+  -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='12'><path d='M0 12 12 0 24 12Z'/></svg>") 0 0 / 24px 12px repeat-x;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='12'><path d='M0 12 12 0 24 12Z'/></svg>") 0 0 / 24px 12px repeat-x;
+}
+
+/* A soft wave */
+.edge-wave::before {
+  top: -15px;
+  height: 16px;
+  -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='16'><path d='M0 16V8Q30-6 60 8T120 8V16Z'/></svg>") 0 0 / 120px 16px repeat-x;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='16'><path d='M0 16V8Q30-6 60 8T120 8V16Z'/></svg>") 0 0 / 120px 16px repeat-x;
+}
+
+/* The striped store awning across the whole page, at the top of the records section */
+.awning {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 68px;
+  border-top: 4px solid #2b1f1a;
+  filter: drop-shadow(0 6px 0 rgba(43, 31, 26, 0.12));
+}
+
+/* Stripes, cut off at the bottom into one half circle per stripe */
+.awning::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #1b7f4b 0 48px, #fff8ea 48px 96px);
+  -webkit-mask:
+    linear-gradient(#000 0 0) 0 0 / 100% 40px no-repeat,
+    radial-gradient(circle 24px at 24px 0, #000 23.5px, transparent 24px) 0 40px / 48px 24px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% 40px no-repeat,
+    radial-gradient(circle 24px at 24px 0, #000 23.5px, transparent 24px) 0 40px / 48px 24px repeat-x;
+}
+
+#records {
+  padding-top: 104px;
+}
+
+@media (min-width: 900px) {
+  #records {
+    padding-top: 120px;
+  }
+}
+
+/* ---------- Section heads that aren't all centered ---------- */
+
+.head-left {
+  max-width: none;
+  margin: 0 0 24px;
+  text-align: left;
+}
+
+/* Title on the left, intro on the right */
+.head-split {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.head-split .section-intro {
+  margin-top: 0;
+}
+
+@media (min-width: 900px) {
+  .head-split {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: end;
+    gap: 48px;
+    margin-bottom: 40px;
+  }
+}
+
+/* The features head sits on top of the list, in the same column */
+.show-side {
+  display: contents;
+}
+
+.show-side .head-left {
+  order: -2;
+  margin-bottom: 0;
+}
+
+@media (min-width: 900px) {
+  .show {
+    align-items: start;
+  }
+
+  .show-side {
+    display: block;
+  }
+
+  .show-side .head-left {
+    margin-bottom: 20px;
+  }
+
+  .show-item {
+    padding: 12px 16px;
+  }
+}
+
+/* ---------- The store: cabinet, shelves, drawn products, Sarry at the counter ---------- */
+
+.store {
+  display: grid;
+  gap: 24px;
+}
+
+.store > * {
+  min-width: 0;
+}
+
+/* The wooden cabinet */
+.store-case {
+  padding: 0 12px 12px;
+  border: 3px solid #2b1f1a;
+  border-radius: 14px;
+  background: #fbeed3;
+  box-shadow: inset 0 0 0 8px #c58d52, inset 0 0 0 11px #2b1f1a;
+}
+
+.shelf-row {
+  position: relative;
+  padding: 40px 8px 0;
+}
+
+/* A small cardboard sign on the back wall of each shelf */
+.shelf-sign {
+  position: absolute;
+  left: 12px;
+  top: 6px;
+  z-index: 2;
+  padding: 2px 12px;
+  border: 2px solid #2b1f1a;
+  border-radius: 8px;
+  background: var(--yellow);
+  color: #2b1f1a;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 14px;
+  transform: rotate(-2deg);
+}
+
+.shelf-items {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  padding-bottom: 5px;
+}
+
+/* One product: its drawing, and its name on a price tag along the shelf's edge */
+.shelf-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2b1f1a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.item-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 124px;
+  aspect-ratio: 5 / 6;
+  transform-origin: bottom center;
+  transition: transform 200ms var(--ease-out);
+}
+
+.item-photo {
+  width: 100%;
+  height: 100%;
+}
+
+/* What the product stands for: the app's own icon, printed on the package as a round seal.
+   index.html sets each seal's place, in the middle of the package and clear of its name. Its
+   size follows the product's, so it stays in the same place on every screen and in Sarry's bubble. */
+.item-seal {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 40%;
+  aspect-ratio: 1;
+  border: 3px solid #2b1f1a;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translate(-50%, -50%);
+}
+
+.item-seal img {
+  width: 68%;
+  height: 68%;
+}
+
+/* The spot it left: a dashed outline, so the shelf looks taken from, not broken */
+.shelf-item {
+  position: relative;
+}
+
+.shelf-item.is-picked::before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 38px;
+  height: 56%;
+  border: 2px dashed #b9925f;
+  border-radius: 10px;
+}
+
+/* The product you took is gone from the shelf, and its tag lights up */
+.shelf-item.is-picked .item-art {
+  visibility: hidden;
+}
+
+.item-tag {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 30px;
+  padding: 2px 1px;
+  border: 2px solid #2b1f1a;
+  border-radius: 6px;
+  background: #ffffff;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: center;
+  transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+.shelf-item.is-picked .item-tag {
+  background: var(--yellow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shelf-item:hover .item-art {
+    transform: translateY(-6px) rotate(-3deg);
+  }
+}
+
+.shelf-item:active .item-art {
+  transform: scale(0.96);
+}
+
+.shelf-item:focus-visible {
+  outline-offset: 2px;
+}
+
+/* A product on its way to the counter or back flies over everything else */
+.is-flying {
+  position: relative;
+  z-index: 20;
+}
+
+/* The wooden plank: the products stand on its top edge, the tags hang on its front */
+.shelf-plank {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38px;
+  border: 3px solid #2b1f1a;
+  border-radius: 5px;
+  background: #d39a5e;
+  box-shadow: inset 0 -5px 0 #b07a43;
+}
+
+/* Sarry and her bubble */
+.store-talk {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-top: 44px;
+}
+
+.store-bubble {
+  position: relative;
+  width: 100%;
+  padding: 16px 18px;
+  border: 2px solid #2b1f1a;
+  border-radius: 20px;
+  background: #ffffff;
+}
+
+/* The bubble's tail, pointing down at Sarry */
+.store-bubble::after {
+  content: "";
+  position: absolute;
+  right: 112px;
+  bottom: -9px;
+  width: 16px;
+  height: 16px;
+  border-right: 2px solid #2b1f1a;
+  border-bottom: 2px solid #2b1f1a;
+  background: #ffffff;
+  transform: rotate(45deg);
+}
+
+.store-bubble-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Room for Sarry, who stands over the bubble's corner on phones */
+  padding-right: 84px;
+}
+
+/* The product you took lands here */
+.counter-slot {
+  flex-shrink: 0;
+  width: 72px;
+  height: 86px;
+}
+
+.counter-slot .item-art {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.shelf-note-title {
+  font-family: var(--font-title);
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.shelf-note-text {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.store-sarry {
+  position: absolute;
+  right: 0;
+  top: -60px;
+  width: 104px;
+  height: 104px;
+}
+
+/* Sends the product back to its spot on the shelf */
+.put-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 16px;
+  border: 2px solid #2b1f1a;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #2b1f1a;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+.put-back[hidden] {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .put-back:hover {
+    background: var(--yellow);
+  }
+}
+
+.put-back:active {
+  transform: scale(0.97);
+}
+
+/* The counter under it all: dark wood, with who made this */
+.store-counter {
+  padding: 20px;
+  border: 3px solid #2b1f1a;
+  border-radius: 14px;
+  background: #5b3a1f;
+  box-shadow: inset 0 6px 0 #7a5230;
+  color: #fff8ea;
+}
+
+.store-counter h3 {
+  font-size: 20px;
+}
+
+.store-counter p {
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.store-counter a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  color: var(--yellow);
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .store-case {
+    padding: 0 8px 10px;
+  }
+
+  
+
+  .shelf-row {
+    padding: 34px 4px 0;
+  }
+
+  .shelf-items {
+    gap: 5px;
+  }
+
+  .item-tag {
+    min-height: 36px;
+  }
+
+  .item-seal {
+    border-width: 2px;
+  }
+
+  .shelf-plank {
+    height: 44px;
+  }
+}
+
+@media (min-width: 900px) {
+  .store {
+    grid-template-columns: 1.55fr 1fr;
+    gap: 0 28px;
+    align-items: end;
+  }
+
+  .store-talk {
+    margin-top: 0;
+  }
+
+  .store-bubble-head {
+    padding-right: 0;
+  }
+
+  .shelf-note-text {
+    /* Space for the longest story, so nothing jumps when another product is picked */
+    min-height: 8em;
+  }
+
+  .store-sarry {
+    position: static;
+    width: 228px;
+    height: 228px;
+    margin: 6px 12px -12px 0;
+  }
+
+  .store-counter {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 28px;
+    margin-top: -3px;
+    padding: 18px 28px;
+  }
+
+  .store-counter p {
+    margin-top: 0;
+    font-size: 15px;
+  }
+
+  .store-counter a {
+    margin-top: 0;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- The day story: each moment has its own layout ---------- */
+
+/* Sarry pops in once when she first scrolls into view (site.js adds .seen).
+   Short and plain: no spring, no wobble, no loop. */
+.motion .sarry-pop {
+  opacity: 0;
+  transform: translateY(10px) scale(0.92);
+  transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+}
+
+.motion .sarry-pop.seen {
+  opacity: 1;
+  transform: none;
+}
+
+/* Sarry can be tapped to play her move again */
+.sarry-pop.can-replay {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sarry-pop.can-replay:active {
+  transform: scale(0.95);
+}
+
+.time-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--text);
+  color: #ffffff;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-label {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-soft);
+}
+
+.can-do {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.can-do li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.can-do img {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.can-do strong {
+  display: block;
+  font-family: var(--font-title);
+  font-weight: 700;
+}
+
+.can-do span {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.tag-soon {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fef3dc;
+  color: #6b4a0b;
+  font-size: 13px;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
+.moment {
+  display: grid;
+  gap: 28px;
+  scroll-margin-top: 24px;
+}
+
+.day {
+  display: grid;
+  gap: 56px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moment > * {
+  min-width: 0;
+}
+
+.moment h3 {
+  margin-top: 12px;
+  font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.moment-text > p:not(.time, .notebook-hint, .closing-more) {
+  margin-top: 12px;
+  font-size: 18px;
+  color: var(--text-soft);
+  max-width: 34em;
+}
+
+.time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.moment-phones {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 0 10px;
+}
+
+.moment-phones .phone {
+  flex: 0 1 230px;
+  min-width: 0;
+  transform: rotate(3deg);
+}
+
+/* 6 AM: the two phones overlap, Sarry stands in front of them */
+.moment-market .moment-phones .phone + .phone {
+  z-index: 1;
+  margin: 36px 0 0 -44px;
+  transform: rotate(-4deg);
+}
+
+.moment-market .moment-sarry {
+  position: absolute;
+  z-index: 2;
+  left: -6px;
+  bottom: -14px;
+  width: 132px;
+  height: 132px;
+}
+
+/* 10 AM: heading in the middle, the phone between four notes */
+.moment-rush .moment-text {
+  text-align: center;
+}
+
+.moment-rush .moment-text > p:not(.time) {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.moment-rush .time {
+  justify-content: center;
+}
+
+.rush-stage {
+  display: grid;
+  gap: 16px;
+}
+
+.rush-middle {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  order: -1;
+  margin-bottom: 8px;
+}
+
+.rush-middle .phone {
+  flex: 0 1 230px;
+  min-width: 0;
+  transform: rotate(-2deg);
+}
+
+/* She stands at the phone's lower left and points up at the screen */
+.rush-middle .moment-sarry {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - 184px);
+  bottom: -12px;
+  width: 136px;
+  height: 136px;
+}
+
+/* White sticky notes, tilted a little: they fill the sky on both sides of the phone */
+.tag-notes {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-notes li {
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: #ffffff;
+  color: #1c2420;
+}
+
+.tag-notes img {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 6px;
+}
+
+.tag-notes strong {
+  display: block;
+  font-family: var(--font-title);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.tag-notes li > span {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #55625b;
+}
+
+/* 2 PM: the notebook, the phone, then Sarry with the reminder */
+.utang-side {
+  min-width: 0;
+}
+
+.utang-side .moment-sarry {
+  width: 132px;
+  height: 132px;
+  margin: 0 0 -6px;
+}
+
+.sms {
+  margin: 0;
+  max-width: 440px;
+}
+
+.notebook-note {
+  margin-top: 14px;
+  max-width: 34em;
+  font-size: 16px;
+  color: var(--text-soft);
+}
+
+/* 9 PM: the day's summary on a slip of paper, torn along the bottom */
+.closing-table {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.day-slip {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 340px;
+  margin: 0;
+  padding: 16px 18px 24px;
+  background: #fffdf7;
+  color: #1c2420;
+  font-size: 15px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 8px) no-repeat,
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><path d='M0 0H16L8 8Z'/></svg>") 0 100% / 16px 8px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 8px) no-repeat,
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><path d='M0 0H16L8 8Z'/></svg>") 0 100% / 16px 8px repeat-x;
+}
+
+.day-slip figcaption {
+  margin-bottom: 8px;
+  font-family: var(--font-title);
+  font-weight: 800;
+}
+
+.slip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.slip-total {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 2px dashed #2b1f1a;
+  font-family: var(--font-title);
+  font-weight: 800;
+  color: #1b7f4b;
+}
+
+.closing-table .moment-sarry {
+  flex-shrink: 0;
+  width: 128px;
+  height: 128px;
+  margin: 0 -8px -6px 0;
+}
+
+.closing-more {
+  margin-top: 16px;
+  font-size: 16px;
+  color: var(--text-soft);
+}
+
+@media (min-width: 900px) {
+  .day {
+    gap: 72px;
+  }
+
+  .moment-market {
+    grid-template-columns: 1fr 1.05fr;
+    align-items: center;
+    gap: 40px;
+  }
+
+  .moment-market .moment-sarry {
+    left: -28px;
+    width: 190px;
+    height: 190px;
+  }
+
+  .moment-rush {
+    gap: 28px;
+  }
+
+  .rush-stage {
+    grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+  }
+
+  .rush-middle {
+    order: 0;
+    margin: 0;
+  }
+
+  .rush-left li:first-child { transform: rotate(-1.5deg); }
+  .rush-left li:last-child { transform: rotate(1deg); }
+  .rush-right li:first-child { transform: rotate(1.5deg); }
+  .rush-right li:last-child { transform: rotate(-1deg); }
+
+  .rush-middle .moment-sarry {
+    left: -44px;
+    width: 150px;
+    height: 150px;
+  }
+
+  .moment-utang {
+    grid-template-columns: minmax(0, 1fr) 244px minmax(0, 1fr);
+    align-items: center;
+    gap: 32px;
+  }
+
+  .utang-side .moment-sarry {
+    width: 168px;
+    height: 168px;
+  }
+
+  .moment-closing {
+    grid-template-columns: 260px minmax(0, 1fr);
+    justify-content: center;
+    align-items: center;
+    gap: 64px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .moment-closing .moment-phones {
+    order: -1;
+    padding: 0;
+  }
+
+  .moment-closing .moment-phones .phone {
+    transform: rotate(-3deg);
+  }
+
+  .closing-table .moment-sarry {
+    width: 216px;
+    height: 216px;
+  }
+
+  .day-slip {
+    flex-basis: 320px;
+  }
+}
+
+/* ---------- Get Sarry: a path of three steps ---------- */
+
+.get-head {
+  display: grid;
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+.get-sarry {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.get-sarry img {
+  flex-shrink: 0;
+  width: 112px;
+  height: 112px;
+}
+
+.say-bubble {
+  padding: 12px 16px;
+  border: 2px solid #2b1f1a;
+  border-radius: 18px 18px 18px 4px;
+  background: #ffffff;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.steps {
+  display: grid;
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* What you'll see on the phone: an outlined panel, no card around the words */
+.step-demo {
+  display: grid;
+  place-items: center;
+  height: 150px;
+  padding: 16px;
+  border: 2px solid #2b1f1a;
+  border-radius: 22px;
+  background: #ffffff;
+}
+
+.step-demo-phone {
+  align-items: start;
+  height: 196px;
+  padding-bottom: 0;
+  overflow: hidden;
+  background: #eaf6ef;
+}
+
+.step-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 4px 0;
+}
+
+.step-text strong {
+  font-family: var(--font-title);
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.step-text > span {
+  color: var(--text-soft);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.step-number {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 6px;
+  border: 2px solid #2b1f1a;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: #2b1f1a;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.mock {
+  background: #f4f7f5;
+  box-shadow: none;
+}
+
+@media (min-width: 900px) {
+  .get-head {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: center;
+    gap: 48px;
+    margin-bottom: 40px;
+  }
+
+  .get-sarry img {
+    width: 164px;
+    height: 164px;
+    margin: -24px 0 -24px;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .step-demo {
+    height: 196px;
+  }
+
+  /* A dashed path from one number to the next */
+  .step:not(:last-child) .step-text::after {
+    content: "";
+    position: absolute;
+    left: 50px;
+    right: -18px;
+    top: 34px;
+    border-top: 2px dashed #2b1f1a;
+  }
+}
+
+/* ---------- Questions: a chat panel that fills the width ---------- */
+
+.faq-layout {
+  display: grid;
+  gap: 24px;
+}
+
+.faq-layout > * {
+  min-width: 0;
+}
+
+.faq-intro .section-title,
+.faq-intro .section-intro {
+  text-align: left;
+}
+
+.faq-sarry {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.faq-sarry img {
+  flex-shrink: 0;
+  width: 112px;
+  height: 112px;
+}
+
+.faq-sarry-bubble {
+  padding: 12px 16px;
+  border: 2px solid #2b1f1a;
+  border-radius: 18px 18px 18px 4px;
+  background: #ffffff;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+/* A chat wallpaper, like Messenger's: faint doodles of store items behind the whole section */
+#questions {
+  background-image: url("images/art/chat-wallpaper.svg");
+  background-size: 360px 360px;
+}
+
+/* The panel: one flat, slightly darker mint, so the bubbles have something to sit on */
+.faq.chat {
+  gap: 14px;
+  padding: 18px;
+  border-radius: 28px;
+  background: rgba(27, 127, 75, 0.1);
+}
+
+@media (min-width: 900px) {
+  .faq-layout {
+    grid-template-columns: 330px minmax(0, 1fr);
+    align-items: start;
+    gap: 40px;
+  }
+
+  /* Sarry stays beside the chat while it gets longer */
+  .faq-intro {
+    position: sticky;
+    top: 24px;
+  }
+
+  .faq-sarry {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 20px;
+  }
+
+  .faq-sarry img {
+    width: 236px;
+    height: 236px;
+    margin-left: 24px;
+  }
+
+  .faq.chat {
+    padding: 28px;
+  }
+}
+
+/* ---------- Closing band: full width, flags on top, Sarry standing on the footer ---------- */
+
+.section-cta {
+  position: relative;
+  overflow: clip;
+  padding-top: 72px;
+  background: var(--green);
+  color: #ffffff;
+}
+
+.cta-flags {
+  top: 0;
+}
+
+.cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.cta-sarry {
+  order: 3;
+  width: 170px;
+  height: 170px;
+  margin-bottom: 2px;
+}
+
+.cta h2 {
+  font-weight: 700;
+  font-size: clamp(1.9rem, 4.5vw, 3rem);
+  letter-spacing: -0.03em;
+}
+
+.cta-copy p {
+  margin-top: 8px;
+  font-size: 17px;
+  color: #ffffff;
+}
+
+@media (min-width: 760px) {
+  .section-cta {
+    padding-top: 56px;
+  }
+
+  .cta {
+    flex-direction: row;
+    gap: 32px;
+    text-align: left;
+  }
+
+  .cta-sarry {
+    order: 0;
+    width: 230px;
+    height: 230px;
+  }
+
+  .cta-copy {
+    flex: 1;
+  }
+}
+
+/* ---------- Get Sarry: a tricycle that carries the app along ---------- */
+
+#get > .wrap {
+  position: relative;
+  z-index: 1;
+}
+
+/* Two pale clouds in the wide margins */
+.get-cloud {
+  position: absolute;
+  width: 104px;
+  height: 58px;
+  fill: #ffe7b0;
+  pointer-events: none;
+}
+
+.get-cloud-1 {
+  left: 16px;
+  top: 96px;
+}
+
+.get-cloud-2 {
+  right: 16px;
+  top: 300px;
+}
+
+/* A flat sun behind Sarry */
+.get-sarry {
+  position: relative;
+}
+
+.get-sarry::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  width: 136px;
+  height: 136px;
+  margin-top: -68px;
+  border-radius: 50%;
+  background: #ffdf8f;
+}
+
+.get-sarry img,
+.say-bubble {
+  position: relative;
+}
+
+/* Each panel has its own flat color, with the white phone drawing on top */
+.step:nth-child(1) .step-demo {
+  background: #d9f0e3;
+}
+
+.step:nth-child(2) .step-demo {
+  background: #dcebfb;
+}
+
+.step:nth-child(3) .step-demo {
+  background: #ffe1da;
+}
+
+.mock {
+  background: #ffffff;
+  border: 2px solid #2b1f1a;
+}
+
+/* The number is a button: it plays that step again */
+.step-number {
+  width: 44px;
+  height: 44px;
+  margin: 0 0 4px;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out);
+}
+
+.step-number:active {
+  transform: scale(0.94);
+}
+
+.steps-wrap {
+  position: relative;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .step {
+    cursor: pointer;
+  }
+
+  .step-demo {
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .step:hover .step-demo {
+    transform: translateY(-3px);
+  }
+}
+
+/* The tricycle rides the dashed path between the numbers, which only exists on laptops.
+   site.js sets where it is; before that it stays out of sight. */
+.trike {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  width: 70px;
+  height: 48px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.trike.is-placed {
+  visibility: visible;
+}
+
+@media (max-width: 899px) {
+  .trike {
+    display: none;
+  }
+}
+
+.motion .trike.is-placed {
+  transition: transform 700ms var(--ease-in-out);
+}
+
+.trike-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Driving back: it turns around */
+.trike.is-back .trike-inner {
+  transform: scaleX(-1);
+}
+
+.trike-body {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The wheels sit behind the fenders, each in its own arch */
+.trike-wheel {
+  position: absolute;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.trike-wheel-back {
+  left: 5.2%;
+  top: 60.5%;
+  width: 25.9%;
+}
+
+.trike-wheel-front {
+  left: 77%;
+  top: 72.7%;
+  width: 17.6%;
+}
+
+.motion .trike.is-driving .trike-wheel {
+  animation: trike-roll 420ms linear infinite;
+}
+
+@keyframes trike-roll {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (min-width: 900px) {
+  .get-sarry::before {
+    left: 2px;
+    width: 172px;
+    height: 172px;
+    margin-top: -86px;
+  }
+
+  /* The path starts after the bigger number */
+  .step:not(:last-child) .step-text::after {
+    left: 56px;
+    top: 38px;
+  }
+}
+
+@media (max-width: 1399px) {
+  .get-cloud {
+    display: none;
+  }
+}
+
+/* ---------- Closing band: Sarry stays clear of the footer ---------- */
+
+.section-cta {
+  padding-bottom: 44px;
+}
+
+.cta-sarry {
+  margin-bottom: 0;
+}
+
+@media (min-width: 760px) {
+  .section-cta {
+    padding-bottom: 44px;
+  }
+
+  .cta-sarry {
+    width: 210px;
+    height: 210px;
+  }
+}
+
+/* ---------- Phones: a shorter page, with the tap next to what it changes ---------- */
+
+@media (max-width: 899px) {
+  /* Features: head, phones, then a row of small buttons right under them, then Sarry.
+     The row sits between them, so what you tap and what it changes stay on screen together. */
+  .show {
+    gap: 16px;
+  }
+
+  .show-stage {
+    display: contents;
+  }
+
+  .show .fan,
+  .show .guide,
+  .show .show-list {
+    min-width: 0;
+  }
+
+  .show .fan {
+    order: -1;
+  }
+
+  .show .guide {
+    order: 1;
+    width: 100%;
+    margin-top: 0;
+  }
+
+  /* The row slides sideways by itself, not the page. The half-hidden last button shows there's more. */
+  .show-list {
+    position: relative;
+    display: flex;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 4px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .show-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .show-list li {
+    flex-shrink: 0;
+  }
+
+  .show-item,
+  .show-item:not(.is-active) {
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    min-height: 48px;
+    padding: 6px 14px 6px 8px;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .show-item.is-active {
+    border-color: #2b1f1a;
+    box-shadow: none;
+  }
+
+  .show-item img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .show-item strong {
+    font-size: 15px;
+  }
+
+  /* Sarry's bubble already says this, so the row stays short */
+  .show-item > span > span,
+  .show-item:not(.is-active) > span > span {
+    display: none;
+  }
+
+  /* Day story: only the 10 AM moment keeps its phone. The features above already show these
+     screens, and the notebook and the day's slip tell the same story in less space.
+     (Hidden pictures aren't downloaded either, which saves data.) */
+  .moment-utang .moment-phones,
+  .moment-closing .moment-phones,
+  .moment-market .moment-phones .phone {
+    display: none;
+  }
+
+  .moment-market {
+    position: relative;
+  }
+
+  .moment-market .moment-phones {
+    display: contents;
+  }
+
+  .moment-market .moment-sarry {
+    left: auto;
+    right: -4px;
+    top: -14px;
+    bottom: auto;
+    width: 104px;
+    height: 104px;
+  }
+
+  .moment-market h3 {
+    padding-right: 92px;
+  }
+
+  /* The four notes: icon beside the words, so each one is shorter */
+  .tag-notes {
+    gap: 10px;
+  }
+
+  .tag-notes li {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .tag-notes img {
+    grid-row: span 2;
+    margin: 2px 0 0;
+  }
+
+  /* 2 PM: Sarry beside the reminder, not above its caption */
+  .utang-side {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: end;
+    column-gap: 4px;
+  }
+
+  .utang-side .moment-sarry {
+    width: 92px;
+    height: 92px;
+    margin: 0 0 0 -8px;
+  }
+
+  .utang-side .notebook-note {
+    grid-column: 1 / -1;
+  }
+
+  /* Hero: the receipt only overlaps the phone's edge, so the Home screen stays readable */
+  .receipt {
+    right: -4px;
+    top: 74px;
+    width: 172px;
+  }
+
+  .receipt-paper {
+    padding: 14px 10px 24px;
+  }
+
+  .hero-sarry {
+    left: auto;
+    right: -6px;
+  }
+
+  
+
+  
+}
+
+/* Very small phones: a smaller phone, so the receipt still only overlaps its edge */
+@media (max-width: 360px) {
+  .hero-stage {
+    height: 450px;
+  }
+
+  .hero-phone {
+    width: 180px;
+  }
+
+  .receipt {
+    width: 150px;
+  }
+}
+
+/* ---------- Hero: the coin sits off the phone's screen, so it never hides the logo ---------- */
+
+/* ---------- Text you can read with reading glasses ---------- */
+
+/* Sentences are 16 px. Short labels (times, tags, the receipt) can go down to 13 px, never lower. */
+.show-item > span > span,
+.can-do span,
+.tag-notes li > span,
+.guide-text,
+.sms-bubble,
+.step-text > span,
+.say-bubble,
+.notebook-hint,
+.site-footer nav a,
+.footer-brand p,
+.store-counter p {
+  font-size: 16px;
+}
+
+.item-tag {
+  font-size: 13px;
+}
+
+/* Long lines are tiring to follow, so these stop at about 62 characters */
+.faq.chat .a-text {
+  max-width: 31em;
+}
+
+.store-counter p,
+.closing-more {
+  max-width: 34em;
+}
+
+/* The Play Protect warning: the moment most likely to scare someone off, so it stands alone */
+.step-text .step-tip {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border: 2px solid #2b1f1a;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1c2420;
+  line-height: 1.45;
+}
+
+.step-tip strong {
+  font-size: 16px;
+}
+
+/* ---------- The shelf starts full ---------- */
+
+/* Nothing has been taken yet, so there's no empty spot and no product in the bubble */
+.counter-slot:empty {
+  display: none;
+}
+
+.store-bubble:has(.counter-slot:empty) .shelf-note-text {
+  min-height: 0;
+}
+
+/* ---------- Stars stay clear of the words ---------- */
+
+/* Only where there's room beside the content: two stars on smaller laptops, none below that */
+@media (max-width: 1399px) {
+  .stars i:not(:nth-child(3), :nth-child(5)) {
+    display: none;
+  }
+}
+
+@media (max-width: 1199px) {
+  .stars {
+    display: none;
+  }
+}
+
+/* ---------- Small touches (Emil Kowalski's motion rules) ---------- */
+
+/* Everything tappable draws its own press state, and taps respond without the double-tap wait */
+a,
+button,
+summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Banderitas: hung across the top once, left to right */
+.motion .banderitas {
+  animation: hang-flags 800ms var(--ease-in-out) 100ms both;
+}
+
+@keyframes hang-flags {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Sarry's chat answer grows out from her face */
+.a-bubble {
+  transform-origin: left bottom;
+}
+
+.motion .faq.chat details[open] .a-bubble {
+  animation: answer-in 200ms var(--ease-out);
+}
+
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Install step 1: the download fills up, then the Open button appears */
+.mock-wait,
+.mock-bar {
+  display: none;
+}
+
+.mock-bar {
+  height: 4px;
+  margin-top: 5px;
+  border-radius: 4px;
+  background: var(--green);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.motion .mock-download:not(.is-done) .mock-done {
+  display: none;
+}
+
+.motion .mock-download:not(.is-done) .mock-wait,
+.motion .mock-download:not(.is-done) .mock-bar {
+  display: block;
+}
+
+.mock-download.is-filling .mock-bar {
+  transform: scaleX(1);
+  transition: transform 900ms linear;
+}
+
+.mock-button {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+.motion .mock-download:not(.is-done) .mock-button {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+/* Install step 3: the phone rises into the card */
+.mini-phone {
+  transition: transform 500ms var(--ease-out);
+}
+
+.motion .step-demo-phone:not(.is-up) .mini-phone {
+  transform: translateY(70px);
+}
+
+/* The torn-off receipt falling away (site.js makes the copy) */
+.receipt-torn {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 16px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticky-get {
+    transition: opacity 200ms ease, visibility 200ms;
+  }
+
+  .sticky-get.is-away {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- One palette for the whole page (Mikkei picked "A. One green, warm paper") ----------
+   Sarry green is the only strong color. Light sections are warm paper or white, with one
+   green-mist band. Yellow is for the main button and small highlights only.
+   These come last, so they win over the older colors above. */
+
+:root {
+  --green: #1b7f4b;
+  --green-deep: #0f4d2e;
+  --yellow: #f2b33d;
+  --yellow-hover: #f5c262;
+  --yellow-soft: #fbefd4;
+  --text: #1c2420;
+  --text-soft: #5b6660;
+  --paper: #faf7f0;
+  --page: #faf7f0;
+  --mist: #eaf3ec;
+  --line: #e4dfd3;
+  --border: #e4dfd3;
+  --tint: #f1ede4;
+}
+
+/* Which background each section gets */
+.hero {
+  background: var(--green-deep);
+}
+
+.hero-stage::before {
+  background: #145c39;
+}
+
+.bg-mint {
+  --section-bg: var(--mist);
+}
+
+.bg-cream {
+  --section-bg: var(--paper);
+}
+
+.bg-yellow {
+  --section-bg: #ffffff;
+}
+
+#questions {
+  --section-bg: var(--paper);
+}
+
+.site-footer {
+  --section-bg: var(--green-deep);
+  background: var(--green-deep);
+}
+
+/* Small highlights in the one yellow */
+.swap-word,
+.text-link:hover {
+  color: var(--yellow);
+}
+
+.faq.chat details[open] .q-bubble {
+  background: var(--yellow-soft);
+}
+
+/* Hero: Sarry stands beside the phone, not on its buttons */
+.hero-sarry {
+  left: auto;
+  right: 6px;
+  bottom: -6px;
+  width: 132px;
+  height: 132px;
+}
+
+/* The sky: soft colors, a flat sun, moon, stars and clouds */
+.sky {
+  --sky: #f6e3c8;
+}
+
+.sky[data-sky="day"] {
+  --sky: #dcebf2;
+}
+
+.sky[data-sky="afternoon"] {
+  --sky: #f3e2be;
+}
+
+.sky[data-sky="night"] {
+  --sky: #1f2a44;
+}
+
+.sun-rays,
+.sun-face {
+  display: block;
+}
+
+.cloud {
+  fill: #ffffff;
+  opacity: 0.9;
+  filter: none;
+}
+
+.sky.is-night .cloud,
+.sky[data-sky="night"]:not(.is-scrolling) .cloud {
+  fill: #34405e;
+  filter: none;
+}
+
+.stars i {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f4e6b8;
+}
+
+/* The four notes at 10 AM: plain white cards */
+.tag-notes li {
+  border: 1px solid rgba(28, 36, 32, 0.08);
+  box-shadow: var(--shadow);
+}
+
+/* The store: a light cabinet, flat jars, a deep green counter */
+.store-case {
+  padding-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #f4efe4;
+  box-shadow: none;
+}
+
+.shelf-sign {
+  border: 0;
+  background: var(--yellow-soft);
+  color: var(--text);
+  transform: none;
+}
+
+.shelf-plank {
+  border: 0;
+  border-radius: 6px;
+  background: #e6dccb;
+  box-shadow: inset 0 -4px 0 #d9ccb5;
+}
+
+.item-tag {
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.shelf-item.is-picked .item-tag {
+  border-color: #cfe6d7;
+  background: var(--mist);
+  color: var(--green-deep);
+}
+
+.shelf-item.is-picked::before {
+  border-color: #cdbfa6;
+}
+
+/* The round spot in each jar that holds the feature's icon */
+.item-seal {
+  width: 46%;
+  border: 0;
+  background: var(--mist);
+}
+
+.item-seal img {
+  width: 60%;
+  height: 60%;
+}
+
+.store-counter {
+  border: 0;
+  background: var(--green-deep);
+  box-shadow: none;
+  color: var(--mist);
+}
+
+/* Install steps: paper panels on white, the last one in green mist */
+.step:nth-child(1) .step-demo,
+.step:nth-child(2) .step-demo {
+  background: var(--paper);
+}
+
+.step:nth-child(3) .step-demo {
+  background: var(--mist);
+}
+
+.get-sarry::before {
+  background: var(--yellow-soft);
+}
+
+.get-cloud {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .hero-sarry {
+    right: -6px;
+    width: 112px;
+    height: 112px;
+  }
+}
+
+/* Jars stand out a little from the cabinet */
+.item-photo {
+  filter: drop-shadow(0 4px 6px rgba(28, 36, 32, 0.08));
+}
+
+/* Install steps: thin lines instead of thick dark outlines */
+.step-demo,
+.mock,
+.step-text .step-tip {
+  border: 1px solid var(--line);
+}
+
+.step-number {
+  border: 0;
+  background: var(--yellow);
+}
+
+.step:not(:last-child) .step-text::after {
+  border-top-color: #cfc6b3;
+}
+
+/* Speech: a thick dark outline means Sarry is talking. The customer's questions and the
+   reminder to a customer get a thin line instead. */
+.q-bubble,
+.sms-bubble {
+  border: 1.5px solid #cfc6b3;
+}
+
+/* The other pages start like the home page: deep green */
+.page-top,
+.lost {
+  background: var(--green-deep);
+}
+
+/* Laptops: Sarry is taller, so she and her bubble fill the height beside the cabinet */
+@media (min-width: 900px) {
+  .store-sarry {
+    width: 300px;
+    height: 300px;
+    margin: 0 -8px -14px 0;
+  }
+}
