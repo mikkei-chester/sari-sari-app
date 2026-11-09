@@ -2,6 +2,7 @@
 // Screens call these functions instead of writing SQL themselves.
 import { SQLiteDatabase } from "expo-sqlite";
 
+import { localDayStartUtc, periodStartUtc } from "@/dateBounds";
 import { findUnpaidEntries } from "@/utang";
 import { moneyMoves, ServiceKind, ServiceWallet } from "@/services";
 
@@ -1289,7 +1290,9 @@ function periodStart(days: number): string {
 // date(sold_at, 'localtime') turns the saved UTC time into a local date like
 // "2026-10-18". date('now', 'localtime', '-6 days') = the local date 6 days ago.
 export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<SalesTotals> {
-  const start = periodStart(days);
+  // The UTC text of local midnight at the start of the period. Comparing the
+  // raw column to it (instead of date(col,'localtime')) lets SQLite use its indexes.
+  const start = periodStartUtc(days);
 
   // CASE WHEN ... THEN ... ELSE ... END is SQL's "if": it picks a value per row.
   // Profit only adds sales with a known cost; the rest is counted separately.
@@ -1312,7 +1315,7 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
             COALESCE(SUM(CASE WHEN cost_each IS NULL
                               THEN quantity * price_each ELSE 0 END), 0) AS without_cost
      FROM sales
-     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', ?)`,
+     WHERE sold_at >= ?`,
     start
   );
   // All utang payments, and the ones paid in cash (only those go in the drawer)
@@ -1320,7 +1323,7 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     `SELECT COALESCE(SUM(amount), 0) AS paid,
             COALESCE(SUM(CASE WHEN method = 'cash' THEN amount ELSE 0 END), 0) AS cash
      FROM utang_payments
-     WHERE date(paid_at, 'localtime') >= date('now', 'localtime', ?)`,
+     WHERE paid_at >= ?`,
     start
   );
 
@@ -1328,7 +1331,7 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
   const utangRow = await db.getFirstAsync<{ total: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS total
      FROM utang_entries
-     WHERE from_sale = 1 AND date(created_at, 'localtime') >= date('now', 'localtime', ?)`,
+     WHERE from_sale = 1 AND created_at >= ?`,
     start
   );
 
@@ -1338,7 +1341,7 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     `SELECT COALESCE(SUM(amount), 0) AS total,
             COALESCE(SUM(CASE WHEN from_drawer = 1 THEN amount ELSE 0 END), 0) AS from_drawer
      FROM expenses
-     WHERE date(spent_at, 'localtime') >= date('now', 'localtime', ?)`,
+     WHERE spent_at >= ?`,
     start
   );
 
@@ -1346,7 +1349,7 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
   const servicesRow = await db.getFirstAsync<{ fees: number; count: number; drawer: number }>(
     `SELECT COALESCE(SUM(fee), 0) AS fees, COUNT(*) AS count, COALESCE(SUM(drawer_change), 0) AS drawer
      FROM services
-     WHERE date(done_at, 'localtime') >= date('now', 'localtime', ?)`,
+     WHERE done_at >= ?`,
     start
   );
   const serviceFees = servicesRow !== null ? servicesRow.fees : 0;
@@ -1416,10 +1419,10 @@ export async function getSalesByProduct(
             SUM(sales.quantity * sales.price_each) AS pesos
      FROM sales
      JOIN products ON products.id = sales.product_id
-     WHERE date(sales.sold_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE sales.sold_at >= ?
      GROUP BY sales.product_id
      ORDER BY pesos DESC`,
-    periodStart(days)
+    periodStartUtc(days)
   );
 
   return rows.map((row) => {
@@ -1957,12 +1960,12 @@ export async function getTopTubo(db: SQLiteDatabase, days: number, limit: number
             SUM(s.quantity) AS pieces
      FROM sales s JOIN products p ON p.id = s.product_id
      WHERE s.cost_each IS NOT NULL
-       AND date(s.sold_at, 'localtime') >= date('now', 'localtime', ?)
+       AND s.sold_at >= ?
      GROUP BY s.product_id
      HAVING tubo > 0
      ORDER BY tubo DESC
      LIMIT ?`,
-    `-${days - 1} days`,
+    periodStartUtc(days),
     limit
   );
 }
@@ -1972,11 +1975,11 @@ export async function getBestSeller(db: SQLiteDatabase, days: number): Promise<s
   const row = await db.getFirstAsync<{ name: string }>(
     `SELECT p.name AS name
      FROM sales s JOIN products p ON p.id = s.product_id
-     WHERE date(s.sold_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE s.sold_at >= ?
      GROUP BY s.product_id
      ORDER BY SUM(s.quantity) DESC
      LIMIT 1`,
-    `-${days - 1} days`
+    periodStartUtc(days)
   );
   return row !== null ? row.name : null;
 }
@@ -1986,10 +1989,10 @@ export async function getSalesPerDay(db: SQLiteDatabase, days: number): Promise<
     `SELECT date(sold_at, 'localtime') AS day,
             SUM(quantity * price_each) AS pesos
      FROM sales
-     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE sold_at >= ?
      GROUP BY day
      ORDER BY day`,
-    `-${days - 1} days`
+    periodStartUtc(days)
   );
 }
 
@@ -2063,9 +2066,10 @@ export async function getProductMovement(db: SQLiteDatabase): Promise<ProductMov
             COALESCE(SUM(sales.quantity), 0) AS sold14
      FROM products
      LEFT JOIN sales ON sales.product_id = products.id
-          AND date(sales.sold_at, 'localtime') >= date('now', 'localtime', '-13 days')
+          AND sales.sold_at >= ?
      WHERE products.archived = 0
-     GROUP BY products.id`
+     GROUP BY products.id`,
+    localDayStartUtc(13)
   );
 
   return rows.map((row) => {
@@ -2097,8 +2101,9 @@ export async function getSalesByWeekday(db: SQLiteDatabase): Promise<WeekdaySale
             SUM(quantity * price_each) AS pesos,
             COUNT(DISTINCT date(sold_at, 'localtime')) AS days
      FROM sales
-     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', '-55 days')
-     GROUP BY weekday`
+     WHERE sold_at >= ?
+     GROUP BY weekday`,
+    localDayStartUtc(55)
   );
   // strftime gives text ("0"…"6"); turn it into a number
   return rows.map((row) => {
@@ -2113,8 +2118,9 @@ export async function getSalesByHour(
   const rows = await db.getAllAsync<{ hour: string; sales: number }>(
     `SELECT strftime('%H', sold_at, 'localtime') AS hour, COUNT(*) AS sales
      FROM sales
-     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', '-29 days')
-     GROUP BY hour`
+     WHERE sold_at >= ?
+     GROUP BY hour`,
+    localDayStartUtc(29)
   );
   return rows.map((row) => {
     return { hour: parseInt(row.hour, 10), sales: row.sales };
@@ -2130,9 +2136,10 @@ export async function getSalesByCategory(
             SUM(sales.quantity * sales.price_each) AS pesos
      FROM sales
      JOIN products ON products.id = sales.product_id
-     WHERE date(sales.sold_at, 'localtime') >= date('now', 'localtime', '-29 days')
+     WHERE sales.sold_at >= ?
      GROUP BY category
-     ORDER BY pesos DESC`
+     ORDER BY pesos DESC`,
+    localDayStartUtc(29)
   );
 }
 
@@ -2215,7 +2222,7 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
              WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang
      FROM sales
      JOIN products ON products.id = sales.product_id
-     WHERE date(sales.sold_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE sales.sold_at >= ?
      UNION ALL
      SELECT 'payment', utang_payments.id, customers.name, 0,
             utang_payments.amount, utang_payments.method,
@@ -2223,11 +2230,11 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
             utang_payments.reference, 0
      FROM utang_payments
      JOIN customers ON customers.id = utang_payments.customer_id
-     WHERE date(utang_payments.paid_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE utang_payments.paid_at >= ?
      ORDER BY at DESC
      LIMIT 500`,
-    periodStart(days),
-    periodStart(days)
+    periodStartUtc(days),
+    periodStartUtc(days)
   );
 
   return rows.map((row) => {
@@ -2675,22 +2682,53 @@ export async function getWalletBalances(db: SQLiteDatabase): Promise<Record<stri
     "SELECT wallet, balance, set_at, name FROM wallets"
   );
   const result: Record<string, WalletBalance> = {};
+  if (rows.length === 0) {
+    return result;
+  }
+
+  // The oldest "typed in" time of all wallets. Nothing older than this can
+  // count for any wallet, so each table is read ONCE from here on (3 queries
+  // in total, instead of up to 3 per wallet).
+  let oldest = rows[0].set_at;
   for (const row of rows) {
-    const services = await db.getFirstAsync<{ total: number }>(
-      "SELECT COALESCE(SUM(wallet_change), 0) AS total FROM services WHERE wallet = ? AND done_at >= ?",
-      [row.wallet, row.set_at]
-    );
-    let total = row.balance + (services?.total ?? 0);
+    if (row.set_at < oldest) {
+      oldest = row.set_at;
+    }
+  }
+
+  const serviceRows = await db.getAllAsync<{ wallet: string; done_at: string; change: number }>(
+    "SELECT wallet, done_at, wallet_change AS change FROM services WHERE done_at >= ?",
+    [oldest]
+  );
+  const saleRows = await db.getAllAsync<{ method: string; sold_at: string; total: number }>(
+    "SELECT method, sold_at, quantity * price_each AS total FROM sales WHERE method IN ('gcash', 'maya') AND sold_at >= ?",
+    [oldest]
+  );
+  const paymentRows = await db.getAllAsync<{ method: string; paid_at: string; amount: number }>(
+    "SELECT method, paid_at, amount FROM utang_payments WHERE method IN ('gcash', 'maya') AND paid_at >= ?",
+    [oldest]
+  );
+
+  for (const row of rows) {
+    // Same arithmetic as before, but each wallet only adds the rows that
+    // belong to it and are newer than its own set_at.
+    let total = row.balance;
+    for (const service of serviceRows) {
+      if (service.wallet === row.wallet && service.done_at >= row.set_at) {
+        total = total + (service.change ?? 0);
+      }
+    }
     if (row.wallet === "gcash" || row.wallet === "maya") {
-      const sales = await db.getFirstAsync<{ total: number }>(
-        "SELECT COALESCE(SUM(quantity * price_each), 0) AS total FROM sales WHERE method = ? AND sold_at >= ?",
-        [row.wallet, row.set_at]
-      );
-      const payments = await db.getFirstAsync<{ total: number }>(
-        "SELECT COALESCE(SUM(amount), 0) AS total FROM utang_payments WHERE method = ? AND paid_at >= ?",
-        [row.wallet, row.set_at]
-      );
-      total = total + (sales?.total ?? 0) + (payments?.total ?? 0);
+      for (const sale of saleRows) {
+        if (sale.method === row.wallet && sale.sold_at >= row.set_at) {
+          total = total + (sale.total ?? 0);
+        }
+      }
+      for (const payment of paymentRows) {
+        if (payment.method === row.wallet && payment.paid_at >= row.set_at) {
+          total = total + (payment.amount ?? 0);
+        }
+      }
     }
     result[row.wallet] = { balance: Math.round(total * 100) / 100, setAt: row.set_at, name: row.name };
   }
@@ -2795,11 +2833,11 @@ export async function getReceipts(db: SQLiteDatabase, days: number): Promise<Rec
      FROM receipts
      JOIN sales ON sales.receipt_id = receipts.id
      LEFT JOIN customers ON customers.id = receipts.customer_id
-     WHERE date(receipts.created_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE receipts.created_at >= ?
      GROUP BY receipts.id
      ORDER BY receipts.id DESC
      LIMIT 300`,
-    periodStart(days)
+    periodStartUtc(days)
   );
   return rows.map((row) => ({
     id: row.id,

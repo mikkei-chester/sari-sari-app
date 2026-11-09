@@ -28,7 +28,15 @@ function nowText(): string {
 
 // The whole backup (database + photos + a label) as bytes, ready to be
 // written to a file. Used by "Back up now" AND the daily automatic copy.
-async function makeBackupBytes(db: SQLiteDatabase): Promise<Uint8Array> {
+// Options: photoBudgetBytes = the most photo bytes to put in. Leave it out
+// (manual "Back up now") to keep EVERY photo. Gives back the file's bytes and
+// how many photos were left out because of the budget.
+async function makeBackupBytes(
+  db: SQLiteDatabase,
+  options: { photoBudgetBytes?: number } = {}
+): Promise<{ bytes: Uint8Array; skippedPhotos: number }> {
+  let photoBytesTotal = 0; // running total of photo bytes added so far
+  let skippedPhotos = 0;
   // 1. Get the whole database as bytes (a Uint8Array = a list of numbers 0–255).
   //    This includes changes SQLite hasn't moved into the main file yet.
   const dbBytes = await db.serializeAsync();
@@ -59,6 +67,15 @@ async function makeBackupBytes(db: SQLiteDatabase): Promise<Uint8Array> {
     for (const row of rows) {
       const photoBytes = await readPhotoBytes(row.photo);
       if (photoBytes !== null) {
+        // Over the budget? Leave this photo out (a smaller one later may still fit).
+        if (
+          options.photoBudgetBytes !== undefined &&
+          photoBytesTotal + photoBytes.length > options.photoBudgetBytes
+        ) {
+          skippedPhotos += 1;
+          continue;
+        }
+        photoBytesTotal += photoBytes.length;
         await copy.runAsync(
           "INSERT INTO backup_photos (name, data) VALUES (?, ?)",
           row.photo,
@@ -95,7 +112,7 @@ async function makeBackupBytes(db: SQLiteDatabase): Promise<Uint8Array> {
   } finally {
     await copy.closeAsync();
   }
-  return bytes;
+  return { bytes, skippedPhotos };
 }
 
 export async function backUpDatabase(db: SQLiteDatabase) {
@@ -105,7 +122,8 @@ export async function backUpDatabase(db: SQLiteDatabase) {
     throw new Error("Sharing isn't available on this phone.");
   }
 
-  const bytes = await makeBackupBytes(db);
+  // No budget: the manual backup keeps every photo
+  const { bytes } = await makeBackupBytes(db);
 
   // 2. Save the bytes as a file in the app's cache folder (a temporary place).
   const file = new File(Paths.cache, `sarry-backup-${nowText()}.db`);
@@ -154,6 +172,10 @@ export async function markBackupSaved(db: SQLiteDatabase) {
 
 const AUTO_KEEP = 7;
 
+// Most photo bytes an automatic copy may hold (40 MB). Phones with little
+// memory can freeze if every photo is loaded at once. Set to 0 to test the hint.
+const AUTO_PHOTO_BUDGET_BYTES = 40 * 1024 * 1024;
+
 function autoFolder(): Directory {
   return new Directory(Paths.document, "auto-backups");
 }
@@ -199,9 +221,15 @@ export async function autoBackupIfDue(db: SQLiteDatabase): Promise<boolean> {
     return false; // already done today
   }
 
-  const bytes = await makeBackupBytes(db);
+  // The automatic copy holds everything in memory while it's built, so it
+  // only takes photos up to AUTO_PHOTO_BUDGET_BYTES.
+  const { bytes, skippedPhotos } = await makeBackupBytes(db, {
+    photoBudgetBytes: AUTO_PHOTO_BUDGET_BYTES,
+  });
   file.create();
   file.write(bytes);
+  // Remember how many photos were left out (0 = none), for a hint on the Backup screen
+  await setSetting(db, "auto_backup_photos_skipped", String(skippedPhotos));
 
   // Keep only the newest 7: delete the rest
   const all = listAutoBackups();

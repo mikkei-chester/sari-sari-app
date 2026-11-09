@@ -1924,6 +1924,7 @@ export const en = {
     now: "Back up now",
     groupAuto: "AUTOMATIC",
     auto: "Daily automatic backup",
+    autoSkippedPhotos: "Your automatic copy left out some photos to stay small. Use Back up now to save everything.",
     autoExplain: "Every day when Sarry opens, a copy is saved on this phone (the last 7 days). If the phone is lost they're lost too: send one to Google Drive with \"Save to…\".",
     saveTo: "Save to…",
     restore: "Restore",

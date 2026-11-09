@@ -8,6 +8,7 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
 import { getClosedDays } from "@/closed";
+import { localDayStartUtc } from "@/dateBounds";
 import { localDateText } from "@/dates";
 import { getSetting, setSetting, TEST_PRODUCT_MARK } from "@/db";
 
@@ -21,8 +22,9 @@ async function getSaleDays(db: SQLiteDatabase): Promise<Set<string>> {
   const rows = await db.getAllAsync<{ day: string }>(
     `SELECT DISTINCT date(sold_at, 'localtime') AS day
      FROM sales
-     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', '-400 days')
+     WHERE sold_at >= ?
        AND product_id NOT IN (SELECT id FROM products WHERE other_names = ?)`,
+    localDayStartUtc(400), // raw column vs a bound, so the sold_at index is used
     TEST_PRODUCT_MARK // the Speed test's made-up sales aren't real store days
   );
   // A Set: a list where "is this day in it?" is instant

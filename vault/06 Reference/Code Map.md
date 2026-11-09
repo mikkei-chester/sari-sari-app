@@ -18,6 +18,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `src/walletWatch.ts` + `modules/sarry-wallet-watch/` (Kotlin): the GCash helper: reads GCash / Maya notifications on this phone; `parseWalletNote` **Switched off (2026-11-08):** `WALLET_WATCH_ENABLED = false`, manifest service commented out.
 - `src/qrph.ts`: reads QR Ph codes and adds an amount to them (our own, no library)
 - `src/snap.ts`: Snap: recognise products from the camera (model loading, matching, learning)
+- `src/dateBounds.ts`: `localDayStartUtc(daysBack)` / `periodStartUtc(days)`, the UTC text of local midnight, so SQL can compare the raw time column (uses the index)
 - `src/streak.ts`: the selling streak and its milestones; `src/streakBadges.ts`: milestone → Sarry picture
 - `src/stockMoves.ts`: Home's undo / restock tell that product's card (for its +1 / +N)
 - `src/tomorrowTip.ts`: the one "For tomorrow" tip on the Day closed shutter

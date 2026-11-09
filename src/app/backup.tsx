@@ -109,6 +109,7 @@ export default function BackupScreen() {
   // The daily automatic backups: on/off, and the copies on this phone
   const [autoOn, setAutoOn] = useState(true);
   const [autoBackups, setAutoBackups] = useState<AutoBackup[]>([]);
+  const [autoSkippedPhotos, setAutoSkippedPhotos] = useState(0); // photos the auto copy left out
   // Start fresh: what would go (null = sheet closed), and the word as typed
   const [wipeCounts, setWipeCounts] = useState<{ products: number; sales: number } | null>(null);
   const [wipeText, setWipeText] = useState("");
@@ -121,6 +122,9 @@ export default function BackupScreen() {
       setCanUndoWipe(hasUndoStartFresh());
       setAutoOn((await getSetting(db, "auto_backup")) !== "0");
       setAutoBackups(listAutoBackups());
+      // How many photos the last automatic copy left out (none = 0)
+      const skipped = Number(await getSetting(db, "auto_backup_photos_skipped"));
+      setAutoSkippedPhotos(Number.isFinite(skipped) ? skipped : 0);
     } catch (error) {
       console.log("Couldn't load the backup info:", error);
     }
@@ -413,6 +417,9 @@ export default function BackupScreen() {
           <View style={styles.flex1}>
             <Text style={styles.autoTitle}>{t("backupScreen.auto")}</Text>
             <Text style={styles.hint}>{t("backupScreen.autoExplain")}</Text>
+            {autoSkippedPhotos > 0 ? (
+              <Text style={styles.hint}>{t("backupScreen.autoSkippedPhotos")}</Text>
+            ) : null}
           </View>
           <Switch
             value={autoOn}
