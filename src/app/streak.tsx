@@ -2,7 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useReducedMotion, ZoomIn } from "react-native-reanimated";
 
 import Card from "@/components/Card";
@@ -14,6 +14,7 @@ import { setDayClosed } from "@/closed";
 import { localDateText } from "@/dates";
 import { sarryError } from "@/dialog";
 import { getStreakDetails, nextMilestone, STREAK_MILESTONES, StreakDetails } from "@/streak";
+import { STREAK_BADGE_IMAGES } from "@/streakBadges";
 import { fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -273,7 +274,11 @@ export default function StreakScreen() {
                 }`}
               >
                 <View style={[styles.badgeIcon, { backgroundColor: earned ? colors.yellowBg : colors.greyBg }]}>
-                  <SarryIcon name="streak" size={font(30)} off={!earned} />
+                  <Image
+                    source={STREAK_BADGE_IMAGES[milestone]}
+                    style={[styles.badgePicture, earned ? null : styles.badgePictureOff]}
+                    resizeMode="contain"
+                  />
                   {earned ? null : (
                     <View style={styles.badgeLock}>
                       <Icon name="lock" size={font(12)} color={colors.textMuted} />
@@ -461,11 +466,19 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 2,
     },
     badgeIcon: {
-      width: font(52),
-      height: font(52),
+      width: font(64),
+      height: font(64),
       borderRadius: radius.medium,
       alignItems: "center",
       justifyContent: "center",
+      overflow: "hidden", // Sarry's picture stays inside the rounded square
+    },
+    badgePicture: {
+      width: "100%",
+      height: "100%",
+    },
+    badgePictureOff: {
+      opacity: 0.3, // not earned yet: faded, with the lock on top
     },
     badgeLock: {
       position: "absolute",

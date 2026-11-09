@@ -1,0 +1,160 @@
+{
+  "individual_count": 8,
+  "all_dimensions_1024x1024": true,
+  "all_rgba": true,
+  "all_four_corners_transparent": true,
+  "assets": [
+    {
+      "file": "sarry-streak-03-days-flag.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_corners": true,
+      "alpha_bbox": [
+        243,
+        115,
+        827,
+        922
+      ]
+    },
+    {
+      "file": "sarry-streak-07-days-calendar.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_corners": true,
+      "alpha_bbox": [
+        199,
+        116,
+        827,
+        916
+      ]
+    },
+    {
+      "file": "sarry-streak-14-days-star.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_corners": true,
+      "alpha_bbox": [
+        197,
+        118,
+        827,
+        916
+      ]
+    },
+    {
+      "file": "sarry-streak-30-days-awning.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_corners": true,
+      "alpha_bbox": [
+        202,
+        118,
+        809,
+        932
+      ]
+    },
+    {
+      "file": "sarry-streak-60-days-coins.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_corners": true,
+      "alpha_bbox": [
+        197,
+        112,
+        827,
+        932
+      ]
+    },
+    {
+      "file": "sarry-streak-100-days-trophy.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_corners": true,
+      "alpha_bbox": [
+        197,
+        94,
+        827,
+        906
+      ]
+    },
+    {
+      "file": "sarry-streak-200-days-shutter.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_corners": true,
+      "alpha_bbox": [
+        205,
+        102,
+        827,
+        932
+      ]
+    },
+    {
+      "file": "sarry-streak-365-days-crown-rosette.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_corners": true,
+      "alpha_bbox": [
+        218,
+        92,
+        804,
+        932
+      ]
+    }
+  ]
+}

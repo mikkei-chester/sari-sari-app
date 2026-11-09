@@ -23,6 +23,7 @@ Mikkei ([[Feedback 2026-10-24]] idea 5): something rewarding so the family keeps
 - Tap a past day without sales to mark it closed (`setDayClosed`).
 - Home asks "Were you closed?" once a day when missed days (up to a week) would end a streak of 2 or more (`getMissedDaysToAsk`, setting `streak_asked`).
 - Best is saved in `streak_best` and never drops; badges come from it, so they stay.
+- 2026-11-08: badges show Sarry poses, one per milestone ([[Streak badges - Sarry poses]]); locked = faded with a lock. NOT TESTED.
 - Later: habit streaks, monthly family card, Sarry outfits (new art).
 
 ## Done when
