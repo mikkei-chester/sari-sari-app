@@ -66,11 +66,18 @@ function describe(value: unknown): string {
   }
 }
 
+// Replace anything in double quotes with "...": customer or product names
+// should not leave the phone in a shared log.
+function hideNames(text: string): string {
+  return text.replace(/"[^"]*"/g, '"..."');
+}
+
 // Write one problem down. Never throws (logging must never cause a problem).
 export function logError(where: string, error?: unknown) {
   try {
     const list = loadEntries();
-    const message = error === undefined ? where : `${where} ${describe(error)}`;
+    // Scrubbed BEFORE comparing, so repeats of the same problem still merge
+    const message = hideNames(error === undefined ? where : `${where} ${describe(error)}`);
     // The same problem again: count it, so one repeating problem can't push
     // every other one out of the log
     const newest = list.length > 0 ? list[list.length - 1] : null;

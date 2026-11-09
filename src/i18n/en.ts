@@ -1696,6 +1696,7 @@ export const en = {
     recoveryPlaceholder: "XXXX-XXXX",
     recoveryUse: "Remove the PIN",
     recoveryWrong: "That code doesn't match.",
+    recoveryWait: "Too many wrong tries. Try again in {{seconds}} s.",
     recoveryDone: "PIN removed",
     recoveryDoneMessage: "The lock is off. Set a new PIN in More → Lock & PIN.",
     back: "Back",
@@ -1917,6 +1918,7 @@ export const en = {
   },
   backupScreen: {
     shareTitle: "Save the backup somewhere safe",
+    privacyLine: "This file has your customers' names and utang. Only send it to people you trust.",
     last: "Last backup",
     nowExplain: "Saves everything (products, sales, utang, settings, photos, QR pictures) into one file. Send it to Google Drive or Messenger so it's safe even if this phone breaks.",
     now: "Back up now",

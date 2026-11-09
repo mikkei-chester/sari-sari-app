@@ -71,6 +71,7 @@ import {
   getSalesByProduct,
   getSalesTotals,
   getSetting,
+  getSettings,
   getSnapPhotoCounts,
   getTodayDrawerCount,
   getUsedCategories,
@@ -910,12 +911,12 @@ export default function Index() {
         todayTotals,
         usedCategories,
         everyone,
-        alerts,
         drawerCount,
         closed,
         streakDays,
         bestSellers,
         wallets,
+        settingsMap,
       ] = await Promise.all([
         getAllProducts(db),
         getSnapPhotoCounts(db),
@@ -923,23 +924,32 @@ export default function Index() {
         getSalesTotals(db, 1), // 1 day = today
         getUsedCategories(db),
         getCustomersWithBalance(db),
-        getAlerts(db),
         getTodayDrawerCount(db),
         getClosedState(db),
         getStreak(db),
         getSalesByProduct(db, 30), // for the Best sellers order
         getWalletBalances(db),
+        // The settings Home uses, in ONE query (a key never saved is missing)
+        getSettings(db, [
+          "hide_money",
+          "store_name",
+          "daily_goal",
+          "home_products",
+          "home_show_money",
+          "home_show_tiles",
+          "home_sort",
+        ]),
       ]);
-      // The settings Home uses (each is text, or null if never set)
-      const [hideText, storeText, goalText, homeText, moneyText, tilesText, sortText] = await Promise.all([
-        getSetting(db, "hide_money"),
-        getSetting(db, "store_name"),
-        getSetting(db, "daily_goal"),
-        getSetting(db, "home_products"),
-        getSetting(db, "home_show_money"),
-        getSetting(db, "home_show_tiles"),
-        getSetting(db, "home_sort"),
-      ]);
+      // Alerts reuse the products and customers we just loaded (no second fetch)
+      const alerts = await getAlerts(db, { products: allProducts, customers: everyone });
+      // Missing key = null, the same as getSetting gave before
+      const hideText = settingsMap["hide_money"] ?? null;
+      const storeText = settingsMap["store_name"] ?? null;
+      const goalText = settingsMap["daily_goal"] ?? null;
+      const homeText = settingsMap["home_products"] ?? null;
+      const moneyText = settingsMap["home_show_money"] ?? null;
+      const tilesText = settingsMap["home_show_tiles"] ?? null;
+      const sortText = settingsMap["home_sort"] ?? null;
       // { productId: pieces } from the best-sellers list of the last 30 days
       const rank: Record<number, number> = {};
       for (const row of bestSellers) {

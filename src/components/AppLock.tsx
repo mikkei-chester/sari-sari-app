@@ -1,5 +1,5 @@
 import { useSQLiteContext } from "expo-sqlite";
-import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -19,6 +19,7 @@ import { hasPin,
   isAskingBiometrics,
   isLockEnabled,
   moveOldPin,
+  pinWaitSeconds,
   redeemRecoveryCode,
   setCounterMode,
   rememberPinOk,
@@ -115,25 +116,32 @@ export function AppLockProvider(props: { children: ReactNode }) {
     }
   }
 
-  async function startCounterMode() {
+  // useCallback keeps the same function between renders, so the useMemo below
+  // only makes a new value when counterMode or locked really change
+  const startCounterMode = useCallback(async () => {
     forgetPinOk(); // a helper takes the phone: ask for the PIN again
     await setCounterMode(db, true);
     counterModeRef.current = true;
     setCounterModeState(true);
-  }
+  }, [db]);
 
-  async function exitCounterMode() {
+  const exitCounterMode = useCallback(async () => {
     await setCounterMode(db, false);
     counterModeRef.current = false;
     setCounterModeState(false);
-  }
+  }, [db]);
+
+  const contextValue = useMemo(
+    () => ({ counterMode, locked, startCounterMode, exitCounterMode }),
+    [counterMode, locked, startCounterMode, exitCounterMode]
+  );
 
   if (!ready) {
     return null; // a split second at start, so nothing shows before the lock
   }
 
   return (
-    <AppLockContext.Provider value={{ counterMode, locked, startCounterMode, exitCounterMode }}>
+    <AppLockContext.Provider value={contextValue}>
       {props.children}
       {/* Unlocking the app with the PIN counts for "PIN once" too */}
       <LockScreen
@@ -198,7 +206,9 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
         sarryAlert(t("lock.recoveryDone"), t("lock.recoveryDoneMessage"));
         return;
       }
-      sarryAlert(t("lock.recoveryWrong"));
+      // Wrong (or refused because of a wait): show the wait if there is one
+      const left = await pinWaitSeconds();
+      sarryAlert(left > 0 ? t("lock.recoveryWait", { seconds: left }) : t("lock.recoveryWrong"));
     } catch (error) {
       sarryAlert(t("lock.couldntCheck"), String(error));
     }

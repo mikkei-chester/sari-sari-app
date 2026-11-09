@@ -402,6 +402,7 @@ export default function BackupScreen() {
           </View>
         </View>
         <Text style={styles.explain}>{t("backupScreen.nowExplain")}</Text>
+        <Text style={styles.hint}>{t("backupScreen.privacyLine")}</Text>
         <Button title={t("backupScreen.now")} cartoon="backup" color="green" size="big" onPress={handleBackup} />
       </Card>
 

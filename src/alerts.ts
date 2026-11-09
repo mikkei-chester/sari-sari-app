@@ -5,6 +5,8 @@ import { SQLiteDatabase } from "expo-sqlite";
 
 import { MIconName } from "@/components/Icon";
 import {
+  CustomerWithBalance,
+  Product,
   getAllProducts,
   getCustomersWithBalance,
   getSalesTotals,
@@ -49,11 +51,16 @@ export type AppAlert = {
 // After this hour, an open (not closed) day with sales gets an alert
 const CLOSE_REMINDER_HOUR = 18; // 6 PM
 
-export async function getAlerts(db: SQLiteDatabase): Promise<AppAlert[]> {
+// `loaded` is optional: a screen that already loaded the products / customers
+// can hand them in so we don't ask the database for the same thing twice.
+export async function getAlerts(
+  db: SQLiteDatabase,
+  loaded?: { products?: Product[]; customers?: CustomerWithBalance[] }
+): Promise<AppAlert[]> {
   const alerts: AppAlert[] = [];
 
   // 1. Sold out and running low (products that track stock)
-  const products = await getAllProducts(db);
+  const products = loaded?.products ?? (await getAllProducts(db));
   const soldOut = products.filter((p) => p.trackStock && p.stock === 0);
   const low = products.filter((p) => p.trackStock && p.stock > 0 && p.stock <= p.lowStockLevel);
   if (soldOut.length > 0) {
@@ -80,7 +87,7 @@ export async function getAlerts(db: SQLiteDatabase): Promise<AppAlert[]> {
   }
 
   // 2. Utang that's been unpaid for 30+ days
-  const customers = await getCustomersWithBalance(db);
+  const customers = loaded?.customers ?? (await getCustomersWithBalance(db));
   const overdue = customers.filter(
     (c) => c.balance > 0 && c.unpaidSince !== null && daysOld(c.unpaidSince) > OLD_UTANG_DAYS
   );

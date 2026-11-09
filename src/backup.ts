@@ -116,10 +116,23 @@ export async function backUpDatabase(db: SQLiteDatabase) {
   file.write(bytes);
 
   // 3. Open the share menu with that file.
-  await Sharing.shareAsync(file.uri, {
-    dialogTitle: i18n.t("backupScreen.shareTitle"),
-    mimeType: "application/octet-stream", // "just a file", for Android
-  });
+  try {
+    await Sharing.shareAsync(file.uri, {
+      dialogTitle: i18n.t("backupScreen.shareTitle"),
+      mimeType: "application/octet-stream", // "just a file", for Android
+    });
+  } finally {
+    // The cache copy has every customer name, phone and utang amount, so
+    // delete it once the share menu closes (success or not). A failed
+    // delete must never break the share, so it has its own try/catch.
+    try {
+      if (file.exists) {
+        file.delete();
+      }
+    } catch {
+      // nothing we can do; the phone clears the cache folder eventually
+    }
+  }
 
   // 4. "Last backup" is NOT set here: Android doesn't tell us if the share
   //    menu was cancelled. The Backup screen asks "Did it save?" and calls

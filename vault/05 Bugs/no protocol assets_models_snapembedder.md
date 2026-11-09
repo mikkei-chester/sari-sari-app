@@ -1,6 +1,6 @@
 ---
 date: 2026-11-01
-status: open
+status: fixed
 ---
 # no protocol: assets_models_snapembedder
 
@@ -13,7 +13,7 @@ Only in real builds. In Sarry Dev, `require()` of the model gives a web address 
 ## Fix
 `loadSnapModel` copies the model to a real file with `expo-asset` (`Asset.fromModule(...).downloadAsync()`) and passes `{ url: localUri }`. Read in expo-asset's source: a name with no `:` is looked up in the APK's raw resources. A failure is remembered instead of retried on every frame. The Error log counts repeats, so one problem can't push out the others.
 
-Open until tested: only a new real build can prove it. Sarry Dev still loads from the computer the first time, so it can only show nothing else broke.
+Confirmed 2026-11-09: Mikkei's 1.8.0 APK loads the Snap model and Snap works (accuracy and calibration still to check, see [[Snap speed and accuracy]]). Was: open until tested, only a new real build can prove it. Sarry Dev still loads from the computer the first time, so it can only show nothing else broke.
 
 ## Lesson
 Sarry Dev and a real APK load files differently. Snap has to be tested on a real APK too, before anyone else gets it.

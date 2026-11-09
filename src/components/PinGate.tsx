@@ -13,6 +13,7 @@ import {
   getBiometricsOn,
   hasPin,
   pinRecentlyOk,
+  pinWaitSeconds,
   redeemRecoveryCode,
   rememberPinOk,
 } from "@/lock";
@@ -104,7 +105,13 @@ export function usePinGate() {
         runPending();
         return;
       }
-      sarryAlert(t("lock.recoveryWrong"));
+      // Too many wrong tries in a row: say how long to wait instead of "wrong"
+      const waitSeconds = await pinWaitSeconds();
+      if (waitSeconds > 0) {
+        sarryAlert(t("lock.recoveryWait", { seconds: waitSeconds }));
+      } else {
+        sarryAlert(t("lock.recoveryWrong"));
+      }
     } catch (error) {
       sarryAlert(t("lock.couldntCheck"), String(error));
     }

@@ -5,6 +5,23 @@ import { SQLiteDatabase } from "expo-sqlite";
 import { findUnpaidEntries } from "@/utang";
 import { moneyMoves, ServiceKind, ServiceWallet } from "@/services";
 
+// Transaction queue: expo-sqlite lets two transactions start at the same time,
+// so two fast taps could run two sell() calls on top of each other.
+// This promise is the "end of the line": each new transaction waits for the
+// one before it to finish, then runs.
+let transactionQueue: Promise<unknown> = Promise.resolve();
+
+// Runs `work` inside a transaction, but only after earlier ones are done.
+// Do NOT call this from inside another transaction (it would wait for itself).
+function runInTransaction(db: SQLiteDatabase, work: () => Promise<void>): Promise<void> {
+  const next = transactionQueue.then(() => db.withTransactionAsync(work));
+  // A failed transaction must not block the next one, so the queue only
+  // remembers "it finished" and swallows the error here. The caller still
+  // gets the error, because we return `next` itself.
+  transactionQueue = next.catch(() => {});
+  return next;
+}
+
 // The shape of a product inside the app.
 // `export` lets other files import it.
 export type Product = {
@@ -393,6 +410,11 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     CREATE INDEX IF NOT EXISTS idx_utang_entries_customer ON utang_entries (customer_id);
     CREATE INDEX IF NOT EXISTS idx_utang_payments_customer ON utang_payments (customer_id);
     CREATE INDEX IF NOT EXISTS idx_snap_photos_product ON snap_photos (product_id);
+    CREATE INDEX IF NOT EXISTS idx_sales_receipt ON sales (receipt_id);
+    CREATE INDEX IF NOT EXISTS idx_sales_method_sold_at ON sales (method, sold_at);
+    CREATE INDEX IF NOT EXISTS idx_utang_entries_created ON utang_entries (created_at);
+    CREATE INDEX IF NOT EXISTS idx_utang_payments_paid ON utang_payments (paid_at);
+    CREATE INDEX IF NOT EXISTS idx_services_wallet_done ON services (wallet, done_at);
   `);
 
   // v18: "Not an item" photos for Snap: the empty counter, a hand, a face.
@@ -681,7 +703,7 @@ export async function sell(
     throw new Error("sell(): product " + product.id + " has no price yet");
   }
 
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     // Loose items (trackStock false) skip this: no stock to lower
     if (product.trackStock) {
       // `AND stock >= ?` makes sure the stock can never go below 0
@@ -724,7 +746,7 @@ export async function sellPack(db: SQLiteDatabase, product: Product): Promise<nu
   const pieces = product.packSize;
   const priceEach = product.packPrice / pieces;
   let saleId: number | null = null;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     if (product.trackStock) {
       const result = await db.runAsync(
         "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?",
@@ -1029,10 +1051,22 @@ export async function getCustomersWithBalance(
      ORDER BY created_at, id`
   );
 
+  // Group the entries by customer once, so each customer's list is a quick
+  // lookup instead of a filter over every entry (order stays oldest first).
+  const entriesByCustomer = new Map<number, typeof entries>();
+  for (const entry of entries) {
+    const list = entriesByCustomer.get(entry.customer_id);
+    if (list) {
+      list.push(entry);
+    } else {
+      entriesByCustomer.set(entry.customer_id, [entry]);
+    }
+  }
+
   return rows.map((row) => {
     let unpaidSince: string | null = null;
     if (row.balance > 0) {
-      const mine = entries.filter((entry) => entry.customer_id === row.id);
+      const mine = entriesByCustomer.get(row.id) ?? [];
       const unpaid = findUnpaidEntries(mine, row.paid);
       if (unpaid.length > 0) {
         unpaidSince = unpaid[0].at;
@@ -3088,4 +3122,28 @@ export async function removeTestProducts(db: SQLiteDatabase) {
     }
     await db.runAsync("DELETE FROM products WHERE other_names = ?", TEST_PRODUCT_MARK);
   });
+}
+
+// Read several settings in ONE query. Keys never saved are simply missing
+// from the result (so the caller's default still applies).
+export async function getSettings(
+  db: SQLiteDatabase,
+  keys: string[]
+): Promise<Record<string, string>> {
+  const result: Record<string, string> = {};
+  if (keys.length === 0) {
+    return result;
+  }
+  // One "?" per key: "?, ?, ?"
+  const marks = keys.map(() => "?").join(", ");
+  const rows = await db.getAllAsync<{ key: string; value: string | null }>(
+    `SELECT key, value FROM settings WHERE key IN (${marks})`,
+    keys
+  );
+  for (const row of rows) {
+    if (row.value !== null) {
+      result[row.key] = row.value;
+    }
+  }
+  return result;
 }
