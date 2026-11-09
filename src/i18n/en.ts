@@ -1734,6 +1734,8 @@ export const en = {
     needPinFirstMessage: "The lock and Counter Mode need an owner PIN.",
     fingerprint: "Unlock with fingerprint",
     fingerprintHint: "The PIN still works too.",
+    hideRecents: "Hide in recent apps",
+    hideRecentsHint: "Shows a blank picture in the recent apps list. Screenshots are blocked too. Counter Mode is not hidden.",
     noFingerprint: "This phone has no fingerprint set up. The PIN unlocks the app.",
     relockAfter: "Lock again after the app was in the background for:",
     relockNow: "Right away",

@@ -16,6 +16,7 @@ import {
   canUseBiometrics,
   checkPin,
   getBiometricsOn,
+  getHideInRecents,
   getRelockMinutes,
   PIN_GRACE_MINUTES,
   hasPin,
@@ -25,6 +26,7 @@ import {
   RELOCK_CHOICES,
   removePin,
   setBiometricsOn,
+  setHideInRecents,
   setLockEnabled,
   setPin,
   setRelockMinutes,
@@ -42,7 +44,7 @@ export default function SecurityScreen() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const { askPin, pinModal } = usePinGate();
-  const { startCounterMode } = useAppLock();
+  const { startCounterMode, refreshRecentsCover } = useAppLock();
 
   // What's saved now
   const [pinIsSet, setPinIsSet] = useState(false);
@@ -51,6 +53,7 @@ export default function SecurityScreen() {
   const [fingerprintAvailable, setFingerprintAvailable] = useState(false);
   const [fingerprintOn, setFingerprintOn] = useState(true);
   const [relockMinutes, setRelockMinutesState] = useState(5);
+  const [hideInRecents, setHideInRecentsState] = useState(false);
 
   // The "set / change PIN" sheet
   const [pinSheet, setPinSheet] = useState<"set" | "change" | null>(null);
@@ -71,6 +74,7 @@ export default function SecurityScreen() {
       setFingerprintAvailable(await canUseBiometrics());
       setFingerprintOn(await getBiometricsOn(db));
       setRelockMinutesState(await getRelockMinutes(db));
+      setHideInRecentsState(await getHideInRecents(db));
     } catch (error) {
       console.log("Couldn't load the lock settings:", error);
     }
@@ -159,6 +163,7 @@ export default function SecurityScreen() {
     try {
       await setLockEnabled(on);
       setLockOn(on);
+      await refreshRecentsCover(); // the recents cover only applies while the lock is on
     } catch (error) {
       sarryAlert(t("security.couldntSave"), String(error));
     }
@@ -180,6 +185,16 @@ export default function SecurityScreen() {
     try {
       await setBiometricsOn(db, on);
       setFingerprintOn(on);
+    } catch (error) {
+      sarryAlert(t("security.couldntSave"), String(error));
+    }
+  }
+
+  async function toggleHideInRecents(on: boolean) {
+    try {
+      await setHideInRecents(db, on);
+      setHideInRecentsState(on);
+      await refreshRecentsCover();
     } catch (error) {
       sarryAlert(t("security.couldntSave"), String(error));
     }
@@ -290,6 +305,20 @@ export default function SecurityScreen() {
             ) : (
               <Text style={styles.small}>{t("security.noFingerprint")}</Text>
             )}
+
+            <View style={styles.switchRow}>
+              <View style={styles.flex1}>
+                <Text style={styles.switchTitle}>{t("security.hideRecents")}</Text>
+                <Text style={styles.small}>{t("security.hideRecentsHint")}</Text>
+              </View>
+              <Switch
+                value={hideInRecents}
+                onValueChange={toggleHideInRecents}
+                trackColor={{ false: colors.border, true: colors.green }}
+                thumbColor={colors.white}
+                accessibilityLabel={t("security.hideRecents")}
+              />
+            </View>
 
             <Text style={styles.relockTitle}>{t("security.relockAfter")}</Text>
             <View style={styles.chipRow}>

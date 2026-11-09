@@ -240,6 +240,17 @@ export async function setBiometricsOn(db: SQLiteDatabase, on: boolean) {
   await setSetting(db, "lock_biometrics", on ? "1" : "0");
 }
 
+// "Hide the app in recent apps": while the lock is on (and Counter Mode is
+// off), the phone shows a blank picture in the recents list and blocks
+// screenshots. Off by default, because blocking screenshots surprises people.
+export async function getHideInRecents(db: SQLiteDatabase): Promise<boolean> {
+  return (await getSetting(db, "hide_in_recents")) === "1";
+}
+
+export async function setHideInRecents(db: SQLiteDatabase, on: boolean) {
+  await setSetting(db, "hide_in_recents", on ? "1" : "0");
+}
+
 // While the fingerprint popup is open, some phones say the app went to the
 // background. The app lock must not count that as "left the app".
 // A plain variable in this file (not state): nothing needs to redraw for it.

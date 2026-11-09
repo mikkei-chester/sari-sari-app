@@ -3,6 +3,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { useTranslation } from "react-i18next";
 import { AppState, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
+import { allowScreenCaptureAsync, preventScreenCaptureAsync } from "expo-screen-capture";
 
 import Button from "@/components/Button";
 import PinPad from "@/components/PinPad";
@@ -15,6 +16,7 @@ import { hasPin,
   getBiometricsOn,
   getCounterMode,
   forgetPinOk,
+  getHideInRecents,
   getRelockMinutes,
   isAskingBiometrics,
   isLockEnabled,
@@ -34,6 +36,8 @@ type AppLockValue = {
   locked: boolean; // the lock screen is showing (e.g. the tour waits for this)
   startCounterMode: () => Promise<void>;
   exitCounterMode: () => Promise<void>;
+  // Call after the lock or the "hide in recent apps" setting changes
+  refreshRecentsCover: () => Promise<void>;
 };
 
 const AppLockContext = createContext<AppLockValue | null>(null);
@@ -55,6 +59,23 @@ export function AppLockProvider(props: { children: ReactNode }) {
   // The AppState listener below is made once, so it reads Counter Mode from a ref
   const counterModeRef = useRef(false);
 
+  // Hides the app in the phone's recent-apps list (and blocks screenshots)
+  // only when ALL of these are true: the lock is on, the "hide in recent
+  // apps" setting is on, and Counter Mode is off. Otherwise it lets
+  // screenshots work as normal. Safe to call any time.
+  const refreshRecentsCover = useCallback(async () => {
+    try {
+      const wanted = !counterModeRef.current && (await isLockEnabled()) && (await getHideInRecents(db));
+      if (wanted) {
+        await preventScreenCaptureAsync();
+      } else {
+        await allowScreenCaptureAsync();
+      }
+    } catch (error) {
+      console.log("Couldn't change the recents cover:", error);
+    }
+  }, [db]);
+
   // At start: move the old PIN, read Counter Mode, lock if the lock is on
   useEffect(() => {
     async function start() {
@@ -66,6 +87,7 @@ export function AppLockProvider(props: { children: ReactNode }) {
         if (!counter && (await isLockEnabled())) {
           setLocked(true);
         }
+        await refreshRecentsCover();
       } catch (error) {
         console.log("Couldn't check the lock:", error);
       }
@@ -123,17 +145,19 @@ export function AppLockProvider(props: { children: ReactNode }) {
     await setCounterMode(db, true);
     counterModeRef.current = true;
     setCounterModeState(true);
-  }, [db]);
+    await refreshRecentsCover(); // Counter Mode is never hidden
+  }, [db, refreshRecentsCover]);
 
   const exitCounterMode = useCallback(async () => {
     await setCounterMode(db, false);
     counterModeRef.current = false;
     setCounterModeState(false);
-  }, [db]);
+    await refreshRecentsCover();
+  }, [db, refreshRecentsCover]);
 
   const contextValue = useMemo(
-    () => ({ counterMode, locked, startCounterMode, exitCounterMode }),
-    [counterMode, locked, startCounterMode, exitCounterMode]
+    () => ({ counterMode, locked, startCounterMode, exitCounterMode, refreshRecentsCover }),
+    [counterMode, locked, startCounterMode, exitCounterMode, refreshRecentsCover]
   );
 
   if (!ready) {
