@@ -10,6 +10,22 @@ import { Platform, TurboModuleRegistry } from "react-native";
 // library there would crash). `require` = load it only inside this `if`.
 if (Platform.OS === "android" && TurboModuleRegistry.get("AndroidWidget") !== null) {
   const { registerWidgetTaskHandler } = require("react-native-android-widget");
-  const { widgetTaskHandler } = require("./src/widget/taskHandler");
-  registerWidgetTaskHandler(widgetTaskHandler);
+
+  // The real handler is loaded INSIDE try/catch, each time. If anything in it
+  // fails (even loading its files), the widget draws a small fallback with the
+  // reason, instead of staying blank.
+  registerWidgetTaskHandler(async (props: unknown) => {
+    try {
+      const { widgetTaskHandler } = require("./src/widget/taskHandler");
+      await widgetTaskHandler(props);
+    } catch (error) {
+      console.log("The widget couldn't be drawn:", error);
+      try {
+        const { renderFallbackWidget } = require("./src/widget/fallback");
+        (props as { renderWidget: (widget: unknown) => void }).renderWidget(renderFallbackWidget(String(error)));
+      } catch (fallbackError) {
+        console.log("Even the fallback widget failed:", fallbackError);
+      }
+    }
+  });
 }
