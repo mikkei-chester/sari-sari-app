@@ -12,7 +12,9 @@ import { localDateText } from "@/dates";
 import { getSetting, setSetting, TEST_PRODUCT_MARK } from "@/db";
 
 // Streaks Sarry celebrates (once each, on the day they're reached)
-export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365];
+// Five on purpose: fewer badges read faster. 3 and 7 are the first week,
+// 30 is a month, 100 and 365 are the big ones.
+export const STREAK_MILESTONES = [3, 7, 30, 100, 365];
 
 // The days (as "2026-10-24") with at least one sale, in the last ~400 days
 async function getSaleDays(db: SQLiteDatabase): Promise<Set<string>> {

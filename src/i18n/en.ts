@@ -12,6 +12,7 @@
 export const en = {
   streakPage: {
     days: "{{count}} days",
+    daysWord: "days",
     days_one: "1 day",
     best: "Best: {{count}} days",
     best_one: "Best: 1 day",

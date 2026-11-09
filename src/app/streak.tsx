@@ -14,7 +14,7 @@ import { setDayClosed } from "@/closed";
 import { localDateText } from "@/dates";
 import { sarryError } from "@/dialog";
 import { getStreakDetails, nextMilestone, STREAK_MILESTONES, StreakDetails } from "@/streak";
-import { STREAK_BADGE_IMAGES } from "@/streakBadges";
+import { isGoldBadge, STREAK_BADGE_IMAGES } from "@/streakBadges";
 import { fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -264,6 +264,9 @@ export default function StreakScreen() {
         <View style={styles.badges}>
           {STREAK_MILESTONES.map((milestone) => {
             const earned = details.best >= milestone;
+            // Same tile for every badge; only the color changes (green, gold, or gray if not earned)
+            const tierColor = !earned ? colors.border : isGoldBadge(milestone) ? colors.yellow : colors.green;
+            const tierBg = !earned ? colors.greyBg : isGoldBadge(milestone) ? colors.yellowBg : colors.greenBg;
             return (
               <View
                 key={milestone}
@@ -273,20 +276,22 @@ export default function StreakScreen() {
                   earned ? t("streakPage.earned") : t("streakPage.notYet")
                 }`}
               >
-                <View style={[styles.badgeIcon, { backgroundColor: earned ? colors.yellowBg : colors.greyBg }]}>
-                  <Image
-                    source={STREAK_BADGE_IMAGES[milestone]}
-                    style={[styles.badgePicture, earned ? null : styles.badgePictureOff]}
-                    resizeMode="contain"
-                  />
-                  {earned ? null : (
-                    <View style={styles.badgeLock}>
-                      <Icon name="lock" size={font(12)} color={colors.textMuted} />
-                    </View>
-                  )}
+                <View style={styles.badgeWrap}>
+                  <View style={[styles.badgeIcon, { backgroundColor: tierBg, borderColor: tierColor }]}>
+                    <Image
+                      source={STREAK_BADGE_IMAGES[milestone]}
+                      style={[styles.badgePicture, earned ? null : styles.badgePictureOff]}
+                      resizeMode="contain"
+                    />
+                  </View>
+                  {/* The number is the hero: a ribbon over the bottom of the tile */}
+                  <View style={[styles.badgeRibbon, { backgroundColor: tierColor }]}>
+                    {earned ? null : <Icon name="lock" size={font(10)} color={colors.textMuted} />}
+                    <Text style={[styles.badgeNumber, earned ? null : styles.badgeNumberOff]}>{milestone}</Text>
+                  </View>
                 </View>
-                <Text style={[styles.badgeText, earned ? null : styles.badgeTextOff]} numberOfLines={1} adjustsFontSizeToFit>
-                  {t("streakPage.days", { count: milestone })}
+                <Text style={[styles.badgeText, earned ? null : styles.badgeTextOff]} numberOfLines={1}>
+                  {t("streakPage.daysWord")}
                 </Text>
               </View>
             );
@@ -456,22 +461,41 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.text,
     },
     badges: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      rowGap: 12,
+      flexDirection: "row", // five badges in one row
     },
     badge: {
-      width: "25%",
+      flex: 1,
       alignItems: "center",
       paddingHorizontal: 2,
     },
+    badgeWrap: {
+      alignItems: "center",
+    },
     badgeIcon: {
-      width: font(64),
-      height: font(64),
+      width: font(56),
+      height: font(56),
       borderRadius: radius.medium,
+      borderWidth: 2,
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden", // Sarry's picture stays inside the rounded square
+    },
+    badgeRibbon: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 2,
+      marginTop: -10, // overlaps the bottom of the tile
+      paddingHorizontal: 8,
+      paddingVertical: 1,
+      borderRadius: 999,
+    },
+    badgeNumber: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: "#fff",
+    },
+    badgeNumberOff: {
+      color: colors.textMuted,
     },
     badgePicture: {
       width: "100%",
@@ -479,11 +503,6 @@ function makeStyles({ colors, font }: Theme) {
     },
     badgePictureOff: {
       opacity: 0.3, // not earned yet: faded, with the lock on top
-    },
-    badgeLock: {
-      position: "absolute",
-      right: 3,
-      bottom: 3,
     },
     badgeText: {
       marginTop: 4,
