@@ -3,7 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 
 import ProductForm from "@/components/ProductForm";
-import { addProduct, addSnapPhoto, checkBarcodeIsFree, linkShoppingToProduct, NewProduct } from "@/db";
+import { addProduct, addSnapPhoto, checkBarcodeIsFree, linkShoppingToProduct, NewProduct, runInTransaction } from "@/db";
 import { saveInBackground } from "@/pendingSave";
 import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 
@@ -35,17 +35,30 @@ export default function AddProductScreen() {
 
     // The saving runs in the background (src/pendingSave.ts): no waiting
     saveInBackground(async () => {
-      const productId = await addProduct(db, product);
-      // The Snap photos taken in the form: saved now that the product has an
-      // id; read by the model in the background (Sarry Dev / real app)
-      for (const file of snapFiles) {
-        const photoId = await addSnapPhoto(db, productId, file);
-        if (!snapNeedsDevBuild()) {
-          saveSnapEmbedding(db, photoId, file).catch((error) => console.log("Couldn't read the Snap photo:", error));
+      // The Snap photos saved below: { id, file } for each, read by the
+      // model AFTER the transaction is done
+      const savedPhotos: { id: number; file: string }[] = [];
+
+      // All or nothing: the product, its Snap photos and the shopping list
+      // tick are saved together. If one step fails, none of them stay, so
+      // there is never a product saved half-way.
+      await runInTransaction(db, async () => {
+        const productId = await addProduct(db, product);
+        // The Snap photos taken in the form: saved now that the product has an id
+        for (const file of snapFiles) {
+          const photoId = await addSnapPhoto(db, productId, file);
+          savedPhotos.push({ id: photoId, file: file });
         }
-      }
-      if (params.shoppingId !== undefined) {
-        await linkShoppingToProduct(db, parseInt(params.shoppingId, 10), productId);
+        if (params.shoppingId !== undefined) {
+          await linkShoppingToProduct(db, parseInt(params.shoppingId, 10), productId);
+        }
+      });
+
+      // Read by the model in the background (Sarry Dev / real app)
+      if (!snapNeedsDevBuild()) {
+        for (const photo of savedPhotos) {
+          saveSnapEmbedding(db, photo.id, photo.file).catch((error) => console.log("Couldn't read the Snap photo:", error));
+        }
       }
     });
     // The form goes back by itself now (after its redraw). The screen behind

@@ -1,3 +1,8 @@
+"use no memo";
+// "use no memo" must stay the FIRST line: it turns the React Compiler off
+// for this file. The widget library calls the widget as a plain function
+// (not inside React), and compiled code crashes there: a blank widget.
+
 import { FlexWidget, TextWidget, WidgetRepresentation } from "react-native-android-widget";
 
 // A bare-bones widget that only uses the widget library itself: no theme,

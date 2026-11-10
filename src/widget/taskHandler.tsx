@@ -18,7 +18,12 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
 
   let data: WidgetData | null = null;
   try {
-    const db = await openDatabaseAsync("sari-sari.db");
+    // useNewConnection: the widget gets its OWN connection to the file.
+    // Without it, when the app is open, expo-sqlite hands the widget the
+    // app's connection, and when the widget's copy is thrown away later it
+    // also breaks the app's: every save then fails with
+    // "NativeDatabase.prepareAsync ... NullPointerException".
+    const db = await openDatabaseAsync("sari-sari.db", { useNewConnection: true });
     try {
       data = await getWidgetData(db);
     } finally {

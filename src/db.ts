@@ -14,7 +14,8 @@ let transactionQueue: Promise<unknown> = Promise.resolve();
 
 // Runs `work` inside a transaction, but only after earlier ones are done.
 // Do NOT call this from inside another transaction (it would wait for itself).
-function runInTransaction(db: SQLiteDatabase, work: () => Promise<void>): Promise<void> {
+// `export`: Add Product (src/app/add.tsx) uses it too.
+export function runInTransaction(db: SQLiteDatabase, work: () => Promise<void>): Promise<void> {
   const next = transactionQueue.then(() => db.withTransactionAsync(work));
   // A failed transaction must not block the next one, so the queue only
   // remembers "it finished" and swallows the error here. The caller still

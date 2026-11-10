@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-09
+updated: 2026-11-10
 last_commit: Version 1.8.0, GCash notification helper switched off (Play Protect) (2026-11-08), branch feature/1.8
 ---
 # Roadmap & Checkpoint
@@ -33,6 +33,7 @@ last_commit: Version 1.8.0, GCash notification helper switched off (Play Protect
 **2026-11-06 later: Home money card calmer: one "Wallets ₱920 ›" row + low dot instead of every wallet, see [[Home money card - one wallets row, not every wallet]]. NOT tested on the phone yet.** Then: more e-wallets (GoTyme, ShopeePay, Coins.ph, GrabPay) behind "+ Add a wallet", same note; then own-named wallets ("Other wallet", `wallets.name` migration, new column: do a full reload). NOT tested on the phone yet.
 **2026-11-06 later: Home cleanup (new shortcut set, setup checklist moved to More, empty chips hidden, dots sized from the layout), see [[2026-11-06]]. NOT tested on the phone yet.**
 **2026-11-07: Shopping list "set prices later" built (Save and next / Skip, [[Shopping List]]). NOT tested on the phone yet. BUILT step 1 the same day (NOT tested on the phone): [[Price later for products]] (Add Item "Price later", price 0 = none, selling asks the price first; chain comes second), decision [[Price later - 0 means no price yet]].**
+**2026-11-10: bug sweep: causes found and fixed in code for Add Product "Couldn't save" (widget shared the app's database connection) and the blank widget (React Compiler; `"use no memo"`); Snap fix reviewed and holds. NOT tested on the phone. Next: commit, then [[Phone test pass - next APK]] (item 0 first), then one new APK.** See [[2026-11-10]].
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.

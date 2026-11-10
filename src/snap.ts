@@ -822,7 +822,7 @@ async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: Embedde
   // Selling WITHOUT asking needs "Not an item" photos (the empty counter, a
   // hand) to compare with. Without them a hand or a face can look "sure"
   // (Mikkei, 2026-11-05: Snap sold things it shouldn't), so Snap only shows
-  // its choices then. See canSnapSellItself().
+  // its choices then (canSellItself, just below).
   const canSellItself = nothingScore !== null;
   return {
     choices: choices,

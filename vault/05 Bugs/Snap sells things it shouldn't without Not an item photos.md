@@ -16,5 +16,8 @@ Two things together:
 `resultFor` (snap.ts): `clearWinner` and `tapWinner` (the only ways Snap sells without a tap) now need at least one "Not an item" photo. Without one Snap always shows its choices. Settings shows "Waiting: add a Not an item photo below..." under the switch when it's on and there are none. Stale comments fixed in sell.tsx, CounterMode.tsx and settings.tsx. The ON default itself is kept (a past decision).
 Open until tested in Sarry Dev. Wrong picks between look-alikes: the Snap check-up and lighting correction ([[Snap that calibrates itself]] steps 6–8).
 
+Code review 2026-11-10: the fix holds. All 6 ways Snap can sell without a tap (hands-free live and older camera, Snap tap, in Scan to sell and Counter Mode) go through `clearWinner` / `tapWinner`, which need a "Not an item" photo (`snap.ts` `resultFor`). Find and the choice lists never sell. The Snap settings "Waiting" line shows in the right case.
+**Limit:** ONE "Not an item" photo of anything turns selling back on. With only an empty-counter photo, a face can still be sold. Idea (not built, ask Mikkei): ask for a hand AND a face photo, or need 2 or more. Side effect: hands-free Price check without those photos now shows 3 choices instead of the price.
+
 ## Lesson
 A safety check that depends on optional data has to say what happens when the data is missing. And a comment that contradicts the code is worse than no comment: update both together.

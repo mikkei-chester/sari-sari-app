@@ -21,5 +21,5 @@ Double-click `website/index.html`. Icons: `node website/scripts/make-icons.mjs` 
 - [x] Stitch round (2026-10-30): [[Website ideas from Stitch]] (day cards, real reminder text, promise / step / FAQ cards)
 - [ ] Download link (APK on GitHub Releases or elsewhere) + contact (Facebook / Messenger / email)
 - [ ] Mikkei reads every sentence and fixes anything not true for the shipped version
-- [ ] Hosted (Netlify or Cloudflare Pages, free) + a decision note
+- [x] Hosted (2026-11-10): Cloudflare Workers, `https://sari-sari-app.mikeechester06.workers.dev`, from the `website` branch. [[Host the website on Cloudflare Workers]]. Redeploy by hand: `npx wrangler deploy` in a copy of the `website` branch
 - [ ] Tagalog version (later)
