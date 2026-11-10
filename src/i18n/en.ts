@@ -364,6 +364,29 @@ export const en = {
     scan: "Scan to sell",
     utang: "Utang",
     open: "Open Sarry",
+    // Low stock widget
+    lowTitle: "Low stock · {{count}}",
+    lowLeft: "{{count}} left",
+    lowLeft_one: "1 left",
+    lowSoldOut: "Sold out",
+    lowMore: "+{{count}} more",
+    lowMore_one: "+1 more",
+    // Utang widget
+    utangTitle: "Utang owed",
+    utangPeople: "{{count}} customers",
+    utangPeople_one: "1 customer",
+    utangNone: "Nobody owes you",
+    utangMost: "Most: {{name}}",
+    // Close the day widget
+    closeNow: "Time to close the day",
+    closeNowSub: "Count the drawer",
+    closeLater: "Close the day",
+    closeLaterSub: "From 5 PM",
+    closedDone: "Day closed ✓",
+    closedDoneSub: "See you tomorrow",
+    storeClosed: "Store closed",
+    storeClosedSub: "Open Sarry to open it",
+    closeButton: "Close",
   },
 
   welcome: {

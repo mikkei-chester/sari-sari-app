@@ -14,6 +14,7 @@ Made from the Roadmap, dev logs 2026-11-02 to 11-10 and open bugs. Older unticke
 - [ ] **now** Shopping list → add a new item through Add → the list row ticks as stocked.
 - [ ] **NEW** Widget "Sarry today" (say Sarry or Sarry Dev): shows today's sales, items sold, low stock. If you see the fallback card with error text, screenshot it. Buttons open this Sarry, Hide money hides the amounts, it updates after a sale. [[Widget placed but blank]] [[Home screen widget]]
 - [ ] **now** Widget polish (works in the current Sarry Dev, reload JS then leave Sarry): Sarry's face by the title, "Updated" time, bigger money, "No sales yet" before the first sale, 48 px buttons with scan / notebook icons on white discs, Utang words easy to read in dark. Screenshot light + dark. [[Widget polish and more widgets]]
+- [ ] **NEW APK** The 4 new widgets show in the widget picker (Sarry quick scan / low stock / utang / close the day). Quick scan opens Scan to sell. Low stock: resize it taller and shorter, the rows fit, "+N more" shows, tap opens Low stock. Utang: total right, tap the name opens that customer, Hide money hides both. Close the day: before 5 PM, after 5 PM (yellow outline + Close opens the Close form), after closing ("Day closed ✓"). Light + dark.
 
 ## 1. Data safety
 - [ ] **now** Tap one product card 10 times fast → stock down exactly 10, 10 sales in Receipts, no error. Double tap Sell 1 pack → one pack sold. [[2026-11-09]]

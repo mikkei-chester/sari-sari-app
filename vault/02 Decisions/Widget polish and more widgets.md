@@ -19,3 +19,9 @@ Polish with the face (built 2026-11-10). More widgets: **A**, built after the ph
 - Purple on the dark purple tint was about 3.9 : 1 (under 4.5); the notebook icon keeps the purple, the words use the normal text color.
 - A over B: no setup, every tap goes straight to work, and much less code (no configuration screen). B can come later if A isn't enough.
 - Not done: Inter / Plus Jakarta fonts (needs the plugin's `fonts` option and a new build) and text size (widgets can't follow the app's Large setting).
+
+## Later the same day: the final set (Mikkei: "your call")
+- **Built:** Quick scan, Low stock, Utang, Close the day. Close the day was added because it's the same evening reminder as Home's card, and you see it without opening Sarry.
+- **Not built:** Counter Mode (starting it always asks the PIN, so a home-screen button saves almost nothing and would need changes in the lock code), GCash / wallets and Best seller (too many widgets in the picker; "Sarry today" already shows sales).
+- The widgets only READ the database (the closed state is read straight from the setting, because `getClosedState` also saves).
+- With Hide money on, the Utang widget shows ₱••• and hides who owes the most (a name next to an amount is private too).

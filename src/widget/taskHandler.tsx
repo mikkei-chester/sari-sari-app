@@ -1,7 +1,7 @@
 import { openDatabaseAsync } from "expo-sqlite";
 import type { WidgetTaskHandlerProps } from "react-native-android-widget";
 
-import { renderSarryWidget } from "@/widget/SarryWidget";
+import { renderWidgetByName } from "@/widget/renderWidget";
 import { getWidgetData, WidgetData } from "@/widget/widgetData";
 
 // Android calls this when the widget is placed, every 30 minutes, when it's
@@ -35,5 +35,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
     // the widget shows "Open Sarry"
     console.log("Couldn't read the widget data:", error);
   }
-  props.renderWidget(renderSarryWidget(data));
+  // Each widget on the home screen comes here on its own, with its name
+  // ("SarryToday", "SarryLowStock", ...) and size
+  props.renderWidget(renderWidgetByName(props.widgetInfo.widgetName, data, props.widgetInfo.height));
 }

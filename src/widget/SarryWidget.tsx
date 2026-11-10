@@ -3,57 +3,23 @@
 // for this file. The widget library calls the widget as a plain function
 // (not inside React), and compiled code crashes there: a blank widget.
 
-import * as Linking from "expo-linking";
-import {
-  FlexWidget,
-  HexColor,
-  ImageWidget,
-  SvgWidget,
-  TextWidget,
-  WidgetRepresentation,
-} from "react-native-android-widget";
+import { FlexWidget, ImageWidget, TextWidget, WidgetRepresentation } from "react-native-android-widget";
 
 import i18n from "@/i18n";
-import { CARTOON_ICONS, CartoonIconName, ICON_COLORS } from "@/icons/cartoonIcons";
+import { CartoonIconName } from "@/icons/cartoonIcons";
 import { darkColors, formatPeso, lightColors } from "@/theme";
 import { WidgetData } from "@/widget/widgetData";
+import { Colors, hex, IconDisc, LINKS, SARRY_FACE } from "@/widget/widgetParts";
 
-// Sarry's home screen widget: today's sales, items sold, low stock, and two
-// buttons (Scan to sell, Utang). Tapping anywhere else opens Sarry.
+// Sarry's home screen widget "Sarry today": today's sales, items sold, low
+// stock, and two buttons (Scan to sell, Utang). Tapping anywhere else opens Sarry.
+// The other widgets are in MoreWidgets.tsx; shared pieces in widgetParts.tsx.
 //
 // A widget isn't a normal screen: Android draws it inside the home screen
 // app, so only this library's own pieces work here (FlexWidget = a View,
 // TextWidget = a Text, SvgWidget / ImageWidget = pictures), colors must be
 // "#..." text, and no Sarry components. Only load this file where the
 // widget's native part exists (src/widget/widget.ts and index.ts check that first).
-
-// The theme's colors are plain text; the library wants the "#..." type.
-// `as HexColor` tells TypeScript "trust me, this text starts with #".
-type Colors = typeof lightColors;
-function hex(color: string): HexColor {
-  return color as HexColor;
-}
-
-// Links that open one screen of THIS app. createURL uses this build's own
-// link name: "sarisariapp://sell" in Sarry, "sarisariapp-dev://sell" in
-// Sarry Dev (app.config.js), so a button never opens the other app.
-const SELL_LINK = Linking.createURL("sell");
-const UTANG_LINK = Linking.createURL("customers");
-
-// Sarry's face next to the title
-const SARRY_FACE = require("../../assets/mascot/sarry-head.png");
-
-// A cartoon icon as SVG text, the same drawing SarryIcon uses in the app.
-// It always sits on a white disc, so it always uses the light ("on") colors.
-function cartoonSvg(name: CartoonIconName): string {
-  let body: string = CARTOON_ICONS[name];
-  const iconColors = ICON_COLORS.on;
-  // Swap each {X} token for its color, e.g. {G} → Sarry green
-  for (const key of Object.keys(iconColors) as (keyof typeof iconColors)[]) {
-    body = body.split(`{${key}}`).join(iconColors[key]);
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body}</svg>`;
-}
 
 // One button: a cartoon icon on a white disc, then its words
 function WidgetButton(props: {
@@ -78,18 +44,8 @@ function WidgetButton(props: {
         borderRadius: 12,
       }}
     >
-      <FlexWidget
-        style={{
-          width: 28,
-          height: 28,
-          justifyContent: "center",
-          alignItems: "center",
-          backgroundColor: hex("#ffffff"),
-          borderRadius: 14,
-        }}
-      >
-        <SvgWidget svg={cartoonSvg(props.icon)} style={{ width: 20, height: 20 }} />
-      </FlexWidget>
+      {/* The icon always sits on a white disc, so it uses the light colors */}
+      <IconDisc icon={props.icon} size={28} background="#ffffff" dark={false} />
       <TextWidget text={props.label} style={{ fontSize: 14, color: hex(props.textColor), fontWeight: "700" }} />
     </FlexWidget>
   );
@@ -189,14 +145,14 @@ function Widget(props: { data: WidgetData | null; colors: Colors; dark: boolean 
         <WidgetButton
           icon="scan"
           label={t("widget.scan")}
-          link={SELL_LINK}
+          link={LINKS.sell}
           background={colors.green}
           textColor={colors.white}
         />
         <WidgetButton
           icon="utang"
           label={t("widget.utang")}
-          link={UTANG_LINK}
+          link={LINKS.customers}
           background={colors.purpleBg}
           textColor={utangText}
         />

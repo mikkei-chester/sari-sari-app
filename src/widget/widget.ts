@@ -1,7 +1,7 @@
 import { SQLiteDatabase } from "expo-sqlite";
 import { Platform, TurboModuleRegistry } from "react-native";
 
-import { getWidgetData, WIDGET_NAME } from "@/widget/widgetData";
+import { getWidgetData, WIDGET_NAMES } from "@/widget/widgetData";
 
 // Is the widget's native part in this build? Only on Android, and only in a
 // build made after react-native-android-widget was added: NOT in Expo Go
@@ -19,10 +19,21 @@ export async function updateSarryWidget(db: SQLiteDatabase) {
     return;
   }
   const { requestWidgetUpdate } = require("react-native-android-widget");
-  const { renderSarryWidget } = require("@/widget/SarryWidget");
+  const { renderWidgetByName } = require("@/widget/renderWidget");
+  // Read once, then redraw every kind of Sarry widget with the same numbers.
+  // A kind that isn't on the home screen is skipped by the library.
   const data = await getWidgetData(db);
-  await requestWidgetUpdate({
-    widgetName: WIDGET_NAME,
-    renderWidget: () => renderSarryWidget(data),
-  });
+  for (const name of Object.values(WIDGET_NAMES)) {
+    // try/catch for each one: a build made before the newer widgets doesn't
+    // know their names, and that must not stop the others from updating
+    try {
+      await requestWidgetUpdate({
+        widgetName: name,
+        // info = this widget's size on the home screen
+        renderWidget: (info: { height: number }) => renderWidgetByName(name, data, info.height),
+      });
+    } catch (error) {
+      console.log(`Couldn't update the ${name} widget:`, error);
+    }
+  }
 }
