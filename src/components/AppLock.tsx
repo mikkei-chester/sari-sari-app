@@ -3,7 +3,6 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { useTranslation } from "react-i18next";
 import { AppState, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
-import { allowScreenCaptureAsync, preventScreenCaptureAsync } from "expo-screen-capture";
 
 import Button from "@/components/Button";
 import PinPad from "@/components/PinPad";
@@ -66,10 +65,14 @@ export function AppLockProvider(props: { children: ReactNode }) {
   const refreshRecentsCover = useCallback(async () => {
     try {
       const wanted = !counterModeRef.current && (await isLockEnabled()) && (await getHideInRecents(db));
+      // Loaded here (not at the top of the file) on purpose: if the installed
+      // app build doesn't include this native module yet, a top-level import
+      // would crash the whole app. Here the error is caught below instead.
+      const ScreenCapture = require("expo-screen-capture");
       if (wanted) {
-        await preventScreenCaptureAsync();
+        await ScreenCapture.preventScreenCaptureAsync();
       } else {
-        await allowScreenCaptureAsync();
+        await ScreenCapture.allowScreenCaptureAsync();
       }
     } catch (error) {
       console.log("Couldn't change the recents cover:", error);
