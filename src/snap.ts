@@ -19,6 +19,7 @@ import type { TfliteModel } from "react-native-fast-tflite";
 
 import {
   addSnapPhoto,
+  countNothingPhotos,
   deleteSnapPhoto,
   getAllSnapTrust,
   getLearnedSnapPhotos,
@@ -764,6 +765,13 @@ const NOTHING_ID = 0;
 // A product must beat "Not an item" by at least this much to count.
 // A first guess: the Sarry Dev readout shows both scores to tune it.
 export const NOTHING_LEAD = 0.05;
+// Snap sells WITHOUT a tap only once there are at least this many "Not an
+// item" photos. With just one (say only the empty counter), a hand or a face
+// still looks more like a product than like that one photo, so it could be
+// sold. Two or more (the empty counter, your hand, your face) cover what
+// usually sits in front of the camera. The screens use it too, to say how
+// many are still needed.
+export const MIN_NOTHING_PHOTOS = 2;
 
 // The Snap choices: the best 3 products, and how sure Sarry is
 export type SnapChoice = {
@@ -820,10 +828,13 @@ async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: Embedde
   // product: it's nothing to sell, so no "sure", no auto-sell
   const nothing = nothingScore !== null && first < nothingScore + NOTHING_LEAD;
   // Selling WITHOUT asking needs "Not an item" photos (the empty counter, a
-  // hand) to compare with. Without them a hand or a face can look "sure"
-  // (Mikkei, 2026-11-05: Snap sold things it shouldn't), so Snap only shows
-  // its choices then (canSellItself, just below).
-  const canSellItself = nothingScore !== null;
+  // hand, a face) to compare with. Without them a hand or a face can look
+  // "sure" (Mikkei, 2026-11-05: Snap sold things it shouldn't), so Snap only
+  // shows its choices then. Since 2026-11-10 ONE photo is not enough either:
+  // it needs at least MIN_NOTHING_PHOTOS. The matches don't say how many
+  // photos there are (they may be averaged votes), so ask the database.
+  const nothingPhotoCount = await countNothingPhotos(db);
+  const canSellItself = nothingScore !== null && nothingPhotoCount >= MIN_NOTHING_PHOTOS;
   return {
     choices: choices,
     sure: !nothing && choices.length > 0 && first >= tuning.sure,

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import Sheet from "@/components/Sheet";
 import { setSetting } from "@/db";
+import { MIN_NOTHING_PHOTOS } from "@/snap";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -15,7 +16,7 @@ type SnapModeSheetProps = {
   visible: boolean;
   handsFree: boolean;
   sellsItself: boolean; // the switch "Sell items Snap knows without asking"
-  hasNothingPhotos: boolean; // without one, Snap asks first anyway
+  hasNothingPhotos: boolean; // enough "Not an item" photos (MIN_NOTHING_PHOTOS)? Without them, Snap asks first anyway
   onHandsFree: (on: boolean) => void;
   onSellsItself: (on: boolean) => void;
   onClose: () => void;
@@ -37,12 +38,12 @@ export default function SnapModeSheet(props: SnapModeSheetProps) {
     setSetting(db, "snap_sells_itself", on ? "1" : "0").catch((error) => console.log("Couldn't save:", error));
   }
 
-  // What really happens: "sells by itself" also needs a Not an item photo
+  // What really happens: "sells by itself" also needs enough Not an item photos
   let sellText = t("snap.modeAsks");
   if (props.sellsItself && props.hasNothingPhotos) {
     sellText = t("snap.modeSells");
   } else if (props.sellsItself) {
-    sellText = t("snap.modeAsksNoNothing");
+    sellText = t("snap.modeAsksNoNothing", { min: MIN_NOTHING_PHOTOS });
   }
 
   return (

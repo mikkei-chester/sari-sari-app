@@ -63,6 +63,7 @@ import {
   scoresNote,
   SnapResult,
   snapNeedsDevBuild,
+  MIN_NOTHING_PHOTOS,
 } from "@/snap";
 // The live camera, if this build has it (null = the older BarcodeScanner)
 import { LiveScanner } from "@/liveCamera";
@@ -145,7 +146,7 @@ export default function CounterMode() {
   // Settings → "Hands-free Snap" (on unless turned off), and its watcher
   const [handsFree, setHandsFree] = useState(false);
   const [snapModeOpen, setSnapModeOpen] = useState(false); // the Snap switches (tap the message pill)
-  const [nothingCount, setNothingCount] = useState(0); // "Not an item" photos (Snap asks first without one)
+  const [nothingCount, setNothingCount] = useState(0); // "Not an item" photos (Snap asks first with fewer than MIN_NOTHING_PHOTOS)
   const [snapLooking, setSnapLooking] = useState(false); // a Snap is being read (shimmer + hourglass)
   // Show the Snap details (scores, light, speed) under the camera? (testing)
   const [showDetails, setShowDetails] = useState(false);
@@ -840,7 +841,7 @@ export default function CounterMode() {
         visible={snapModeOpen}
         handsFree={handsFree}
         sellsItself={snapAuto}
-        hasNothingPhotos={nothingCount > 0}
+        hasNothingPhotos={nothingCount >= MIN_NOTHING_PHOTOS}
         onHandsFree={setHandsFree}
         onSellsItself={setSnapAuto}
         onClose={() => setSnapModeOpen(false)}

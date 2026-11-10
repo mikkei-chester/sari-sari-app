@@ -8,7 +8,7 @@ import SarryIcon from "@/components/SarryIcon";
 import { addNothingPhoto, deleteNothingPhoto, getNothingPhotos, NothingPhoto } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { photoUri, takeProductPhoto } from "@/photos";
-import { saveNothingEmbedding, snapNeedsDevBuild } from "@/snap";
+import { MIN_NOTHING_PHOTOS, saveNothingEmbedding, snapNeedsDevBuild } from "@/snap";
 import { fonts, radius } from "@/theme";
 import { showUndo } from "@/undo";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -20,7 +20,7 @@ const NOTHING_MAX = 8;
 // hand, a face). A view that looks more like these than like any product
 // is never sold. Same look as SnapPhotosCard.
 // onCount: told how many photos there are after each change (Settings
-// uses it: Snap only sells by itself once there's at least one)
+// uses it: Snap only sells by itself once there are MIN_NOTHING_PHOTOS)
 export default function NothingPhotosCard(props: { style?: StyleProp<ViewStyle>; onCount?: (count: number) => void }) {
   const { font } = useTheme();
   const styles = useStyles(makeStyles);
@@ -79,7 +79,7 @@ export default function NothingPhotosCard(props: { style?: StyleProp<ViewStyle>;
   return (
     <Card style={props.style}>
       <Text style={styles.title}>{t("snapNothing.title", { count: photos.length, max: NOTHING_MAX })}</Text>
-      <Text style={styles.small}>{t("snapNothing.hint")}</Text>
+      <Text style={styles.small}>{t("snapNothing.hint", { min: MIN_NOTHING_PHOTOS })}</Text>
       <View style={styles.row}>
         {photos.map((photo) => (
           <Pressable

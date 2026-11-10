@@ -3012,6 +3012,15 @@ export async function getNothingPhotos(db: SQLiteDatabase): Promise<NothingPhoto
   return await db.getAllAsync<NothingPhoto>("SELECT id, file, embedding FROM snap_nothing ORDER BY id");
 }
 
+// How many "Not an item" photos there are (only counts them, so it's quick)
+export async function countNothingPhotos(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ count: number }>("SELECT COUNT(*) AS count FROM snap_nothing");
+  if (row === null) {
+    return 0;
+  }
+  return row.count;
+}
+
 // Gives back the new photo's id
 export async function addNothingPhoto(db: SQLiteDatabase, file: string): Promise<number> {
   const result = await db.runAsync("INSERT INTO snap_nothing (file) VALUES (?)", file);

@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import Card from "@/components/Card";
 import NothingPhotosCard from "@/components/NothingPhotosCard";
 import { getSetting, setSetting } from "@/db";
-import { snapNeedsDevBuild } from "@/snap";
+import { MIN_NOTHING_PHOTOS, snapNeedsDevBuild } from "@/snap";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -64,10 +64,13 @@ export default function SnapSettingsScreen() {
           <View style={styles.switchText}>
             <Text style={styles.switchTitle}>{t("settings.snapAuto")}</Text>
             <Text style={styles.note}>{t("settings.snapAutoHint")}</Text>
-            {/* On, but nothing to compare a hand or the counter with yet:
-                Snap keeps asking until there's a "Not an item" photo */}
-            {snapAuto && nothingCount === 0 ? (
-              <Text style={[styles.note, { color: colors.orange }]}>{t("settings.snapAutoNeedsNothing")}</Text>
+            {/* On, but too few photos to compare a hand or the counter with:
+                Snap keeps asking until there are MIN_NOTHING_PHOTOS "Not an
+                item" photos. Hidden while not counted yet (null). */}
+            {snapAuto && nothingCount !== null && nothingCount < MIN_NOTHING_PHOTOS ? (
+              <Text style={[styles.note, { color: colors.orange }]}>
+                {t("settings.snapAutoNeedsNothing", { min: MIN_NOTHING_PHOTOS })}
+              </Text>
             ) : null}
           </View>
           <Switch

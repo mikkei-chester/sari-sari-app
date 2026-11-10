@@ -49,6 +49,7 @@ import {
   scoresNote,
   SnapResult,
   snapNeedsDevBuild,
+  MIN_NOTHING_PHOTOS,
 } from "@/snap";
 // The live camera, if this build has it (null = the older BarcodeScanner)
 import { LiveScanner } from "@/liveCamera";
@@ -166,7 +167,7 @@ export default function SellScreen() {
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
   // Settings → "Snap sells by itself when sure" (on unless turned off)
   const [snapAuto, setSnapAuto] = useState(true);
-  // How many "Not an item" photos there are (Snap asks first without one)
+  // How many "Not an item" photos there are (Snap asks first with fewer than MIN_NOTHING_PHOTOS)
   const [nothingCount, setNothingCount] = useState(0);
   // The sheet from the message pill's Snap switches
   const [snapModeOpen, setSnapModeOpen] = useState(false);
@@ -211,7 +212,7 @@ export default function SellScreen() {
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
-    // Without a "Not an item" photo Snap asks first (the Snap switches say so)
+    // With too few "Not an item" photos Snap asks first (the Snap switches say so)
     getNothingPhotos(db)
       .then((photos) => setNothingCount(photos.length))
       .catch((error) => console.log("Couldn't count the Not an item photos:", error));
@@ -963,8 +964,9 @@ export default function SellScreen() {
   } else if (showSnapMode && message === t("price.scanHint")) {
     shownMessage = handsFree ? t("snap.hintPriceLooking") : t("snap.hintPriceTap");
   }
-  // Snap really sells by itself only with the switch on AND a Not an item photo
-  const sellsItself = snapAuto && nothingCount > 0;
+  // Snap really sells by itself only with the switch on AND enough Not an item photos
+  const hasNothingPhotos = nothingCount >= MIN_NOTHING_PHOTOS;
+  const sellsItself = snapAuto && hasNothingPhotos;
 
   // One line under Snap's best guess about learning it (or null)
   function snapHint(result: SnapResult): string | null {
@@ -974,7 +976,7 @@ export default function SellScreen() {
     const best = result.choices[0].product;
     const picks = snapPicks(best.id);
     if (picks >= EARN_PICKS) {
-      return nothingCount === 0 ? t("snap.knowsNeedsNothing") : null;
+      return hasNothingPhotos ? null : t("snap.knowsNeedsNothing", { min: MIN_NOTHING_PHOTOS });
     }
     return `${pickDots(picks)}  ${t("snap.oneMore", { count: EARN_PICKS - picks, name: best.name })}`;
   }
@@ -1060,7 +1062,7 @@ export default function SellScreen() {
         visible={snapModeOpen}
         handsFree={handsFree}
         sellsItself={snapAuto}
-        hasNothingPhotos={nothingCount > 0}
+        hasNothingPhotos={hasNothingPhotos}
         onHandsFree={setHandsFree}
         onSellsItself={setSnapAuto}
         onClose={() => setSnapModeOpen(false)}
