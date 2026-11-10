@@ -356,6 +356,8 @@ export const en = {
     title: "Sarry · Today",
     sold: "{{count}} sold",
     sold_one: "1 sold",
+    noSales: "No sales yet",
+    updated: "Updated {{time}}",
     low: "{{count}} low on stock",
     low_one: "1 low on stock",
     lowNone: "Stock is fine",

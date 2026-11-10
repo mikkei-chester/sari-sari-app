@@ -13,6 +13,7 @@ Made from the Roadmap, dev logs 2026-11-02 to 11-10 and open bugs. Older unticke
 - [ ] **now** Widget on the home screen, Sarry open: resize the widget 3 times, wait a minute, then Add Product (3 steps, with Snap photos) → Save. It saves, the Snap photos are there, no "Couldn't save ... prepareAsync NullPointerException". Then sell a few items fast. [[Couldn't save - NativeDatabase.prepareAsync NullPointerException]]
 - [ ] **now** Shopping list → add a new item through Add → the list row ticks as stocked.
 - [ ] **NEW** Widget "Sarry today" (say Sarry or Sarry Dev): shows today's sales, items sold, low stock. If you see the fallback card with error text, screenshot it. Buttons open this Sarry, Hide money hides the amounts, it updates after a sale. [[Widget placed but blank]] [[Home screen widget]]
+- [ ] **now** Widget polish (works in the current Sarry Dev, reload JS then leave Sarry): Sarry's face by the title, "Updated" time, bigger money, "No sales yet" before the first sale, 48 px buttons with scan / notebook icons on white discs, Utang words easy to read in dark. Screenshot light + dark. [[Widget polish and more widgets]]
 
 ## 1. Data safety
 - [ ] **now** Tap one product card 10 times fast → stock down exactly 10, 10 sales in Receipts, no error. Double tap Sell 1 pack → one pack sold. [[2026-11-09]]
