@@ -354,6 +354,9 @@ export const en = {
   // The home screen widget (src/widget/SarryWidget.tsx)
   widget: {
     title: "Sarry · Today",
+    titleSmall: "Today", // the 2x2 widget
+    top: "Top today", // today's best sellers, when the widget is tall enough
+    topTimes: "×{{count}}",
     sold: "{{count}} sold",
     sold_one: "1 sold",
     noSales: "No sales yet",
@@ -452,6 +455,7 @@ export const en = {
     scanToPay: "Scan to pay {{amount}} · ask for the reference number",
     noQr: "No QR saved yet: More → GCash / Maya QR",
     couldntSaveMethod: "Couldn't save the payment method",
+    couldntSaveCash: "Couldn't save the cash amount",
     couldntShare: "Couldn't share",
     savedWhere: "Saved in More → Receipts",
   },
@@ -938,8 +942,15 @@ export const en = {
     accuracyHint: "Each photo is hidden in turn: do the other photos still pick the right item? Red lines = mixed up: add clearer photos of those items.",
     mixed: "Mixed with each item's average look: {{right}} of {{tested}} ({{percent}}%)",
     calibrateTitle: "Calibrate",
-    tuningNow: "Snap uses now: sure from {{sure}}, clear at {{score}} with a lead of {{lead}} ({{way}}).",
-    tuningSuggested: "From your photos: sure from {{sure}}, clear at {{score}} with a lead of {{lead}} ({{way}})",
+    tuningNow:
+      "Snap uses now: sure from {{sure}}, clear at {{score}} with a lead of {{lead}} ({{way}}). Must beat Not an item by {{nothing}}; a tap sells with a lead of {{tap}}, hands-free a known item needs {{known}}.",
+    tuningSuggested: "From your photos: sure from {{sure}}, clear at {{score}} with a lead of {{lead}} ({{way}}), beat Not an item by {{nothing}}",
+    trustTitle: "Photo check",
+    trustCounts:
+      "Learned photos left out: {{learned}} (they look like another item or like Not an item). Your own photos to check: {{own}}. Photos Snap can't read: {{broken}}.",
+    nothingCheck:
+      "Not an item: the closest an empty view came to an item was {{closest}} ahead, so items must beat it by {{lead}}. That would ask instead of sell for {{blocked}} of {{tested}} item photos.",
+    nothingNeedMore: "Add at least {{count}} Not an item photos (counter, hand, face) to work out that margin.",
     calibrateHint: "Worked out so a wrong item almost never wins. Run the test again after adding photos.",
     calibrateNeedMore: "Add at least 2 photos of 2 or more items to calibrate.",
     useThese: "Use these numbers",
@@ -1139,6 +1150,8 @@ export const en = {
     total: "TOTAL",
     paidBy: "Paid by",
     utangOf: "On {{name}}'s utang",
+    cash: "Cash",
+    change: "Change",
     utangBadge: "Utang",
     daysChip: "{{count}} days",
     daysChip_one: "1 day",
@@ -1929,6 +1942,9 @@ export const en = {
     paidGcash: "Paid by GCash",
     paidMaya: "Paid by Maya",
     utangPaidCash: "Utang paid back (cash)",
+    handedOver: "Customers handed over",
+    sukliBack: "Sukli given back",
+    ofReceipts: "{{n}} of {{m}} receipts",
     expensesDrawer: "Expenses from drawer",
     tubo: "Tubo",
     profit: "Profit on sales",

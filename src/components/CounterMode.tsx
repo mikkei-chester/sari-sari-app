@@ -36,6 +36,7 @@ import {
   Product,
   saveReceipt,
   sell,
+  setReceiptCashGiven,
   undoSale,
 } from "@/db";
 import { cardShadow, fonts, formatPeso, minTap, radius } from "@/theme";
@@ -128,6 +129,11 @@ export default function CounterMode() {
   const [pickerOpen, setPickerOpen] = useState(false);
   // The change calculator sheet (cash only)
   const [sukliOpen, setSukliOpen] = useState(false);
+  // The cash typed in the Sukli sheet. The receipt doesn't exist yet, so it waits
+  // here (null = nothing entered) until Next customer saves the receipt.
+  const [sukliGiven, setSukliGiven] = useState<number | null>(null);
+  // The cash amount the receipt was saved with, so the receipt screen shows it too
+  const [receiptCashGiven, setReceiptCashGivenState] = useState<number | null>(null);
   // The receipt shown after "Next customer": the saved receipt, its time,
   // and a COPY of the basket (the list itself is cleared for the next one)
   const [receiptId, setReceiptId] = useState<number | null>(null);
@@ -589,7 +595,23 @@ export default function CounterMode() {
     savingRef.current = false;
   }
 
-  // Save this customer's basket as a receipt (with how they paid), then start over
+  // Save the cash from the Sukli sheet on a receipt that is already saved.
+  // Only for Cash, and only if it covers the total (the cart may have grown
+  // after it was typed). Returns the amount saved, or null if none was saved.
+  // A failure here must not lose the receipt, so it has its own try/catch.
+  async function saveSukliCash(receiptId: number): Promise<number | null> {
+    if (method !== "cash" || sukliGiven === null || sukliGiven < total) {
+      return null;
+    }
+    try {
+      await setReceiptCashGiven(db, receiptId, sukliGiven);
+      return sukliGiven;
+    } catch (cashError) {
+      sarryAlert(t("receipt.couldntSaveCash"), String(cashError));
+      return null;
+    }
+  }
+
   // Save this basket as a receipt and SHOW it; the counter starts over
   // when the receipt's "Next customer" is tapped (startOver)
   async function handleNext() {
@@ -602,7 +624,17 @@ export default function CounterMode() {
     }
     savingRef.current = true;
     try {
+      // 1) Save the receipt FIRST. `await` waits for the database, and only then
+      //    do we have the receipt's id (id is the number of the new receipt).
       const id = await saveReceipt(db, items.map((item) => item.saleId), method);
+
+      // 2) With the id, save the cash from the Sukli sheet. Only for Cash, and only
+      //    if it covers the total (the cart may have grown after it was typed).
+      //    Otherwise null = no cash saved. A failure here must not lose the
+      //    receipt (already saved), so it has its own try/catch.
+      const cashToSave = await saveSukliCash(id);
+      setReceiptCashGivenState(cashToSave);
+
       // Same name twice → one line with the counts added up
       const lines: ReceiptLine[] = [];
       for (const item of items) {
@@ -628,6 +660,8 @@ export default function CounterMode() {
   // The receipt's "Next customer": close it and clear the counter
   function startOver() {
     setReceiptId(null);
+    setSukliGiven(null);
+    setReceiptCashGivenState(null);
     setItems([]);
     setLastProduct(null);
     setMethod("cash");
@@ -692,7 +726,8 @@ export default function CounterMode() {
   // "Sold": keep them, saved as one receipt with the chosen payment, then leave
   async function saveAndLeave() {
     try {
-      await saveReceipt(db, items.map((item) => item.saleId), method);
+      const id = await saveReceipt(db, items.map((item) => item.saleId), method);
+      await saveSukliCash(id);
     } catch (error) {
       sarryAlert(t("scanSell.couldntSaveReceipt"), String(error));
       return;
@@ -990,7 +1025,7 @@ export default function CounterMode() {
         onConfirm={handlePicked}
       />
       <Sheet visible={sukliOpen} title={t("counter.sukliTitle")} onClose={() => setSukliOpen(false)}>
-        <ChangeCalculator total={total} />
+        <ChangeCalculator total={total} onGivenChange={setSukliGiven} initialGiven={sukliGiven} />
         <Button
           title={t("counter.next")}
           mIcon="done-all"
@@ -1011,6 +1046,7 @@ export default function CounterMode() {
         lines={receiptLines}
         total={receiptTotal}
         startMethod={receiptMethod}
+        startCashGiven={receiptCashGiven}
         doneLabel={t("counter.next")}
         note={t("receipt.savedWhere")}
         onDone={startOver}

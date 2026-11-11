@@ -2,6 +2,7 @@
 // Screens call these functions instead of writing SQL themselves.
 import { SQLiteDatabase } from "expo-sqlite";
 
+import { snapLibraryChanged } from "@/snapLibraryVersion";
 import { localDayStartUtc, periodStartUtc } from "@/dateBounds";
 import { findUnpaidEntries } from "@/utang";
 import { moneyMoves, ServiceKind, ServiceWallet } from "@/services";
@@ -352,6 +353,13 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     await db.execAsync("ALTER TABLE shopping_list ADD COLUMN by_pack INTEGER NOT NULL DEFAULT 0");
   }
 
+  // 2026-11-10: receipts.cash_given = the cash the customer handed over (from
+  // Sukli). NULL = not entered. The change is worked out: cash_given - total.
+  const receiptCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(receipts)");
+  if (!receiptCols.some((column) => column.name === "cash_given")) {
+    await db.execAsync("ALTER TABLE receipts ADD COLUMN cash_given REAL");
+  }
+
   // v11: customers.phone (for SMS reminders) and customers.utang_limit
   // (warn before their utang goes over it). NULL = not set.
   const customerCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(customers)");
@@ -649,6 +657,7 @@ export async function deleteAllProducts(db: SQLiteDatabase) {
     // The streak's record came from those sales
     await db.runAsync("DELETE FROM settings WHERE key IN ('streak_record', 'streak_asked')");
   });
+  snapLibraryChanged(); // the Snap photos went with the products
 }
 
 // Save a new photo for a product (the Catalogue's "Take photo" button).
@@ -666,6 +675,7 @@ export async function setProductPhoto(db: SQLiteDatabase, id: number, photo: str
 // old sales and restocks still point at a real product (see vault decision).
 export async function archiveProduct(db: SQLiteDatabase, id: number) {
   await db.runAsync("UPDATE products SET archived = 1 WHERE id = ?", id);
+  snapLibraryChanged(); // Snap stops comparing with its photos
 }
 
 // Removed (archived) products, A to Z.
@@ -679,6 +689,7 @@ export async function getArchivedProducts(db: SQLiteDatabase): Promise<Product[]
 // Bring a removed product back into the lists.
 export async function unarchiveProduct(db: SQLiteDatabase, id: number) {
   await db.runAsync("UPDATE products SET archived = 0 WHERE id = ?", id);
+  snapLibraryChanged(); // Snap compares with its photos again
 }
 
 // Sell some pieces: lower the stock and record the sale.
@@ -2763,6 +2774,7 @@ export type Receipt = {
   customerId: number | null; // the same customer's id (null = paid)
   total: number;
   pieces: number;
+  cashGiven: number | null; // cash handed over (null = not entered)
 };
 
 // One line on a receipt: the same product at the same price, added up
@@ -2812,7 +2824,65 @@ export async function changeReceiptMethod(db: SQLiteDatabase, receiptId: number,
   await db.withTransactionAsync(async () => {
     await db.runAsync("UPDATE receipts SET method = ? WHERE id = ?", method, receiptId);
     await db.runAsync("UPDATE sales SET method = ? WHERE receipt_id = ?", method, receiptId);
+    // Cash given only makes sense for cash
+    if (method !== "cash") {
+      await db.runAsync("UPDATE receipts SET cash_given = NULL WHERE id = ?", receiptId);
+    }
   });
+}
+
+// Save how much cash the customer gave (null = clear it, e.g. when the
+// payment is changed to GCash)
+export async function setReceiptCashGiven(db: SQLiteDatabase, receiptId: number, cashGiven: number | null) {
+  await db.runAsync("UPDATE receipts SET cash_given = ? WHERE id = ?", cashGiven, receiptId);
+}
+
+// The sukli numbers of ONE day, shown as two quiet lines under Cash sales.
+// Only for looking: it never changes the expected cash.
+export type DaySukliSummary = {
+  handedOver: number; // total cash the customers handed over (receipts that saved it)
+  sukliBack: number; // total sukli given back on those receipts
+  withCash: number; // N: cash receipts that saved how much the customer gave
+  cashReceipts: number; // M: all cash receipts of the day
+};
+
+// `day` is a local date like "2026-11-05" (same as getDayDrawerBreakdown)
+export async function getDaySukliSummary(db: SQLiteDatabase, day: string): Promise<DaySukliSummary> {
+  // One row per receipt: its total (from its sales) and the cash given.
+  // A voided receipt is deleted, so it is not here. A receipt put on
+  // utang (customer_id set) is not a cash sale, so it is skipped too.
+  const row = await db.getFirstAsync<{
+    handed: number | null;
+    sukli: number | null;
+    with_cash: number | null;
+    all_cash: number | null;
+  }>(
+    `SELECT SUM(cash_given) AS handed,
+            SUM(CASE WHEN cash_given IS NOT NULL AND cash_given > total
+                     THEN cash_given - total ELSE 0 END) AS sukli,
+            SUM(CASE WHEN cash_given IS NOT NULL THEN 1 ELSE 0 END) AS with_cash,
+            COUNT(*) AS all_cash
+     FROM (
+       SELECT receipts.cash_given AS cash_given,
+              SUM(sales.quantity * sales.price_each) AS total
+       FROM receipts
+       JOIN sales ON sales.receipt_id = receipts.id
+       WHERE receipts.method = 'cash'
+         AND receipts.customer_id IS NULL
+         AND date(receipts.created_at, 'localtime') = ?
+       GROUP BY receipts.id
+     )`,
+    day
+  );
+  if (row === null) {
+    return { handedOver: 0, sukliBack: 0, withCash: 0, cashReceipts: 0 };
+  }
+  return {
+    handedOver: Math.round((row.handed ?? 0) * 100) / 100,
+    sukliBack: Math.round((row.sukli ?? 0) * 100) / 100,
+    withCash: row.with_cash ?? 0,
+    cashReceipts: row.all_cash ?? 0,
+  };
 }
 
 // The receipts of the last `days` days, newest first, with their totals
@@ -2826,9 +2896,11 @@ export async function getReceipts(db: SQLiteDatabase, days: number): Promise<Rec
     customer_id: number | null;
     total: number;
     pieces: number;
+    cash_given: number | null;
   }>(
     `SELECT receipts.id, datetime(receipts.created_at, 'localtime') AS at,
             receipts.method, customers.name AS customer_name, receipts.customer_id,
+            receipts.cash_given,
             SUM(sales.quantity * sales.price_each) AS total,
             SUM(sales.quantity) AS pieces
      FROM receipts
@@ -2848,6 +2920,7 @@ export async function getReceipts(db: SQLiteDatabase, days: number): Promise<Rec
     customerId: row.customer_id,
     total: Math.round(row.total * 100) / 100,
     pieces: row.pieces,
+    cashGiven: row.cash_given,
   }));
 }
 
@@ -2953,6 +3026,7 @@ export async function addSnapPhoto(
     file,
     learned ? 1 : 0
   );
+  snapLibraryChanged();
   return result.lastInsertRowId;
 }
 
@@ -2987,16 +3061,37 @@ export type SnapPhotoForMatching = {
   id: number;
   productId: number;
   file: string;
+  learned: number; // 1 = Snap kept it after a sale, 0 = taken by the owner (SQLite has no booleans)
   embedding: Uint8Array | null; // SQLite gives a BLOB back as bytes
 };
 
 export async function getSnapPhotosForMatching(db: SQLiteDatabase): Promise<SnapPhotoForMatching[]> {
   return await db.getAllAsync<SnapPhotoForMatching>(
     `SELECT snap_photos.id AS id, snap_photos.product_id AS productId,
-            snap_photos.file AS file, snap_photos.embedding AS embedding
+            snap_photos.file AS file, snap_photos.learned AS learned,
+            snap_photos.embedding AS embedding
      FROM snap_photos
      JOIN products ON products.id = snap_photos.product_id
      WHERE products.archived = 0`
+  );
+}
+
+// A cheap "fingerprint" of what Snap compares with: how many Snap photos of
+// products in use (and the newest id), and the same for "Not an item" photos.
+// No BLOBs are read, so it is quick. Snap asks now and then (every few
+// seconds, not every frame) to notice a change nobody announced.
+export async function getSnapLibrarySignature(db: SQLiteDatabase): Promise<string> {
+  const photos = await db.getFirstAsync<{ count: number; newest: number | null }>(
+    `SELECT COUNT(*) AS count, MAX(snap_photos.id) AS newest
+     FROM snap_photos
+     JOIN products ON products.id = snap_photos.product_id
+     WHERE products.archived = 0`
+  );
+  const nothing = await db.getFirstAsync<{ count: number; newest: number | null }>(
+    "SELECT COUNT(*) AS count, MAX(id) AS newest FROM snap_nothing"
+  );
+  return (
+    (photos?.count ?? 0) + "/" + (photos?.newest ?? 0) + "/" + (nothing?.count ?? 0) + "/" + (nothing?.newest ?? 0)
   );
 }
 
@@ -3024,6 +3119,7 @@ export async function countNothingPhotos(db: SQLiteDatabase): Promise<number> {
 // Gives back the new photo's id
 export async function addNothingPhoto(db: SQLiteDatabase, file: string): Promise<number> {
   const result = await db.runAsync("INSERT INTO snap_nothing (file) VALUES (?)", file);
+  snapLibraryChanged();
   return result.lastInsertRowId;
 }
 
@@ -3067,11 +3163,13 @@ export async function setSnapTrust(db: SQLiteDatabase, productId: number, rightP
 // Removes the row only. The file stays, so Undo can put the row back.
 export async function deleteNothingPhoto(db: SQLiteDatabase, id: number) {
   await db.runAsync("DELETE FROM snap_nothing WHERE id = ?", id);
+  snapLibraryChanged();
 }
 
 // Removes the row only. The file stays, so Undo can put the row back.
 export async function deleteSnapPhoto(db: SQLiteDatabase, id: number) {
   await db.runAsync("DELETE FROM snap_photos WHERE id = ?", id);
+  snapLibraryChanged();
 }
 
 // How many reference photos each product has: { 12: 3, 15: 1 }.
@@ -3090,14 +3188,17 @@ export async function getSnapPhotoCounts(db: SQLiteDatabase): Promise<Record<num
 // Every Snap photo of products still in use, with the product's name
 // (Snap test screen, and later the Snap button)
 export type SnapPhotoWithProduct = {
+  id: number;
   productId: number;
   productName: string;
   file: string;
+  learned: number; // 1 = Snap kept it after a sale, 0 = taken by the owner
 };
 
 export async function getAllSnapPhotos(db: SQLiteDatabase): Promise<SnapPhotoWithProduct[]> {
   return await db.getAllAsync<SnapPhotoWithProduct>(
-    `SELECT snap_photos.product_id AS productId, products.name AS productName, snap_photos.file AS file
+    `SELECT snap_photos.id AS id, snap_photos.product_id AS productId, products.name AS productName,
+            snap_photos.file AS file, snap_photos.learned AS learned
      FROM snap_photos
      JOIN products ON products.id = snap_photos.product_id
      WHERE products.archived = 0
@@ -3170,6 +3271,7 @@ export async function removeTestProducts(db: SQLiteDatabase) {
     }
     await db.runAsync("DELETE FROM products WHERE other_names = ?", TEST_PRODUCT_MARK);
   });
+  snapLibraryChanged();
 }
 
 // Read several settings in ONE query. Keys never saved are simply missing

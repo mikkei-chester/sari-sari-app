@@ -5,9 +5,9 @@
 import { FlexWidget, TextWidget, WidgetRepresentation } from "react-native-android-widget";
 
 import i18n from "@/i18n";
-import { darkColors, formatPeso, lightColors } from "@/theme";
+import { darkColors, lightColors } from "@/theme";
 import { WidgetData } from "@/widget/widgetData";
-import { Colors, customerLink, hex, IconDisc, LINKS } from "@/widget/widgetParts";
+import { Colors, customerLink, hex, IconDisc, LINKS, lowStockColor, widgetMoney } from "@/widget/widgetParts";
 
 // The smaller home screen widgets (the main one is SarryWidget.tsx):
 //   Quick scan     one big green button: Scan to sell
@@ -101,16 +101,18 @@ function LowStock(props: { data: WidgetData; colors: Colors; dark: boolean; heig
       clickActionData={{ uri: LINKS.lowStock }}
       style={{ ...cardStyle(colors), flexDirection: "column", flexGap: 4 }}
     >
-      {/* The low stock box + "Low stock · 3" */}
+      {/* The low stock box + "Low stock · 3" in amber (the same low-stock
+          color as the Today widget) */}
       <FlexWidget style={{ flexDirection: "row", alignItems: "center", flexGap: 8, width: "match_parent" }}>
-        <IconDisc icon="low-stock" size={26} background={colors.redBg} dark={props.dark} />
+        <IconDisc icon="low-stock" size={26} background={colors.yellowBg} dark={props.dark} />
         <TextWidget
           text={t("widget.lowTitle", { count: data.lowCount })}
-          style={{ fontSize: 13, color: hex(colors.textSoft), fontWeight: "600" }}
+          style={{ fontSize: 13, color: hex(lowStockColor(colors, props.dark)), fontWeight: "700" }}
         />
       </FlexWidget>
 
-      {/* One row per item: the name, then "2 left" in red (words AND color) */}
+      {/* One row per item: the name, then "2 left" in amber or "Sold out" in
+          red (words AND color: low = amber, nothing left = red) */}
       {data.lowItems.slice(0, shown).map((item, index) => (
         <FlexWidget
           key={index}
@@ -123,7 +125,12 @@ function LowStock(props: { data: WidgetData; colors: Colors; dark: boolean; heig
           </FlexWidget>
           <TextWidget
             text={item.stock <= 0 ? t("widget.lowSoldOut") : t("widget.lowLeft", { count: item.stock })}
-            style={{ fontSize: 13, color: hex(colors.red), fontWeight: "600", marginLeft: 8 }}
+            style={{
+              fontSize: 13,
+              color: hex(item.stock <= 0 ? colors.red : lowStockColor(colors, props.dark)),
+              fontWeight: "600",
+              marginLeft: 8,
+            }}
             maxLines={1}
           />
         </FlexWidget>
@@ -158,7 +165,7 @@ function Utang(props: { data: WidgetData; colors: Colors; dark: boolean }) {
     );
   }
 
-  const totalText = data.hideMoney ? "₱•••" : formatPeso(data.utangTotal);
+  const totalText = widgetMoney(data.utangTotal, data.hideMoney);
 
   return (
     <FlexWidget
@@ -193,7 +200,7 @@ function Utang(props: { data: WidgetData; colors: Colors; dark: boolean }) {
             truncate="END"
           />
           <TextWidget
-            text={formatPeso(data.topDebtor.balance)}
+            text={widgetMoney(data.topDebtor.balance, false)}
             style={{ fontSize: 15, color: hex(amountColor), fontWeight: "700" }}
             maxLines={1}
           />

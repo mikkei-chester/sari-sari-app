@@ -15,9 +15,12 @@ import {
   embedPhoto,
   loadSnapModel,
   loadSnapTuning,
+  MIN_NOTHING_PHOTOS,
   productScore,
   saveSnapTuning,
   similarity,
+  SnapTrustReport,
+  snapTrustReport,
   SnapTuning,
   snapNeedsDevBuild,
 } from "@/snap";
@@ -81,6 +84,10 @@ export default function SnapTestScreen() {
   const [tuningNow, setTuningNow] = useState<SnapTuning>(currentTuning());
   const [suggested, setSuggested] = useState<SnapTuning | null>(null);
   const [guesses, setGuesses] = useState<Guess[]>([]);
+  // The photo trust check (doubtful / broken photos) and the "Not an item"
+  // margin Calibrate worked out (null = not enough "Not an item" photos)
+  const [trust, setTrust] = useState<SnapTrustReport | null>(null);
+  const [nothingCheck, setNothingCheck] = useState<NothingCheck | null>(null);
 
   // Read every Snap photo with the model, then compare them all
   async function runTest() {
@@ -94,7 +101,20 @@ export default function SnapTestScreen() {
       setTuningNow(currentTuning());
       const loadMs = Date.now() - loadStart;
 
-      const photos = await getAllSnapPhotos(db);
+      // The trust check: learned photos that look more like another item
+      // or like "Not an item" are left out of matching, so Calibrate leaves
+      // them out too (it should tune on the photos Snap really uses)
+      const report = await snapTrustReport(db);
+      setTrust(report);
+      const leftOut = new Set<number>();
+      for (const check of report.photos) {
+        if (check.learned && check.doubt !== "none") {
+          leftOut.add(check.photoId);
+        }
+      }
+
+      const allPhotos = await getAllSnapPhotos(db);
+      const photos = allPhotos.filter((photo) => !leftOut.has(photo.id));
       const list: Embedded[] = [];
       const readStart = Date.now();
       for (const photo of photos) {
@@ -111,7 +131,10 @@ export default function SnapTestScreen() {
       setMixedAccuracy(mixed);
       // Calibrate with whichever way of scoring got more right
       const better = mixed.right > plain.right ? mixed : plain;
-      setSuggested(better.tested >= 4 ? calibrate(better.photos, mixed.right > plain.right) : null);
+      const useMixed = mixed.right > plain.right;
+      const check = checkNothing(list, report.nothing, useMixed);
+      setNothingCheck(check);
+      setSuggested(better.tested >= 4 ? calibrate(better.photos, useMixed, currentTuning(), check) : null);
       setTiming(t("snapTest.timing", { load: loadMs, count: photos.length, each: perPhotoMs }));
     } catch (error) {
       sarryAlert(t("snapTest.failed"), String(error));
@@ -196,6 +219,30 @@ export default function SnapTestScreen() {
               {mistake}
             </Text>
           ))}
+        </Card>
+      ) : null}
+
+      {/* Photo trust: which photos Snap doubts, and the "Not an item" margin */}
+      {trust !== null ? (
+        <Card style={styles.card}>
+          <Text style={styles.title}>{t("snapTest.trustTitle")}</Text>
+          <Text style={styles.small}>
+            {t("snapTest.trustCounts", {
+              learned: trust.learnedLeftOut,
+              own: trust.ownToCheck,
+              broken: trust.broken,
+            })}
+          </Text>
+          <Text style={styles.small}>
+            {nothingCheck !== null
+              ? t("snapTest.nothingCheck", {
+                  closest: nothingCheck.closestNothingLead.toFixed(2),
+                  lead: nothingCheck.suggested.toFixed(2),
+                  blocked: nothingCheck.blocked,
+                  tested: nothingCheck.tested,
+                })
+              : t("snapTest.nothingNeedMore", { count: MIN_NOTHING_PHOTOS })}
+          </Text>
         </Card>
       ) : null}
 
@@ -345,7 +392,11 @@ function testAccuracy(list: Embedded[], mixAverage: boolean): Accuracy {
 // - autoLead: bigger than the biggest lead a wrong product ever had, so a
 //   "clear winner" was never wrong in these photos.
 // - autoScore: a bit above the sure line.
-function calibrate(photos: TestedPhoto[], mixAverage: boolean): SnapTuning {
+// - nothingLead: from checkNothing (below) when there are enough "Not an
+//   item" photos, else kept as it is (`now`).
+// - tapLead, knownLead: NOT worked out here, kept as they are (`now`). The
+//   Sarry Dev readout under the camera is the place to tune them.
+function calibrate(photos: TestedPhoto[], mixAverage: boolean, now: SnapTuning, nothing: NothingCheck | null): SnapTuning {
   let bestLine = DEFAULT_TUNING.sure;
   let bestTotal = -Infinity;
   for (let line = 0.15; line <= 0.8; line = line + 0.01) {
@@ -374,7 +425,82 @@ function calibrate(photos: TestedPhoto[], mixAverage: boolean): SnapTuning {
     autoScore: round2(Math.min(0.8, sure + 0.1)),
     autoLead: round2(Math.min(0.3, Math.max(0.08, worstWrongLead + 0.03))),
     mixAverage: mixAverage,
+    nothingLead: nothing !== null ? nothing.suggested : now.nothingLead,
+    tapLead: now.tapLead,
+    knownLead: now.knownLead,
   };
+}
+
+// What checkNothing found out about the "Not an item" margin
+type NothingCheck = {
+  closestNothingLead: number; // how far ahead of "Not an item" a product got on a nothing view (the worst one)
+  suggested: number; // the margin to use: a bit more than that
+  blocked: number; // real item photos this margin would wrongly call "Not an item"
+  tested: number; // real item photos checked
+};
+
+// The "Not an item" margin, worked out from the store's own photos:
+// - Each "Not an item" photo (the empty counter, a hand, a face) is hidden
+//   in turn and scored like a snap: its best product, and the OTHER "Not an
+//   item" photos. If a product came out ahead, the margin must be bigger
+//   than that lead, or that view could be sold. The worst one decides.
+// - The suggested margin = that worst lead + 0.02 (a little safety), kept
+//   between 0.02 and 0.15 (first guesses, 2026-11-11).
+// - Then every real item photo is checked: how many would now be called
+//   "Not an item"? The screen shows it, so a too-big margin is seen.
+// Needs at least MIN_NOTHING_PHOTOS photos (hiding one must leave one).
+function checkNothing(list: Embedded[], nothing: Float32Array[], mixAverage: boolean): NothingCheck | null {
+  if (nothing.length < MIN_NOTHING_PHOTOS || list.length === 0) {
+    return null;
+  }
+  // Every product's photos (and average look), like Snap scores them
+  const byProduct: Record<number, Float32Array[]> = {};
+  for (const item of list) {
+    if (byProduct[item.productId] === undefined) {
+      byProduct[item.productId] = [];
+    }
+    byProduct[item.productId].push(item.embedding);
+  }
+  const averages: Record<number, Float32Array | null> = {};
+  for (const id of Object.keys(byProduct)) {
+    averages[Number(id)] = mixAverage ? averageLook(byProduct[Number(id)]) : null;
+  }
+  function bestProductScore(view: Float32Array): number {
+    let best = -1;
+    for (const id of Object.keys(byProduct)) {
+      best = Math.max(best, productScore(view, byProduct[Number(id)], averages[Number(id)]));
+    }
+    return best;
+  }
+
+  // 1. Hide each "Not an item" photo: how far ahead did a product get?
+  let closestNothingLead = 0;
+  for (let i = 0; i < nothing.length; i++) {
+    const others = nothing.filter((_, j) => j !== i);
+    const nothingScore = productScore(nothing[i], others, null);
+    const lead = bestProductScore(nothing[i]) - nothingScore;
+    closestNothingLead = Math.max(closestNothingLead, lead);
+  }
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const suggested = round2(Math.min(0.15, Math.max(0.02, closestNothingLead + 0.02)));
+
+  // 2. Real item photos: how many would that margin wrongly block?
+  // (each photo is scored against its own product's OTHER photos)
+  let blocked = 0;
+  let tested = 0;
+  for (let i = 0; i < list.length; i++) {
+    const own = list.filter((item, j) => j !== i && item.productId === list[i].productId).map((item) => item.embedding);
+    if (own.length === 0) {
+      continue; // its product's only photo: nothing to compare with
+    }
+    tested = tested + 1;
+    const ownScore = productScore(list[i].embedding, own, mixAverage ? averageLook(own) : null);
+    const nothingScore = productScore(list[i].embedding, nothing, null);
+    if (ownScore < nothingScore + suggested) {
+      blocked = blocked + 1;
+    }
+  }
+  return { closestNothingLead: round2(closestNothingLead), suggested: suggested, blocked: blocked, tested: tested };
 }
 
 // The numbers as words for the screen
@@ -384,6 +510,9 @@ function tuningWords(tuning: SnapTuning) {
     score: tuning.autoScore.toFixed(2),
     lead: tuning.autoLead.toFixed(2),
     way: tuning.mixAverage ? "mixed" : "best photo",
+    nothing: tuning.nothingLead.toFixed(2),
+    tap: tuning.tapLead.toFixed(2),
+    known: tuning.knownLead.toFixed(2),
   };
 }
 

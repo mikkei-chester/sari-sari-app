@@ -7,7 +7,14 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/Icon";
 import QuickModal from "@/components/QuickModal";
 import { dayTitle, daysAgo, localDateText } from "@/dates";
-import { DayDrawerBreakdown, DrawerCount, getClosingHistory, getDayDrawerBreakdown } from "@/db";
+import {
+  DayDrawerBreakdown,
+  DaySukliSummary,
+  DrawerCount,
+  getClosingHistory,
+  getDayDrawerBreakdown,
+  getDaySukliSummary,
+} from "@/db";
 import { clockTime } from "@/utang";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -45,6 +52,7 @@ export default function ClosingsScreen() {
   // The day the person tapped (null = popup closed) and what made up its expected cash
   const [openDay, setOpenDay] = useState<DrawerCount | null>(null);
   const [breakdown, setBreakdown] = useState<DayDrawerBreakdown | null>(null);
+  const [sukli, setSukli] = useState<DaySukliSummary | null>(null);
 
   // await = wait here until the database answers, then carry on to the next line
   async function openDetail(closing: DrawerCount) {
@@ -52,6 +60,13 @@ export default function ClosingsScreen() {
       // "2026-11-05 23:16:00" → the first 10 characters are the date
       const found = await getDayDrawerBreakdown(db, closing.countedAt.slice(0, 10));
       setBreakdown(found);
+      // The sukli lines are extra: if they fail, the popup still opens without them
+      try {
+        setSukli(await getDaySukliSummary(db, closing.countedAt.slice(0, 10)));
+      } catch (error) {
+        console.log("Couldn't load the sukli numbers:", error);
+        setSukli(null);
+      }
       setOpenDay(closing);
     } catch (error) {
       console.log("Couldn't load the day:", error);
@@ -200,6 +215,25 @@ export default function ClosingsScreen() {
                     ) : (
                       <Text style={styles.sheetLabel}>{t("closings.noMovement")}</Text>
                     )}
+                    {/* Quiet lines, not part of the sum: only when some receipts saved the cash given */}
+                    {sukli !== null && sukli.withCash > 0 ? (
+                      <>
+                        <View style={styles.sheetRow}>
+                          <Text style={styles.sheetMuted}>
+                            {t("reportDetails.handedOver")} (
+                            {t("reportDetails.ofReceipts", { n: sukli.withCash, m: sukli.cashReceipts })})
+                          </Text>
+                          <Text style={styles.sheetMuted}>{formatPeso(sukli.handedOver)}</Text>
+                        </View>
+                        <View style={styles.sheetRow}>
+                          <Text style={styles.sheetMuted}>
+                            {t("reportDetails.sukliBack")} (
+                            {t("reportDetails.ofReceipts", { n: sukli.withCash, m: sukli.cashReceipts })})
+                          </Text>
+                          <Text style={styles.sheetMuted}>{formatPeso(sukli.sukliBack)}</Text>
+                        </View>
+                      </>
+                    ) : null}
                   </View>
 
                   <View style={styles.divider} />
@@ -359,6 +393,11 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       fontSize: font(15),
       color: colors.text,
+    },
+    sheetMuted: {
+      flex: 1,
+      fontSize: font(13),
+      color: colors.textMuted,
     },
     sheetAmount: {
       fontSize: font(15),

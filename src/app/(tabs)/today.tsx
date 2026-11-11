@@ -11,6 +11,8 @@ import {
   getSalesByProduct,
   getSalesTotals,
   getSalesPerDay,
+  getDaySukliSummary,
+  DaySukliSummary,
   getTodayDrawerCount,
   ProductSales,
   saveDrawerCount,
@@ -72,6 +74,33 @@ function Line(props: LineProps) {
   );
 }
 
+// Two muted lines about sukli (only for looking, never part of the sum).
+// Shows nothing when no receipt saved how much the customer gave.
+function SukliNotes(props: { summary: DaySukliSummary | null }) {
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  if (props.summary === null || props.summary.withCash === 0) {
+    return null;
+  }
+  const counts = t("reportDetails.ofReceipts", { n: props.summary.withCash, m: props.summary.cashReceipts });
+  return (
+    <View style={styles.sukliNotes}>
+      <View style={styles.line}>
+        <Text style={styles.sukliText}>
+          {t("reportDetails.handedOver")} ({counts})
+        </Text>
+        <Text style={styles.sukliText}>{formatPeso(props.summary.handedOver)}</Text>
+      </View>
+      <View style={styles.line}>
+        <Text style={styles.sukliText}>
+          {t("reportDetails.sukliBack")} ({counts})
+        </Text>
+        <Text style={styles.sukliText}>{formatPeso(props.summary.sukliBack)}</Text>
+      </View>
+    </View>
+  );
+}
+
 // This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
   const { colors, font, simpleMode, sarryOn } = useTheme();
@@ -81,6 +110,8 @@ export default function TodayScreen() {
   // 1 = today, 7 = the last 7 days, 30 = the last 30 days (today included)
   const [days, setDays] = useState(1);
   const [totals, setTotals] = useState<SalesTotals | null>(null);
+  // Today's sukli numbers (null = not today, or not loaded)
+  const [sukli, setSukli] = useState<DaySukliSummary | null>(null);
   const [byProduct, setByProduct] = useState<ProductSales[]>([]);
   // The last 7 days' best-sellers (loaded on Today only): shown while today has no sales
   const [weekProducts, setWeekProducts] = useState<ProductSales[]>([]);
@@ -131,6 +162,12 @@ export default function TodayScreen() {
       setWeek(loadedWeek);
       setClosing(loadedClosing);
       setWeekProducts(loadedWeekProducts);
+      try {
+        // await = wait for the database. Only today has these two lines.
+        setSukli(days === 1 ? await getDaySukliSummary(db, localDateText(new Date())) : null);
+      } catch (error) {
+        console.log("Couldn't load the sukli numbers:", error);
+      }
       try {
         setWalletBalances(await getWalletBalances(db));
       } catch (error) {
@@ -611,6 +648,7 @@ export default function TodayScreen() {
             />
           ) : null}
           <Line label={isToday ? "In the drawer" : "Cash in"} amount={totals.cashExpected} total />
+          <SukliNotes summary={sukli} />
 
           <Text style={[styles.detailsTitle, styles.gapTop]}>{t("reportDetails.tubo")}</Text>
           <Line label={t("reportDetails.profit")} amount={totals.profit} />
@@ -702,6 +740,7 @@ export default function TodayScreen() {
               <Line label={t("reportDetails.cashToday")} amount={totals.cashExpected} sign="+" />
               <Line label={t("reportDetails.shouldHave")} amount={drawerShouldHave} total />
             </View>
+            <SukliNotes summary={sukli} />
 
             <Text style={styles.label}>{t("reportDetails.countLabel")}</Text>
             <Shake trigger={countBad !== null ? countBad.count : 0}>
@@ -1091,6 +1130,14 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 4,
       borderTopWidth: 1,
       borderTopColor: colors.border,
+    },
+    sukliNotes: {
+      marginTop: 8,
+    },
+    sukliText: {
+      flex: 1,
+      fontSize: font(13),
+      color: colors.textMuted,
     },
     lineLabel: {
       flex: 1,

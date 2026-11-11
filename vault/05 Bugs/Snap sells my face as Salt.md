@@ -14,7 +14,7 @@ No error: hands-free Snap sold 1 × Salt while only Mikkei's face was in front o
 
 ## Fix
 - Learned photos are shown on the product screen (tap to remove) + Forget learned photos.
-- `learnFromSnap` only learns from a sharp snap where the picked product beats "Not an item" by `NOTHING_LEAD`.
+- `learnFromSnap` only learns from a sharp snap where the picked product beats "Not an item" by `tuning.nothingLead` (was `NOTHING_LEAD`).
 - No "very clear at once": hands-free always waits for still pictures that agree.
 - **Ask mode by default**: new setting `snap_sells_itself` (off): hands-free and the Snap button show the 3 choices, nothing sells without a tap.
 Tested by Mikkei 2026-10-29: fixed, and it learns from picking the real products.

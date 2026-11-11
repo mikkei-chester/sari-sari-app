@@ -90,7 +90,7 @@ export default function ReceiptsScreen() {
     // Optimistic: the chip changes at once; if saving fails, it goes back
     const before = open;
     // { ...open, method } = a copy of the receipt with the new method
-    setOpen({ ...open, method: method });
+    setOpen({ ...open, method: method, cashGiven: method === "cash" ? open.cashGiven : null });
     try {
       await changeReceiptMethod(db, before.id, method);
       await load();
@@ -105,11 +105,18 @@ export default function ReceiptsScreen() {
       return;
     }
     const text = lines.map((line) => `${line.quantity} × ${line.name}  ${formatPeso(line.quantity * line.priceEach)}`);
+    // Cash and change lines, only if the cash given was entered
+    let cashText = "";
+    if (open.cashGiven !== null && open.cashGiven >= open.total) {
+      const change = Math.round((open.cashGiven - open.total) * 100) / 100;
+      cashText = `${t("receipts.cash")}: ${formatPeso(open.cashGiven)}\n${t("receipts.change")}: ${formatPeso(change)}\n`;
+    }
     const message =
       `Sarry · ${t("receipts.receipt")}\n${open.at.slice(0, 16)}\n\n` +
       `${text.join("\n")}\n\n` +
       `${t("receipts.total")}: ${formatPeso(open.total)}\n` +
       `${t("receipts.paidBy")}: ${open.customerName !== null ? t("receipts.utangOf", { name: open.customerName }) : methodLabel(open.method)}\n` +
+      cashText +
       `Ref. ${receiptNumber(open.id)}\n\nSalamat po!`;
     try {
       await Share.share({ message: message });
@@ -257,6 +264,19 @@ export default function ReceiptsScreen() {
               <Text style={[styles.totalText, styles.flex1]}>{t("receipts.total")}</Text>
               <Text style={styles.totalText}>{formatPeso(open.total)}</Text>
             </View>
+            {/* Cash given and the change, if it was entered when paid */}
+            {open.cashGiven !== null && open.cashGiven >= open.total ? (
+              <View>
+                <View style={styles.line}>
+                  <Text style={[styles.lineName, styles.flex1]}>{t("receipts.cash")}</Text>
+                  <Text style={styles.lineAmount}>{formatPeso(open.cashGiven)}</Text>
+                </View>
+                <View style={styles.line}>
+                  <Text style={[styles.lineName, styles.flex1]}>{t("receipts.change")}</Text>
+                  <Text style={styles.lineAmount}>{formatPeso(Math.round((open.cashGiven - open.total) * 100) / 100)}</Text>
+                </View>
+              </View>
+            ) : null}
 
             {open.customerName !== null ? (
               <Text style={styles.utangNote}>{t("receipts.utangOf", { name: open.customerName })}</Text>

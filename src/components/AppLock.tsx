@@ -3,6 +3,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { useTranslation } from "react-i18next";
 import { AppState, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
+import { requireOptionalNativeModule } from "expo";
 
 import Button from "@/components/Button";
 import PinPad from "@/components/PinPad";
@@ -65,9 +66,15 @@ export function AppLockProvider(props: { children: ReactNode }) {
   const refreshRecentsCover = useCallback(async () => {
     try {
       const wanted = !counterModeRef.current && (await isLockEnabled()) && (await getHideInRecents(db));
-      // Loaded here (not at the top of the file) on purpose: if the installed
-      // app build doesn't include this native module yet, a top-level import
-      // would crash the whole app. Here the error is caught below instead.
+      // The native part of expo-screen-capture is only in builds made after
+      // 2026-11-09 (not in the current Sarry Dev or Expo Go). First ask quietly
+      // whether it's there: requireOptionalNativeModule gives null instead of
+      // a red error. Without it there is nothing to hide, so stop here.
+      if (requireOptionalNativeModule("ExpoScreenCapture") === null) {
+        return;
+      }
+      // Loaded here (not at the top of the file) on purpose: a top-level
+      // import would crash the whole app in a build without the native part.
       const ScreenCapture = require("expo-screen-capture");
       if (wanted) {
         await ScreenCapture.preventScreenCaptureAsync();

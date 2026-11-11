@@ -2,7 +2,14 @@ import { SQLiteDatabase } from "expo-sqlite";
 
 import { OPEN_ENDED } from "@/closed";
 import { localDateText } from "@/dates";
-import { getCustomersWithBalance, getLowStockProducts, getSalesTotals, getSetting, getTodayDrawerCount } from "@/db";
+import {
+  getCustomersWithBalance,
+  getLowStockProducts,
+  getSalesByProduct,
+  getSalesTotals,
+  getSetting,
+  getTodayDrawerCount,
+} from "@/db";
 
 // What the home screen widgets show (SarryWidget.tsx, MoreWidgets.tsx).
 // ONE read for all of them, so every widget shows the same moment.
@@ -13,6 +20,7 @@ export type WidgetData = {
   items: number; // pieces sold today
   lowCount: number; // products at or below their alert level
   lowItems: { name: string; stock: number }[]; // the first few, lowest stock first
+  topSellers: { name: string; count: number }[]; // today's best 3, like the Today tab (biggest money first)
   utangTotal: number; // what all customers owe together
   utangCount: number; // how many customers owe something
   topDebtor: { id: number; name: string; balance: number } | null; // who owes the most (null = nobody)
@@ -27,6 +35,7 @@ export type WidgetData = {
 export const WIDGET_NAME = "SarryToday"; // the first one: today + 2 buttons
 export const WIDGET_NAMES = {
   today: WIDGET_NAME,
+  todaySmall: "SarryTodaySmall", // 2x2: just the money + items sold
   quickScan: "SarryQuickScan",
   lowStock: "SarryLowStock",
   utang: "SarryUtang",
@@ -39,6 +48,8 @@ const CLOSE_HOUR = 17; // 5 PM
 
 // How many low stock items to keep (the Low stock widget shows what fits)
 const LOW_ITEMS_KEPT = 6;
+// How many of today's best sellers to keep (the Today widget shows them when it's tall enough)
+const TOP_SELLERS_KEPT = 3;
 
 // The phone's time now → "6:05 PM"
 function timeNow(): string {
@@ -55,6 +66,9 @@ function timeNow(): string {
 
 export async function getWidgetData(db: SQLiteDatabase): Promise<WidgetData> {
   const today = await getSalesTotals(db, 1); // 1 day = today
+  // The same read as the Today tab's best-sellers (1 day = today, same day
+  // start, biggest money first), so the widget and the app agree
+  const byProduct = await getSalesByProduct(db, 1);
   const low = await getLowStockProducts(db); // already lowest stock first
   const customers = await getCustomersWithBalance(db);
   const drawerCount = await getTodayDrawerCount(db); // null = not closed today
@@ -65,6 +79,12 @@ export async function getWidgetData(db: SQLiteDatabase): Promise<WidgetData> {
   const lowItems: { name: string; stock: number }[] = [];
   for (const product of low.slice(0, LOW_ITEMS_KEPT)) {
     lowItems.push({ name: product.name, stock: product.stock });
+  }
+
+  // Today's top 3: only the name and how many pieces
+  const topSellers: { name: string; count: number }[] = [];
+  for (const product of byProduct.slice(0, TOP_SELLERS_KEPT)) {
+    topSellers.push({ name: product.name, count: product.quantity });
   }
 
   // Add up the utang and find who owes the most
@@ -97,6 +117,7 @@ export async function getWidgetData(db: SQLiteDatabase): Promise<WidgetData> {
     items: today.items,
     lowCount: low.length,
     lowItems: lowItems,
+    topSellers: topSellers,
     utangTotal: utangTotal,
     utangCount: utangCount,
     topDebtor: topDebtor,

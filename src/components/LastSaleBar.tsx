@@ -20,6 +20,8 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 type LastSaleBarProps = {
   sale: RecentSale;
   onUndo: (sale: RecentSale) => void;
+  // Optional: "Sukli ›" opens the change calculator (shown only while the bar is full size)
+  onSukli?: () => void;
   style?: StyleProp<ViewStyle>; // where it floats on the screen
 };
 
@@ -80,6 +82,16 @@ export default function LastSaleBar(props: LastSaleBarProps) {
             <Text style={styles.text} numberOfLines={1}>
               {t("home.lastSale", { quantity: props.sale.quantity, name: props.sale.productName })}
             </Text>
+            {props.onSukli !== undefined ? (
+              <Pressable
+                style={({ pressed }) => [styles.sukli, pressed ? styles.pressed : null]}
+                onPress={props.onSukli}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text style={styles.undoText}>{t("counter.sukli")}</Text>
+              </Pressable>
+            ) : null}
           </>
         )}
         <Pressable
@@ -142,6 +154,10 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 10,
+      paddingVertical: 8,
+    },
+    sukli: {
+      paddingHorizontal: 8,
       paddingVertical: 8,
     },
     undoText: {

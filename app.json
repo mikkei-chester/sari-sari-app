@@ -57,6 +57,17 @@
               "updatePeriodMillis": 1800000
             },
             {
+              "name": "SarryTodaySmall",
+              "label": "Sarry today small",
+              "description": "Today's sales and items sold",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
               "name": "SarryQuickScan",
               "label": "Sarry quick scan",
               "description": "One tap to Scan to sell",

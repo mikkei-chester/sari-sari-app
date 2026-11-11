@@ -13,7 +13,7 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
 ## Steps
 1. **"Not an item" photos + Undo forgets the learned photo + Forget learned photos** (built 2026-10-29, ⚠ not tested)
    - DB v18 `snap_nothing` (id, file, embedding). "Not an item" card (`NothingPhotosCard`, up to 8): in Settings → Scanning since 2026-10-29 (it was only in Snap test, which the real app hides).
-   - `scoreSnap` scores them as one more "product" (`NOTHING_ID` 0); `resultFor`: the best product must beat it by `NOTHING_LEAD` 0.05, else `nothing` = true (no sure / auto-sell / tap-sell). Hands-free: "not an item" → remembered as background. Readout shows "nothing 0.xx".
+   - `scoreSnap` scores them as one more "product" (`NOTHING_ID` 0); `resultFor`: the best product must beat it by `tuning.nothingLead` (was `NOTHING_LEAD`) 0.05, else `nothing` = true (no sure / auto-sell / tap-sell). Hands-free: "not an item" → remembered as background. Readout shows "nothing 0.xx".
    - `learnFromSnap` gives back the photo id; Undo on that sale → `forgetLearnedPhoto` (sell.tsx + CounterMode: `learnedSaleRef`).
    - Product screen: "Forget learned photos" (`forgetLearnedPhotos`, asks first).
    - Not done on purpose: Undo does NOT add a "Not an item" photo by itself. Undo also means "it was Salt, not Egg"; saving Salt as "nothing" would block Salt.
@@ -41,3 +41,13 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
 - [ ] Auto-calibrate (after 1.8), step 4 rest
 
 Links: [[Snap to identify]], [[Version 1.8 plan]], [[Polish and launch plan]]
+
+## 2026-11-11: safer passes, photo trust (⚠ not tested on the phone)
+- [x] Hands-free live waits by time: agree over 0.5 s, re-arm after 1 s away, "not sure" frames don't count as away (no double-sell)
+- [x] Undo on a live hands-free sale remembers that view as "nothing here"
+- [x] Habit bonus only orders the choices; it can't decide a sale
+- [x] Margins tunable (`nothingLead`, `tapLead`, `knownLead` 0.1 for earned items)
+- [x] Broken photo data skipped (not a crash), library in memory (faster frames)
+- [x] Photo trust: doubtful learned photos left out; Snap test shows a Photo check + suggests the Not an item margin
+- [ ] Mark doubtful OWN photos on the Snap photos card (`doubtfulOwnPhotos` is ready)
+See [[Snap passes - time, raw scores, photo trust]].

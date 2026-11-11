@@ -35,6 +35,7 @@ import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
 import Button from "@/components/Button";
+import ChangeCalculator from "@/components/ChangeCalculator";
 import Input from "@/components/Input";
 import Icon, { MIconName } from "@/components/Icon";
 import { useAskStartCounter } from "@/components/AppLock";
@@ -82,7 +83,9 @@ import {
   sell,
   sellPack,
   setFavorite,
+  saveReceipt,
   setProductPhoto,
+  setReceiptCashGiven,
   setSetting,
   SNAP_MIN,
   undoRestock,
@@ -770,7 +773,12 @@ export default function Index() {
   const [toastSale, setToastSale] = useState<RecentSale | null>(null);
   // Sales close together, added up for the toast (a ref: it never redraws by itself)
   const askStartCounter = useAskStartCounter(askPin);
-  const runningRef = useRef({ total: 0, count: 0, at: 0, lastAmount: 0 });
+  // `ids` = the sale ids of this customer's taps, kept so Sukli can group them into a receipt
+  const runningRef = useRef({ total: 0, count: 0, at: 0, lastAmount: 0, ids: [] as number[] });
+  // The Sukli sheet opened from the Last sale bar: its total, and the cash typed in it
+  const [sukliOpen, setSukliOpen] = useState(false);
+  const [sukliTotal, setSukliTotal] = useState(0);
+  const [sukliGiven, setSukliGiven] = useState<number | null>(null);
   // The waiting refresh after a sale (see refreshAfterSale)
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The last-sale pill's × : the sale it was closed for (a newer sale shows it again)
@@ -1192,6 +1200,7 @@ export default function Index() {
     if (now - running.at > RUNNING_MS) {
       running.total = 0; // a pause: this is probably the next customer
       running.count = 0;
+      running.ids = [];
     }
     running.total = Math.round((running.total + amount) * 100) / 100;
     running.count = running.count + 1;
@@ -1209,11 +1218,54 @@ export default function Index() {
     running.total = Math.round((running.total - running.lastAmount) * 100) / 100;
     running.count = Math.max(0, running.count - 1);
     running.lastAmount = 0;
+    running.ids.pop(); // the last sale's id (if it was already saved) goes too
+  }
+
+  // Remember a saved sale's id for this customer (used by Sukli's receipt)
+  function rememberSaleId(saleId: number) {
+    runningRef.current.ids.push(saleId);
+  }
+
+  // "Sukli ›" on the Last sale bar: open the calculator for the whole customer
+  function openSukli() {
+    const running = runningRef.current;
+    // Normally the running total (all of this customer's taps). If the 45 s
+    // window passed, fall back to the last sale's amount.
+    const total = running.total > 0 ? running.total : running.lastAmount;
+    if (total <= 0) {
+      return;
+    }
+    setSukliTotal(total);
+    setSukliGiven(null);
+    setSukliOpen(true);
+  }
+
+  // Done in the Sukli sheet. If cash was typed (and covers the total), group
+  // this customer's sales into one receipt and save the cash on it.
+  async function finishSukli() {
+    setSukliOpen(false);
+    const running = runningRef.current;
+    const ids = running.ids.slice(); // a copy, so later taps don't change it
+    if (sukliGiven === null || sukliGiven < sukliTotal || ids.length === 0) {
+      return;
+    }
+    try {
+      const receiptId = await saveReceipt(db, ids, "cash");
+      await setReceiptCashGiven(db, receiptId, sukliGiven);
+      // These sales belong to a receipt now: the next tap starts a new customer
+      running.total = 0;
+      running.count = 0;
+      running.lastAmount = 0;
+      running.ids = [];
+    } catch (error) {
+      console.log("Couldn't save the sukli receipt:", error);
+    }
   }
 
   async function handleUndo(sale: RecentSale) {
     runningRef.current.total = 0; // an older sale may be undone here: start over
     runningRef.current.count = 0;
+    runningRef.current.ids = [];
     try {
       await undoSale(db, sale);
       await loadAll(); // the bar now shows the sale before it, or disappears
@@ -1360,6 +1412,7 @@ export default function Index() {
         setToastTone("success");
         setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: 1 });
         setToast(withRunningTotal(t("home.soldAmountToast", { name: product.name, amount: formatPeso(amount) }), amount));
+        rememberSaleId(saleId);
       }
     } catch (error) {
       sarryAlert(t("home.couldntSell"), String(error));
@@ -1397,6 +1450,7 @@ export default function Index() {
           product.packPrice
         )
       );
+      rememberSaleId(saleId);
     } catch (error) {
       sarryAlert(t("home.couldntSell"), String(error));
     }
@@ -1455,6 +1509,7 @@ export default function Index() {
         return;
       }
       setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
+      rememberSaleId(saleId);
       // The rest (today's money, undo bar, 🔔) in the background: no await
       refreshAfterSale();
       afterSale(db); // Sarry: first sale / milestone / goal? (no await)
@@ -2512,8 +2567,21 @@ export default function Index() {
 
       {/* "Last sale: 1 × Coke · UNDO · ×" floating above the tab bar */}
       {showUndoPill && recentSale !== null ? (
-        <LastSaleBar sale={recentSale} onUndo={confirmUndo} style={styles.undoDock} />
+        <LastSaleBar sale={recentSale} onUndo={confirmUndo} onSukli={openSukli} style={styles.undoDock} />
       ) : null}
+
+      {/* Sukli for the whole customer (opened from the Last sale bar) */}
+      <Sheet visible={sukliOpen} title={t("counter.sukliTitle")} onClose={() => setSukliOpen(false)}>
+        <ChangeCalculator total={sukliTotal} onGivenChange={setSukliGiven} />
+        <Button
+          title={t("common.done")}
+          mIcon="done-all"
+          color="green"
+          size="big"
+          style={styles.sukliDone}
+          onPress={finishSukli}
+        />
+      </Sheet>
 
       {/* Long-press / ⋯ on a card: how many, then Sell (or open the product) */}
       <Sheet visible={qtyProduct !== null} title={qtyProduct !== null ? qtyProduct.name : ""} onClose={() => setQtyProduct(null)}>
@@ -2966,6 +3034,9 @@ function makeStyles({ colors, font }: Theme) {
 
     // The last-sale pill, docked above the tab bar.
     // bottom 34 = the raised Scan button sticks out 26 px above the bar, + 8
+    sukliDone: {
+      marginTop: 16,
+    },
     undoDock: {
       position: "absolute",
       left: 14,
