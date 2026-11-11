@@ -993,6 +993,27 @@ export async function getRestockBatches(db: SQLiteDatabase, productId: number): 
   return batches;
 }
 
+// The bell: restocks of every product that has at least one dated restock,
+// grouped per product, newest first: { productId: [batches] }.
+// Undated restocks of those products are included too, because nextToExpire
+// needs every delivery to work out which pieces are still on the shelf.
+// One query for all products (not one per product).
+export async function getAllDatedRestockBatches(db: SQLiteDatabase): Promise<Record<number, RestockBatch[]>> {
+  const rows = await db.getAllAsync<{ product_id: number; quantity: number; expires_on: string | null }>(
+    `SELECT product_id, quantity, expires_on FROM restocks
+     WHERE product_id IN (SELECT DISTINCT product_id FROM restocks WHERE expires_on IS NOT NULL)
+     ORDER BY product_id, id DESC`
+  );
+  const batches: Record<number, RestockBatch[]> = {};
+  for (const row of rows) {
+    if (batches[row.product_id] === undefined) {
+      batches[row.product_id] = []; // this product's first row: start its list
+    }
+    batches[row.product_id].push({ quantity: row.quantity, expiresOn: row.expires_on });
+  }
+  return batches;
+}
+
 export async function getLastRestockAmounts(db: SQLiteDatabase): Promise<Record<number, number>> {
   const rows = await db.getAllAsync<{ product_id: number; quantity: number }>(
     `SELECT product_id, quantity FROM restocks
