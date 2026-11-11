@@ -5,11 +5,12 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
+import BarChart, { Bar } from "@/components/BarChart";
 import EmptyState from "@/components/EmptyState";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
 import Money from "@/components/Money";
-import { getMonthTotals, SalesTotals } from "@/db";
+import { DaySales, getMonthDays, getMonthTotals, SalesTotals } from "@/db";
 import { addMonths, daysInMonth, MonthText, monthOf, splitMonth } from "@/dateBounds";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -28,10 +29,17 @@ const MONTH_KEYS = [
   "monthly.months.9", "monthly.months.10", "monthly.months.11", "monthly.months.12",
 ] as const;
 
+// Short weekday names' keys, Sunday first (the same order as Date.getDay())
+const WEEKDAY_KEYS = [
+  "monthly.weekdays.0", "monthly.weekdays.1", "monthly.weekdays.2", "monthly.weekdays.3",
+  "monthly.weekdays.4", "monthly.weekdays.5", "monthly.weekdays.6",
+] as const;
+
 // What the screen shows for one month
 type MonthData = {
   totals: SalesTotals;
   before: SalesTotals; // the month before (only its first days if this is the current month)
+  days: DaySales[]; // sales per day, only days that had sales
 };
 
 export default function MonthlyScreen() {
@@ -66,12 +74,13 @@ export default function MonthlyScreen() {
           // Both months at once. For the current month, compare only the same
           // days of the month before (Oct 1–12 vs Sep 1–12): a half month
           // against a whole one would always look worse.
-          const [totals, before] = await Promise.all([
+          const [totals, before, days] = await Promise.all([
             getMonthTotals(db, month),
             getMonthTotals(db, addMonths(month, -1), isThisMonth ? today : undefined),
+            getMonthDays(db, month),
           ]);
           if (!cancelled) {
-            setData({ totals: totals, before: before });
+            setData({ totals: totals, before: before, days: days });
           }
         } catch (error) {
           console.log("Monthly report load failed:", error);
@@ -144,7 +153,7 @@ type MonthBodyProps = {
   monthName: (text: MonthText) => string;
 };
 
-// Everything under the switcher: the hero card and the 4 tiles
+// Everything under the switcher: the hero card, the 4 tiles, the day-by-day chart
 function MonthBody(props: MonthBodyProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -217,7 +226,86 @@ function MonthBody(props: MonthBodyProps) {
         <Tile label={t("monthly.tileExpenses")} value={formatPeso(totals.expenses)} color={colors.darkRed} />
         <Tile label={t("monthly.tilePieces")} value={totals.items.toLocaleString("en-US")} color={colors.text} />
       </Animated.View>
+
+      <DayByDay
+        days={props.data.days}
+        month={props.month}
+        isThisMonth={props.isThisMonth}
+        today={props.today}
+        monthName={props.monthName}
+      />
     </>
+  );
+}
+
+type DayByDayProps = {
+  days: DaySales[];
+  month: MonthText;
+  isThisMonth: boolean;
+  today: number;
+  monthName: (text: MonthText) => string;
+};
+
+// One bar per day of the month, then the best day, the average and the empty days
+function DayByDay(props: DayByDayProps) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const { year, month } = splitMonth(props.month);
+
+  // "2026-10-12" -> ₱ that day. A Map is a lookup table: get(key) -> value.
+  const pesosByDay = new Map<string, number>();
+  for (const row of props.days) {
+    pesosByDay.set(row.day, row.pesos);
+  }
+
+  // "Sat, October 12" for day 12 of this month
+  function dayName(day: number): string {
+    const weekday = new Date(year, month - 1, day).getDay(); // 0 = Sunday
+    return t("monthly.dayName", { weekday: t(WEEKDAY_KEYS[weekday]), month: props.monthName(props.month), day: day });
+  }
+
+  // Every day of the month gets a bar (days still to come stay a faint line)
+  const bars: Bar[] = [];
+  const lastDay = daysInMonth(props.month);
+  let best: { day: number; pesos: number } | null = null;
+  let total = 0;
+  for (let day = 1; day <= lastDay; day++) {
+    const key = `${props.month}-${String(day).padStart(2, "0")}`;
+    const pesos = pesosByDay.get(key) ?? 0;
+    total = total + pesos;
+    if (pesos > 0 && (best === null || pesos > best.pesos)) {
+      best = { day: day, pesos: pesos };
+    }
+    bars.push({
+      // A number under the 1st, 8th, 15th, 22nd and 29th only: 31 numbers don't fit
+      label: day % 7 === 1 ? String(day) : "",
+      name: dayName(day),
+      value: pesos,
+      highlight: props.isThisMonth && day === props.today,
+    });
+  }
+
+  // Days that already happened: all of a past month, up to today in this one
+  const daysPassed = props.isThisMonth ? props.today : lastDay;
+  const daysOpen = props.days.length; // days with at least one sale
+  const average = daysOpen > 0 ? total / daysOpen : 0;
+
+  return (
+    <Animated.View entering={FadeInDown.delay(120).duration(260)} style={styles.card}>
+      <Text style={styles.cardTitle}>{t("monthly.chartTitle")}</Text>
+      <View style={styles.chartGap}>
+        <BarChart bars={bars} many />
+      </View>
+      {best !== null ? (
+        <View style={styles.statLines}>
+          <Text style={styles.statLine}>
+            {t("monthly.bestDay", { day: dayName(best.day), amount: formatPeso(best.pesos) })}
+          </Text>
+          <Text style={styles.statLine}>{t("monthly.average", { amount: formatPeso(average) })}</Text>
+          <Text style={styles.statLine}>{t("monthly.noSaleDays", { count: daysPassed - daysOpen })}</Text>
+        </View>
+      ) : null}
+    </Animated.View>
   );
 }
 
@@ -344,6 +432,30 @@ function makeStyles({ colors, font }: Theme) {
       borderRadius: radius.medium,
       backgroundColor: colors.card,
       ...cardShadow,
+    },
+    card: {
+      padding: 14,
+      marginTop: 12,
+      borderRadius: radius.large,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    cardTitle: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    chartGap: {
+      marginTop: 10,
+    },
+    statLines: {
+      marginTop: 12,
+      gap: 4,
+    },
+    statLine: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
     },
     tileLabel: {
       fontSize: font(12),

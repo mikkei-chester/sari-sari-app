@@ -544,6 +544,12 @@ export const en = {
     addPuhunan: "Add puhunan to products to see the tubo",
     emptyTitle: "Nothing sold this month yet",
     emptyMessage: "Sales and expenses from this month show up here.",
+    weekdays: { "0": "Sun", "1": "Mon", "2": "Tue", "3": "Wed", "4": "Thu", "5": "Fri", "6": "Sat" },
+    dayName: "{{weekday}}, {{month}} {{day}}",
+    chartTitle: "Day by day",
+    bestDay: "Best day: {{day}}, {{amount}}",
+    average: "Average per day open: {{amount}}",
+    noSaleDays: "Days with no sales: {{count}}",
   },
 
   // "Finish setting up Sarry" (the card on Home + its checklist)

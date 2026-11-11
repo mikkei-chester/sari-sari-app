@@ -2030,6 +2030,22 @@ export async function getSalesPerDay(db: SQLiteDatabase, days: number): Promise<
   );
 }
 
+// Sales per day in a calendar month ("2026-10"), only days that had sales,
+// oldest first. The Monthly report fills in the empty days itself.
+export async function getMonthDays(db: SQLiteDatabase, month: MonthText): Promise<DaySales[]> {
+  const bounds = monthBoundsUtc(month);
+  return await db.getAllAsync<DaySales>(
+    `SELECT date(sold_at, 'localtime') AS day,
+            SUM(quantity * price_each) AS pesos
+     FROM sales
+     WHERE sold_at >= ? AND sold_at < ?
+     GROUP BY day
+     ORDER BY day`,
+    bounds.start,
+    bounds.end
+  );
+}
+
 // ─── v7: categories and favorites ────────────────────────────────────
 
 // The category for things sold loose (ice, rice by the kilo). Choosing it in
