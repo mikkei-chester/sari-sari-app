@@ -29,7 +29,7 @@ Mikkei ([[Feedback 2026-10-24]] idea 5): something rewarding so the family keeps
 ## Done when
 - [x] Built (⚠ NOT TESTED)
 - [ ] Page: everything in the Streak box of [[Release 1.7.0]]
-- [ ] Phone: sell on two days → flame "2"; tap it; close the store a day, sell again → streak continues
+- [x] Phone: sell on two days → flame "2"; tap it; close the store a day, sell again → streak continues (tested 2026-11-12)
 
 ## Gap found (audit 2026-11-02)
 - Not a store job: the audit puts it after the data-safety fixes, and suggests a quieter Home entry. [[Sarry Audit 2026-11-02]].

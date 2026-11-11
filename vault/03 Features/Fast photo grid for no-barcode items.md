@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.6
 ---
 # Fast photo grid for no-barcode items
@@ -19,4 +19,4 @@ Mikkei (2026-10-26): items without a barcode (pandesal, ice candy, homemade food
 
 ## Done when
 - [x] Built (⚠ NOT TESTED)
-- [ ] Phone: tap Loose / No barcode → big photos; tap = sold 1; hold = the sheet; search → small cards again
+- [x] Phone: tap Loose / No barcode → big photos; tap = sold 1; hold = the sheet; search → small cards again (tested 2026-11-12)

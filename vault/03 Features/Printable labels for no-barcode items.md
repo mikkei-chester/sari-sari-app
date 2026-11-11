@@ -23,7 +23,7 @@ Mikkei (2026-10-26): loose / homemade items are slow to sell (search or scroll).
 
 ## Done when
 - [x] Built (⚠ NOT TESTED on the phone)
-- [ ] Phone: More → Print labels → Print or save as PDF → open the PDF; scan one label from the screen / paper with Scan to sell → it sells that product
+- [x] Phone: More → Print labels → Print or save as PDF → open the PDF; scan one label from the screen / paper with Scan to sell → it sells that product (tested 2026-11-12)
 - [ ] Phone: a printed label still scans after taping it to a product
 
 ## Links

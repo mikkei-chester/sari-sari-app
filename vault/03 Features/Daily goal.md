@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.2
 ---
 # Daily goal
@@ -11,4 +11,4 @@ Code: setting `daily_goal` (settings table, no new table); `ProgressBar` in `src
 ## Done when
 - [x] Goal saved in Settings (empty / 0 = no goal)
 - [x] Bar + text on the money card, hidden with hide-money
-- [ ] Tested on the phone
+- [x] Tested on the phone (tested 2026-11-12)

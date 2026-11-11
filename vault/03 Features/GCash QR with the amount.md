@@ -30,7 +30,7 @@ Mikkei (2026-10-27): customers type the amount by hand and sometimes get it wron
 - [x] (tested 2026-10-28: works) Phone: More → GCash / Maya QR → Replace (or Read the QR code) → "Test" box → ₱10 → Show QR → scan with GCash on another phone → ₱10 is already filled in
 - [ ] Same test with Maya
 - [x] Step 2 built (tested 2026-10-29: receipt, Bayad and Send QR in chat carry the amount)
-- [ ] Phone: ₱20 sale → receipt → GCash → other phone scans → ₱20 filled in; Bayad ₱50 → Show QR → ₱50 filled in
+- [x] Phone: ₱20 sale → receipt → GCash → other phone scans → ₱20 filled in; Bayad ₱50 → Show QR → ₱50 filled in (tested 2026-11-12)
 
 ## Links
 [[Version 1.7 plan]] · [[Smaller buttons, motion, Pay online]]

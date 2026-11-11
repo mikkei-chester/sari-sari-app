@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.2
 ---
 # Change calculator (sukli)
@@ -11,7 +11,7 @@ Code: `src/components/ChangeCalculator.tsx` (`splitIntoBills` = greedy: biggest 
 ## Done when
 - [x] Receipt shows the chips for cash sales (only bills ≥ the total)
 - [x] Sukli + which bills; Kulang when short; Other = type an amount
-- [ ] Tested on the phone (light + dark)
+- [x] Tested on the phone (light + dark) (tested 2026-11-12)
 - [x] Same box in Counter Mode (step 2): a "Sukli ›" pill on the green total (cash only) → a sheet with the calculator + Next customer
 
 - [x] 2026-11-10: the cash given is saved on the receipt (`receipts.cash_given`, new column, migration in `db.ts`). The receipt sheet in More → Receipts and the Share text show "Cash ₱500 / Change ₱437" when it was entered. Cleared if the payment is changed to GCash / Maya. Not tested on the phone.

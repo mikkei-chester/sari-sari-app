@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.2.0
 ---
 # Simple mode
@@ -19,4 +19,4 @@ Release item 10 ([[Release 1.2.0 - Ready for the store]]). Settings → **Simple
 
 ## Done when
 - [x] Switch in Settings, hides the money/report parts, PIN to turn off
-- [ ] Tested on the phone
+- [x] Tested on the phone (tested 2026-11-12)

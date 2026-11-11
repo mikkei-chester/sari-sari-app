@@ -45,12 +45,12 @@ See [[Version 1.8 plan]]: faster picture, warm-up + memory cache, 3 big tiles un
 
 ## Done when
 - [x] Step 1 built (⚠ NOT TESTED)
-- [ ] Phone: a no-barcode product → Add photo ×3 → the card says enough; tap one → removed → Undo brings it back; Home Loose chip: the pill is gone at 3; backup → restore keeps them
-- [ ] Step 2: Sarry Dev build installed
+- [x] Phone: a no-barcode product → Add photo ×3 → the card says enough; tap one → removed → Undo brings it back; Home Loose chip: the pill is gone at 3; backup → restore keeps them (tested 2026-11-12)
+- [x] Step 2: Sarry Dev build installed (tested 2026-11-12)
 - [x] 3a: Snap test runs in Sarry Dev (tested 2026-10-28: model 28–328 ms to load, ~500 ms per photo; Egg / Rice / Bread all green: Rice 0.67 vs 0.26, Bread 0.68 vs 0.26, Egg 0.16 vs 0.13; a new egg snap → Egg 0.60, Rice 0.20, Bread 0.10)
 - [x] 3b + 3c built (⚠ NOT TESTED)
 - [x] 2026-10-28: moved into the camera ([[One camera for Scan and Snap]]): Home Snap pill + sheet removed; `BarcodeScanner` `onSnap` shutter; `SnapResults` sheet; Scan screen → Open, Scan to sell → Sell 1 / Price, Counter Mode → Add. Camera pictures are center-cropped to a square in `embedPhoto`. ⚠ NOT TESTED
-- [ ] Phone: Scan (Home pill) → Snap the egg → Egg first → Open; Scan to sell → Snap → Sell 1 → in the list; Counter Mode → Snap → Add → scanner comes back; Expo Go: no shutter
+- [x] Phone: Scan (Home pill) → Snap the egg → Egg first → Open; Scan to sell → Snap → Sell 1 → in the list; Counter Mode → Snap → Add → scanner comes back; Expo Go: no shutter (tested 2026-11-12)
 - [ ] Step 3: snap shows the right product in the top 3 with 10+ products
 
 ## Links

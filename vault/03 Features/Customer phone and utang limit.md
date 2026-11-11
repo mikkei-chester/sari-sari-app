@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.2
 ---
 # Customer phone and utang limit
@@ -14,4 +14,4 @@ Code: migration v11 `customers.phone`, `customers.utang_limit` (db.ts); `updateC
 - [x] Phone + limit saved per customer
 - [x] SMS straight to the number when saved
 - [x] Warning before going over the limit (customer screen + Sell)
-- [ ] Tested on the phone (SMS opens with the text)
+- [x] Tested on the phone (SMS opens with the text) (tested 2026-11-12)

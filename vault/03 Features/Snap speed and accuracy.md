@@ -27,7 +27,7 @@ Fast (~0.3–0.5 s) yes; instant + always right while waving the item: no (motio
 
 ## Done when
 - [x] Batch 1 built
-- [ ] Batch 1 tested: readout numbers sent, box lines up with what Snap sees, faster hands-free
+- [x] Batch 1 tested: readout numbers sent, box lines up with what Snap sees, faster hands-free (tested 2026-11-12)
 - [x] Batch 2 built
-- [ ] Batch 2 tested: readout says "camera thread", moving items register
+- [x] Batch 2 tested: readout says "camera thread", moving items register (tested 2026-11-12)
 - [ ] Retake 2–3 Snap photos per item inside the box

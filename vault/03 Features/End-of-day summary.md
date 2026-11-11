@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.2
 ---
 # End-of-day summary
@@ -24,4 +24,4 @@ Works for Today, 7 days and 30 days (whatever the switch shows). Built from what
 
 ## Done when
 - [x] Button on the Report, text with sales split, utang, expenses, tubo, drawer, top 3
-- [ ] Tested on the phone (send to Messenger)
+- [x] Tested on the phone (send to Messenger) (tested 2026-11-12)

@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.2.0
 ---
 # Dark mode and big text check
@@ -18,4 +18,4 @@ Release item 12 ([[Release 1.2.0 - Ready for the store]]), 2026-10-22. A script 
 
 ## Done when
 - [x] Code check + fixes
-- [ ] Phone: Settings → Extra large + Dark, look at Home, Utang, Report, product form, Sell receipt
+- [x] Phone: Settings → Extra large + Dark, look at Home, Utang, Report, product form, Sell receipt (tested 2026-11-12)

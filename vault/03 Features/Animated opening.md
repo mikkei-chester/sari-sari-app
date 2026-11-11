@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.5
 ---
 # Animated opening
@@ -11,4 +11,4 @@ Mikkei (2026-10-23): "do something with opening the app". After Android's still 
 
 ## Done when
 - [x] Built
-- [ ] Phone (a real build): first open of the day → greeting; open again → quick fade; with a PIN the lock screen comes right after; Remove animations → straight in
+- [x] Phone (a real build): first open of the day → greeting; open again → quick fade; with a PIN the lock screen comes right after; Remove animations → straight in (tested 2026-11-12)

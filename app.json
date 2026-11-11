@@ -23,7 +23,7 @@
       "permissions": [
         "android.permission.CAMERA"
       ],
-      "versionCode": 12
+      "versionCode": 13
     },
     "web": {
       "output": "static",
