@@ -10,7 +10,7 @@ import EmptyState from "@/components/EmptyState";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
 import Money from "@/components/Money";
-import { DaySales, getMonthDays, getMonthTotals, SalesTotals } from "@/db";
+import { DaySales, getMonthDays, getMonthTotals, getMonthUtang, MonthUtang, SalesTotals } from "@/db";
 import { addMonths, daysInMonth, MonthText, monthOf, splitMonth } from "@/dateBounds";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -40,6 +40,7 @@ type MonthData = {
   totals: SalesTotals;
   before: SalesTotals; // the month before (only its first days if this is the current month)
   days: DaySales[]; // sales per day, only days that had sales
+  utang: MonthUtang; // given, collected, still owed at the end
 };
 
 export default function MonthlyScreen() {
@@ -74,13 +75,14 @@ export default function MonthlyScreen() {
           // Both months at once. For the current month, compare only the same
           // days of the month before (Oct 1–12 vs Sep 1–12): a half month
           // against a whole one would always look worse.
-          const [totals, before, days] = await Promise.all([
+          const [totals, before, days, utang] = await Promise.all([
             getMonthTotals(db, month),
             getMonthTotals(db, addMonths(month, -1), isThisMonth ? today : undefined),
             getMonthDays(db, month),
+            getMonthUtang(db, month),
           ]);
           if (!cancelled) {
-            setData({ totals: totals, before: before, days: days });
+            setData({ totals: totals, before: before, days: days, utang: utang });
           }
         } catch (error) {
           console.log("Monthly report load failed:", error);
@@ -153,7 +155,8 @@ type MonthBodyProps = {
   monthName: (text: MonthText) => string;
 };
 
-// Everything under the switcher: the hero card, the 4 tiles, the day-by-day chart
+// Everything under the switcher: the hero card, the 4 tiles, the day-by-day
+// chart, how people paid, utang this month
 function MonthBody(props: MonthBodyProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -234,7 +237,102 @@ function MonthBody(props: MonthBodyProps) {
         today={props.today}
         monthName={props.monthName}
       />
+
+      {totals.pesos > 0 ? <HowPaid totals={totals} /> : null}
+
+      <UtangCard
+        utang={props.data.utang}
+        isThisMonth={props.isThisMonth}
+        monthName={props.monthName(props.month)}
+      />
     </>
+  );
+}
+
+// How people paid: one bar split by Cash / GCash / Maya / Put on utang,
+// like the Report tab, with the amount and share of each under it
+function HowPaid(props: { totals: SalesTotals }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const totals = props.totals;
+
+  // Cash = what's left after utang, GCash and Maya (never below 0)
+  const cash = Math.max(0, totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya);
+  // Only the ways really used, biggest first ("Maya 0%" says nothing)
+  const parts = [
+    { label: t("monthly.cash"), amount: cash, color: colors.green },
+    { label: "GCash", amount: totals.salesGcash, color: colors.blue },
+    { label: "Maya", amount: totals.salesMaya, color: colors.purple },
+    { label: t("monthly.onUtang"), amount: totals.putOnUtang, color: colors.orange },
+  ]
+    .filter((part) => part.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+
+  return (
+    <Animated.View entering={FadeInDown.delay(180).duration(260)} style={styles.card}>
+      <Text style={styles.cardTitle}>{t("monthly.paidTitle")}</Text>
+      {/* Each color takes room in proportion to its amount (flex: amount) */}
+      <View style={styles.flowBar}>
+        {parts.map((part) => (
+          <View key={part.label} style={{ flex: part.amount, backgroundColor: part.color }} />
+        ))}
+      </View>
+      <View style={styles.flowLegend}>
+        {parts.map((part) => (
+          <View key={part.label} style={styles.flowItem}>
+            <View style={[styles.flowDot, { backgroundColor: part.color }]} />
+            <View style={styles.flex1}>
+              <Text style={styles.flowLabel}>
+                {part.label} · {Math.round((part.amount / totals.pesos) * 100)}%
+              </Text>
+              <Text style={styles.flowValue} numberOfLines={1} adjustsFontSizeToFit>
+                {formatPeso(part.amount)}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </Animated.View>
+  );
+}
+
+// Utang this month: given vs collected, and what's still owed at the end
+function UtangCard(props: { utang: MonthUtang; isThisMonth: boolean; monthName: string }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const utang = props.utang;
+
+  // No utang moved this month and nobody owes: nothing worth a card
+  if (utang.given === 0 && utang.collected === 0 && utang.owedAtEnd === 0) {
+    return null;
+  }
+
+  return (
+    <Animated.View entering={FadeInDown.delay(240).duration(260)} style={styles.card}>
+      <Text style={styles.cardTitle}>{t("monthly.utangTitle")}</Text>
+      <View style={styles.utangRow}>
+        <View style={styles.flex1}>
+          <Text style={styles.flowLabel}>{t("monthly.utangGiven")}</Text>
+          <Text style={[styles.utangValue, { color: colors.purple }]} numberOfLines={1} adjustsFontSizeToFit>
+            {formatPeso(utang.given)}
+          </Text>
+        </View>
+        <View style={styles.flex1}>
+          <Text style={styles.flowLabel}>{t("monthly.utangCollected")}</Text>
+          <Text style={[styles.utangValue, { color: colors.green }]} numberOfLines={1} adjustsFontSizeToFit>
+            {formatPeso(utang.collected)}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.owedLine}>
+        <Text style={[styles.statLine, styles.flex1]}>
+          {props.isThisMonth ? t("monthly.owedNow") : t("monthly.owedAtEnd", { month: props.monthName })}
+        </Text>
+        <Text style={styles.owedValue}>{formatPeso(utang.owedAtEnd)}</Text>
+      </View>
+    </Animated.View>
   );
 }
 
@@ -456,6 +554,74 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontFamily: fonts.body,
       color: colors.textSoft,
+    },
+    flex1: {
+      flex: 1,
+    },
+    flowBar: {
+      flexDirection: "row",
+      height: 16,
+      gap: 2, // a small gap, so neighbouring colors stay apart
+      borderRadius: 6,
+      overflow: "hidden",
+      marginTop: 12,
+      backgroundColor: colors.greyBg,
+    },
+    flowLegend: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      rowGap: 10,
+      marginTop: 12,
+    },
+    flowItem: {
+      width: "50%",
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 6,
+      paddingRight: 6,
+    },
+    flowDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      marginTop: 3,
+    },
+    flowLabel: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    flowValue: {
+      fontSize: font(14),
+      fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"],
+      color: colors.text,
+    },
+    utangRow: {
+      flexDirection: "row",
+      gap: 12,
+      marginTop: 10,
+    },
+    utangValue: {
+      fontSize: font(18),
+      fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"],
+      marginTop: 2,
+    },
+    owedLine: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 12,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    owedValue: {
+      fontSize: font(15),
+      fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"],
+      color: colors.purple,
     },
     tileLabel: {
       fontSize: font(12),

@@ -2046,6 +2046,52 @@ export async function getMonthDays(db: SQLiteDatabase, month: MonthText): Promis
   );
 }
 
+// Utang in a calendar month (Monthly report)
+export type MonthUtang = {
+  given: number; // all utang added in the month (from sales and by hand)
+  collected: number; // all utang payments received in the month
+  owedAtEnd: number; // what customers still owed when the month ended (or now, this month)
+};
+
+export async function getMonthUtang(db: SQLiteDatabase, month: MonthText): Promise<MonthUtang> {
+  const bounds = monthBoundsUtc(month);
+  const givenRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS total FROM utang_entries
+     WHERE created_at >= ? AND created_at < ?`,
+    bounds.start,
+    bounds.end
+  );
+  const collectedRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS total FROM utang_payments
+     WHERE paid_at >= ? AND paid_at < ?`,
+    bounds.start,
+    bounds.end
+  );
+  // Each customer's balance at the end of the month = their utang − their
+  // payments up to then. UNION ALL stacks both lists into one (payments as
+  // minus amounts), GROUP BY adds them per customer. Only balances above 0
+  // count: a customer with credit (paid too much) doesn't lower what others owe.
+  const owedRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(CASE WHEN balance > 0 THEN balance ELSE 0 END), 0) AS total
+     FROM (
+       SELECT customer_id, SUM(amount) AS balance
+       FROM (
+         SELECT customer_id, amount FROM utang_entries WHERE created_at < ?
+         UNION ALL
+         SELECT customer_id, -amount FROM utang_payments WHERE paid_at < ?
+       )
+       GROUP BY customer_id
+     )`,
+    bounds.end,
+    bounds.end
+  );
+  return {
+    given: givenRow !== null ? Math.round(givenRow.total * 100) / 100 : 0,
+    collected: collectedRow !== null ? Math.round(collectedRow.total * 100) / 100 : 0,
+    owedAtEnd: owedRow !== null ? Math.round(owedRow.total * 100) / 100 : 0,
+  };
+}
+
 // ─── v7: categories and favorites ────────────────────────────────────
 
 // The category for things sold loose (ice, rice by the kilo). Choosing it in

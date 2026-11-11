@@ -550,6 +550,14 @@ export const en = {
     bestDay: "Best day: {{day}}, {{amount}}",
     average: "Average per day open: {{amount}}",
     noSaleDays: "Days with no sales: {{count}}",
+    paidTitle: "How people paid",
+    cash: "Cash",
+    onUtang: "Put on utang",
+    utangTitle: "Utang this month",
+    utangGiven: "Given",
+    utangCollected: "Collected",
+    owedAtEnd: "Still owed at the end of {{month}}",
+    owedNow: "Still owed now",
   },
 
   // "Finish setting up Sarry" (the card on Home + its checklist)
