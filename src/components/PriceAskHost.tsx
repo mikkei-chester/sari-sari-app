@@ -6,7 +6,7 @@ import { StyleSheet, Text } from "react-native";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import Sheet from "@/components/Sheet";
-import { AskPriceRequest, onAskPrice } from "@/askPrice";
+import { AskPriceRequest, onAskPrice, PriceAnswer } from "@/askPrice";
 import { sarryError } from "@/dialog";
 import { getTypicalMarkupPercent, setProductPrice } from "@/db";
 import { fonts, formatPeso, parsePeso } from "@/theme";
@@ -27,6 +27,10 @@ export default function PriceAskHost() {
   const [priceText, setPriceText] = useState("");
   const [guessed, setGuessed] = useState(false); // the suggestion used the plain default
   const [bad, setBad] = useState<{ message: string; count: number } | null>(null);
+  // In a Set prices round, between one product and the next the queue is
+  // empty for a moment. This keeps the sheet up so it doesn't slide down and
+  // back up for every product.
+  const [between, setBetween] = useState(false);
 
   useEffect(() => {
     return onAskPrice((request) => setQueue((current) => [...current, request]));
@@ -37,6 +41,9 @@ export default function PriceAskHost() {
 
   // A new request is on screen: work out the suggestion
   useEffect(() => {
+    if (now !== undefined) {
+      setBetween(false); // the next product arrived
+    }
     setBad(null);
     setPriceText("");
     setGuessed(false);
@@ -71,9 +78,15 @@ export default function PriceAskHost() {
 
   // Answer the request on screen (the product with its price, or null) and
   // move to the next one
-  function finish(answer: AskPriceRequest["product"] | null) {
+  function finish(answer: PriceAnswer) {
     if (now === undefined) {
       return;
+    }
+    // More products coming in this round: keep the sheet up meanwhile
+    // (and let go after half a second, in case nothing comes)
+    if (now.chain !== undefined && now.chain.step < now.chain.total && answer !== null) {
+      setBetween(true);
+      setTimeout(() => setBetween(false), 500);
     }
     now.resolve(answer);
     setQueue((current) => current.slice(1));
@@ -97,11 +110,19 @@ export default function PriceAskHost() {
   }
 
   const cost = now !== undefined ? now.product.cost : null;
+  const chain = now !== undefined ? now.chain : undefined;
   const typed = parsePeso(priceText);
   const tubo = cost !== null && !isNaN(typed) && typed > 0 ? Math.round((typed - cost) * 100) / 100 : null;
 
   return (
-    <Sheet visible={now !== undefined} title={now !== undefined ? now.product.name : ""} onClose={() => finish(null)}>
+    <Sheet
+      visible={now !== undefined || between}
+      title={now !== undefined ? now.product.name : ""}
+      onClose={() => (now !== undefined ? finish(null) : setBetween(false))}
+    >
+      {chain !== undefined ? (
+        <Text style={styles.step}>{t("priceAsk.chainStep", { step: chain.step, total: chain.total })}</Text>
+      ) : null}
       <Text style={styles.hint}>{t("priceAsk.hint")}</Text>
       {cost !== null && cost > 0 ? (
         <Text style={styles.hint}>
@@ -124,7 +145,17 @@ export default function PriceAskHost() {
         autoFocus
       />
       {tubo !== null ? <Text style={styles.hint}>{t("priceAsk.tubo", { amount: formatPeso(tubo) })}</Text> : null}
-      <Button title={t("priceAsk.save")} mIcon="check" color="green" style={styles.gapTop} onPress={handleSave} />
+      <Button
+        title={chain !== undefined && chain.step < chain.total ? t("priceAsk.saveAndNext") : t("priceAsk.save")}
+        mIcon="check"
+        color="green"
+        style={styles.gapTop}
+        onPress={handleSave}
+      />
+      {/* Only in a round: leave this one without a price and go on */}
+      {chain !== undefined ? (
+        <Button title={t("priceAsk.skip")} color="grey" outline style={styles.gapSmall} onPress={() => finish("skip")} />
+      ) : null}
     </Sheet>
   );
 }
@@ -140,6 +171,15 @@ function makeStyles({ colors, font }: Theme) {
     },
     gapTop: {
       marginTop: 12,
+    },
+    gapSmall: {
+      marginTop: 8,
+    },
+    step: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
+      marginBottom: 4,
     },
   });
 }

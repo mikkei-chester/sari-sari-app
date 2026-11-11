@@ -20,6 +20,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { productMatches } from "@/search";
 import { isStoreCode } from "@/labels";
+import { hasNoPrice, runSetPrices } from "@/askPrice";
 import { waitForSaves } from "@/pendingSave";
 
 // Each product without a photo gets the same soft color, picked from its name
@@ -228,11 +229,45 @@ export default function CatalogueScreen() {
     );
   }
 
+  // Products saved with "Price later" (price 0)
+  const noPriceCount = products.filter(hasNoPrice).length;
+
+  // Set prices: one popup after the other for every product without a price
+  // (Save and next / Skip for now), then reload and say how it went
+  async function handleSetPrices() {
+    const result = await runSetPrices(products);
+    await load();
+    if (result.stopped) {
+      return; // closed on purpose: no message needed
+    }
+    if (result.skipped === 0) {
+      setToast(t("catalogue.allPriced"));
+    } else {
+      setToast(t("catalogue.stillNoPrice", { count: result.skipped }));
+    }
+  }
+
   const header = (
     <View>
       {/* Sarry's tip, the first time only. Inside the list (which has the
           side padding), so it scrolls away with the page */}
       <ScreenTip id="catalogue" />
+      {/* "3 products have no price yet · Set prices": starts the round */}
+      {noPriceCount > 0 ? (
+        <Pressable
+          style={styles.noPriceRow}
+          onPress={handleSetPrices}
+          accessibilityRole="button"
+          accessibilityLabel={`${t("catalogue.noPriceCount", { count: noPriceCount })}. ${t("catalogue.setPrices")}`}
+        >
+          <View style={styles.noPriceDisc}>
+            <SarryIcon name="price-check" size={font(20)} />
+          </View>
+          <Text style={[styles.noPriceText, styles.flex1]}>{t("catalogue.noPriceCount", { count: noPriceCount })}</Text>
+          <Text style={styles.noPriceAction}>{t("catalogue.setPrices")}</Text>
+          <Icon name="chevron-right" size={font(18)} color={colors.blue} />
+        </Pressable>
+      ) : null}
       <View style={styles.searchBar}>
         <Icon name="search" size={font(20)} color={colors.textMuted} />
         <TextInput
@@ -293,6 +328,39 @@ export default function CatalogueScreen() {
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
+      flex: 1,
+    },
+    noPriceRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      minHeight: 52,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      marginBottom: 10,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    noPriceDisc: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.yellowBg,
+    },
+    noPriceText: {
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.text,
+    },
+    noPriceAction: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.blue,
+    },
+    flex1: {
       flex: 1,
     },
     content: {

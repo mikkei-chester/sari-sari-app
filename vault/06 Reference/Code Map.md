@@ -48,7 +48,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `scan.tsx`: Find by barcode (look up a product, add if new)
 - `product/[id].tsx`: one product: sell, action tiles (restock, count shelf, Snap photos, label)
 - `add.tsx`, `edit/[id].tsx`: add / edit a product (both use ProductForm)
-- `askPrice.ts`, `components/PriceAskHost.tsx`: "What's the price?" for products saved with Price later (price 0); asked before every sell
+- `askPrice.ts`, `components/PriceAskHost.tsx`: "What's the price?" for products saved with Price later (price 0); asked before every sell; `runSetPrices(products)` = the Set prices round ("2 of 5", Save and next, Skip for now), started from the Catalogue's no-price line
 - `catalogue.tsx`, `low-stock.tsx`, `removed.tsx`, `essentials.tsx`: all products; running low; removed ones; add common products
 - `shopping-list.tsx`, `shopping-trips.tsx`: what to buy (by piece or case), past trips
 - `receipts.tsx`, `transactions.tsx`, `expenses.tsx`, `closings.tsx`, `insights.tsx`, `streak.tsx`: money history and reports

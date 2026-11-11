@@ -1,6 +1,6 @@
 ---
 status: doing
-version: 1.8
+version: 1.8 (chain: 1.9)
 ---
 # Price later for products
 
@@ -30,5 +30,5 @@ Do it in its own session, AFTER the test pass on 1.7.0 ([[Release 1.7.0]]): it t
 - [x] Selling a no-price product asks for the price first: Home, product screen, Scan to sell (+ Pick), customer utang, Counter Mode; `sell()` throws on 0 (2026-11-07, NOT TESTED). Loose "by amount" and "Sell 1 pack" skip it (they have their own price)
 - [x] Reports and tubo: nothing to change, sales keep the price paid and a no-price product can't be sold (2026-11-07)
 - [x] Edit still blocks wrong prices (a typed bad price still shakes; only the link skips it)
-- [ ] Chain "Set prices" for products
+- [x] Chain "Set prices" for products (2026-11-12, NOT TESTED): Catalogue line "N products have no price yet · Set prices" → the same What's the price? popup with "2 of 5", Save and next, Skip for now; closing it ends the round; toast "All prices set" / "N still without a price". `runSetPrices` in `src/askPrice.ts`
 - [ ] Tested on the phone
