@@ -1194,6 +1194,7 @@ export const en = {
     noSalesYet: "Nothing sold yet today",
     noSalesYesterday: "Nothing sold yet today · yesterday {{amount}}",
     weekTotal: "{{amount}} in all",
+    seeMonth: "See the month",
   },
 
   receipts: {

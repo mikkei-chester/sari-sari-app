@@ -531,6 +531,16 @@ export default function TodayScreen() {
         <View style={styles.gapTop}>
           <BarChart bars={week} />
         </View>
+        {/* To the Monthly report: the whole calendar month vs the month before */}
+        <Pressable
+          style={styles.seeMonth}
+          onPress={() => router.push("/monthly")}
+          hitSlop={6}
+          accessibilityRole="button"
+        >
+          <Text style={styles.seeMonthText}>{t("report.seeMonth")}</Text>
+          <Icon name="chevron-right" size={font(18)} color={colors.blue} />
+        </Pressable>
       </Animated.View>
 
       {/* (Busy hours moved to Insights only: it's about the shop's pattern, not about today) */}
@@ -970,6 +980,19 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(12),
       fontFamily: fonts.body,
       color: colors.textMuted,
+    },
+    seeMonth: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-end",
+      minHeight: 40,
+      marginTop: 6,
+      gap: 2,
+    },
+    seeMonthText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.blue,
     },
     chartLine: {
       marginTop: 2,
