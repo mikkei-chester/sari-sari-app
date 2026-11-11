@@ -2130,13 +2130,14 @@ export async function getMonthTopTubo(db: SQLiteDatabase, month: MonthText, limi
 }
 
 // The month's expenses added up per description, biggest first.
-// "Ice" and "ice " count as one (LOWER + TRIM); the name shown is one of them.
+// "Ice" and "ice " count as one (LOWER + TRIM). MIN picks the capitalised
+// spelling to show ("I" sorts before "i").
 export type ExpenseGroup = { description: string; total: number; count: number };
 
 export async function getMonthExpenseGroups(db: SQLiteDatabase, month: MonthText): Promise<ExpenseGroup[]> {
   const bounds = monthBoundsUtc(month);
   return await db.getAllAsync<ExpenseGroup>(
-    `SELECT MAX(TRIM(description)) AS description,
+    `SELECT MIN(TRIM(description)) AS description,
             ROUND(SUM(amount), 2) AS total,
             COUNT(*) AS count
      FROM expenses
@@ -2146,6 +2147,18 @@ export async function getMonthExpenseGroups(db: SQLiteDatabase, month: MonthText
     bounds.start,
     bounds.end
   );
+}
+
+// The money sitting on the shelves right now, at puhunan: stock × puhunan of
+// every counted product that has a puhunan (Monthly report, "Stock on the shelf").
+// Loose items (no stock number) and products without a puhunan are left out.
+export async function getShelfValue(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(stock * cost), 0) AS total
+     FROM products
+     WHERE archived = 0 AND track_stock = 1 AND cost IS NOT NULL AND stock > 0`
+  );
+  return row !== null ? Math.round(row.total * 100) / 100 : 0;
 }
 
 // ─── v7: categories and favorites ────────────────────────────────────

@@ -566,6 +566,12 @@ export const en = {
     expenseTimes: "{{count}} times",
     expenseTimes_one: "once",
     noPuhunanWarning: "{{amount}} of sales had no puhunan, so they're not in the tubo.",
+    shelf: "{{amount}} of stock on your shelves (at puhunan)",
+    share: "Share the month",
+    shareTitle: "Share the monthly report",
+    shareFailed: "Couldn't make the PDF",
+    pdfSummary: "The month",
+    pdfMade: "Made with Sarry on {{date}}",
   },
 
   // "Finish setting up Sarry" (the card on Home + its checklist)

@@ -1,4 +1,6 @@
+import * as Print from "expo-print";
 import { useFocusEffect } from "expo-router";
+import * as Sharing from "expo-sharing";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import BarChart, { Bar } from "@/components/BarChart";
+import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
@@ -19,11 +22,16 @@ import {
   getMonthTopTubo,
   getMonthTotals,
   getMonthUtang,
+  getSetting,
+  getShelfValue,
   MonthUtang,
   ProductTubo,
   SalesTotals,
 } from "@/db";
 import { addMonths, daysInMonth, MonthText, monthOf, splitMonth } from "@/dateBounds";
+import { dayTitle, localDateText } from "@/dates";
+import { sarryAlert } from "@/dialog";
+import { monthlyPdfHtml, PdfSection } from "@/monthlyPdf";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -56,6 +64,8 @@ type MonthData = {
   topSellers: ProductTubo[]; // top 5 by pieces
   topTubo: ProductTubo[]; // top 5 by tubo in pesos
   expenses: ExpenseGroup[]; // expenses per description, biggest first
+  shelfValue: number | null; // stock on the shelves now, at puhunan (this month only)
+  storeName: string | null; // for the PDF
 };
 
 export default function MonthlyScreen() {
@@ -99,6 +109,9 @@ export default function MonthlyScreen() {
             getMonthTopTubo(db, month, 5),
             getMonthExpenseGroups(db, month),
           ]);
+          // The shelf value is TODAY's, so it only means something for this month
+          const shelfValue = isThisMonth ? await getShelfValue(db) : null;
+          const storeName = await getSetting(db, "store_name");
           if (!cancelled) {
             setData({
               totals: totals,
@@ -108,6 +121,8 @@ export default function MonthlyScreen() {
               topSellers: topSellers,
               topTubo: topTubo,
               expenses: expenses,
+              shelfValue: shelfValue,
+              storeName: storeName,
             });
           }
         } catch (error) {
@@ -167,7 +182,15 @@ export default function MonthlyScreen() {
       <Text style={styles.subtitle}>{subtitle}</Text>
 
       {data === null ? null : (
-        <MonthBody data={data} month={month} isThisMonth={isThisMonth} today={today} monthName={monthName} />
+        <MonthBody
+          data={data}
+          month={month}
+          isThisMonth={isThisMonth}
+          today={today}
+          monthName={monthName}
+          title={t("monthly.monthYear", { month: monthName(month), year: year })}
+          subtitle={subtitle}
+        />
       )}
     </ScrollView>
   );
@@ -179,6 +202,8 @@ type MonthBodyProps = {
   isThisMonth: boolean;
   today: number;
   monthName: (text: MonthText) => string;
+  title: string; // "October 2026" (for the PDF)
+  subtitle: string; // "The whole month (31 days)" (for the PDF)
 };
 
 // Everything under the switcher: the hero card, the 4 tiles, the day-by-day
@@ -188,6 +213,10 @@ function MonthBody(props: MonthBodyProps) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const { totals, before } = props.data;
+  // true while the PDF is being made (the button can't be pressed twice).
+  // Hooks like useState must run on EVERY render in the same order, so this
+  // sits above the early `return` for an empty month below.
+  const [sharing, setSharing] = useState(false);
 
   // Nothing at all this month: Sarry says so instead of a screen of ₱0.00
   if (totals.sales === 0 && totals.expenses === 0 && totals.serviceCount === 0) {
@@ -220,6 +249,76 @@ function MonthBody(props: MonthBodyProps) {
   const tubo = Math.round((totals.profit + totals.serviceFees) * 100) / 100;
   // Sales but none with a puhunan: the tubo can't be worked out
   const noPuhunan = totals.pesos > 0 && totals.pesosWithoutCost >= totals.pesos;
+
+  // Share the month: the same numbers as a one-page PDF, then the phone's
+  // share menu (Messenger, Drive, save...). `async` because making the file
+  // and opening the share menu both take a moment; `await` waits for each.
+  async function shareMonth() {
+    setSharing(true);
+    try {
+      const data = props.data;
+      const cash = Math.max(0, totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya);
+      const owedLabel = props.isThisMonth
+        ? t("monthly.owedNow")
+        : t("monthly.owedAtEnd", { month: props.monthName(props.month) });
+      const sections: PdfSection[] = [
+        {
+          heading: t("monthly.pdfSummary"),
+          rows: [
+            { label: t("monthly.tileSales"), value: formatPeso(totals.pesos) },
+            { label: t("monthly.tileTubo"), value: noPuhunan ? "-" : formatPeso(tubo) },
+            { label: t("monthly.tileExpenses"), value: formatPeso(totals.expenses) },
+            { label: t("monthly.tilePieces"), value: totals.items.toLocaleString("en-US") },
+          ],
+        },
+        {
+          heading: t("monthly.paidTitle"),
+          rows: [
+            { label: t("monthly.cash"), value: formatPeso(cash) },
+            { label: "GCash", value: formatPeso(totals.salesGcash) },
+            { label: "Maya", value: formatPeso(totals.salesMaya) },
+            { label: t("monthly.onUtang"), value: formatPeso(totals.putOnUtang) },
+          ],
+        },
+        {
+          heading: t("monthly.utangTitle"),
+          rows: [
+            { label: t("monthly.utangGiven"), value: formatPeso(data.utang.given) },
+            { label: t("monthly.utangCollected"), value: formatPeso(data.utang.collected) },
+            { label: owedLabel, value: formatPeso(data.utang.owedAtEnd) },
+          ],
+        },
+        {
+          heading: t("monthly.topSellers"),
+          rows: data.topSellers.map((row) => ({ label: row.name, value: t("monthly.pieces", { count: row.pieces }) })),
+        },
+        {
+          heading: t("monthly.topTubo"),
+          rows: data.topTubo.map((row) => ({ label: row.name, value: formatPeso(row.tubo) })),
+        },
+        {
+          heading: t("monthly.expensesTitle"),
+          rows: data.expenses.map((row) => ({ label: row.description, value: formatPeso(row.total) })),
+        },
+      ];
+      const html = monthlyPdfHtml({
+        storeName: data.storeName ?? "Sarry",
+        title: props.title,
+        subtitle: props.subtitle,
+        bigLabel: t("monthly.netTubo"),
+        bigValue: noPuhunan ? t("monthly.addPuhunan") : formatPeso(totals.netProfit),
+        bigNote: beforeHadAnything && !noPuhunan ? changeText : "",
+        sections: sections,
+        footer: t("monthly.pdfMade", { date: dayTitle(localDateText(new Date())) }),
+      });
+      const file = await Print.printToFileAsync({ html: html });
+      await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", dialogTitle: t("monthly.shareTitle") });
+    } catch (error) {
+      sarryAlert(t("monthly.shareFailed"), String(error));
+    } finally {
+      setSharing(false);
+    }
+  }
 
   return (
     <>
@@ -313,6 +412,21 @@ function MonthBody(props: MonthBodyProps) {
           </Text>
         </View>
       ) : null}
+
+      {/* How much money is sitting on the shelves (today's stock, so this month only) */}
+      {props.data.shelfValue !== null && props.data.shelfValue > 0 ? (
+        <Text style={styles.shelfLine}>{t("monthly.shelf", { amount: formatPeso(props.data.shelfValue) })}</Text>
+      ) : null}
+
+      <Button
+        title={t("monthly.share")}
+        cartoon="report"
+        color="green"
+        outline
+        disabled={sharing}
+        onPress={shareMonth}
+        style={styles.shareButton}
+      />
     </>
   );
 }
@@ -751,6 +865,16 @@ function makeStyles({ colors, font }: Theme) {
       padding: 12,
       borderRadius: radius.medium,
       backgroundColor: colors.greyBg,
+    },
+    shelfLine: {
+      marginTop: 12,
+      textAlign: "center",
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+    },
+    shareButton: {
+      marginTop: 16,
     },
     tileLabel: {
       fontSize: font(12),

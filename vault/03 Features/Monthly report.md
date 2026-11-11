@@ -1,10 +1,10 @@
 ---
-status: todo
-version: 1.7
+status: doing
+version: 1.9
 ---
 # Monthly report
 
-**Spec agreed 2026-10-27** (answers below). Nothing built yet.
+**Spec agreed 2026-10-27** (answers below). **All 6 steps built 2026-11-12 (branch `feature/1.9`), NOT tested on the phone yet.** Layout A picked (like the Report): [[Monthly report - like the Report, same days compared]].
 
 ## The end goal
 At the end of a month (or any day during it), the owner can answer in **under 30 seconds**:
@@ -45,12 +45,18 @@ Screen `/monthly` (More → Monthly report, and a "See the month ›" link on th
 - New concepts: SQLite `strftime('%Y-%m', ...)` and date ranges; JS `Date` for "the month before" / "how many days in this month".
 
 ## Steps (each one is testable on the phone)
-1. [ ] `/monthly` with the switcher + net tubo + ▲▼ vs last month + 4 tiles
-2. [ ] Day-by-day chart + best day / average
-3. [ ] How people paid + utang this month
-4. [ ] Top 5 sellers, top 5 tubo, expenses by description, no-puhunan warning
-5. [ ] Links: More → Monthly report, Report tab → "See the month ›"
-6. [ ] Stock on the shelf line + share the month as a PDF
+1. [x] `/monthly` with the switcher + net tubo + ▲▼ vs last month + 4 tiles
+2. [x] Day-by-day chart + best day / average
+3. [x] How people paid + utang this month
+4. [x] Top 5 sellers, top 5 tubo, expenses by description, no-puhunan warning
+5. [x] Links: More → Monthly report, Report tab → "See the month ›"
+6. [x] Stock on the shelf line + share the month as a PDF
+
+## Built differently from the spec (2026-11-12)
+- The current month is compared with the **same days** of the month before (Oct 1–12 vs Sep 1–12), not the whole month: a half month always looked worse.
+- The no-puhunan line says those sales are "not in the tubo" (the spec said "lower than shown", which was backwards: the real tubo is higher).
+- `BarChart` got a `many` mode for 31 bars: thin gaps, a label every 7 days, one line above the chart names the tapped day.
+- Expenses with the same description in different case ("Ice" / "ice ") are added together.
 
 ## Done when
 - [ ] I can pick September and October and see which month made more net tubo

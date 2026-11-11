@@ -122,6 +122,6 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
 }
 
 // Product names go into HTML: < > & " must not break the page
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
