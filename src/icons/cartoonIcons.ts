@@ -239,6 +239,14 @@ export const CARTOON_ICONS = {
     `<path d="M3.5 7.2 a2.2 2.2 0 0 1 2.2-2.2 H18.3 a2.2 2.2 0 0 1 2.2 2.2 V10 H3.5 Z" fill="{R}" ${S}/>` +
     `<path d="M8 3 V6.5 M16 3 V6.5" fill="none" ${S}/>` +
     `<rect x="12.8" y="13" width="4" height="4" rx=".8" fill="{Y}" ${S}/>`,
+  // Expired: the same calendar, light green top, with the red "!" badge of
+  // Low stock (the product screen's "Pull out expired" tile)
+  expired:
+    `<rect x="3.5" y="5" width="17" height="15.5" rx="2.2" fill="{C}" ${S}/>` +
+    `<path d="M3.5 7.2 a2.2 2.2 0 0 1 2.2-2.2 H18.3 a2.2 2.2 0 0 1 2.2 2.2 V10 H3.5 Z" fill="{L}" ${S}/>` +
+    `<path d="M8 3 V6.5 M16 3 V6.5" fill="none" ${S}/>` +
+    `<rect x="6.5" y="13" width="4" height="4" rx=".8" fill="{Y}" ${S}/>` +
+    badge("R", `<path d="M17.5 15.4 V17.8 M17.5 19.6 V19.65" ${WHITE_LINE}/>`),
 
   // ── Product categories (a product without a photo) ──
   // A green soft-drink bottle with a red cap and a cream label

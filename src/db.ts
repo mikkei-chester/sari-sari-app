@@ -416,6 +416,21 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!restockCols.some((column) => column.name === "expires_on")) {
     await db.execAsync("ALTER TABLE restocks ADD COLUMN expires_on TEXT");
   }
+  // v19 (1.9.0): pieces taken off the shelf because they expired (a loss).
+  // cost_each = the puhunan of one piece at that moment (NULL = not known),
+  // so the loss in pesos stays right even if the puhunan changes later.
+  // reason is always 'expired' for now (room for 'damaged' later).
+  // A new table, so CREATE TABLE IF NOT EXISTS adds it on old phones too.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS pull_outs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      quantity INTEGER NOT NULL,
+      cost_each REAL,
+      reason TEXT NOT NULL DEFAULT 'expired',
+      pulled_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
 
   // Indexes: like the index at the back of a book, SQLite finds rows by
   // these columns without reading the whole table (Home totals, reports,
@@ -652,6 +667,7 @@ export async function deleteAllProducts(db: SQLiteDatabase) {
       "receipts",
       "restocks",
       "stock_counts",
+      "pull_outs",
       "shopping_list",
       "shopping_trip_items",
       "shopping_trips",
@@ -991,6 +1007,49 @@ export async function getRestockBatches(db: SQLiteDatabase, productId: number): 
     batches.push({ quantity: row.quantity, expiresOn: row.expires_on });
   }
   return batches;
+}
+
+// Take expired pieces off the shelf: stock goes down and the loss is written
+// in pull_outs (with the puhunan of one piece). Gives back the new row's id
+// (for Undo). Throws if there aren't that many in stock.
+export async function pullOut(db: SQLiteDatabase, productId: number, quantity: number): Promise<number> {
+  let pullOutId = 0;
+  await db.withTransactionAsync(async () => {
+    const row = await db.getFirstAsync<{ stock: number; cost: number | null }>(
+      "SELECT stock, cost FROM products WHERE id = ?",
+      productId
+    );
+    if (row === null) {
+      throw new Error("Product not found.");
+    }
+    if (quantity > row.stock) {
+      throw new Error(`Only ${row.stock} in stock.`);
+    }
+    await db.runAsync("UPDATE products SET stock = stock - ? WHERE id = ?", quantity, productId);
+    const result = await db.runAsync(
+      "INSERT INTO pull_outs (product_id, quantity, cost_each) VALUES (?, ?, ?)",
+      productId,
+      quantity,
+      row.cost
+    );
+    pullOutId = result.lastInsertRowId;
+  });
+  return pullOutId;
+}
+
+// Undo a pull-out: the pieces go back into stock and the row is gone
+export async function undoPullOut(db: SQLiteDatabase, pullOutId: number) {
+  await db.withTransactionAsync(async () => {
+    const row = await db.getFirstAsync<{ product_id: number; quantity: number }>(
+      "SELECT product_id, quantity FROM pull_outs WHERE id = ?",
+      pullOutId
+    );
+    if (row === null) {
+      return; // already undone
+    }
+    await db.runAsync("UPDATE products SET stock = stock + ? WHERE id = ?", row.quantity, row.product_id);
+    await db.runAsync("DELETE FROM pull_outs WHERE id = ?", pullOutId);
+  });
 }
 
 // The bell: restocks of every product that has at least one dated restock,
@@ -3468,6 +3527,7 @@ export async function removeTestProducts(db: SQLiteDatabase) {
       "sales",
       "restocks",
       "stock_counts",
+      "pull_outs",
       "shopping_list",
       "shopping_trip_items",
       "snap_photos",

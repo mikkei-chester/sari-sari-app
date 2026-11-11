@@ -14,11 +14,13 @@ import {
   getSnapPhotos,
   LastCount,
   Product,
+  pullOut,
   restock,
   sell,
   setFavorite,
   unarchiveProduct,
   sellPack,
+  undoPullOut,
   undoRestock,
   undoSale,
 } from "@/db";
@@ -72,6 +74,10 @@ export default function ProductDetailScreen() {
   const [snapStatus, setSnapStatus] = useState<{ picks: number } | null>(null);
   // Expiry dates: the batch on the shelf that expires first (null = no date)
   const [nextExpiry, setNextExpiry] = useState<NextExpiry | null>(null);
+  // The "Pull out expired" sheet: open or not, what's typed, a wrong number
+  const [pulling, setPulling] = useState(false);
+  const [pullText, setPullText] = useState("");
+  const [pullBad, setPullBad] = useState<{ message: string; count: number } | null>(null);
   const [loaded, setLoaded] = useState(false);
   // How many to sell with the big Sell button
   const [quantity, setQuantity] = useState(1);
@@ -283,6 +289,40 @@ export default function ProductDetailScreen() {
     } catch (error) {
       setProduct(before);
       sarryAlert(t("product.couldntSave"), String(error));
+    }
+  }
+
+  // Pull out expired: the box starts with how many of that batch we think are left
+  function openPullOut() {
+    setPullText(nextExpiry !== null ? String(nextExpiry.left) : "");
+    setPullBad(null);
+    setPulling(true);
+  }
+
+  async function handleSavePullOut() {
+    if (product === null) {
+      return;
+    }
+    const pieces = parseCount(pullText);
+    if (isNaN(pieces) || pieces < 1 || pieces > product.stock) {
+      setPullBad((before) => ({ message: t("expiry.pullBad", { max: product.stock }), count: before === null ? 1 : before.count + 1 }));
+      return;
+    }
+    try {
+      const pullOutId = await pullOut(db, id, pieces);
+      setPulling(false);
+      await loadProduct();
+      // Say what happened, with the loss in pesos when the puhunan is known
+      let message = t("expiry.pulledToast", { count: pieces });
+      if (product.cost !== null) {
+        message = t("expiry.pulledToastLoss", { count: pieces, amount: formatPeso(product.cost * pieces) });
+      }
+      showUndo(message, async () => {
+        await undoPullOut(db, pullOutId);
+        await loadProduct();
+      });
+    } catch (error) {
+      sarryAlert(t("expiry.couldntPull"), String(error));
     }
   }
 
@@ -563,6 +603,16 @@ export default function ProductDetailScreen() {
                 subtitle={t("product.lastCount", { text: lastCountText })}
                 onPress={() => setCounting(true)}
               />
+              {/* Only when a batch is expired or expires within 7 days */}
+              {nextExpiry !== null && expiryStatus(nextExpiry.date) !== "later" ? (
+                <ActionTile
+                  cartoon="expired"
+                  tint={colors.redBg}
+                  title={t("expiry.pullTile")}
+                  subtitle={t("expiry.pullTileSub", { count: nextExpiry.left, date: promiseDateLabel(nextExpiry.date) })}
+                  onPress={openPullOut}
+                />
+              ) : null}
             </>
           ) : null}
           {/* No factory barcode: reference photos for Snap, and a label */}
@@ -622,6 +672,29 @@ export default function ProductDetailScreen() {
             error={countBad !== null ? countBad.message : null}
           />
           <Button title={t("product.save")} color="blue" style={styles.sheetButton} onPress={handleSaveCount} />
+        </Sheet>
+
+        {/* Pull out expired: how many came off the shelf (starts with the batch's count) */}
+        <Sheet visible={pulling} title={t("expiry.pullTitle")} onClose={() => setPulling(false)}>
+          <Input
+            label={t("expiry.pullLabel")}
+            placeholder="0"
+            keyboardType="number-pad"
+            autoFocus
+            value={pullText}
+            onChangeText={(text) => {
+              setPullText(text);
+              setPullBad(null);
+            }}
+            shake={pullBad !== null ? pullBad.count : 0}
+            error={pullBad !== null ? pullBad.message : null}
+          />
+          <Text style={styles.pullNote}>{t("expiry.pullNote")}</Text>
+          {/* The loss, worked out while typing (only when the puhunan is known) */}
+          {product.cost !== null && parseCount(pullText) > 0 ? (
+            <Text style={styles.pullNote}>{t("expiry.pullLoss", { amount: formatPeso(product.cost * parseCount(pullText)) })}</Text>
+          ) : null}
+          <Button title={t("expiry.pullSave")} color="red" style={styles.sheetButton} onPress={handleSavePullOut} />
         </Sheet>
 
         {/* Photos for Snap: the same card as before, in a sheet */}
@@ -709,6 +782,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     stockLineLow: {
       color: colors.red,
+    },
+    pullNote: {
+      marginTop: 8,
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
     },
     expiryLine: {
       fontSize: font(13),

@@ -538,6 +538,18 @@ export const en = {
     next: "Next to expire: {{date}} · {{count}} from that batch",
     soon: "Expires soon: {{date}} · {{count}} from that batch",
     expired: "Expired {{date}} · {{count}} may still be on the shelf",
+    // Pull out (step 4)
+    pullTile: "Pull out expired",
+    pullTileSub: "{{count}} from {{date}}",
+    pullTitle: "Pull out expired",
+    pullLabel: "How many did you take off the shelf?",
+    pullNote: "They come off the stock and count as a loss.",
+    pullLoss: "Puhunan lost: {{amount}}",
+    pullSave: "Take off stock",
+    pullBad: "Type a number from 1 to {{max}}.",
+    pulledToast: "{{count}} taken off stock",
+    pulledToastLoss: "{{count}} taken off stock · {{amount}} lost",
+    couldntPull: "Couldn't take them off stock",
   },
 
   // Monthly report (/monthly): one calendar month, compared with the month before
