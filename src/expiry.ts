@@ -3,6 +3,7 @@
 // here (they come as translation keys in en.ts → expiry).
 import { localDateText } from "@/dates";
 import { addDays } from "@/promise";
+import type { RestockBatch } from "@/db";
 
 // A date text "2026-12-20" + some months, as date text.
 // Jan 31 + 1 month would roll over to Mar 3 in JavaScript, so the day is
@@ -30,4 +31,55 @@ export function expiryChoices(): ExpiryChoice[] {
     { labelKey: "expiry.sixMonths", date: addMonths(today, 6) },
     { labelKey: "expiry.oneYear", date: addMonths(today, 12) },
   ];
+}
+
+// The batch that expires first, among the pieces still on the shelf
+export type NextExpiry = {
+  date: string; // "2026-12-20"
+  left: number; // pieces from that batch thought to be on the shelf
+};
+
+// Which pieces are still on the shelf? We guess that the OLDEST pieces sell
+// first (you put the new box behind the old one). So the stock we have now
+// is made of the NEWEST deliveries:
+//   stock 10, restocks (newest first) 6, 12, 24
+//   → all 6 of the newest + 4 of the 12 before it; the 24 are all sold.
+// Of those batches, the one with the earliest date is next to expire.
+// null = nothing on the shelf has a date.
+export function nextToExpire(stock: number, batchesNewestFirst: RestockBatch[]): NextExpiry | null {
+  let stillToPlace = stock; // pieces we haven't matched to a batch yet
+  let next: NextExpiry | null = null;
+  for (const batch of batchesNewestFirst) {
+    if (stillToPlace <= 0) {
+      break; // every piece on the shelf is placed; older batches are sold out
+    }
+    // This batch has at most `quantity` pieces on the shelf
+    const left = Math.min(batch.quantity, stillToPlace);
+    stillToPlace = stillToPlace - left;
+    if (batch.expiresOn === null) {
+      continue; // no date given for this delivery
+    }
+    // Earlier date wins ("2026-11-30" < "2026-12-20" works as text)
+    if (next === null || batch.expiresOn < next.date) {
+      next = { date: batch.expiresOn, left: left };
+    } else if (batch.expiresOn === next.date) {
+      next = { date: next.date, left: next.left + left }; // two deliveries, same date
+    }
+  }
+  return next;
+}
+
+// How close is the date? expired = before today, soon = within 7 days
+// (today counts as soon), later = more than 7 days away
+export type ExpiryStatus = "expired" | "soon" | "later";
+
+export function expiryStatus(dateText: string): ExpiryStatus {
+  const today = localDateText(new Date());
+  if (dateText < today) {
+    return "expired";
+  }
+  if (dateText <= addDays(today, 7)) {
+    return "soon";
+  }
+  return "later";
 }

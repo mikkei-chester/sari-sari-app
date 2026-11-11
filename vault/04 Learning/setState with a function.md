@@ -15,7 +15,7 @@ setExpiresOn((date) => (date === null ? null : addDays(date, 1)));
 ```
 
 ## Where I used it
-`src/components/ProductPicker.tsx`: the Expires date's − / + (`RepeatPressable` calls `onStep` again and again while held). [[Expiry dates]]
+`src/app/product/[id].tsx` already did it for the sell − / + (`setQuantity((current) => ...)`). `src/components/ProductPicker.tsx`: the Expires date's − / + (`RepeatPressable` calls `onStep` again and again while held). [[Expiry dates]]
 
 ## Gotchas
 - The function must only compute and return; no saving or other side effects inside it.

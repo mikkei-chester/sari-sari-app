@@ -531,6 +531,10 @@ export const en = {
     hint: "Hold − / + to move the date to what's printed on the pack",
     dayEarlier: "One day earlier",
     dayLater: "One day later",
+    // Product screen (step 2)
+    next: "Next to expire: {{date}} · {{count}} from that batch",
+    soon: "Expires soon: {{date}} · {{count}} from that batch",
+    expired: "Expired {{date}} · {{count}} may still be on the shelf",
   },
 
   // Monthly report (/monthly): one calendar month, compared with the month before

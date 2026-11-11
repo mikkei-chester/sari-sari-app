@@ -972,6 +972,27 @@ export async function restock(
 
 // How many pieces each product got at its LAST restock: { productId: pieces }
 // (the restock picker's "Same as last time" chip)
+// One delivery of a product: how many pieces came, and when they expire
+// ("2026-12-20", or null = no date given). See src/expiry.ts → nextToExpire.
+export type RestockBatch = {
+  quantity: number;
+  expiresOn: string | null;
+};
+
+// A product's restocks, NEWEST first (the pieces on the shelf now are
+// mostly from the newest deliveries: the older ones were sold first)
+export async function getRestockBatches(db: SQLiteDatabase, productId: number): Promise<RestockBatch[]> {
+  const rows = await db.getAllAsync<{ quantity: number; expires_on: string | null }>(
+    "SELECT quantity, expires_on FROM restocks WHERE product_id = ? ORDER BY id DESC",
+    productId
+  );
+  const batches: RestockBatch[] = [];
+  for (const row of rows) {
+    batches.push({ quantity: row.quantity, expiresOn: row.expires_on });
+  }
+  return batches;
+}
+
 export async function getLastRestockAmounts(db: SQLiteDatabase): Promise<Record<number, number>> {
   const rows = await db.getAllAsync<{ product_id: number; quantity: number }>(
     `SELECT product_id, quantity FROM restocks

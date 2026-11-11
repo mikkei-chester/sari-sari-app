@@ -10,6 +10,7 @@ import {
   getAllSnapTrust,
   getLastCount,
   getProductById,
+  getRestockBatches,
   getSnapPhotos,
   LastCount,
   Product,
@@ -48,6 +49,8 @@ import { isStoreCode } from "@/labels";
 import { EARN_PICKS, pickDots } from "@/snap";
 import { showUndo } from "@/undo";
 import { waitForSaves } from "@/pendingSave";
+import { expiryStatus, NextExpiry, nextToExpire } from "@/expiry";
+import { promiseDateLabel } from "@/promise";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -67,6 +70,8 @@ export default function ProductDetailScreen() {
   const [product, setProduct] = useState<Product | null>(null);
   // Snap's progress with this product (null = no Snap photos yet)
   const [snapStatus, setSnapStatus] = useState<{ picks: number } | null>(null);
+  // Expiry dates: the batch on the shelf that expires first (null = no date)
+  const [nextExpiry, setNextExpiry] = useState<NextExpiry | null>(null);
   const [loaded, setLoaded] = useState(false);
   // How many to sell with the big Sell button
   const [quantity, setQuantity] = useState(1);
@@ -97,6 +102,13 @@ export default function ProductDetailScreen() {
       const snapPhotos = await getSnapPhotos(db, id);
       const trust = await getAllSnapTrust(db);
       setSnapStatus(snapPhotos.length > 0 ? { picks: trust[id] ?? 0 } : null);
+      // Expiry: only products with stock to count (loose items have none)
+      if (found !== null && found.trackStock) {
+        const batches = await getRestockBatches(db, id);
+        setNextExpiry(nextToExpire(found.stock, batches));
+      } else {
+        setNextExpiry(null);
+      }
     } catch (error) {
       console.log("Couldn't load product:", error);
     }
@@ -359,6 +371,22 @@ export default function ProductDetailScreen() {
   } else if (isLow) {
     stockText = t("product.leftLow", { count: product.stock });
   }
+  // Expiry line: "Next to expire: Fri, Dec 20 · 8 from that batch"
+  let expiryText: string | null = null;
+  let expiryColor = colors.textSoft;
+  if (nextExpiry !== null) {
+    const words = { date: promiseDateLabel(nextExpiry.date), count: nextExpiry.left };
+    const status = expiryStatus(nextExpiry.date);
+    if (status === "expired") {
+      expiryText = t("expiry.expired", words);
+      expiryColor = colors.red;
+    } else if (status === "soon") {
+      expiryText = t("expiry.soon", words);
+      expiryColor = colors.orange;
+    } else {
+      expiryText = t("expiry.next", words);
+    }
+  }
   const stockLine = product.category !== null ? `${stockText} · ${product.category}` : stockText;
 
   // Bought by the pack: "3 packs + 4 pcs" under Restock
@@ -432,6 +460,8 @@ export default function ProductDetailScreen() {
             </Pressable>
           )}
           <Text style={[styles.stockLine, isLow || isSoldOut ? styles.stockLineLow : null]}>{stockLine}</Text>
+          {/* Expiry: the batch that goes bad first (red = expired, orange = within 7 days) */}
+          {expiryText !== null ? <Text style={[styles.expiryLine, { color: expiryColor }]}>{expiryText}</Text> : null}
           {/* Puhunan and tubo: information, not a button (hidden in Simple mode) */}
           {simpleMode ? null : (
             <Text style={styles.infoLine}>
@@ -679,6 +709,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     stockLineLow: {
       color: colors.red,
+    },
+    expiryLine: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+      textAlign: "center",
     },
     infoLine: {
       marginTop: 2,
