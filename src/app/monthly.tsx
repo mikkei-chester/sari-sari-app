@@ -10,7 +10,19 @@ import EmptyState from "@/components/EmptyState";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
 import Money from "@/components/Money";
-import { DaySales, getMonthDays, getMonthTotals, getMonthUtang, MonthUtang, SalesTotals } from "@/db";
+import {
+  DaySales,
+  ExpenseGroup,
+  getMonthDays,
+  getMonthExpenseGroups,
+  getMonthTopSellers,
+  getMonthTopTubo,
+  getMonthTotals,
+  getMonthUtang,
+  MonthUtang,
+  ProductTubo,
+  SalesTotals,
+} from "@/db";
 import { addMonths, daysInMonth, MonthText, monthOf, splitMonth } from "@/dateBounds";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -41,6 +53,9 @@ type MonthData = {
   before: SalesTotals; // the month before (only its first days if this is the current month)
   days: DaySales[]; // sales per day, only days that had sales
   utang: MonthUtang; // given, collected, still owed at the end
+  topSellers: ProductTubo[]; // top 5 by pieces
+  topTubo: ProductTubo[]; // top 5 by tubo in pesos
+  expenses: ExpenseGroup[]; // expenses per description, biggest first
 };
 
 export default function MonthlyScreen() {
@@ -75,14 +90,25 @@ export default function MonthlyScreen() {
           // Both months at once. For the current month, compare only the same
           // days of the month before (Oct 1–12 vs Sep 1–12): a half month
           // against a whole one would always look worse.
-          const [totals, before, days, utang] = await Promise.all([
+          const [totals, before, days, utang, topSellers, topTubo, expenses] = await Promise.all([
             getMonthTotals(db, month),
             getMonthTotals(db, addMonths(month, -1), isThisMonth ? today : undefined),
             getMonthDays(db, month),
             getMonthUtang(db, month),
+            getMonthTopSellers(db, month, 5),
+            getMonthTopTubo(db, month, 5),
+            getMonthExpenseGroups(db, month),
           ]);
           if (!cancelled) {
-            setData({ totals: totals, before: before, days: days, utang: utang });
+            setData({
+              totals: totals,
+              before: before,
+              days: days,
+              utang: utang,
+              topSellers: topSellers,
+              topTubo: topTubo,
+              expenses: expenses,
+            });
           }
         } catch (error) {
           console.log("Monthly report load failed:", error);
@@ -156,7 +182,7 @@ type MonthBodyProps = {
 };
 
 // Everything under the switcher: the hero card, the 4 tiles, the day-by-day
-// chart, how people paid, utang this month
+// chart, how people paid, utang this month, the top 5 lists, expenses
 function MonthBody(props: MonthBodyProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -245,7 +271,74 @@ function MonthBody(props: MonthBodyProps) {
         isThisMonth={props.isThisMonth}
         monthName={props.monthName(props.month)}
       />
+
+      {props.data.topSellers.length > 0 ? (
+        <RankCard
+          title={t("monthly.topSellers")}
+          rows={props.data.topSellers.map((row) => ({
+            key: row.id,
+            name: row.name,
+            value: t("monthly.pieces", { count: row.pieces }),
+          }))}
+        />
+      ) : null}
+
+      {props.data.topTubo.length > 0 ? (
+        <RankCard
+          title={t("monthly.topTubo")}
+          rows={props.data.topTubo.map((row) => ({ key: row.id, name: row.name, value: formatPeso(row.tubo) }))}
+        />
+      ) : null}
+
+      {props.data.expenses.length > 0 ? (
+        <RankCard
+          title={t("monthly.expensesTitle")}
+          valueColor={colors.darkRed}
+          rows={props.data.expenses.map((row, index) => ({
+            key: index,
+            name: row.description,
+            sub: t("monthly.expenseTimes", { count: row.count }),
+            value: formatPeso(row.total),
+          }))}
+        />
+      ) : null}
+
+      {/* Sales without a puhunan aren't in the tubo: say how much, so the
+          tubo isn't trusted more than it should be */}
+      {totals.pesosWithoutCost > 0 && !noPuhunan ? (
+        <View style={styles.warning}>
+          <Icon name="info-outline" size={18} color={colors.textSoft} />
+          <Text style={[styles.statLine, styles.flex1]}>
+            {t("monthly.noPuhunanWarning", { amount: formatPeso(totals.pesosWithoutCost) })}
+          </Text>
+        </View>
+      ) : null}
     </>
+  );
+}
+
+type RankRow = { key: number; name: string; sub?: string; value: string };
+
+// A short numbered list: "1  Coke Mismo    48 pcs" (top sellers, tubo, expenses)
+function RankCard(props: { title: string; rows: RankRow[]; valueColor?: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{props.title}</Text>
+      {props.rows.map((row, index) => (
+        <View key={row.key} style={[styles.rankRow, index > 0 ? styles.rankDivider : null]}>
+          <Text style={styles.rankNumber}>{index + 1}</Text>
+          <View style={styles.flex1}>
+            <Text style={styles.rankName} numberOfLines={2}>
+              {row.name}
+            </Text>
+            {row.sub !== undefined ? <Text style={styles.flowLabel}>{row.sub}</Text> : null}
+          </View>
+          <Text style={[styles.rankValue, { color: props.valueColor ?? colors.text }]}>{row.value}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -622,6 +715,42 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.money,
       fontVariant: ["tabular-nums"],
       color: colors.purple,
+    },
+    rankRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 44,
+      paddingVertical: 6,
+    },
+    rankDivider: {
+      borderTopWidth: 1,
+      borderTopColor: colors.dividerLight,
+    },
+    rankNumber: {
+      width: 18,
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
+    },
+    rankName: {
+      fontSize: font(14),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+    },
+    rankValue: {
+      fontSize: font(14),
+      fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"],
+    },
+    warning: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 8,
+      marginTop: 12,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
     },
     tileLabel: {
       fontSize: font(12),

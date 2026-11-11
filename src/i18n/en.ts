@@ -558,6 +558,14 @@ export const en = {
     utangCollected: "Collected",
     owedAtEnd: "Still owed at the end of {{month}}",
     owedNow: "Still owed now",
+    topSellers: "Best sellers",
+    topTubo: "Most tubo",
+    pieces: "{{count}} pcs",
+    pieces_one: "1 pc",
+    expensesTitle: "Expenses",
+    expenseTimes: "{{count}} times",
+    expenseTimes_one: "once",
+    noPuhunanWarning: "{{amount}} of sales had no puhunan, so they're not in the tubo.",
   },
 
   // "Finish setting up Sarry" (the card on Home + its checklist)

@@ -2092,6 +2092,62 @@ export async function getMonthUtang(db: SQLiteDatabase, month: MonthText): Promi
   };
 }
 
+// The month's best sellers by pieces (Monthly report). `tubo` is left at 0 here.
+export async function getMonthTopSellers(db: SQLiteDatabase, month: MonthText, limit: number): Promise<ProductTubo[]> {
+  const bounds = monthBoundsUtc(month);
+  return await db.getAllAsync<ProductTubo>(
+    `SELECT p.id AS id, p.name AS name, 0 AS tubo, SUM(s.quantity) AS pieces
+     FROM sales s JOIN products p ON p.id = s.product_id
+     WHERE s.sold_at >= ? AND s.sold_at < ?
+     GROUP BY s.product_id
+     ORDER BY pieces DESC
+     LIMIT ?`,
+    bounds.start,
+    bounds.end,
+    limit
+  );
+}
+
+// The month's top tubo makers in pesos: the same math as getTopTubo,
+// only sales with a puhunan count (Monthly report)
+export async function getMonthTopTubo(db: SQLiteDatabase, month: MonthText, limit: number): Promise<ProductTubo[]> {
+  const bounds = monthBoundsUtc(month);
+  return await db.getAllAsync<ProductTubo>(
+    `SELECT p.id AS id, p.name AS name,
+            ROUND(SUM(s.quantity * (s.price_each - s.cost_each)), 2) AS tubo,
+            SUM(s.quantity) AS pieces
+     FROM sales s JOIN products p ON p.id = s.product_id
+     WHERE s.cost_each IS NOT NULL
+       AND s.sold_at >= ? AND s.sold_at < ?
+     GROUP BY s.product_id
+     HAVING tubo > 0
+     ORDER BY tubo DESC
+     LIMIT ?`,
+    bounds.start,
+    bounds.end,
+    limit
+  );
+}
+
+// The month's expenses added up per description, biggest first.
+// "Ice" and "ice " count as one (LOWER + TRIM); the name shown is one of them.
+export type ExpenseGroup = { description: string; total: number; count: number };
+
+export async function getMonthExpenseGroups(db: SQLiteDatabase, month: MonthText): Promise<ExpenseGroup[]> {
+  const bounds = monthBoundsUtc(month);
+  return await db.getAllAsync<ExpenseGroup>(
+    `SELECT MAX(TRIM(description)) AS description,
+            ROUND(SUM(amount), 2) AS total,
+            COUNT(*) AS count
+     FROM expenses
+     WHERE spent_at >= ? AND spent_at < ?
+     GROUP BY LOWER(TRIM(description))
+     ORDER BY total DESC`,
+    bounds.start,
+    bounds.end
+  );
+}
+
 // ─── v7: categories and favorites ────────────────────────────────────
 
 // The category for things sold loose (ice, rice by the kilo). Choosing it in
