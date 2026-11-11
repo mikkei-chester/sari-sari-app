@@ -21,6 +21,19 @@ const PIN_HASH = "pin_hash";
 const PIN_SALT = "pin_salt";
 const RECOVERY_HASH = "recovery_hash";
 const LOCK_ENABLED = "lock_enabled";
+// Wrong PIN guesses: how many in a row, and until when the pad must wait.
+// In secure-store (not memory), so closing the app doesn't reset them.
+const PIN_FAILS = "pin_fails";
+const PIN_WAIT_UNTIL = "pin_wait_until";
+// When the last wrong try happened. If the phone clock is set BACKWARDS, we
+// never treat "now" as earlier than this, so the wait can't be skipped that way.
+const PIN_LAST_TRY = "pin_last_try";
+// After this many wrong PINs in a row, the pad waits 30 s, then twice as long
+// after each further wrong PIN (60 s, 2 min...), at most 15 minutes. So
+// nobody can try all 10,000 four-digit PINs.
+const FREE_TRIES = 5;
+const FIRST_WAIT_MS = 30 * 1000;
+const MAX_WAIT_MS = 15 * 60 * 1000;
 
 // Relock choices (minutes in the background before asking again). 0 = immediately.
 export const RELOCK_CHOICES = [0, 1, 5, 15];
@@ -65,6 +78,37 @@ export async function checkPin(pin: string): Promise<boolean> {
   return (await hashOf(pin, await getSalt())) === saved;
 }
 
+// Seconds left before the PIN pad can be used again (0 = now)
+export async function pinWaitSeconds(): Promise<number> {
+  const until = await SecureStore.getItemAsync(PIN_WAIT_UNTIL);
+  if (until === null) {
+    return 0;
+  }
+  const lastTry = Number((await SecureStore.getItemAsync(PIN_LAST_TRY)) ?? "0");
+  const now = Math.max(Date.now(), lastTry); // clock set backwards: still "after the last try"
+  const left = Number(until) - now;
+  return left > 0 ? Math.ceil(left / 1000) : 0;
+}
+
+// A whole PIN was typed and it was wrong: count it, and wait if too many
+export async function notePinWrong() {
+  const fails = Number((await SecureStore.getItemAsync(PIN_FAILS)) ?? "0") + 1;
+  await SecureStore.setItemAsync(PIN_FAILS, String(fails));
+  await SecureStore.setItemAsync(PIN_LAST_TRY, String(Date.now()));
+  if (fails >= FREE_TRIES) {
+    // 2 ** n = 2 to the power n: 1, 2, 4, 8... → 30 s, 60 s, 2 min, 4 min...
+    const wait = Math.min(FIRST_WAIT_MS * 2 ** (fails - FREE_TRIES), MAX_WAIT_MS);
+    await SecureStore.setItemAsync(PIN_WAIT_UNTIL, String(Date.now() + wait));
+  }
+}
+
+// The right PIN (or the fingerprint): start counting from zero again
+export async function notePinRight() {
+  await SecureStore.deleteItemAsync(PIN_FAILS);
+  await SecureStore.deleteItemAsync(PIN_WAIT_UNTIL);
+  await SecureStore.deleteItemAsync(PIN_LAST_TRY);
+}
+
 // Save a new PIN. Gives back a NEW recovery code to show ONCE.
 export async function setPin(pin: string): Promise<string> {
   await SecureStore.setItemAsync(PIN_HASH, await hashOf(pin, await getSalt()));
@@ -106,20 +150,26 @@ export async function hasRecoveryCode(): Promise<boolean> {
 // Forgot the PIN: the right recovery code removes the PIN (it works ONCE,
 // because the PIN and the code are both gone afterwards).
 // Spaces, dashes and small letters don't matter: "k7qm 3xpa" works too.
+// Guessing limit: a wrong code counts as a failed try on the SAME counter the
+// PIN pad uses (notePinWrong), so it gets the same waits. While a wait is on,
+// the code is refused (false) without even being checked; the screen can ask
+// pinWaitSeconds() to show how long. A right code resets the counter.
 export async function redeemRecoveryCode(typed: string): Promise<boolean> {
   const saved = await SecureStore.getItemAsync(RECOVERY_HASH);
   if (saved === null) {
     return false;
   }
-  const clean = typed.toUpperCase().replace(/[^A-Z0-9]/g, ""); // keep only letters and numbers
-  if (clean.length !== 8) {
-    return false;
+  if ((await pinWaitSeconds()) > 0) {
+    return false; // still waiting: no guesses allowed
   }
+  const clean = typed.toUpperCase().replace(/[^A-Z0-9]/g, ""); // keep only letters and numbers
   const code = clean.slice(0, 4) + "-" + clean.slice(4);
-  if ((await hashOf(code, await getSalt())) !== saved) {
+  if (clean.length !== 8 || (await hashOf(code, await getSalt())) !== saved) {
+    await notePinWrong(); // a badly typed code counts too
     return false;
   }
   await removePin();
+  await notePinRight(); // right code: counter back to zero
   return true;
 }
 
@@ -190,6 +240,17 @@ export async function setBiometricsOn(db: SQLiteDatabase, on: boolean) {
   await setSetting(db, "lock_biometrics", on ? "1" : "0");
 }
 
+// "Hide the app in recent apps": while the lock is on (and Counter Mode is
+// off), the phone shows a blank picture in the recents list and blocks
+// screenshots. Off by default, because blocking screenshots surprises people.
+export async function getHideInRecents(db: SQLiteDatabase): Promise<boolean> {
+  return (await getSetting(db, "hide_in_recents")) === "1";
+}
+
+export async function setHideInRecents(db: SQLiteDatabase, on: boolean) {
+  await setSetting(db, "hide_in_recents", on ? "1" : "0");
+}
+
 // While the fingerprint popup is open, some phones say the app went to the
 // background. The app lock must not count that as "left the app".
 // A plain variable in this file (not state): nothing needs to redraw for it.
@@ -209,6 +270,9 @@ export async function askBiometrics(promptMessage: string, cancelLabel: string):
       cancelLabel: cancelLabel,
       disableDeviceFallback: true,
     });
+    if (result.success) {
+      await notePinRight(); // the owner's finger: wrong-PIN count back to zero
+    }
     return result.success;
   } catch {
     return false;

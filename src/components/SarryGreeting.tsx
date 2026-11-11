@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import Mascot, { MascotPose } from "@/components/Mascot";
 import PressableScale from "@/components/PressableScale";
 import SpeechBubble, { BubbleKind } from "@/components/SpeechBubble";
+import { useSarrySize } from "@/components/useSarrySize";
 import { keyTap } from "@/feedback";
 import { greetingKey, greetingLineKey, randomTipKey, SarryTipKey } from "@/sarry";
 import { fonts } from "@/theme";
@@ -62,6 +63,9 @@ export default function SarryGreeting(props: SarryGreetingProps) {
     setShown(next);
   }
 
+  // 56, growing to the bubble's height (see useSarrySize): about 76 with a
+  // 2-line bubble. (Was 88 + a 3-line bubble: ~115 px of the selling screen.)
+  const { size, onBubbleLayout } = useSarrySize(56);
   const pose = shown !== null ? shown.pose : props.pose ?? "hello";
   const kind = shown !== null ? shown.kind : props.kind;
   const line = shown !== null ? shown.line : props.line ?? t(greetingLineKey());
@@ -69,13 +73,20 @@ export default function SarryGreeting(props: SarryGreetingProps) {
   return (
     <PressableScale style={styles.row} onPress={react} accessibilityLabel={t("sarry.greetingLabel")}>
       <Animated.View style={hopStyle}>
-        <Mascot pose={pose} size={72} />
+        <Mascot pose={pose} size={size} />
       </Animated.View>
       {/* The speech bubble, with a little tail pointing at her */}
-      <SpeechBubble tail="left" kind={kind} style={styles.bubble}>
-        <Text style={styles.title}>{t(greetingKey())}</Text>
-        <Text style={styles.line}>{line}</Text>
-      </SpeechBubble>
+      <View style={styles.bubbleWrap} onLayout={onBubbleLayout}>
+        <SpeechBubble tail="left" kind={kind} style={styles.bubble}>
+          {/* Greeting + line in ONE text, so they share lines: "Magandang
+              hapon! 3 items are running low." Her usual line stops at 2 lines
+              (Home stays compact); a line you tapped for (a tip) shows whole. */}
+          <Text style={styles.line} numberOfLines={shown === null ? 2 : undefined}>
+            <Text style={styles.title}>{t(greetingKey())} </Text>
+            {line}
+          </Text>
+        </SpeechBubble>
+      </View>
     </PressableScale>
   );
 }
@@ -86,28 +97,31 @@ function makeStyles({ colors, font }: Theme) {
     row: {
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 6,
-      marginBottom: 12,
+      gap: 2, // the bubble keeps its own room for the tail
+      marginBottom: 10,
     },
     // The bubble takes all the room next to Sarry, so the words never get cut.
-    // minHeight = room for the greeting + 2 lines: tapping her for a shorter
-    // or longer line doesn't make the whole screen jump up and down.
-    bubble: {
+    // minHeight = room for 2 lines (2 × 18) + its padding (24) + the
+    // outline's own room (16): a 1-line message doesn't make the screen
+    // jump compared with a 2-line one.
+    bubbleWrap: {
       flex: 1,
-      marginTop: 4,
-      minHeight: font(88),
-      justifyContent: "center",
     },
+    bubble: {
+      minHeight: font(36) + 40,
+      justifyContent: "center", // short lines sit in the middle
+    },
+    // (inside `line`: only the font and color change)
     title: {
-      fontSize: font(15),
+      fontSize: font(14),
       fontFamily: fonts.title,
       color: colors.green,
     },
     line: {
       fontSize: font(13),
+      lineHeight: font(18),
       fontFamily: fonts.body,
       color: colors.textSoft,
-      marginTop: 1,
     },
   });
 }

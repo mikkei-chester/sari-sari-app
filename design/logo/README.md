@@ -1,5 +1,9 @@
 # Sarry logo files
 
+**Since 2026-10-25: Sarry's face in a green badge + "Sarry" (Baloo 2 ExtraBold).** One symbol everywhere (the app icon is the same face). Made by `design/scripts/make-face-logo.mjs` (headless Edge, see-through PNGs at the same sizes as before, so no code changed). `sarry-logo-light/dark/white.png` here and in `assets/images/` are the new ones; `splash-icon.png` = the white one centered on 1024. The old tag logo files are in `old-tag-2026-10-23/`. The ₱ tag (`sarry-tag.png`) stays as a small secondary mark (e.g. a one-color notification icon later).
+
+The history below is the OLD logo:
+
 The logo (2026-10-23): a hanging green price tag with a yellow ₱ + the word **Sarry** in a rounded bold font. Made with ChatGPT from our brief (Direction 2: tag with ₱ + the word), cut out with a script. The app **icon** is Sarry the Tindera's face (`design/app-icon/`).
 
 | File | What it is | Use it for |

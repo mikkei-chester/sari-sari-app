@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Input from "@/components/Input";
 import Money from "@/components/Money";
-import { fonts, formatPeso, radius } from "@/theme";
+import { fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The change calculator (sukli): tap what the customer gave → the change,
@@ -36,6 +36,12 @@ function splitIntoBills(amount: number): { pieces: number[]; cents: number } {
 
 type ChangeCalculatorProps = {
   total: number; // what the customer has to pay
+  // Optional: told every time the cash amount changes (null = cleared), so a
+  // receipt can save it. A function passed in as a prop, called by this component.
+  onGivenChange?: (given: number | null) => void;
+  // Optional: an amount to start with (the calculator is closed and opened again,
+  // or the receipt shows what was entered before). Only read when it first appears.
+  initialGiven?: number | null;
 };
 
 export default function ChangeCalculator(props: ChangeCalculatorProps) {
@@ -44,27 +50,39 @@ export default function ChangeCalculator(props: ChangeCalculatorProps) {
   const styles = useStyles(makeStyles);
 
   // How much the customer handed over. null = nothing tapped yet.
-  const [given, setGiven] = useState<number | null>(null);
-  // "Other": the owner types an odd amount, like ₱150
-  const [typing, setTyping] = useState(false);
-  const [typedText, setTypedText] = useState("");
+  const startGiven = props.initialGiven ?? null; // ?? = "if it is undefined, use null"
+  const [given, setGiven] = useState<number | null>(startGiven);
+  // "Other": the owner types an odd amount, like ₱150. If we start with an amount
+  // that has no chip (not Sakto, not ₱20/50/...), show it in the typing box.
+  const startIsOdd =
+    startGiven !== null && startGiven !== props.total && !GIVEN_CHOICES.includes(startGiven);
+  const [typing, setTyping] = useState(startIsOdd);
+  const [typedText, setTypedText] = useState(startIsOdd ? String(startGiven) : "");
 
   // Only the bills that are enough to pay (₱20 makes no sense for a ₱63 total)
   const choices = GIVEN_CHOICES.filter((amount) => amount >= props.total);
 
+  // Keep the amount here AND tell the parent (if it asked to be told)
+  function updateGiven(amount: number | null) {
+    setGiven(amount);
+    if (props.onGivenChange !== undefined) {
+      props.onGivenChange(amount);
+    }
+  }
+
   function pick(amount: number) {
     setTyping(false);
-    setGiven(amount);
+    updateGiven(amount);
   }
 
   function typeAmount(text: string) {
     setTypedText(text);
-    const amount = Number(text);
+    const amount = parsePeso(text); // "1,000" works too
     // An empty or wrong amount clears the result instead of showing nonsense
     if (text.trim() === "" || Number.isNaN(amount)) {
-      setGiven(null);
+      updateGiven(null);
     } else {
-      setGiven(amount);
+      updateGiven(amount);
     }
   }
 
@@ -128,10 +146,12 @@ export default function ChangeCalculator(props: ChangeCalculatorProps) {
             <Text style={styles.pieces}>{t("sukli.none")}</Text>
           ) : (
             <View style={styles.pieceRow}>
-              {split.pieces.map((piece, index) => (
-                // Same bill twice → the index keeps the keys different
-                <View key={index} style={styles.piece}>
-                  <Text style={styles.pieceText}>₱{piece}</Text>
+              {groupPieces(split.pieces).map((group) => (
+                <View key={group.value} style={styles.piece}>
+                  <Text style={styles.pieceText}>
+                    ₱{group.value}
+                    {group.count > 1 ? ` × ${group.count}` : ""}
+                  </Text>
                 </View>
               ))}
               {split.cents > 0 ? (
@@ -145,6 +165,21 @@ export default function ChangeCalculator(props: ChangeCalculatorProps) {
       ) : null}
     </View>
   );
+}
+
+// The same bill together: [20, 20, 5, 1, 1, 1] → ₱20 × 2, ₱5, ₱1 × 3. Quicker
+// to count out, and it takes less room.
+function groupPieces(pieces: number[]): { value: number; count: number }[] {
+  const groups: { value: number; count: number }[] = [];
+  for (const piece of pieces) {
+    const existing = groups.find((group) => group.value === piece);
+    if (existing !== undefined) {
+      existing.count = existing.count + 1;
+    } else {
+      groups.push({ value: piece, count: 1 });
+    }
+  }
+  return groups;
 }
 
 // One tappable chip. Small component in the same file: only used here.

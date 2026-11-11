@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.5
 ---
 # Livelier Sarry
@@ -15,4 +15,4 @@ From [[Version 1.5 plan]] (Mikkei picked A–F). Words in `src/i18n/en.ts` → `
 ## Done when
 - [x] A, B, F built
 - [x] C, D, E built
-- [ ] Phone: greeting shows + tip on tap; tap Sarry in an empty list → hop + bubble; switch off → all quiet
+- [x] Phone: greeting shows + tip on tap; tap Sarry in an empty list → hop + bubble; switch off → all quiet (tested 2026-11-12)

@@ -7,6 +7,8 @@ description: Use for any design work on Sarry (the sari-sari store app) - review
 
 Sarry is a POS + inventory app for a real sari-sari store. Users: Mikkei and their parents (18–50), **one shared phone**, often one hand, bright light, busy counter. **When looks and speed at the counter conflict, the counter wins.**
 
+The **website** (`website/`) also uses the Impeccable and Emil Kowalski skills (`website/.claude/skills/`). For the app's screens this skill wins: read their checklists when asked, skip what conflicts (Material 3 components, Dynamic Color, tablet layouts), and never run Impeccable's program on the app. See [[Impeccable and Emil as read-only checklists for the app]].
+
 ## Golden rules (never break)
 1. **Evolve, never redesign.** The current look (Direction A "Clean & light", Stitch v2) is the baseline.
 2. **Real users come first:** what Mikkei's parents and helpers say after using Sarry in the store (`vault/Future Roadmap.md` → Feedback from real use) beats everything. Then Mikkei's references and screenshots, then this skill and DESIGN.md, then outside references (Stitch, other apps, Figma kits). When feedback comes in, update DESIGN.md.
@@ -29,13 +31,13 @@ Sarry is a POS + inventory app for a real sari-sari store. Users: Mikkei and the
 
 ## Sarry's look (use these, don't invent new ones)
 - **Colors:** only `colors.*` from `useTheme()` (light + dark sets in `src/theme.ts`). Green = selling / money in / main; blue = normal actions; red = low stock, short, remove; purple = utang; orange = cash drawer / closing; yellow = warm accent. Soft tints: `greenBg`, `blueBg`, `redBg`, `purpleBg`, `yellowBg`, `greyBg`. `colors.white` = text ON colored buttons (stays white in dark). No hex codes in screens.
-- **Dark mode:** dark grey (`#1B1E1D` background, `#262A28` cards), never pure black. Cards stand out by being lighter, not by shadow.
+- **Dark mode:** dark grey (`#161918` background, `#262A28` cards), never pure black. Cards stand out by being lighter, not by shadow.
 - **Fonts:** `fonts.body` (Inter) for text, `fonts.bodySemibold` for product/customer names, `fonts.label` (Plus Jakarta Sans 600) for buttons/chips/section titles, `fonts.title` / `fonts.money` (700) only for screen titles and peso amounts. Bold = money and titles only.
 - **Text size:** EVERY `fontSize` is `font(n)` (Normal 1×, Large 1.15×, Extra large 1.3×). Max ~4 sizes per screen. Stitch sizes are compact: 11–15 for most text, money 14–32.
 - **Radius:** `radius.small` 8, `radius.medium` 12, `radius.large` 18; pills = 999.
 - **Depth:** `...cardShadow` and **no border** on cards, tiles, rows ([[Cards without borders]]). Borders only on things you type in or choose: inputs, search bars, unselected chips.
 - **Hero:** each screen has one: the green `Gradient` money card (Home), the total (Counter Mode, receipt), the balance card (customer). Peso amounts via `Money` (bold, `countUp` for live totals, `smallCents`, `hidden` for 👁).
-- **Icons:** `Icon` = filled MaterialIcons (`MIconName`). Products without a photo show their category icon (`src/categoryIcon.ts`) on a tinted tile, never initials. Scan = `barcode-reader`, not a QR icon.
+- **Icons:** a cartoon (`SarryIcon`) names a thing, on a white disc on filled buttons; a mark (`Icon`) does a generic action in the button's text color; − / + are rounded squares, grey less, green more ([[Icon rule - cartoon names a thing, mark does an action]]). Products without a photo show their category icon (`src/categoryIcon.ts`) on a tinted tile, never initials. Scan = `barcode-reader`, not a QR icon.
 - **Spacing:** 4 · 6 · 8 · 10 · 12 · 14 · 16 · 24 (screens pad 14–16; gaps 6–10).
 
 ## Building blocks (reuse before writing new UI)
@@ -61,7 +63,7 @@ Sarry is a POS + inventory app for a real sari-sari store. Users: Mikkei and the
 - Reduce motion: Reanimated animations skip themselves (default `ReduceMotion.System`; don't override it with `Never`). Anything animated by hand (timers, `requestAnimationFrame`) must check `useReducedMotion()` and show the end state at once (see `Money`).
 
 ## Motion (Reanimated only, already installed)
-- 150–250 ms for feedback, up to 350 ms for sheets; ease-out in, ease-in out; springs for press and the receipt ✓ pop.
+- 150–250 ms for feedback, up to 300 ms for sheets; ease-out in. No springs. Things people see many times a day stay quick. Popups and ✓ use `popIn`, list rows use `listFade` (`src/motion.ts`).
 - Animate `transform` and `opacity` only. `entering` animations go on a wrapper `Animated.View`, never on the pressable that shrinks (they fight over `transform`).
 - Sarry's hops: quick (~240 ms, no spring/wobble); no looping idle animations on her (Mikkei found both "weird" / "prolonged").
 - **No emojis in app text** (Mikkei dislikes them): poses, bubble shapes and cartoon icons carry feeling. ✓ / ☑ / ☐ / ₱ are fine.

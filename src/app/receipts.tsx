@@ -8,12 +8,14 @@ import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import PressableScale from "@/components/PressableScale";
 import { usePinGate } from "@/components/PinGate";
 import Sheet from "@/components/Sheet";
 import {
   changeReceiptMethod,
   getReceiptLines,
+  getCustomerBalance,
   getReceipts,
   PAYMENT_METHODS,
   PaymentMethod,
@@ -24,7 +26,8 @@ import {
 } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
+import { dayTitle } from "@/dates";
 
 // Badge color for each way of paying
 const METHOD_TONE: Record<PaymentMethod, "green" | "blue" | "purple"> = {
@@ -76,7 +79,7 @@ export default function ReceiptsScreen() {
       setLines(await getReceiptLines(db, receipt.id));
       setOpen(receipt);
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -84,13 +87,16 @@ export default function ReceiptsScreen() {
     if (open === null) {
       return;
     }
+    // Optimistic: the chip changes at once; if saving fails, it goes back
+    const before = open;
+    // { ...open, method } = a copy of the receipt with the new method
+    setOpen({ ...open, method: method, cashGiven: method === "cash" ? open.cashGiven : null });
     try {
-      await changeReceiptMethod(db, open.id, method);
-      // { ...open, method } = a copy of the receipt with the new method
-      setOpen({ ...open, method: method });
+      await changeReceiptMethod(db, before.id, method);
       await load();
     } catch (error) {
-      sarryAlert(String(error));
+      setOpen(before);
+      sarryError(error);
     }
   }
 
@@ -99,16 +105,23 @@ export default function ReceiptsScreen() {
       return;
     }
     const text = lines.map((line) => `${line.quantity} × ${line.name}  ${formatPeso(line.quantity * line.priceEach)}`);
+    // Cash and change lines, only if the cash given was entered
+    let cashText = "";
+    if (open.cashGiven !== null && open.cashGiven >= open.total) {
+      const change = Math.round((open.cashGiven - open.total) * 100) / 100;
+      cashText = `${t("receipts.cash")}: ${formatPeso(open.cashGiven)}\n${t("receipts.change")}: ${formatPeso(change)}\n`;
+    }
     const message =
       `Sarry · ${t("receipts.receipt")}\n${open.at.slice(0, 16)}\n\n` +
       `${text.join("\n")}\n\n` +
       `${t("receipts.total")}: ${formatPeso(open.total)}\n` +
       `${t("receipts.paidBy")}: ${open.customerName !== null ? t("receipts.utangOf", { name: open.customerName }) : methodLabel(open.method)}\n` +
+      cashText +
       `Ref. ${receiptNumber(open.id)}\n\nSalamat po!`;
     try {
       await Share.share({ message: message });
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -117,7 +130,24 @@ export default function ReceiptsScreen() {
       return;
     }
     const receipt = open;
-    sarryAlert(t("receipts.voidTitle"), t("receipts.voidMessage", { total: formatPeso(receipt.total) }), [
+    askVoid(receipt);
+  }
+
+  // A utang receipt the customer already partly paid: after voiding they've
+  // paid more than they owe. Say so first, with the amount.
+  async function askVoid(receipt: Receipt) {
+    let message = t("receipts.voidMessage", { total: formatPeso(receipt.total) });
+    if (receipt.customerId !== null) {
+      try {
+        const after = (await getCustomerBalance(db, receipt.customerId)) - receipt.total;
+        if (after < 0) {
+          message = message + "\n\n" + t("utang.creditWarning", { name: receipt.customerName ?? "", amount: formatPeso(-after) });
+        }
+      } catch (error) {
+        console.log("Couldn't check the balance:", error);
+      }
+    }
+    sarryAlert(t("receipts.voidTitle"), message, [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("receipts.void"),
@@ -128,7 +158,7 @@ export default function ReceiptsScreen() {
             setOpen(null);
             await load();
           } catch (error) {
-            sarryAlert(String(error));
+            sarryError(error);
           }
         },
       },
@@ -153,7 +183,7 @@ export default function ReceiptsScreen() {
             accessibilityState={{ selected: days === d }}
           >
             <Text style={[styles.chipText, days === d ? styles.chipTextActive : null]}>
-              {d === 1 ? t("common.today") : t("receipts.daysChip", { count: d })}
+              {d === 1 ? t("report.today") : t("receipts.daysChip", { count: d })}
             </Text>
           </Pressable>
         ))}
@@ -182,14 +212,14 @@ export default function ReceiptsScreen() {
           const newDay = index === 0 || receipts[index - 1].at.slice(0, 10) !== day;
           return (
             <View>
-              {newDay ? <Text style={styles.dayHeader}>{day}</Text> : null}
+              {newDay ? <Text style={styles.dayHeader}>{dayTitle(day)}</Text> : null}
               <PressableScale
                 style={styles.row}
                 onPress={() => openReceipt(item)}
                 accessibilityRole="button"
               >
                 <View style={styles.icon}>
-                  <Icon name="receipt-long" size={font(20)} color={colors.green} />
+                  <SarryIcon name="receipts" size={font(26)} />
                 </View>
                 <View style={styles.flex1}>
                   <Text style={styles.title} numberOfLines={1}>
@@ -234,6 +264,19 @@ export default function ReceiptsScreen() {
               <Text style={[styles.totalText, styles.flex1]}>{t("receipts.total")}</Text>
               <Text style={styles.totalText}>{formatPeso(open.total)}</Text>
             </View>
+            {/* Cash given and the change, if it was entered when paid */}
+            {open.cashGiven !== null && open.cashGiven >= open.total ? (
+              <View>
+                <View style={styles.line}>
+                  <Text style={[styles.lineName, styles.flex1]}>{t("receipts.cash")}</Text>
+                  <Text style={styles.lineAmount}>{formatPeso(open.cashGiven)}</Text>
+                </View>
+                <View style={styles.line}>
+                  <Text style={[styles.lineName, styles.flex1]}>{t("receipts.change")}</Text>
+                  <Text style={styles.lineAmount}>{formatPeso(Math.round((open.cashGiven - open.total) * 100) / 100)}</Text>
+                </View>
+              </View>
+            ) : null}
 
             {open.customerName !== null ? (
               <Text style={styles.utangNote}>{t("receipts.utangOf", { name: open.customerName })}</Text>
@@ -364,6 +407,7 @@ function makeStyles({ colors, font }: Theme) {
     amount: {
       fontSize: font(16),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     sheetTime: {
@@ -397,6 +441,7 @@ function makeStyles({ colors, font }: Theme) {
     totalText: {
       fontSize: font(18),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     utangNote: {

@@ -1,11 +1,11 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import EmptyState from "@/components/EmptyState";
+import SarryIcon from "@/components/SarryIcon";
 import SwipeRow from "@/components/SwipeRow";
 import { usePinGate } from "@/components/PinGate";
 import {
@@ -17,7 +17,7 @@ import {
   Transaction,
   undoSale,
 } from "@/db";
-import { cardShadow, Colors, formatPeso, radius } from "@/theme";
+import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -63,25 +63,36 @@ export default function TransactionsScreen() {
   );
 
   // ── Tapping a row ──
+  // Changing a utang sale here would make the sale and the utang disagree, and
+  // the drawer's Cash expected would be wrong. The receipt handles both.
+  function explainOnUtang() {
+    sarryAlert(t("transactions.onUtangTitle"), t("transactions.onUtangMessage"), [
+      { text: t("common.close"), style: "cancel" },
+      { text: t("transactions.openReceipts"), onPress: () => router.push("/receipts") },
+    ]);
+  }
+
   function openActions(item: Transaction) {
-    if (item.kind === "sale") {
+    if (item.kind === "sale" && item.onUtang) {
+      explainOnUtang();
+    } else if (item.kind === "sale") {
       sarryAlert(
         `${item.quantity} × ${item.title}`,
         `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label} · ${item.at.slice(0, 16)}`,
         [
-          { text: "Change payment", onPress: () => chooseMethod(item) },
-          { text: "Void sale", style: "destructive", onPress: () => askPin(() => confirmVoid(item)) },
+          { text: t("transactions.changePayment"), onPress: () => chooseMethod(item) },
+          { text: t("transactions.voidSale"), style: "destructive", onPress: () => askPin(() => confirmVoid(item)) },
         ],
         { cancelable: true } // tap outside to close (Android shows max 3 buttons)
       );
     } else {
       sarryAlert(
-        `Payment · ${item.title}`,
+        t("transactions.paymentTitle", { name: item.title }),
         `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label}` +
-          (item.reference !== null ? ` · Ref ${item.reference}` : ""),
+          (item.reference !== null ? " · " + t("transactions.ref", { reference: item.reference }) : ""),
         [
-          { text: "Close", style: "cancel" },
-          { text: "Delete payment", style: "destructive", onPress: () => askPin(() => confirmDeletePayment(item)) },
+          { text: t("common.close"), style: "cancel" },
+          { text: t("transactions.deletePayment"), style: "destructive", onPress: () => askPin(() => confirmDeletePayment(item)) },
         ]
       );
     }
@@ -90,7 +101,7 @@ export default function TransactionsScreen() {
   // Change how a sale was paid (e.g. it was GCash, not cash)
   function chooseMethod(item: Transaction) {
     sarryAlert(
-      "How was it paid?",
+      t("transactions.howPaid"),
       `${item.quantity} × ${item.title}`,
       PAYMENT_METHODS.map((m) => ({
         text: m.label,
@@ -99,7 +110,7 @@ export default function TransactionsScreen() {
             await setSalesMethod(db, [item.id], m.method);
             await load();
           } catch (error) {
-            sarryAlert("Couldn't save", String(error));
+            sarryAlert(t("common.couldntSave"), String(error));
           }
         },
       })),
@@ -110,13 +121,12 @@ export default function TransactionsScreen() {
   // Void = the sale didn't happen: stock goes back, the sale is removed
   function confirmVoid(item: Transaction) {
     sarryAlert(
-      "Void this sale?",
-      `${item.quantity} × ${item.title} goes back into stock and the sale is removed. ` +
-        "If it was put on someone's utang, also delete that utang on the customer's screen.",
+      t("transactions.voidTitle"),
+      t("transactions.voidMessage", { item: `${item.quantity} × ${item.title}` }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Void",
+          text: t("transactions.void"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -128,7 +138,7 @@ export default function TransactionsScreen() {
               });
               await load();
             } catch (error) {
-              sarryAlert("Couldn't void", String(error));
+              sarryAlert(t("transactions.couldntVoid"), String(error));
             }
           },
         },
@@ -137,21 +147,25 @@ export default function TransactionsScreen() {
   }
 
   function confirmDeletePayment(item: Transaction) {
-    sarryAlert("Delete this payment?", `${item.title} · ${formatPeso(item.amount)}. They will owe this again.`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await deleteHistoryItem(db, "payment", item.id);
-            await load();
-          } catch (error) {
-            sarryAlert("Couldn't delete", String(error));
-          }
+    sarryAlert(
+      t("transactions.deletePaymentTitle"),
+      t("transactions.deletePaymentMessage", { name: item.title, amount: formatPeso(item.amount) }),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("common.delete"),
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteHistoryItem(db, "payment", item.id);
+              await load();
+            } catch (error) {
+              sarryAlert(t("common.couldntDelete"), String(error));
+            }
+          },
         },
-      },
-    ]);
+      ]
+    );
   }
 
   // The chips: sales only, payments only, or both
@@ -182,9 +196,9 @@ export default function TransactionsScreen() {
               ))}
             </View>
             <View style={styles.chipRow}>
-              <Chip label="All" active={kind === "all"} onPress={() => setKind("all")} />
-              <Chip label="Sales" active={kind === "sale"} onPress={() => setKind("sale")} />
-              <Chip label="Utang payments" active={kind === "payment"} onPress={() => setKind("payment")} />
+              <Chip label={t("transactionsScreen.all")} active={kind === "all"} onPress={() => setKind("all")} />
+              <Chip label={t("transactionsScreen.sales")} active={kind === "sale"} onPress={() => setKind("sale")} />
+              <Chip label={t("transactionsScreen.payments")} active={kind === "payment"} onPress={() => setKind("payment")} />
             </View>
 
             {/* How much came in each way */}
@@ -198,7 +212,7 @@ export default function TransactionsScreen() {
                 </View>
               ))}
             </View>
-            <Text style={styles.hint}>Tap a line to change how it was paid, or to void it. Swipe it left to void quickly.</Text>
+            <Text style={styles.hint}>{t("transactionsScreen.hint")}</Text>
           </View>
         }
         ListEmptyComponent={<EmptyState mascot="cash" icon="time-outline" title={t("empty.transactionsTitle")} message={t("empty.transactionsMessage")} />}
@@ -216,22 +230,26 @@ export default function TransactionsScreen() {
               <SwipeRow
                 right={{
                   icon: isSale ? "undo" : "delete",
-                  label: isSale ? "Void" : "Delete",
+                  label: isSale ? t("transactions.void") : t("common.delete"),
                   tone: "red",
-                  onPress: () =>
-                    isSale ? askPin(() => confirmVoid(item)) : askPin(() => confirmDeletePayment(item)),
+                  onPress: () => {
+                    if (isSale && item.onUtang) {
+                      explainOnUtang();
+                    } else if (isSale) {
+                      askPin(() => confirmVoid(item));
+                    } else {
+                      askPin(() => confirmDeletePayment(item));
+                    }
+                  },
                 }}
               >
                 <Pressable
                   style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
                   onPress={() => openActions(item)}
+                  accessibilityRole="button"
                 >
                   <View style={[styles.icon, { backgroundColor: isSale ? colors.greenBg : colors.purpleBg }]}>
-                    <Ionicons
-                      name={isSale ? "cart-outline" : "arrow-down"}
-                      size={18}
-                      color={isSale ? colors.green : colors.purple}
-                    />
+                    <SarryIcon name={isSale ? "sell" : "expenses"} size={24} />
                   </View>
                   <View style={styles.flex1}>
                     <Text style={styles.title} numberOfLines={1}>
@@ -263,7 +281,12 @@ export default function TransactionsScreen() {
 function Chip(props: { label: string; active: boolean; onPress: () => void }) {
   const styles = useStyles(makeStyles);
   return (
-    <Pressable style={[styles.chip, props.active ? styles.chipActive : null]} onPress={props.onPress}>
+    <Pressable
+      style={[styles.chip, props.active ? styles.chipActive : null]}
+      onPress={props.onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: props.active }}
+    >
       <Text style={[styles.chipText, props.active ? styles.chipTextActive : null]}>{props.label}</Text>
     </Pressable>
   );
@@ -300,7 +323,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     chipText: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
     chipTextActive: {
@@ -324,7 +347,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     totalValue: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
     },
     hint: {
       fontSize: font(12),
@@ -333,7 +356,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     dayHeader: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textMuted,
       marginTop: 10,
       marginBottom: 4,
@@ -372,12 +395,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     amount: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.text,
     },
     pill: {
       fontSize: font(11),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       paddingVertical: 1,
       paddingHorizontal: 8,
       borderRadius: 999,

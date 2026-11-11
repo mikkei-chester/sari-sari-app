@@ -1,22 +1,33 @@
-import { Href, router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useScrollToTop } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { memo, RefObject, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
+import { memo, RefObject, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { BackHandler, FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getAlerts } from "@/alerts";
-import { ClosedState, getClosedState, openStore } from "@/closed";
+import { ClosedState, getClosedState, openStore, rememberClosedDays } from "@/closed";
 import { categoryIcon } from "@/categoryIcon";
 import { afterSale } from "@/celebrate";
-import { getStreak } from "@/streak";
+import { dayTitle } from "@/dates";
+import { getMissedDaysToAsk, getStreak } from "@/streak";
+import { isStoreCode } from "@/labels";
 import { planReminders } from "@/notify";
 import { keyTap, scanError } from "@/feedback";
 import { autoBackupIfDue } from "@/backup";
-import { RestockPreset, suggestRestock } from "@/packs";
+import { packWord, RestockPreset, suggestRestock } from "@/packs";
 import { needsSetup } from "@/setup";
-import { getSetupSteps, SetupStep } from "@/setupChecklist";
 import { useAppLock } from "@/components/AppLock";
 import { TourStep } from "@/components/Tour";
 import { closeTour, openTour, setTourTarget } from "@/tour";
@@ -24,12 +35,17 @@ import Logo from "@/components/Logo";
 
 import Gradient from "@/components/Gradient";
 import Button from "@/components/Button";
+import ChangeCalculator from "@/components/ChangeCalculator";
+import Input from "@/components/Input";
 import Icon, { MIconName } from "@/components/Icon";
+import { useAskStartCounter } from "@/components/AppLock";
+import LastSaleBar from "@/components/LastSaleBar";
 import SarryIcon from "@/components/SarryIcon";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Money from "@/components/Money";
 import EmptyState from "@/components/EmptyState";
+import ServiceSheet, { ServicePrefill } from "@/components/ServiceSheet";
 import Mascot, { MascotPose } from "@/components/Mascot";
 import SarryGreeting, { SarryReaction } from "@/components/SarryGreeting";
 import { BubbleKind } from "@/components/SpeechBubble";
@@ -41,29 +57,53 @@ import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import { SarrySweeping, usePullRefresh } from "@/components/PullRefresh";
 import Sheet from "@/components/Sheet";
 import Toast from "@/components/Toast";
+import AmountChips from "@/components/AmountChips";
+import { announceStockMove, useStockMove } from "@/stockMoves";
+import CheckDraw from "@/components/CheckDraw";
+import FloatUp from "@/components/FloatUp";
+import WalletInbox from "@/components/WalletInbox";
+import WalletLine from "@/components/WalletLine";
+import RollText from "@/components/RollText";
 import {
   CustomerWithBalance,
   getAllProducts,
   getCustomersWithBalance,
   getRecentSale,
+  getSalesByProduct,
   getSalesTotals,
-  getUsedCategories,
   getSetting,
+  getSettings,
+  getSnapPhotoCounts,
   getTodayDrawerCount,
+  getUsedCategories,
   Product,
   RecentSale,
   restock,
-  sell,
   SalesTotals,
+  sell,
+  sellPack,
   setFavorite,
+  saveReceipt,
+  setProductPhoto,
+  setReceiptCashGiven,
   setSetting,
+  SNAP_MIN,
+  undoRestock,
   undoSale,
+  deleteService,
+  getWalletBalances,
+  WalletBalance,
 } from "@/db";
-import { photoUri } from "@/photos";
-import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
+import { photoUri, takeProductPhoto } from "@/photos";
+import { logSpeed } from "@/speedLog";
+import { cardShadow, Colors, fonts, formatPeso, parsePeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
+import { askPrice, hasNoPrice } from "@/askPrice";
+import { productMatches } from "@/search";
+import { waitForSaves } from "@/pendingSave";
+import { showUndo } from "@/undo";
 
 // ─── Small helpers ────────────────────────────────────────────────────
 
@@ -94,7 +134,25 @@ function toneForName(name: string): Tone {
 // ─── Small parts of the screen ────────────────────────────────────────
 
 // How many fast operations sit on Home (the 6th tile is "More")
+// A longer pause between sales than this (45 seconds) starts a new running total
+const RUNNING_MS = 45000;
+// How many products Home shows (4 rows); the rest are one tap away in See all,
+// and search always finds all of them. Home is for today's work, and a store's
+// best sellers are most of its sales. Hundreds of cards here made Home slow
+// and pushed everything under them out of reach.
+const HOME_PRODUCT_LIMIT = 12;
 const HOME_TILES = 5;
+
+// The bell button and its red dot. The dot's place is worked out from these
+// two sizes (see bellDot in the styles), so changing a size moves the dot too.
+const BELL_SIZE = 42;
+const BELL_DOT_SIZE = 10;
+// From the corner of the bell's inside box to where the dot's top-left must be,
+// so the dot's centre is on the rim at 45°: r × (1 − cos 45°) − dot ÷ 2
+const bellDotOffset = ((BELL_SIZE - 2) / 2) * (1 - Math.SQRT1_2) - BELL_DOT_SIZE / 2;
+
+// Loose items (ice, kakanin) sold by peso amount: the quick amounts, in pesos
+const AMOUNT_CHIPS = [5, 10, 20, 50];
 
 // One of the "Fast operations" tiles: a filled icon in a soft rounded
 // square, a name and a short line under it, maybe a count bubble.
@@ -109,6 +167,13 @@ type TileProps = {
   count?: number; // shown as a bubble when above 0
   highlight?: boolean;
   advanced?: boolean; // money/report tools: hidden in Simple mode
+  // true = no fade-in (inside the More sheet: 12 tiles fading in one by one
+  // took about 0.6 s, so the sheet felt slow)
+  still?: boolean;
+  // true = name only, no small line under it (on Home: the 10 px line was
+  // hard to read and made the tiles taller; the More sheet still shows it,
+  // and screen readers always say it)
+  compact?: boolean;
   onPress: () => void;
 };
 
@@ -123,66 +188,233 @@ const CLOSE_CARD_HOUR = 17; // 5 PM
 function Tile(props: TileProps) {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
-  const tone = toneColors(colors, props.tone);
+  // Every tile (Home and the All tools sheet) uses one quiet grey for its
+  // icon square: the cartoon brings the color, so a tile isn't two layers of
+  // color (it was too loud in the dark). The count bubble keeps its own color.
+  const tone = toneColors(colors, "grey");
   const showCount = props.count !== undefined && props.count > 0;
   return (
     // The fade-in is on this wrapper; the press-shrink is on the tile inside
     // (Reanimated: two animations must not share one element's transform)
-    <Animated.View entering={FadeInDown.delay(props.index * 30).duration(260)} style={styles.tileOuter}>
+    <Animated.View
+      entering={props.still ? undefined : FadeInDown.delay(props.index * 30).duration(260)}
+      style={styles.tileOuter}
+    >
     <PressableScale
       // Every tile looks the same: the count bubble alone says "look here"
       // (a whole red tile looked like an error), and Fast Sell stands out by
       // its green icon only
-      style={styles.tile}
+      // compact (Home): icon beside the name; the More sheet: icon above
+      style={[styles.tile, props.compact ? styles.tileRow : null]}
       onPress={props.onPress}
       accessibilityLabel={`${props.title}, ${props.subtitle}`}
     >
       {props.cartoon !== undefined ? (
-        <View style={[styles.tileIcon, { backgroundColor: tone.background }]}>
-          <SarryIcon name={props.cartoon} size={font(28)} />
+        <View style={[styles.tileIcon, props.compact ? styles.tileIconSmall : null, { backgroundColor: tone.background }]}>
+          <SarryIcon name={props.cartoon} size={font(props.compact ? 23 : 28)} />
         </View>
       ) : props.highlight ? (
-        <Gradient tone="green" style={styles.tileIcon}>
-          <Icon name={props.icon} size={font(21)} color={colors.white} />
+        <Gradient tone="green" style={[styles.tileIcon, props.compact ? styles.tileIconSmall : null]}>
+          <Icon name={props.icon} size={font(props.compact ? 18 : 21)} color={colors.white} />
         </Gradient>
       ) : (
-        <View style={[styles.tileIcon, { backgroundColor: tone.background }]}>
-          <Icon name={props.icon} size={font(21)} color={tone.color} />
+        <View style={[styles.tileIcon, props.compact ? styles.tileIconSmall : null, { backgroundColor: tone.background }]}>
+          <Icon name={props.icon} size={font(props.compact ? 18 : 21)} color={tone.color} />
         </View>
       )}
       {showCount ? (
-        <View style={[styles.countBubble, { backgroundColor: props.tone === "purple" ? colors.purple : colors.red }]}>
+        <View
+          style={[
+            styles.countBubble,
+            props.compact ? styles.countBubbleCorner : null,
+            { backgroundColor: props.tone === "purple" ? colors.purple : colors.red },
+          ]}
+        >
           <Text style={styles.countText}>{props.count}</Text>
         </View>
       ) : null}
-      <Text style={styles.tileTitle} numberOfLines={1}>
+      {/* Beside the icon there's less width: up to 2 lines there */}
+      {/* A title with a space ("Low stock") may use 2 lines. A ONE-word title
+          ("Restock") stays on 1 line and shrinks a little if it must, so a
+          word is never cut in the middle ("Restoc / k"). */}
+      <Text
+        style={[styles.tileTitle, props.compact ? styles.tileTitleRow : null]}
+        numberOfLines={props.compact && props.title.includes(" ") ? 2 : 1}
+        adjustsFontSizeToFit={props.compact === true && !props.title.includes(" ")}
+        minimumFontScale={0.75}
+      >
         {props.title}
       </Text>
-      <Text style={styles.tileSubtitle} numberOfLines={1}>
-        {props.subtitle}
-      </Text>
+      {props.compact ? null : (
+        <Text style={styles.tileSubtitle} numberOfLines={1}>
+          {props.subtitle}
+        </Text>
+      )}
     </PressableScale>
     </Animated.View>
   );
 }
 
+// The More tile's sheet: every fast operation as the same big tiles.
+// It holds its OWN open / closed state ("state colocation"): a state change
+// redraws only the component that owns it, so Close is instant instead of
+// waiting for all of Home to redraw.
+// `openRef`: Home calls openRef.current() to open it. (`?.()` = call it only
+// if it's set; it's set as soon as this sheet is on the screen.)
+type MoreOpsSheetProps = {
+  ops: FastOp[];
+  openRef: { current: (() => void) | null };
+};
+
+function MoreOpsSheet(props: MoreOpsSheetProps) {
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    props.openRef.current = () => setOpen(true);
+  }, []);
+
+  function run(op: FastOp) {
+    setOpen(false);
+    op.onPress();
+  }
+
+  return (
+    <Sheet visible={open} title={t("home.allOps")} onClose={() => setOpen(false)}>
+      <View style={styles.tileGrid}>
+        {props.ops.map((op, index) => (
+          <Tile key={op.title} index={index} {...op} still onPress={() => run(op)} />
+        ))}
+      </View>
+    </Sheet>
+  );
+}
+
+// The menu that pops up when you HOLD a product card. Like MoreOpsSheet it
+// keeps its OWN state (which product, where the finger was): holding used to
+// redraw all of Home before the menu could show, which made it feel slow.
+// Home opens it with openRef.current(product, x, y). The actions live in Home
+// (they need the database, the toast…), so Home hands them over in actionsRef,
+// refreshed on every redraw so they're never out of date.
+type HoldActions = {
+  sell: (product: Product, count: number) => void;
+  sellPack: (product: Product) => void;
+  sellAmount: (product: Product, amount: number) => void;
+  restock: (product: Product) => void;
+  favorite: (product: Product) => void;
+  edit: (product: Product) => void;
+  other: (product: Product) => void; // the ⋯ sheet
+};
+
+type CardHoldMenuProps = {
+  openRef: { current: ((product: Product, x: number, y: number) => void) | null };
+  actionsRef: { current: HoldActions | null };
+};
+
+function CardHoldMenu(props: CardHoldMenuProps) {
+  const { t } = useTranslation();
+  // The held product and where the finger was (null = closed)
+  const [hold, setHold] = useState<{ product: Product; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    props.openRef.current = (product, x, y) => setHold({ product: product, x: x, y: y });
+  }, []);
+
+  const actions = props.actionsRef.current;
+  // Closed: HoldMenu still stays on the screen (it draws nothing), so it
+  // remembers its height and the next hold shows it without a measuring frame
+  if (hold === null || actions === null) {
+    return <HoldMenu at={null} title="" quick={[]} items={[]} onClose={() => setHold(null)} />;
+  }
+  const product = hold.product;
+
+  return (
+    <HoldMenu
+      at={{ x: hold.x, y: hold.y }}
+      title={product.price > 0 ? `${product.name} · ${formatPeso(product.price)}` : product.name}
+      onClose={() => setHold(null)}
+      quick={
+        !product.trackStock
+          ? // Loose items (ice, kakanin): sell by peso amount, one tap each
+            AMOUNT_CHIPS.map((amount) => ({
+              icon: "shopping-cart" as const,
+              label: "₱" + amount,
+              onPress: () => actions.sellAmount(product, amount),
+            }))
+          : [1, 5, 10].map((count) => ({
+              icon: "shopping-cart" as const, // "as const" = exactly this icon name, not any text
+              label: t("hold.sell", { count: count }),
+              // Not more than the shelf has
+              disabled: product.stock < count,
+              onPress: () => actions.sell(product, count),
+            }))
+      }
+      items={[
+        // A whole pack at its pack price (only when the product has one)
+        ...(product.packPrice !== null && product.packName !== null && product.packSize !== null
+          ? [
+              {
+                icon: "inventory-2" as const,
+                cartoon: "sell" as const,
+                label: t("hold.sellPack", {
+                  pack: packWord(product.packName, 1),
+                  count: product.packSize,
+                  price: formatPeso(product.packPrice),
+                }),
+                disabled: product.trackStock && product.stock < product.packSize,
+                onPress: () => actions.sellPack(product),
+              },
+            ]
+          : []),
+        ...(product.trackStock
+          ? [{ icon: "inventory" as const, cartoon: "restock" as const, label: t("hold.restock"), onPress: () => actions.restock(product) }]
+          : []),
+        {
+          icon: product.favorite ? ("star" as const) : ("star-border" as const),
+          label: product.favorite ? t("hold.unfavorite") : t("hold.favorite"),
+          onPress: () => actions.favorite(product),
+        },
+        { icon: "edit" as const, label: t("hold.edit"), onPress: () => actions.edit(product) },
+        { icon: "more-horiz" as const, label: t("hold.other"), onPress: () => actions.other(product) },
+      ]}
+    />
+  );
+}
+
 // A product's picture: the photo, or (no photo / the file is missing, e.g.
-// after a restore) its category's icon on a soft colored tile.
-// Products in the same category get the same color.
-function Thumb(props: { photo: string | null; name: string; category: string | null; size: number }) {
+// after a restore) its category's cartoon icon on a soft colored tile.
+// The tile is a quiet grey; the cartoon is the color.
+// size = the width; height = only when it isn't a square (the grid's 4:3)
+function Thumb(props: { photo: string | null; name: string; category: string | null; size: number; height?: number }) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const [broken, setBroken] = useState(false); // true after the picture failed to load
-  const box = { width: props.size, height: props.size };
+  const height = props.height ?? props.size;
+  const box = { width: props.size, height: height };
+  // One quiet grey for every product tile: the category cartoon brings the
+  // color. (A different tint per category made a grid of photoless products
+  // look like a patchwork; toneForName is no longer used here.)
+  const tone = toneColors(colors, "grey");
   if (props.photo !== null && !broken) {
     return (
-      <Image source={{ uri: photoUri(props.photo) }} style={[styles.thumb, box]} onError={() => setBroken(true)} />
+      // The category's soft color sits UNDER the photo, so while the file is
+      // being read the card shows a calm colored tile, never an empty box.
+      // fadeDuration 120: Android's own is 300 ms per picture, which made
+      // photos "arrive" slowly on every card while scrolling.
+      <View style={[styles.thumb, box, { backgroundColor: tone.background, overflow: "hidden" }]}>
+        <Image
+          source={{ uri: photoUri(props.photo) }}
+          style={box}
+          fadeDuration={120}
+          onError={() => setBroken(true)}
+        />
+      </View>
     );
   }
-  const tone = toneColors(colors, toneForName(props.category ?? props.name));
   return (
     <View style={[styles.thumb, box, { backgroundColor: tone.background }]}>
-      <Icon name={categoryIcon(props.category)} size={Math.round(props.size * 0.55)} color={tone.color} />
+      <SarryIcon name={categoryIcon(props.category)} size={Math.round(Math.min(props.size, height) * 0.62)} />
     </View>
   );
 }
@@ -197,10 +429,44 @@ type ProductCardProps = {
   cardRef?: RefObject<View | null>; // only the first card: a feature-tour stop
   item: Product;
   index: number;
+  fadeIn: boolean; // true only for the very first cards Home shows
+  imageWidth: number; // the picture's width (the card's inside width)
+  wide: boolean; // 2 per row (big text) instead of 3
   onSell: (product: Product) => void;
   onMore: (product: Product) => void;
   onHold: (product: Product, x: number, y: number) => void; // x, y = the finger
 };
+
+// One pill floating on a card: its id (for React's key), its words, and
+// whether it sinks (an undo) instead of rising
+type Float = { id: number; text: string; sink: boolean };
+
+// A card's floating pills: a tap that sells adds "−1" (see `sold`); an undo
+// or restock done on Home adds "+1" sinking / "+12" rising (stockMoves.ts)
+function useFloats(productId: number) {
+  const [floats, setFloats] = useState<Float[]>([]);
+  function add(text: string, sink: boolean) {
+    setFloats((list) => [...list, { id: Date.now() + Math.random(), text: text, sink: sink }]);
+  }
+  function remove(id: number) {
+    setFloats((list) => list.filter((float) => float.id !== id));
+  }
+  useStockMove(productId, (move) => {
+    // Undo: the sale goes back the way it came (grey, sinking in).
+    // Restock: new stock arriving (green, rising).
+    add("+" + move.amount, move.kind === "undone");
+  });
+  return { floats: floats, add: add, remove: remove };
+}
+
+// What floats up from a card when it sells: "−1" (one fewer on the shelf),
+// or the price for a loose item that doesn't count stock ("+₱15")
+function soldText(product: Product) {
+  if (product.trackStock) {
+    return "−1";
+  }
+  return "+" + formatPeso(product.price);
+}
 
 const ProductCard = memo(function ProductCard(props: ProductCardProps) {
   const { colors, font } = useTheme();
@@ -223,25 +489,70 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
     stockColor = colors.red;
   }
 
+  // The ✓ that flashes on the picture when the card sells (0 = hidden).
+  // It starts on the tap itself, not after the database answers, so the
+  // feedback is instant (the toast still confirms the sale).
+  const flash = useSharedValue(0);
+  const flashStyle = useAnimatedStyle(() => ({
+    opacity: flash.value,
+    transform: [{ scale: 0.8 + flash.value * 0.2 }],
+  }));
+
+  const floats = useFloats(item.id);
+  // A new number each sale: the ✓ is drawn again for every tap (key below)
+  const [saleCount, setSaleCount] = useState(0);
+
+  function tap() {
+    if (!isSoldOut) {
+      flash.value = withSequence(
+        withTiming(1, { duration: 90 }),
+        withDelay(140, withTiming(0, { duration: 200 }))
+      );
+      setSaleCount((count) => count + 1);
+      floats.add(soldText(item), false);
+    }
+    props.onSell(item);
+  }
+
+  // The picture: 4:3, as wide as the card's inside
+  const imageHeight = Math.round((props.imageWidth * 3) / 4);
+
   return (
-    // Only the first 12 cards fade in (the first screen). Cards that appear
-    // while scrolling just show: animating hundreds of them made it slow.
+    // Only the first 12 cards fade in (the first screen), and only the first
+    // time. Cards that appear while scrolling or after a chip just show.
     <Animated.View
       ref={props.cardRef}
       collapsable={false}
-      entering={props.index < 12 ? FadeInDown.delay(props.index * 25).duration(260) : undefined}
-      style={styles.gridCard}
+      entering={props.fadeIn && props.index < 12 ? FadeInDown.delay(props.index * 25).duration(260) : undefined}
+      style={[styles.gridCard, props.wide ? styles.gridCardWide : null]}
     >
       {/* Tap = sell 1. Hold = the small menu by the finger (Sell 5 / 10,
           Restock, ☆, Edit). ⋯ = the sheet. Scrolling never counts as a tap. */}
       <PressableScale
         style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
-        onPress={() => props.onSell(item)}
+        onPress={tap}
         onLongPress={(event) => props.onHold(item, event.nativeEvent.pageX, event.nativeEvent.pageY)}
         accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
       >
-        <View style={styles.gridTop}>
-          <Thumb photo={item.photo} name={item.name} category={item.category} size={36} />
+        {/* Photo first: the eye finds a product by its picture faster than
+            by reading. ⋯ sits on the picture's corner. */}
+        <View>
+          <Thumb
+            photo={item.photo}
+            name={item.name}
+            category={item.category}
+            size={props.imageWidth}
+            height={imageHeight}
+          />
+          <Animated.View style={[styles.soldFlash, flashStyle]} pointerEvents="none">
+            <View style={styles.soldFlashDot}>
+              {/* key: a new key = a new CheckDraw, so the check draws itself again */}
+              <CheckDraw key={saleCount} size={font(26)} color={colors.white} ring={false} />
+            </View>
+          </Animated.View>
+          {floats.floats.map((float) => (
+            <FloatUp key={float.id} text={float.text} sink={float.sink} onDone={() => floats.remove(float.id)} />
+          ))}
           <Pressable
             style={styles.moreButton}
             onPress={() => props.onMore(item)}
@@ -249,30 +560,122 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
             accessibilityRole="button"
             accessibilityLabel={t("home.moreOptions", { name: item.name })}
           >
-            <Icon name="more-horiz" size={font(18)} color={colors.textMuted} />
+            <Icon name="more-horiz" size={font(16)} color={colors.textSoft} />
           </Pressable>
         </View>
         <Text style={styles.gridName} numberOfLines={2}>
           {item.name}
         </Text>
-        {/* adjustsFontSizeToFit: a long price shrinks a little instead of being cut */}
-        <Text style={styles.gridPrice} numberOfLines={1} adjustsFontSizeToFit>
-          {formatPeso(item.price)}
-        </Text>
-        <Text style={[styles.gridStock, { color: stockColor }]} numberOfLines={1}>
-          {stockText}
-        </Text>
+        {/* marginTop auto (gridBottom): price + stock sit at the bottom, so
+            cards in a row line up even when one name takes 2 lines, and a
+            short name leaves no empty line in the middle */}
+        <View style={styles.gridBottom}>
+          {/* adjustsFontSizeToFit: a long price shrinks a little instead of being cut */}
+          <Text style={styles.gridPrice} numberOfLines={1} adjustsFontSizeToFit>
+            {item.price > 0 ? formatPeso(item.price) : t("priceAsk.setPrice")}
+          </Text>
+          {/* Rolls to the new number right after a sale ("8 left" → "7 left") */}
+          <RollText text={stockText} value={item.stock} style={[styles.gridStock, { color: stockColor }]} numberOfLines={1} />
+        </View>
       </PressableScale>
     </Animated.View>
   );
 });
 
-// A filter chip, e.g. "All (124)" or "● Low stock (4)"
+// One BIG photo card, 2 per row: the fast grid for items without a barcode
+// (the Loose and No barcode chips). A big picture is the quickest way to find
+// pandesal or ice candy. No photo yet → a small 📷 to take one right here.
+// Tap = sell 1, hold = the small menu (same as the small cards: one meaning
+// for "hold" everywhere on Home).
+// memo: like ProductCard, only the card that changed redraws.
+type PhotoCardProps = {
+  item: Product;
+  size: number; // the photo's width and height, worked out from the screen
+  onSell: (product: Product) => void;
+  onMore: (product: Product) => void;
+  onHold: (product: Product, x: number, y: number) => void;
+  onTakePhoto: (product: Product) => void;
+  // How many Snap reference photos it has (see the product screen)
+  snapCount: number;
+};
+
+const PhotoCard = memo(function PhotoCard(props: PhotoCardProps) {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const item = props.item;
+  const isSoldOut = item.trackStock && item.stock === 0;
+  const isLow = item.trackStock && item.stock <= item.lowStockLevel;
+  const stockText = !item.trackStock ? t("home.loose") : isSoldOut ? t("home.out") : t("home.left", { count: item.stock });
+  // No factory barcode and fewer than SNAP_MIN Snap photos: a small reminder
+  const noFactoryCode = item.barcode === null || item.barcode === "" || isStoreCode(item.barcode);
+  const needsSnapPhotos = noFactoryCode && props.snapCount < SNAP_MIN;
+  const floats = useFloats(item.id);
+
+  function tap() {
+    if (!isSoldOut) {
+      floats.add(soldText(item), false);
+    }
+    props.onSell(item);
+  }
+
+  return (
+    <View style={styles.photoCard}>
+      <PressableScale
+        style={[styles.gridInner, isSoldOut ? styles.soldOut : null]}
+        onPress={tap}
+        onLongPress={(event) => props.onHold(item, event.nativeEvent.pageX, event.nativeEvent.pageY)}
+        accessibilityLabel={t("home.cardLabel", { name: item.name, price: formatPeso(item.price), stock: stockText })}
+      >
+        <View>
+          <Thumb photo={item.photo} name={item.name} category={item.category} size={props.size} />
+          {floats.floats.map((float) => (
+            <FloatUp key={float.id} text={float.text} sink={float.sink} onDone={() => floats.remove(float.id)} />
+          ))}
+          {/* No photo yet: take one right here (like the Catalogue) */}
+          {item.photo === null ? (
+            <Pressable
+              style={styles.cameraButton}
+              onPress={() => props.onTakePhoto(item)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={`${t("catalogue.noPhoto")}: ${item.name}`}
+            >
+              <Icon name="add-a-photo" size={font(17)} color={colors.white} />
+            </Pressable>
+          ) : null}
+          {needsSnapPhotos ? (
+            <View style={styles.snapBadge}>
+              <Text style={styles.snapBadgeText}>
+                {t("home.snapPhotos", { count: props.snapCount, min: SNAP_MIN })}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <Text style={styles.photoName} numberOfLines={2}>
+          {item.name}
+        </Text>
+        <View style={styles.photoBottom}>
+          <Text style={styles.photoPrice} numberOfLines={1} adjustsFontSizeToFit>
+            {item.price > 0 ? formatPeso(item.price) : t("priceAsk.setPrice")}
+          </Text>
+          <RollText
+            text={stockText}
+            value={item.stock}
+            style={[styles.gridStock, { color: isSoldOut || isLow ? colors.red : colors.textSoft }]}
+            numberOfLines={1}
+          />
+        </View>
+      </PressableScale>
+    </View>
+  );
+});
+
+// A filter chip, e.g. "All (124)" or "Low stock (4)"
 type ChipProps = {
   label: string;
   tone: "green" | "red" | "grey";
   active: boolean;
-  dot?: boolean; // a small dot in front (Low stock)
   onPress: () => void;
 };
 
@@ -292,17 +695,18 @@ function Chip(props: ChipProps) {
     <Pressable
       style={[styles.chip, { backgroundColor: background, borderColor: props.active ? strong : colors.border }]}
       onPress={props.onPress}
+      hitSlop={{ top: 6, bottom: 6 }} // up / down only: sideways it would overlap the next chip
       accessibilityRole="button"
       accessibilityState={{ selected: props.active }}
     >
-      {props.dot ? <View style={[styles.chipDot, { backgroundColor: props.active ? colors.white : strong }]} /> : null}
       <Text style={[styles.chipText, { color: props.active ? colors.white : strong }]}>{props.label}</Text>
     </Pressable>
   );
 }
 
 // Which products the list shows (the chips above the list)
-type Filter = "all" | "low" | "loose";
+// nobarcode = no factory barcode (none, or only our printed label code)
+type Filter = "all" | "low" | "loose" | "nobarcode";
 
 // ─── The screen ───────────────────────────────────────────────────────
 
@@ -330,21 +734,58 @@ export default function Index() {
   const [filter, setFilter] = useState<Filter>("all");
   // "Hide" on the money card: true = "₱ ••••" instead of the amounts (saved in settings)
   const [hideMoney, setHideMoney] = useState(false);
+  // What each wallet has (GCash, Maya, Load SIM), for the money card's line
+  const [walletBalances, setWalletBalances] = useState<Record<string, WalletBalance>>({});
   // Categories that products use (for the chips), and the chosen one (null = all)
   const [categories, setCategories] = useState<string[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   // The quantity sheet (long-press or ⋯ on a card): which product, how many
   const [qtyProduct, setQtyProduct] = useState<Product | null>(null);
   const [qtyCount, setQtyCount] = useState(1);
-  // The hold menu: which product, and where the finger was (null = closed)
-  const [hold, setHold] = useState<{ product: Product; x: number; y: number } | null>(null);
+  // The grid's order: false = A–Z, true = best sellers first (saved as the
+  // "home_sort" setting). salesRank = pieces sold per product id in the
+  // last 30 days: { 12: 40 } (missing = 0). It's only read in loadAll (when
+  // Home comes into view / pull to refresh), NOT after each sale, so cards
+  // never swap places while you're serving customers.
+  const [sortBest, setSortBest] = useState(false);
+  const [salesRank, setSalesRank] = useState<Record<number, number>>({});
+  // Snap reference photos per product id: { 12: 3 } (missing = 0)
+  const [snapCounts, setSnapCounts] = useState<Record<number, number>>({});
+  // The sheet's "Other amount" box for loose items, as typed
+  const [amountText, setAmountText] = useState("");
+  // A wrong "Other amount": the box shakes and says why (no popup)
+  const [amountBad, setAmountBad] = useState<{ message: string; count: number } | null>(null);
+  // The hold menu (CardHoldMenu): how to open it, and what its buttons do
+  const openHoldRef = useRef<((product: Product, x: number, y: number) => void) | null>(null);
+  const holdActionsRef = useRef<HoldActions | null>(null);
   // Owner PIN before Edit (if one is set)
   const { askPin, pinModal } = usePinGate();
   // The "✓ Sold 2 × Coke" message at the top (null = hidden)
   const [toast, setToast] = useState<string | null>(null);
+  // true = reading the database failed: show "Couldn't load · Try again"
+  // instead of an empty screen that looks like the products are gone
+  const [loadFailed, setLoadFailed] = useState(false);
+  // false until the first loadAll is done: until then the list area stays
+  // empty (no "No products yet" flash), then everything fades in together
+  const [loaded, setLoaded] = useState(false);
   const [toastTone, setToastTone] = useState<"success" | "error">("success");
   // The sale that toast is about, for its UNDO button (null = no button)
   const [toastSale, setToastSale] = useState<RecentSale | null>(null);
+  // Sales close together, added up for the toast (a ref: it never redraws by itself)
+  const askStartCounter = useAskStartCounter(askPin);
+  // `ids` = the sale ids of this customer's taps, kept so Sukli can group them into a receipt
+  const runningRef = useRef({ total: 0, count: 0, at: 0, lastAmount: 0, ids: [] as number[] });
+  // The Sukli sheet opened from the Last sale bar: its total, and the cash typed in it
+  const [sukliOpen, setSukliOpen] = useState(false);
+  const [sukliTotal, setSukliTotal] = useState(0);
+  const [sukliGiven, setSukliGiven] = useState<number | null>(null);
+  // The waiting refresh after a sale (see refreshAfterSale)
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The last-sale pill's × : the sale it was closed for (a newer sale shows it again)
+  // Cards fade in only the first time Home shows products. After that (a chip,
+  // a search) they just appear: replaying the fade on every chip felt slow.
+  // A ref, not state: changing it must not redraw the screen.
+  const cardsFadedIn = useRef(false);
   // Today's sales goal from Settings (null = no goal, the bar is hidden)
   const [dailyGoal, setDailyGoal] = useState<number | null>(null);
   // The Restock tile: pick several products and how many arrived
@@ -354,28 +795,33 @@ export default function Index() {
   // The sold-out product the red toast's RESTOCK button is for
   const [toastRestock, setToastRestock] = useState<Product | null>(null);
   // The "More" tile: a sheet with all 12 fast operations
-  const [moreOpen, setMoreOpen] = useState(false);
+  // Opens the More sheet. The sheet keeps its own open / closed state (see
+  // MoreOpsSheet), so opening or closing it doesn't redraw all of Home.
+  const openMoreRef = useRef<(() => void) | null>(null);
+  // Opens the GCash & load sheet (ServiceSheet sets it)
+  const openServicesRef = useRef<((prefill?: ServicePrefill) => void) | null>(null);
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
   // What Home shows under the tiles (Settings → Products on Home):
   // all = the whole grid, quick = only the 1-tap staples, hidden = neither
   const [homeProducts, setHomeProducts] = useState<"all" | "quick" | "hidden">("all");
+  // Settings → Home screen: the money card and the fast operations can be hidden
+  const [showMoney, setShowMoney] = useState(true);
+  const [showTiles, setShowTiles] = useState(true);
   // Store days in a row with a sale (the small flame next to the bell)
   const [streak, setStreak] = useState(0);
   // Sarado muna: the store is closed for a while (Settings)
   const [closedState, setClosedState] = useState<ClosedState>({ closed: false, until: null });
   // Has today's drawer been counted (the day closed)? For the evening card
   const [closedToday, setClosedToday] = useState(false);
-  // "Finish setting up Sarry": the steps, the sheet, and whether the card is hidden
-  const [setupSteps, setSetupSteps] = useState<SetupStep[]>([]);
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [setupHidden, setSetupHidden] = useState(true); // true until loaded (no flash)
   // The feature tour, and the parts of Home it lights up (they register
   // themselves in src/tour.ts so the tour can measure them)
   // tourWanted = it should show; it only really shows while Sarry is NOT
   // locked (it used to appear on top of the lock screen)
   const [tourWanted, setTourWanted] = useState(false);
+  // The first-time "Want a quick look around?" was asked (once per Home)
+  const tourAskedRef = useRef(false);
   const { locked } = useAppLock();
   const tourOpen = tourWanted && !locked;
   const searchRef = useRef<View>(null);
@@ -389,34 +835,165 @@ export default function Index() {
   // so the tour can scroll to its stops
   const listRef = useRef<FlatList<Product>>(null);
   const scrollY = useRef(0);
+  // The sticky search + chips bar: where the chip row sits in the list (px
+  // from the top), whether it has scrolled out of sight (stuck = show the
+  // bar), and "scroll back to the chips" after a chip in the bar
+  const chipRowY = useRef(0);
+  const [stuck, setStuck] = useState(false);
+  // The height of the list's window on the screen
+  const [listHeight, setListHeight] = useState(0);
+  // Extra room at the end of the list, ONLY right after a chip (0 = none):
+  // tall enough to stay where you were, even if the new list is short.
+  // Without it, Low stock (0) made the list shorter than where you were and
+  // Android pulled the page back up. It goes away by itself once you scroll
+  // back up (see onScroll), so no empty space is left behind.
+  const [keepHeight, setKeepHeight] = useState(0);
+  const keepHeightRef = useRef(0); // the same, readable inside onScroll
+  // Where the real content ends (the bottom of the list's footer), in px
+  const contentEnd = useRef(0);
+  const stuckRef = useRef(false); // the same, readable inside onScroll right away
+  // Where to scroll after a chip (null = nothing to do)
+  const scrollAfterChip = useRef<number | null>(null);
+  const searchInputRef = useRef<TextInput>(null);
+  // Tap the Home tab again while on Home = scroll back to the top (like most apps)
+  useScrollToTop(listRef);
   // Room for the phone's status bar (Home has no navigation header)
   const insets = useSafeAreaInsets();
+  // The screen's width, for the big photo cards' size
+  const { width: screenWidth } = useWindowDimensions();
 
   // Read everything the screen shows from the database.
   // Called when the screen opens, and again after every sale or restock,
   // so the screen always matches what's saved.
-  async function loadAll() {
+  // Everything is read FIRST, then shown in one go. (It used to set each
+  // thing as soon as it was read: ~17 small redraws, so Home built itself in
+  // front of you: the money card popped in, the setup card popped in…)
+  //   Promise.all([a, b, c]) starts all the reads together and waits until
+  //   ALL are done; it gives back their results in the same order.
+  //   The set...() calls after it all run in one go, and React draws ONCE
+  //   for them (it groups state changes that happen together: "batching").
+  // A day with no sales would break the streak. If the store was really closed
+  // and nobody marked it, one tap keeps the streak. Asked once a day at most.
+  async function askAboutMissedDays() {
     try {
-      setProducts(await getAllProducts(db));
-      setRecentSale(await getRecentSale(db));
-      setToday(await getSalesTotals(db, 1)); // 1 day = today
-      setCategories(await getUsedCategories(db));
-      setHideMoney((await getSetting(db, "hide_money")) === "1");
-      setCustomers(await getCustomersWithBalance(db));
-      setStoreName(await getSetting(db, "store_name"));
-      const goalText = await getSetting(db, "daily_goal");
+      const missed = await getMissedDaysToAsk(db);
+      if (missed === null) {
+        return;
+      }
+      sarryAlert(
+        t("streakPage.askTitle"),
+        missed.count === 1
+          ? t("streakPage.askYesterday", { count: missed.streak })
+          : t("streakPage.askSince", { count: missed.streak, date: dayTitle(missed.from) }),
+        [
+          { text: t("streakPage.askOpen"), style: "cancel" },
+          {
+            text: t("streakPage.askClosed"),
+            onPress: async () => {
+              try {
+                await rememberClosedDays(db, missed.from, missed.to);
+                await loadAll();
+              } catch (error) {
+                sarryError(error);
+              }
+            },
+          },
+        ]
+      );
+    } catch (error) {
+      console.log("Couldn't check the streak:", error);
+    }
+  }
+
+  async function loadAll() {
+    // How long Home took to load, in the Expo terminal (to find slow screens
+    // on a slow phone before adding any loading screens)
+    const started = Date.now();
+    try {
+      // A save from Add / Edit may still be running: wait, then read
+      await waitForSaves();
+      const [
+        allProducts,
+        snapPhotoCounts,
+        lastSale,
+        todayTotals,
+        usedCategories,
+        everyone,
+        drawerCount,
+        closed,
+        streakDays,
+        bestSellers,
+        wallets,
+        settingsMap,
+      ] = await Promise.all([
+        getAllProducts(db),
+        getSnapPhotoCounts(db),
+        getRecentSale(db),
+        getSalesTotals(db, 1), // 1 day = today
+        getUsedCategories(db),
+        getCustomersWithBalance(db),
+        getTodayDrawerCount(db),
+        getClosedState(db),
+        getStreak(db),
+        getSalesByProduct(db, 30), // for the Best sellers order
+        getWalletBalances(db),
+        // The settings Home uses, in ONE query (a key never saved is missing)
+        getSettings(db, [
+          "hide_money",
+          "store_name",
+          "daily_goal",
+          "home_products",
+          "home_show_money",
+          "home_show_tiles",
+          "home_sort",
+        ]),
+      ]);
+      // Alerts reuse the products and customers we just loaded (no second fetch)
+      const alerts = await getAlerts(db, { products: allProducts, customers: everyone });
+      // Missing key = null, the same as getSetting gave before
+      const hideText = settingsMap["hide_money"] ?? null;
+      const storeText = settingsMap["store_name"] ?? null;
+      const goalText = settingsMap["daily_goal"] ?? null;
+      const homeText = settingsMap["home_products"] ?? null;
+      const moneyText = settingsMap["home_show_money"] ?? null;
+      const tilesText = settingsMap["home_show_tiles"] ?? null;
+      const sortText = settingsMap["home_sort"] ?? null;
+      // { productId: pieces } from the best-sellers list of the last 30 days
+      const rank: Record<number, number> = {};
+      for (const row of bestSellers) {
+        rank[row.productId] = row.quantity;
+      }
+
+      // Now show it all: one redraw
+      setProducts(allProducts);
+      setSnapCounts(snapPhotoCounts);
+      setLoadFailed(false);
+      setRecentSale(lastSale);
+      setToday(todayTotals);
+      setCategories(usedCategories);
+      setCustomers(everyone);
+      setAlertCount(alerts.length);
+      setClosedToday(drawerCount !== null);
+      setClosedState(closed);
+      setStreak(streakDays);
+      setWalletBalances(wallets);
+      askAboutMissedDays(); // no await: Home doesn't wait for it
+      setSalesRank(rank);
+      setHideMoney(hideText === "1");
+      setStoreName(storeText);
       setDailyGoal(goalText !== null ? Number(goalText) : null);
-      setAlertCount((await getAlerts(db)).length);
-      setClosedToday((await getTodayDrawerCount(db)) !== null);
-      setClosedState(await getClosedState(db));
-      setStreak(await getStreak(db));
-      const savedHome = await getSetting(db, "home_products");
-      setHomeProducts(savedHome === "quick" || savedHome === "hidden" ? savedHome : "all");
-      setSetupSteps(await getSetupSteps(db));
+      setHomeProducts(homeText === "quick" || homeText === "hidden" ? homeText : "all");
+      setShowMoney(moneyText !== "0");
+      setShowTiles(tilesText !== "0");
+      // Best sellers first unless A–Z was chosen: Home only shows the first few
+      setSortBest(sortText !== "az");
+      setLoaded(true);
+      logSpeed("home", Date.now() - started);
       planReminders(db); // phone reminders with today's numbers (no await)
-      setSetupHidden((await getSetting(db, "setup_card_hidden")) === "1");
     } catch (error) {
       console.log("Couldn't load the home screen:", error);
+      setLoadFailed(true);
+      setLoaded(true); // show the "Couldn't load · Try again" message
     }
   }
 
@@ -425,11 +1002,49 @@ export default function Index() {
 
   // useFocusEffect runs EVERY time this screen comes into view: when the app
   // opens, and when you come back from another screen.
+  // The phone's back button while searching: clear the search, don't close the
+  // app. (return true = "handled"; false = let it do what it normally does.)
+  // Only while Home is the screen in front.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (search !== "") {
+          setSearch("");
+          return true;
+        }
+        return false;
+      });
+      return () => subscription.remove();
+    }, [search])
+  );
+
   useFocusEffect(
     useCallback(() => {
       loadAll();
     }, [])
   );
+
+  // After a chip: scroll to where pickChip said.
+  // requestAnimationFrame = wait one frame, so the new list has its rows.
+  // No [] list: runs after every draw, but only does something once per chip.
+  useEffect(() => {
+    const offset = scrollAfterChip.current;
+    if (offset === null) {
+      return;
+    }
+    scrollAfterChip.current = null;
+    requestAnimationFrame(() => {
+      listRef.current?.scrollToOffset({ offset: offset, animated: false });
+    });
+  });
+
+  // Runs after the screen is drawn: once the first cards are on the screen
+  // (and their fade has started), later cards don't fade
+  useEffect(() => {
+    if (products.length > 0) {
+      cardsFadedIn.current = true;
+    }
+  }, [products]);
 
   useEffect(() => {
     setTourTarget("search", searchRef);
@@ -447,10 +1062,40 @@ export default function Index() {
     useCallback(() => {
       let timer: ReturnType<typeof setTimeout> | null = null;
       async function check() {
-        const done = (await getSetting(db, "tour_done")) === "1";
-        if (!done && !(await needsSetup(db))) {
-          timer = setTimeout(() => setTourWanted(true), 700);
+        // null = never toured (a new store); "0" = Settings → Take the tour
+        const saved = await getSetting(db, "tour_done");
+        if (saved === "1" || (await needsSetup(db))) {
+          return;
         }
+        // Settings → Take the tour: start it
+        if (saved === "0") {
+          timer = setTimeout(() => setTourWanted(true), 700);
+          return;
+        }
+        // A new store: wait until there's a product to point at (a tour of
+        // ₱0 and no products teaches nothing), then ASK instead of starting
+        // by itself (Mikkei, 2026-11-03: it popped up out of nowhere)
+        if (tourAskedRef.current || (await getAllProducts(db)).length === 0) {
+          return;
+        }
+        tourAskedRef.current = true;
+        timer = setTimeout(() => {
+          sarryAlert(
+            t("tour.offerTitle"),
+            t("tour.offerText"),
+            [
+              {
+                text: t("tour.offerLater"),
+                style: "cancel",
+                onPress: () => {
+                  setSetting(db, "tour_done", "1").catch((error) => console.log("Couldn't save the tour:", error));
+                },
+              },
+              { text: t("tour.offerYes"), onPress: () => setTourWanted(true) },
+            ],
+            { cancelable: false }
+          );
+        }, 700);
       }
       check().catch((error) => console.log("Couldn't check the tour:", error));
       return () => {
@@ -472,16 +1117,23 @@ export default function Index() {
   }
 
   // The tour's stops (null = a tip in the middle of the screen)
-  const tourSteps: TourStep[] = [
+  const fullTourSteps: TourStep[] = [
     // pose = what Sarry is doing at each stop
     { target: "search", title: t("tour.searchTitle"), text: t("tour.searchText"), scroll: true, pose: "searching" },
     { target: "money", title: t("tour.moneyTitle"), text: t("tour.moneyText"), scroll: true, pose: "cash" },
     { target: "tiles", title: t("tour.tilesTitle"), text: t("tour.tilesText"), scroll: true, pose: "pointing" },
-    { target: "products", title: t("tour.productsTitle"), text: t("tour.productsText"), scroll: true, wide: true, pose: "restocking" },
-    { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText"), pose: "scanning" },
+    // No products yet (a new store): the tip shows in the middle and says where they'll be
+    products.length > 0
+      ? { target: "products", title: t("tour.productsTitle"), text: t("tour.productsText"), scroll: true, wide: true, pose: "restocking" }
+      : { target: null, title: t("tour.productsTitle"), text: t("tour.productsEmptyText"), pose: "restocking" },
+    // round: the Scan button is a circle, so the lit-up hole is one too
+    { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText"), pose: "scanning", round: true },
     { target: "bell", title: t("tour.bellTitle"), text: t("tour.bellText"), pose: "worried" },
     { target: null, title: t("tour.doneTitle"), text: t("tour.doneText"), pose: "celebrate" },
   ];
+  // One tour, every stop (the 4-stop first tour skipped search, money and
+  // alerts, which looked broken)
+  const tourSteps = fullTourSteps;
 
   // Show / hide the tour (TourHost in the root layout draws it over the app)
   useEffect(() => {
@@ -525,16 +1177,99 @@ export default function Index() {
 
   // Ask first, so the Undo button itself can't be a wrong tap
   function confirmUndo(sale: RecentSale) {
+    // Put on someone's utang: undoing only the sale would leave them owing for
+    // it, so point to the receipt instead (same message as Transactions)
+    if (sale.onUtang === true) {
+      sarryAlert(t("transactions.onUtangTitle"), t("transactions.onUtangMessage"), [
+        { text: t("common.close"), style: "cancel" },
+        { text: t("transactions.openReceipts"), onPress: () => router.push("/receipts") },
+      ]);
+      return;
+    }
     sarryAlert(t("home.undoTitle"), t("home.undoMessage", { quantity: sale.quantity, name: sale.productName }), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("home.undo"), style: "destructive", onPress: () => handleUndo(sale) },
     ]);
   }
 
+  // Adds a sale to the running total. From the 2nd sale in a row, the toast
+  // leads with the total, so a customer's items add up without a calculator.
+  function withRunningTotal(message: string, amount: number): string {
+    const running = runningRef.current;
+    const now = Date.now();
+    if (now - running.at > RUNNING_MS) {
+      running.total = 0; // a pause: this is probably the next customer
+      running.count = 0;
+      running.ids = [];
+    }
+    running.total = Math.round((running.total + amount) * 100) / 100;
+    running.count = running.count + 1;
+    running.at = now;
+    running.lastAmount = amount;
+    if (running.count > 1) {
+      return t("home.runningTotal", { total: formatPeso(running.total), message: message });
+    }
+    return message;
+  }
+
+  // The last sale didn't happen after all: it leaves the running total
+  function takeLastOutOfRunningTotal() {
+    const running = runningRef.current;
+    running.total = Math.round((running.total - running.lastAmount) * 100) / 100;
+    running.count = Math.max(0, running.count - 1);
+    running.lastAmount = 0;
+    running.ids.pop(); // the last sale's id (if it was already saved) goes too
+  }
+
+  // Remember a saved sale's id for this customer (used by Sukli's receipt)
+  function rememberSaleId(saleId: number) {
+    runningRef.current.ids.push(saleId);
+  }
+
+  // "Sukli ›" on the Last sale bar: open the calculator for the whole customer
+  function openSukli() {
+    const running = runningRef.current;
+    // Normally the running total (all of this customer's taps). If the 45 s
+    // window passed, fall back to the last sale's amount.
+    const total = running.total > 0 ? running.total : running.lastAmount;
+    if (total <= 0) {
+      return;
+    }
+    setSukliTotal(total);
+    setSukliGiven(null);
+    setSukliOpen(true);
+  }
+
+  // Done in the Sukli sheet. If cash was typed (and covers the total), group
+  // this customer's sales into one receipt and save the cash on it.
+  async function finishSukli() {
+    setSukliOpen(false);
+    const running = runningRef.current;
+    const ids = running.ids.slice(); // a copy, so later taps don't change it
+    if (sukliGiven === null || sukliGiven < sukliTotal || ids.length === 0) {
+      return;
+    }
+    try {
+      const receiptId = await saveReceipt(db, ids, "cash");
+      await setReceiptCashGiven(db, receiptId, sukliGiven);
+      // These sales belong to a receipt now: the next tap starts a new customer
+      running.total = 0;
+      running.count = 0;
+      running.lastAmount = 0;
+      running.ids = [];
+    } catch (error) {
+      console.log("Couldn't save the sukli receipt:", error);
+    }
+  }
+
   async function handleUndo(sale: RecentSale) {
+    runningRef.current.total = 0; // an older sale may be undone here: start over
+    runningRef.current.count = 0;
+    runningRef.current.ids = [];
     try {
       await undoSale(db, sale);
       await loadAll(); // the bar now shows the sale before it, or disappears
+      announceStockMove(sale.productId, { kind: "undone", amount: sale.quantity });
     } catch (error) {
       sarryAlert(t("home.couldntUndo"), String(error));
     }
@@ -545,9 +1280,11 @@ export default function Index() {
   async function undoFromToast(sale: RecentSale) {
     setToast(null);
     setToastSale(null);
+    takeLastOutOfRunningTotal();
     try {
       await undoSale(db, sale);
       await loadAll();
+      announceStockMove(sale.productId, { kind: "undone", amount: sale.quantity });
       setToast(t("home.undoneToast", { quantity: sale.quantity, name: sale.productName }));
     } catch (error) {
       sarryAlert(t("home.couldntUndo"), String(error));
@@ -578,11 +1315,43 @@ export default function Index() {
   openQuantityRef.current = openQuantity;
   const onSellCard = useCallback((product: Product) => quickSellRef.current(product), []);
   const onMoreCard = useCallback((product: Product) => openQuantityRef.current(product), []);
-  // setHold never changes, so this one needs no ref
+  const takePhotoRef = useRef(takePhotoFor);
+  takePhotoRef.current = takePhotoFor;
+  const onTakePhotoCard = useCallback((product: Product) => takePhotoRef.current(product), []);
+  // What the hold menu's buttons do: the newest versions, every redraw
+  holdActionsRef.current = {
+    sell: (product, count) => handleSell(product, count),
+    sellPack: (product) => handleSellPack(product),
+    sellAmount: (product, amount) => handleSellAmount(product, amount),
+    restock: (product) => openRestockFor(product),
+    favorite: (product) => toggleFavorite(product),
+    edit: (product) => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } })),
+    other: (product) => openQuantity(product),
+  };
+  // Hold a card → the hold menu opens by itself, without redrawing Home
   const onHoldCard = useCallback((product: Product, x: number, y: number) => {
     keyTap();
-    setHold({ product: product, x: x, y: y });
+    openHoldRef.current?.(product, x, y);
   }, []);
+
+  // The 📷 on a big photo card: camera → save the photo on that product.
+  // Only this product gets a new object, so only its card redraws.
+  async function takePhotoFor(product: Product) {
+    try {
+      const fileName = await takeProductPhoto();
+      if (fileName === null) {
+        return; // cancelled
+      }
+      await setProductPhoto(db, product.id, fileName);
+      setProducts((current) => current.map((p) => (p.id === product.id ? { ...p, photo: fileName } : p)));
+      setToastSale(null);
+      setToastRestock(null);
+      setToastTone("success");
+      setToast(t("catalogue.photoSaved"));
+    } catch (error) {
+      sarryAlert(t("catalogue.couldntSave"), String(error));
+    }
+  }
 
   // Long-press / ⋯ → the sheet, starting at 1
   function openQuantity(product: Product) {
@@ -614,60 +1383,177 @@ export default function Index() {
     handleSell(product, qtyCount);
   }
 
-  async function handleSell(product: Product, quantity: number) {
-    keyTap(); // a tiny tick right away, like the PIN pad keys
+  // The sheet's "Other amount" box (loose items): check it, then sell
+  function sellTypedAmount() {
+    if (qtyProduct === null) {
+      return;
+    }
+    const amount = parsePeso(amountText);
+    if (isNaN(amount) || amount <= 0) {
+      setAmountBad((before) => ({ message: t("product.invalidAmountMessage"), count: before === null ? 1 : before.count + 1 }));
+      return;
+    }
+    const product = qtyProduct;
+    setQtyProduct(null);
+    setAmountText("");
+    handleSellAmount(product, amount);
+  }
+
+  // Loose items: one sale for a peso amount (₱5 of ice). The amount is the
+  // price; no stock changes (see `amount?` in sell, db.ts).
+  async function handleSellAmount(product: Product, amount: number) {
+    keyTap();
     try {
-      // sell() gives back null if there isn't enough stock
-      const saleId = await sell(db, product, quantity);
+      const saleId = await sell(db, product, 1, amount);
       if (saleId !== null) {
-        // Show the new stock right away: a NEW object for this one product
-        // (so its card redraws); the other products stay the same objects
-        // (so their cards don't). No need to reload all products.
-        if (product.trackStock) {
-          setProducts((current) =>
-            current.map((p) => (p.id === product.id ? { ...p, stock: p.stock - quantity } : p))
-          );
-        }
-        // The rest (today's money, undo bar, 🔔) in the background: no await
         refreshAfterSale();
-        afterSale(db); // Sarry: first sale / milestone / goal? (no await)
+        afterSale(db);
         setToastRestock(null);
         setToastTone("success");
-        setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
-        setToast(
-          t("home.soldManyToast", {
-            quantity: quantity,
-            name: product.name,
-            price: formatPeso(product.price * quantity),
-          })
-        );
+        setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: 1 });
+        setToast(withRunningTotal(t("home.soldAmountToast", { name: product.name, amount: formatPeso(amount) }), amount));
+        rememberSaleId(saleId);
       }
     } catch (error) {
       sarryAlert(t("home.couldntSell"), String(error));
     }
   }
 
-  // After a sale: only what a sale changes besides the stock
-  async function refreshAfterSale() {
-    try {
-      setRecentSale(await getRecentSale(db));
-      setToday(await getSalesTotals(db, 1));
-      setAlertCount((await getAlerts(db)).length);
-    } catch (error) {
-      console.log("Couldn't refresh after the sale:", error);
+  // Hold menu → "Sell 1 pack": the whole pack at its pack price (sellPack in db.ts)
+  async function handleSellPack(product: Product) {
+    if (product.packPrice === null || product.packName === null || product.packSize === null) {
+      return;
     }
+    keyTap();
+    const pack = packWord(product.packName, 1);
+    try {
+      const saleId = await sellPack(db, product);
+      if (saleId === null) {
+        sarryAlert(
+          t("home.notWholePack", { pack: pack }),
+          t("home.notWholePackMessage", { name: product.name, count: product.stock, pack: pack, size: product.packSize })
+        );
+        return;
+      }
+      const pieces = product.packSize;
+      if (product.trackStock) {
+        setProducts((current) => current.map((p) => (p.id === product.id ? { ...p, stock: p.stock - pieces } : p)));
+      }
+      refreshAfterSale();
+      afterSale(db);
+      setToastRestock(null);
+      setToastTone("success");
+      setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: pieces });
+      setToast(
+        withRunningTotal(
+          t("home.soldPackToast", { pack: pack, name: product.name, price: formatPeso(product.packPrice) }),
+          product.packPrice
+        )
+      );
+      rememberSaleId(saleId);
+    } catch (error) {
+      sarryAlert(t("home.couldntSell"), String(error));
+    }
+  }
+
+  // Optimistic: the stock and the toast change the moment you tap, and the
+  // database catches up a few milliseconds later. If it refuses (the shelf ran
+  // out) or fails, everything goes back and the toast says so.
+  async function handleSell(soldProduct: Product, quantity: number) {
+    // "Price later" product: ask the price first, never sell for ₱0.
+    // (Normal products skip this, so a sale stays instant.)
+    let product = soldProduct;
+    if (hasNoPrice(product)) {
+      const ready = await askPrice(product);
+      if (ready === null) {
+        return;
+      }
+      product = ready;
+      // The card shows the new price at once
+      setProducts((current) => current.map((p) => (p.id === ready.id ? { ...p, price: ready.price } : p)));
+    }
+    keyTap(); // a tiny tick right away, like the PIN pad keys
+    const started = Date.now();
+    // A NEW object for this one product (so its card redraws); the other
+    // products stay the same objects (so their cards don't)
+    function changeStock(by: number) {
+      if (product.trackStock) {
+        setProducts((current) => current.map((p) => (p.id === product.id ? { ...p, stock: p.stock + by } : p)));
+      }
+    }
+    changeStock(-quantity);
+    setToastRestock(null);
+    setToastTone("success");
+    setToast(
+      withRunningTotal(
+        t("home.soldManyToast", {
+          quantity: quantity,
+          name: product.name,
+          price: formatPeso(product.price * quantity),
+        }),
+        product.price * quantity
+      )
+    );
+    try {
+      // sell() gives back null if there isn't enough stock
+      const saleId = await sell(db, product, quantity);
+      logSpeed("homeSale", Date.now() - started);
+      if (saleId === null) {
+        changeStock(quantity);
+        takeLastOutOfRunningTotal();
+        scanError();
+        setToastSale(null);
+        setToastRestock(product);
+        setToastTone("error");
+        setToast(t("home.outToast", { name: product.name }));
+        return;
+      }
+      setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
+      rememberSaleId(saleId);
+      // The rest (today's money, undo bar, 🔔) in the background: no await
+      refreshAfterSale();
+      afterSale(db); // Sarry: first sale / milestone / goal? (no await)
+    } catch (error) {
+      changeStock(quantity);
+      takeLastOutOfRunningTotal();
+      setToast(null);
+      setToastSale(null);
+      sarryAlert(t("home.couldntSell"), String(error));
+    }
+  }
+
+  // After a sale: only what a sale changes besides the stock
+  // It waits a moment, so 3 quick taps refresh once, not 3 times, and all the
+  // numbers change in one redraw (Home is big: each redraw costs time).
+  function refreshAfterSale() {
+    if (refreshTimerRef.current !== null) {
+      clearTimeout(refreshTimerRef.current);
+    }
+    refreshTimerRef.current = setTimeout(async () => {
+      try {
+        const [sale, totals, alerts] = await Promise.all([getRecentSale(db), getSalesTotals(db, 1), getAlerts(db)]);
+        setRecentSale(sale);
+        setToday(totals);
+        setAlertCount(alerts.length);
+      } catch (error) {
+        console.log("Couldn't refresh after the sale:", error);
+      }
+    }, 250);
   }
 
   // ☆ from the hold menu: in / out of Quick sell. Only this product's object
   // changes (like after a sale), so only its card redraws.
   async function toggleFavorite(product: Product) {
+    // Optimistic: the star changes at once; if saving fails, it goes back
+    function setStar(favorite: boolean) {
+      setProducts((current) => current.map((p) => (p.id === product.id ? { ...p, favorite: favorite } : p)));
+    }
+    setStar(!product.favorite);
     try {
       await setFavorite(db, product.id, !product.favorite);
-      setProducts((current) =>
-        current.map((p) => (p.id === product.id ? { ...p, favorite: !product.favorite } : p))
-      );
     } catch (error) {
-      sarryAlert(String(error));
+      setStar(product.favorite);
+      sarryError(error);
     }
   }
 
@@ -684,12 +1570,23 @@ export default function Index() {
     try {
       // One restock() per product (each is its own transaction in db.ts)
       let pieces = 0;
+      const restockIds: number[] = [];
       for (const item of items) {
-        await restock(db, item.product.id, item.quantity);
+        restockIds.push(await restock(db, item.product.id, item.quantity));
         pieces = pieces + item.quantity;
       }
       await loadAll();
-      sarryAlert(t("home.addedToStock"), t("home.addedToStockMessage", { pieces: pieces, count: items.length }));
+      // Each restocked card shows "+12" rising
+      for (const item of items) {
+        announceStockMove(item.product.id, { kind: "restocked", amount: item.quantity });
+      }
+      // A toast with UNDO, like Low stock (was a popup you had to tap OK on)
+      showUndo(t("home.addedToStockMessage", { pieces: pieces, count: items.length }), async () => {
+        for (const restockId of restockIds) {
+          await undoRestock(db, restockId);
+        }
+        await loadAll();
+      });
     } catch (error) {
       sarryAlert(t("home.couldntRestock"), String(error));
     }
@@ -711,6 +1608,9 @@ export default function Index() {
   // Low and loose products (counted from ALL products, for the tiles and chips)
   const lowProducts = products.filter((product) => product.trackStock && product.stock <= product.lowStockLevel);
   const looseProducts = products.filter((product) => !product.trackStock);
+  const noBarcodeProducts = products.filter(
+    (product) => product.barcode === null || product.barcode === "" || isStoreCode(product.barcode)
+  );
   // ★ products for the 1-tap staples row
   const favorites = products.filter((product) => product.favorite);
 
@@ -777,19 +1677,10 @@ export default function Index() {
     sarryMood = { pose: "investigating", kind: "think", line: t("sarrySays.homeSales", { count: today.items }) };
   }
 
-  // All 12 fast operations in ONE list. Home shows the first HOME_TILES of
-  // them + a "More" tile; More opens a sheet with all 12. To change what's
-  // on Home, change the order here.
+  // All the fast operations in ONE list. Home shows the first HOME_TILES of
+  // them + a "More" tile; More opens a sheet with all of them. To change
+  // what's on Home, change the order here.
   const fastOps: FastOp[] = [
-    {
-      icon: "barcode-reader",
-      cartoon: "scan",
-      title: t("home.fastSell"),
-      subtitle: t("home.fastSellSub"),
-      tone: "green",
-      highlight: true,
-      onPress: () => router.push("/sell"),
-    },
     {
       icon: "add-circle",
       cartoon: "add-product",
@@ -797,14 +1688,6 @@ export default function Index() {
       subtitle: t("home.addItemSub"),
       tone: "blue",
       onPress: () => router.push("/add"),
-    },
-    {
-      icon: "menu-book",
-      cartoon: "utang",
-      title: t("home.tileUtang"),
-      subtitle: t("home.utangSub"),
-      tone: "purple",
-      onPress: () => router.push("/customers"),
     },
     {
       icon: "warning",
@@ -844,6 +1727,44 @@ export default function Index() {
       onPress: () => router.push("/expenses"),
     },
     {
+      icon: "barcode-reader",
+      cartoon: "scan",
+      title: t("home.fastSell"),
+      subtitle: t("home.fastSellSub"),
+      tone: "green",
+      highlight: true,
+      onPress: () => router.push("/sell"),
+    },
+    {
+      icon: "menu-book",
+      cartoon: "utang",
+      title: t("home.tileUtang"),
+      subtitle: t("home.utangSub"),
+      tone: "purple",
+      onPress: () => router.push("/customers"),
+    },
+    {
+      // GCash / Maya cash-in, cash-out and e-load: the quick sheet
+      icon: "phone-android",
+      cartoon: "phone",
+      title: t("services.tile"),
+      subtitle: t("services.tileSub"),
+      tone: "blue",
+      onPress: () => openServicesRef.current?.(),
+    },
+    {
+      // Next to GCash & load: what GCash / Maya / the load SIM have now
+      icon: "account-balance-wallet",
+      cartoon: "cash",
+      title: t("services.walletsTitle"),
+      subtitle:
+        walletBalances.gcash !== undefined && !hideMoney
+          ? t("services.walletsTileSub", { amount: formatPeso(walletBalances.gcash.balance) })
+          : t("services.walletsTileSet"),
+      tone: "green",
+      onPress: () => router.push("/services"),
+    },
+    {
       icon: "photo-library",
       cartoon: "catalogue",
       title: t("home.catalogueTile"),
@@ -875,7 +1796,7 @@ export default function Index() {
       title: t("home.counterTile"),
       subtitle: t("home.counterSub"),
       tone: "green",
-      onPress: () => router.push("/security"),
+      onPress: askStartCounter,
     },
     {
       icon: "qr-code-2",
@@ -895,17 +1816,10 @@ export default function Index() {
     },
   ];
 
-  // How many setup steps are done (the card hides when it's all of them)
-  const setupDone = setupSteps.filter((step) => step.done).length;
-
   // Simple mode: leave out the money/report tools
   const shownOps = simpleMode ? fastOps.filter((op) => op.advanced !== true) : fastOps;
 
   // A tile tapped inside the More sheet: close the sheet, then do its job
-  function runFromSheet(op: FastOp) {
-    setMoreOpen(false);
-    op.onPress();
-  }
 
   // What the list shows: first the chip, then the search text.
   // While searching, look in ALL products (ignore the chips), so nothing is missed.
@@ -919,19 +1833,165 @@ export default function Index() {
     chipProducts = lowProducts;
   } else if (!isSearching && filter === "loose") {
     chipProducts = looseProducts;
+  } else if (!isSearching && filter === "nobarcode") {
+    chipProducts = noBarcodeProducts;
   }
+  // Loose and No barcode: the big photo grid (2 per row). Searching goes
+  // back to the compact grid, so results stay quick to scan by eye.
+  const bigGrid = !isSearching && (filter === "loose" || filter === "nobarcode");
+  // The photo's size: half the screen, minus the side padding, the gap and
+  // the card's own padding
+  const photoSize = Math.floor((screenWidth - 28 - 8) / 2 - 16);
+  // Large / Extra large text (or a big phone font): 3 cards per row got too
+  // narrow for the names, so the normal grid goes to 2 per row
+  const bigText = font(100) >= 115;
+  const columns = bigGrid || bigText ? 2 : 3;
+  // The normal card's picture: the screen minus the side padding (14 × 2)
+  // and the gaps (8 between cards), shared out, minus the card's padding (8 × 2)
+  const cardImageWidth = Math.floor((screenWidth - 28 - 8 * (columns - 1)) / columns - 16);
   // The grid shows when it's switched on, or while searching (search always
   // finds every product, whatever Home shows)
   const showGrid = isSearching || homeProducts === "all";
-  const shownProducts = chipProducts.filter((product) => {
-    if (!showGrid) {
-      return false;
+  // useMemo: worked out again only when one of these changes, not on every
+  // redraw (a toast, a tap), which with hundreds of products adds up
+  const matchingProducts = useMemo(() => {
+    const matching = chipProducts.filter((product) => {
+      if (!showGrid) {
+        return false;
+      }
+      if (!isSearching && categoryFilter !== null && product.category !== categoryFilter) {
+        return false;
+      }
+      return productMatches(product, searchText);
+    });
+    // Best sellers first: most pieces sold first; products with the same
+    // number (e.g. never sold) stay A–Z. (The list comes A–Z from the database,
+    // and filter() made a new array, so sorting it doesn't touch `products`.)
+    if (sortBest) {
+      matching.sort((a, b) => {
+        const soldA = salesRank[a.id] ?? 0;
+        const soldB = salesRank[b.id] ?? 0;
+        if (soldA !== soldB) {
+          return soldB - soldA; // bigger first
+        }
+        return a.name.localeCompare(b.name);
+      });
     }
-    if (!isSearching && categoryFilter !== null && product.category !== categoryFilter) {
-      return false;
+    return matching;
+    // (the low / loose / no-barcode lists are made from `products`)
+  }, [products, filter, isSearching, showGrid, categoryFilter, searchText, sortBest, salesRank]);
+  // Browsing shows the first few; a search shows everything it found
+  const shownProducts = isSearching ? matchingProducts : matchingProducts.slice(0, HOME_PRODUCT_LIMIT);
+  const moreProducts = matchingProducts.length - shownProducts.length;
+
+  // See all opens the same products in the Catalogue: the chip that's on here
+  // is the chip that's on there
+  function openSeeAll() {
+    let chip = categoryFilter;
+    if (filter === "low") {
+      chip = "__low";
+    } else if (filter === "loose") {
+      chip = "__loose";
+    } else if (filter === "nobarcode") {
+      chip = "__nobarcode";
     }
-    return product.name.toLowerCase().includes(searchText);
-  });
+    router.push({ pathname: "/catalogue", params: chip !== null ? { chip: chip } : {} });
+  }
+
+  // The sort chip: switch the order and remember it
+  function toggleSort() {
+    const next = !sortBest;
+    setSortBest(next);
+    setSetting(db, "home_sort", next ? "best" : "az").catch((error) => console.log("Couldn't save the order:", error));
+  }
+
+  // A chip was tapped. In the sticky bar (scrolled deep into the list), jump
+  // back to where the list starts, so the new results begin right under it.
+  // The scroll happens in the useEffect below, AFTER the new list is drawn.
+  // Where to: in the sticky bar → the start of the list; otherwise → stay
+  // right where you are. (Staying needs help too: the Loose / No barcode
+  // chips swap in a new 2-column list, and a new list starts at the top.)
+  function pickChip(change: () => void) {
+    change();
+    const offset = stuck ? chipRowY.current : scrollY.current;
+    scrollAfterChip.current = offset;
+    // Enough room to show one screen from there
+    keepHeightRef.current = offset + listHeight;
+    setKeepHeight(offset + listHeight);
+  }
+
+  // The filter chips, used twice: above the list, and in the sticky bar
+  const chipList = (
+    <>
+      {/* First: the order (A–Z ⇄ Best sellers). Looks different from the
+          filter chips (icon, no count), since it sorts instead of filtering */}
+      <Pressable
+        style={({ pressed }) => [styles.sortChip, pressed ? styles.pressed : null]}
+        onPress={() => pickChip(toggleSort)}
+        hitSlop={{ top: 6, bottom: 6 }}
+        accessibilityRole="button"
+        accessibilityLabel={t("home.sortLabel", { order: sortBest ? t("home.sortBest") : t("home.sortAZ") })}
+      >
+        <Icon name={sortBest ? "local-fire-department" : "sort-by-alpha"} size={font(16)} color={sortBest ? colors.orange : colors.textSoft} />
+        <Text style={styles.sortChipText}>{sortBest ? t("home.sortBest") : t("home.sortAZ")}</Text>
+      </Pressable>
+      <Chip
+        label={t("home.chipAllCount", { count: products.length })}
+        tone="green"
+        active={filter === "all" && categoryFilter === null}
+        onPress={() =>
+          pickChip(() => {
+            setFilter("all");
+            setCategoryFilter(null);
+          })
+        }
+      />
+      {/* A filter with nothing in it ("Low stock (0)") says nothing, so it waits
+          until it has something. The one that's switched on stays, so it can be switched off. */}
+      {lowProducts.length > 0 || filter === "low" ? (
+        <Chip
+          label={t("home.chipLowCount", { count: lowProducts.length })}
+          // Red only when something IS low: "Low stock (0)" in red looked like an alarm
+          tone={lowProducts.length > 0 ? "red" : "grey"}
+          active={filter === "low"}
+          onPress={() => pickChip(() => setFilter(filter === "low" ? "all" : "low"))}
+        />
+      ) : null}
+      {looseProducts.length > 0 || filter === "loose" ? (
+        <Chip
+          label={t("home.chipLooseCount", { count: looseProducts.length })}
+          tone="grey"
+          active={filter === "loose"}
+          onPress={() => pickChip(() => setFilter(filter === "loose" ? "all" : "loose"))}
+        />
+      ) : null}
+      {noBarcodeProducts.length > 0 || filter === "nobarcode" ? (
+        <Chip
+          label={t("home.chipNoBarcodeCount", { count: noBarcodeProducts.length })}
+          tone="grey"
+          active={filter === "nobarcode"}
+          onPress={() => pickChip(() => setFilter(filter === "nobarcode" ? "all" : "nobarcode"))}
+        />
+      ) : null}
+      {categories.map((name) => (
+        <Chip
+          key={name}
+          label={name}
+          tone="grey"
+          active={categoryFilter === name}
+          onPress={() => pickChip(() => setCategoryFilter(categoryFilter === name ? null : name))}
+        />
+      ))}
+    </>
+  );
+
+  // The sticky bar's search button: back to the top and into the search box.
+  // (Not a second text box in the bar: typing hides the dashboard, the list
+  // gets short, the bar would vanish and take the keyboard with it.)
+  function goToSearch() {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    searchInputRef.current?.focus();
+  }
 
   // ─── Everything above the product list ──────────────────────────────
   // (in the FlatList's ListHeaderComponent, so the whole screen scrolls together)
@@ -1005,6 +2065,7 @@ export default function Index() {
       <View style={styles.searchBar} ref={searchRef} collapsable={false}>
         <Icon name="search" size={font(20)} color={colors.textMuted} />
         <TextInput
+          ref={searchInputRef}
           style={styles.searchInput}
           placeholder={t("home.searchItems")}
           placeholderTextColor={colors.textMuted}
@@ -1029,7 +2090,7 @@ export default function Index() {
           accessibilityRole="button"
           accessibilityLabel={t("home.findByBarcode")}
         >
-          <Icon name="barcode-reader" size={font(16)} color={colors.green} />
+          <SarryIcon name="scan" size={font(18)} />
           <Text style={styles.scanPillText}>{t("home.scanPill")}</Text>
         </Pressable>
       </View>
@@ -1039,8 +2100,8 @@ export default function Index() {
           the keyboard while the rest disappears.) */}
       {isSearching ? null : (
         <>
-          {/* The money card, like GCash's balance card */}
-          {today !== null ? (
+          {/* The money card, like GCash's balance card (Settings can hide it) */}
+          {today !== null && showMoney ? (
             <View ref={moneyRef} collapsable={false}>
             <Gradient tone="green" style={styles.moneyCard}>
               {/* Decoration: two see-through circles in the corner */}
@@ -1069,37 +2130,55 @@ export default function Index() {
                 <Pressable
                   onPress={() => router.push("/today")}
                   hitSlop={8}
+                  style={styles.hidePill} // the same pill as "Hide" above
                   accessibilityRole="link"
                   accessibilityLabel={t("home.drawerCount")}
                 >
-                  <Text style={styles.drawerLink}>{t("home.drawerCount")} ›</Text>
+                  <Text style={styles.hideText}>{t("home.drawerCount")}</Text>
+                  <Icon name="chevron-right" size={font(15)} color={colors.white} />
                 </Pressable>
                 )}
               </View>
+              {/* The wallets: "GCash ₱1,500 · Load SIM ₱80" (only ones set) */}
+              <WalletLine compact balances={walletBalances} hidden={hideMoney} textStyle={styles.walletLine} />
 
-              {/* Two small cards: today's sales, and the utang outside */}
+              {/* Today's sales | the utang outside: two halves, each a small
+                  label, the amount, and a short note UNDER it ("39 items
+                  sold"). Beside the amount the note got cut with "…"
+                  (Mikkei, 2026-10-29). */}
               <View style={styles.miniRow}>
-                <View style={styles.miniCard}>
-                  <Text style={styles.miniLabel}>{t("home.totalSalesToday")}</Text>
-                  <Money value={today.pesos} size={16} color={colors.white} hidden={hideMoney} />
-                  <Text style={styles.miniSub}>{t("home.itemsSoldCount", { count: today.items })}</Text>
+                <View style={styles.miniHalf}>
+                  <Text style={styles.miniLabel} numberOfLines={1}>
+                    {t("home.totalSalesToday")}
+                  </Text>
+                  <Money value={today.pesos} size={15} color={colors.white} hidden={hideMoney} />
+                  <Text style={styles.miniSub} numberOfLines={1}>
+                    {t("home.itemsSoldCount", { count: today.items })}
+                  </Text>
                 </View>
-                <Pressable style={styles.miniCard} onPress={() => router.push("/customers")} accessibilityRole="button">
+                <View style={styles.miniDivider} />
+                <Pressable
+                  style={({ pressed }) => [styles.miniHalf, pressed ? styles.pressed : null]}
+                  onPress={() => router.push("/customers")}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
                   <View style={styles.miniLabelRow}>
-                    <Text style={[styles.miniLabel, styles.flex1]} numberOfLines={1}>
+                    <Text style={[styles.miniLabel, styles.flexShrink]} numberOfLines={1}>
                       {t("home.utangBalance")}
                     </Text>
                     {peopleOld > 0 ? (
                       <Text style={styles.dueBadge}>{t("home.dueCount", { count: peopleOld })}</Text>
                     ) : null}
+                    <Icon name="chevron-right" size={font(14)} color={colors.white} />
                   </View>
-                  <Money value={utangTotal} size={16} color={colors.white} hidden={hideMoney} />
+                  <Money value={utangTotal} size={15} color={colors.white} hidden={hideMoney} />
                   <Text style={styles.miniSub} numberOfLines={1}>
                     {today.paymentsReceived > 0
                       ? t("home.paidToday", { amount: formatPeso(today.paymentsReceived) })
                       : peopleOwing === 0
                         ? t("home.nobodyOwes")
-                        : t("utang.peopleOweMany", { count: peopleOwing })}
+                        : t("home.peopleOwe", { count: peopleOwing })}
                   </Text>
                 </Pressable>
               </View>
@@ -1127,61 +2206,46 @@ export default function Index() {
             </View>
           ) : null}
 
-          {/* Only shown when there's a sale from the last 5 minutes */}
-          {recentSale !== null ? (
-            <View style={styles.undoBar}>
-              <Icon name="history" size={font(20)} color={colors.orange} />
-              <Text style={styles.undoText} numberOfLines={1}>
-                {t("home.lastSale", { quantity: recentSale.quantity, name: recentSale.productName })}
-              </Text>
-              <Pressable
-                style={styles.undoButton}
-                onPress={() => confirmUndo(recentSale)}
-                hitSlop={8}
-                accessibilityRole="button"
-              >
-                <Text style={styles.undoButtonText}>{t("home.undo")}</Text>
-              </Pressable>
+          {/* The GCash helper: GCash / Maya notifications to record in one tap
+              (only in real builds; asks once to be turned on) */}
+          <WalletInbox
+            openService={(prefill) => openServicesRef.current?.(prefill)}
+            onMessage={(message, tone) => {
+              setToastSale(null);
+              setToastRestock(null);
+              setToastTone(tone);
+              setToast(message);
+            }}
+          />
+
+          {/* ("Finish setting up Sarry" moved to the More tab, 2026-11-06: it sat between
+              the money and the shortcuts on every visit) */}
+
+          {/* Fast operations: the first 5 tiles + "More", 3 per row (Settings can hide them).
+              No "FAST OPERATIONS" heading: the tiles say what they are (~30 px more for products) */}
+          {showTiles ? (
+            <>
+            <View style={styles.tileGrid} ref={tilesRef} collapsable={false}>
+              {/* `still`: no slide-in. Home is opened many times a day, and the
+                  slide could get stuck halfway (Fast Sell sat 25 px low,
+                  under Low stock: [[Fast Sell tile stuck lower than its row]]) */}
+              {shownOps.slice(0, HOME_TILES).map((op, index) => (
+                <Tile key={op.title} index={index} {...op} compact still />
+              ))}
+              <Tile
+                compact
+                still
+                index={HOME_TILES}
+                icon="apps"
+                cartoon="more"
+                title={t("home.moreTile")}
+                subtitle={t("home.moreSub")}
+                tone="grey"
+                onPress={() => openMoreRef.current?.()}
+              />
             </View>
+            </>
           ) : null}
-
-          {/* "Finish setting up Sarry · 3 of 7": until every step is done (or hidden) */}
-          {!setupHidden && setupSteps.length > 0 && setupDone < setupSteps.length ? (
-            <PressableScale
-              style={styles.setupCard}
-              onPress={() => setSetupOpen(true)}
-              accessibilityLabel={t("setup.cardLabel", { done: setupDone, total: setupSteps.length })}
-            >
-              <Mascot pose="head" size={40} />
-              <View style={styles.flex1}>
-                <Text style={styles.setupTitle}>{t("setup.title")}</Text>
-                <View style={styles.setupBarRow}>
-                  <View style={styles.flex1}>
-                    <ProgressBar value={setupDone / setupSteps.length} color={colors.green} track={colors.greyBg} height={6} />
-                  </View>
-                  <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
-                </View>
-              </View>
-              <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
-            </PressableScale>
-          ) : null}
-
-          {/* Fast operations: the first 5 tiles + "More", 3 per row */}
-          <Text style={styles.sectionCaps}>{t("home.fastOps")}</Text>
-          <View style={styles.tileGrid} ref={tilesRef} collapsable={false}>
-            {shownOps.slice(0, HOME_TILES).map((op, index) => (
-              <Tile key={op.title} index={index} {...op} />
-            ))}
-            <Tile
-              index={HOME_TILES}
-              icon="apps"
-              cartoon="more"
-              title={t("home.moreTile")}
-              subtitle={t("home.moreSub")}
-              tone="grey"
-              onPress={() => setMoreOpen(true)}
-            />
-          </View>
 
           {/* 1-tap counter staples: the starred products, "+ Sell" sells 1 */}
           {favorites.length > 0 && homeProducts !== "hidden" ? (
@@ -1199,14 +2263,15 @@ export default function Index() {
                       disabled={soldOut}
                       style={[styles.stapleCard, soldOut ? styles.soldOut : null]}
                       onPress={() => handleSell(item, 1)}
-                      onLongPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+                      // Hold = the same small menu as the product cards
+                      onLongPress={(event) => onHoldCard(item, event.nativeEvent.pageX, event.nativeEvent.pageY)}
                       accessibilityLabel={t("home.quickSellLabel", { name: item.name, price: formatPeso(item.price) })}
                     >
                       <Thumb photo={item.photo} name={item.name} category={item.category} size={40} />
                       <Text style={styles.stapleName} numberOfLines={1}>
                         {item.name}
                       </Text>
-                      <Text style={styles.staplePrice}>{soldOut ? t("home.out") : formatPeso(item.price)}</Text>
+                      <Text style={styles.staplePrice}>{soldOut ? t("home.out") : item.price > 0 ? formatPeso(item.price) : t("priceAsk.setPrice")}</Text>
                       <View style={styles.staplePlus}>
                         <Text style={styles.staplePlusText}>{t("home.plusSell")}</Text>
                       </View>
@@ -1230,9 +2295,9 @@ export default function Index() {
           ) : (
             <View style={styles.sectionRow}>
               <Text style={[styles.sectionCaps, styles.flex1, styles.noMargin]}>{t("home.inventory")}</Text>
-              <Text style={styles.sectionHint}>{t("home.totalItems", { count: products.length })}</Text>
+              {/* (No "Total: 5 items" here: the All (5) chip right under says it) */}
               {/* The Catalogue: all products as big picture cards */}
-              <Pressable onPress={() => router.push("/catalogue")} hitSlop={10} accessibilityRole="link">
+              <Pressable onPress={openSeeAll} hitSlop={10} accessibilityRole="link">
                 <Text style={styles.seeAll}>{t("home.seeAll")} ›</Text>
               </Pressable>
             </View>
@@ -1245,45 +2310,42 @@ export default function Index() {
           {shownProducts.length === 1 ? t("home.resultsOne") : t("home.resultsMany", { count: shownProducts.length })}
         </Text>
       ) : !showGrid ? null : (
-        // All chips in ONE sideways row: All / Low / Loose, then the categories
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          <Chip
-            label={t("home.chipAllCount", { count: products.length })}
-            tone="green"
-            active={filter === "all" && categoryFilter === null}
-            onPress={() => {
-              setFilter("all");
-              setCategoryFilter(null);
-            }}
-          />
-          <Chip
-            label={t("home.chipLowCount", { count: lowProducts.length })}
-            tone="red"
-            dot
-            active={filter === "low"}
-            onPress={() => setFilter(filter === "low" ? "all" : "low")}
-          />
-          <Chip
-            label={t("home.chipLooseCount", { count: looseProducts.length })}
-            tone="grey"
-            active={filter === "loose"}
-            onPress={() => setFilter(filter === "loose" ? "all" : "loose")}
-          />
-          {categories.map((name) => (
-            <Chip
-              key={name}
-              label={name}
-              tone="grey"
-              active={categoryFilter === name}
-              onPress={() => setCategoryFilter(categoryFilter === name ? null : name)}
-            />
-          ))}
+        // All chips in ONE sideways row: All / Low / Loose, then the categories.
+        // onLayout: where the row sits in the list, so the sticky bar knows
+        // when it has scrolled away (y is measured from the top of the list)
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+          onLayout={(event) => {
+            chipRowY.current = event.nativeEvent.layout.y;
+          }}
+        >
+          {chipList}
         </ScrollView>
       )}
     </View>
   );
 
+  // The last-sale pill (a sale from the last 5 minutes): docked above the tab
+  // bar, NOT in the list. In the list it pushed every card down ~44 px right
+  // after a sale, so the next quick tap could land on the wrong product.
+  // Hidden while typing a search (the keyboard would lift it over the results).
+  const showUndoPill = recentSale !== null && search === "";
+
   // Under the list: the person who owes the most, as a gentle reminder
+  const seeAllRow =
+    !isSearching && moreProducts > 0 ? (
+      <PressableScale
+        style={styles.seeAllRow}
+        onPress={openSeeAll}
+        accessibilityLabel={t("home.seeAllCount", { count: matchingProducts.length })}
+      >
+        <Text style={styles.seeAllRowText}>{t("home.seeAllCount", { count: matchingProducts.length })}</Text>
+        <Icon name="chevron-right" size={font(20)} color={colors.green} />
+      </PressableScale>
+    ) : null;
+
   const footer =
     !isSearching && biggest !== null ? (
       <PressableScale
@@ -1313,6 +2375,15 @@ export default function Index() {
 
   return (
     <KeyboardSafe style={styles.screen}>
+      {/* The mint glow behind the top (logo, Sarry), fading into the page.
+          It stays put; the list scrolls over it. pointerEvents="none": taps
+          go through it. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[colors.glowTop, colors.background]}
+        locations={[0.15, 1]}
+        style={[styles.glow, { height: insets.top + 300 }]}
+      />
       {/* The header: logo + store name on the left, 🔔 alerts on the right */}
       <View ref={headerRef} collapsable={false} style={[styles.appBar, { paddingTop: insets.top + 8 }]}>
         <View style={styles.flex1}>
@@ -1327,7 +2398,7 @@ export default function Index() {
         {streak >= 2 ? (
           <Pressable
             style={({ pressed }) => [styles.streakPill, pressed ? styles.pressed : null]}
-            onPress={() => sarryAlert(t("home.streakTitle"), t("home.streakAbout", { count: streak }))}
+            onPress={() => router.push("/streak")}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={t("home.streakLabel", { count: streak })}
@@ -1344,49 +2415,122 @@ export default function Index() {
           accessibilityRole="button"
           accessibilityLabel={t("alerts.bell", { count: alertCount })}
         >
-          <Icon name={alertCount > 0 ? "notifications" : "notifications-none"} size={font(22)} color={colors.text} />
+          {/* Sarry's gold bell; grey when there's nothing to look at */}
+          <SarryIcon name="alerts" size={font(24)} off={alertCount === 0} />
           {/* Something to look at → a small red dot (no number to read) */}
           {alertCount > 0 ? <View style={styles.bellDot} /> : null}
         </Pressable>
       </View>
+      {/* The list + the sticky bar floating over its top edge. Only once
+          everything is loaded, then it fades in whole (no pieces popping in);
+          until then an empty space of the same size. */}
+      {!loaded ? (
+        <View style={styles.flex1} />
+      ) : (
+      <Animated.View entering={FadeIn.duration(200)} style={styles.flex1}>
       <FlatList
         ref={listRef}
         onScroll={(e) => {
           scrollY.current = e.nativeEvent.contentOffset.y;
+          // Only set state when it flips (not on every scroll event), so
+          // scrolling doesn't redraw Home. > 0: the row has been measured.
+          const pastChips = chipRowY.current > 0 && scrollY.current > chipRowY.current;
+          if (pastChips !== stuckRef.current) {
+            stuckRef.current = pastChips;
+            setStuck(pastChips);
+          }
+          // Scrolled back up so the bottom of the screen is inside the real
+          // content again: the chip's extra room isn't on the screen any more,
+          // so taking it away moves nothing you can see
+          if (keepHeightRef.current > 0 && scrollY.current + listHeight <= contentEnd.current + tabBarClearance) {
+            keepHeightRef.current = 0;
+            setKeepHeight(0);
+          }
         }}
         scrollEventThrottle={32}
         data={shownProducts}
         keyExtractor={(item) => item.id.toString()}
         ListHeaderComponent={header}
-        ListFooterComponent={footer}
+        // The footer's wrapper measures where the real content ends
+        ListFooterComponent={
+          <View
+            onLayout={(event) => {
+              contentEnd.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
+            }}
+          >
+            {seeAllRow}
+            {footer}
+          </View>
+        }
         refreshControl={pull.control}
-        contentContainerStyle={styles.content}
+        onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
+        // With the pill showing, extra room at the end so the last cards can
+        // scroll out from under it (this only grows the end: nothing moves).
+        // minHeight: the chip's extra room (keepHeight), only right after a chip.
+        contentContainerStyle={[
+          styles.content,
+          showUndoPill ? styles.contentWithPill : null,
+          keepHeight > 0 ? { minHeight: keepHeight } : null,
+        ]}
         // Lets you tap Sell / − / + while the keyboard is open
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          !showGrid ? null : products.length > 0 && search !== "" ? (
+          loadFailed && products.length === 0 ? (
+            <EmptyState
+              icon="alert-circle-outline"
+              title={t("empty.loadFailedTitle")}
+              message={t("empty.loadFailedMessage")}
+              actionLabel={t("empty.tryAgain")}
+              onAction={loadAll}
+            />
+          ) : !showGrid ? null : products.length > 0 && search !== "" ? (
             // Sarry looks around: nothing found
-            <EmptyState icon="search-outline" title={t("home.noMatch", { search: search })} />
+            // The button opens Add with the searched name filled in
+            <EmptyState
+              icon="search-outline"
+              title={t("home.noMatch", { search: search })}
+              actionLabel={t("home.addAsProduct", { name: search.trim() })}
+              onAction={() => router.push({ pathname: "/add", params: { name: search.trim() } })}
+            />
+          ) : products.length === 0 ? (
+            // A new store: two ways to start, right here (not "Tap Add" and a hunt)
+            <EmptyState
+              icon="cube-outline"
+              mascot="happy"
+              title={t("home.emptyTitle")}
+              message={t("home.emptyText")}
+              actionLabel={t("welcome.scanFirst")}
+              onAction={() => router.push("/add")}
+              secondLabel={t("welcome.pickCommon")}
+              onSecond={() => router.push("/essentials")}
+            />
           ) : (
-            <Text style={styles.empty}>{products.length === 0 ? t("home.noProducts") : t("home.nothingHere")}</Text>
+            <Text style={styles.empty}>{t("home.nothingHere")}</Text>
           )
         }
-        // 3 small cards per row: many products fit on one screen.
-        // (key: React Native can't change numColumns on a list that's
-        // already showing, so a new key = a new list.)
-        key="grid-3"
-        numColumns={3}
+        // 3 small cards per row: many products fit on one screen (2 at big
+        // text). Loose / No barcode: 2 big photo cards per row. (key: React Native can't change
+        // numColumns on a list that's already showing, so a new key = a new list.)
+        key={"grid-" + columns}
+        numColumns={columns}
         columnWrapperStyle={styles.gridRow}
-        renderItem={({ item, index }) => (
-          <ProductCard
-            item={item}
-            index={index}
-            onSell={onSellCard}
-            onMore={onMoreCard}
-            onHold={onHoldCard}
-            cardRef={index === 0 ? firstCardRef : undefined}
-          />
-        )}
+        renderItem={({ item, index }) =>
+          bigGrid ? (
+            <PhotoCard item={item} size={photoSize} onSell={onSellCard} onMore={onMoreCard} onHold={onHoldCard} onTakePhoto={onTakePhotoCard} snapCount={snapCounts[item.id] ?? 0} />
+          ) : (
+            <ProductCard
+              item={item}
+              index={index}
+              fadeIn={!cardsFadedIn.current}
+              onSell={onSellCard}
+              onMore={onMoreCard}
+              onHold={onHoldCard}
+              cardRef={index === 0 ? firstCardRef : undefined}
+              imageWidth={cardImageWidth}
+              wide={columns === 2}
+            />
+          )
+        }
         // Draw about 2 screens of rows at first, then a few more at a time;
         // rows far off screen are let go (big lists stay light)
         initialNumToRender={18}
@@ -1394,6 +2538,50 @@ export default function Index() {
         windowSize={7}
         removeClippedSubviews
       />
+
+      {/* Sticky bar: once the chips have scrolled away, search + the chips
+          wait at the top. Only while browsing the grid (not while searching). */}
+      {stuck && !isSearching && showGrid ? (
+        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(120)} style={styles.stickyBar}>
+          <Pressable
+            style={({ pressed }) => [styles.stickySearch, pressed ? styles.pressed : null]}
+            onPress={goToSearch}
+            hitSlop={6}
+            accessibilityRole="search"
+            accessibilityLabel={t("home.searchItems")}
+          >
+            <Icon name="search" size={font(20)} color={colors.textSoft} />
+          </Pressable>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.stickyChips}
+            style={styles.flex1}
+          >
+            {chipList}
+          </ScrollView>
+        </Animated.View>
+      ) : null}
+      </Animated.View>
+      )}
+
+      {/* "Last sale: 1 × Coke · UNDO · ×" floating above the tab bar */}
+      {showUndoPill && recentSale !== null ? (
+        <LastSaleBar sale={recentSale} onUndo={confirmUndo} onSukli={openSukli} style={styles.undoDock} />
+      ) : null}
+
+      {/* Sukli for the whole customer (opened from the Last sale bar) */}
+      <Sheet visible={sukliOpen} title={t("counter.sukliTitle")} onClose={() => setSukliOpen(false)}>
+        <ChangeCalculator total={sukliTotal} onGivenChange={setSukliGiven} />
+        <Button
+          title={t("common.done")}
+          mIcon="done-all"
+          color="green"
+          size="big"
+          style={styles.sukliDone}
+          onPress={finishSukli}
+        />
+      </Sheet>
 
       {/* Long-press / ⋯ on a card: how many, then Sell (or open the product) */}
       <Sheet visible={qtyProduct !== null} title={qtyProduct !== null ? qtyProduct.name : ""} onClose={() => setQtyProduct(null)}>
@@ -1404,6 +2592,55 @@ export default function Index() {
                 ? t("home.eachLeft", { price: formatPeso(qtyProduct.price), count: qtyProduct.stock })
                 : t("home.each", { price: formatPeso(qtyProduct.price) })}
             </Text>
+            {/* Loose items only: sell by peso amount (chips, or type one) */}
+            {!qtyProduct.trackStock ? (
+              <View style={styles.amountBox}>
+                <Text style={styles.amountTitle}>{t("home.byAmount")}</Text>
+                <View style={styles.qtyChips}>
+                  {AMOUNT_CHIPS.map((amount) => (
+                    <Pressable
+                      key={amount}
+                      style={({ pressed }) => [styles.qtyChip, pressed ? styles.pressed : null]}
+                      onPress={() => {
+                        const product = qtyProduct;
+                        setQtyProduct(null);
+                        handleSellAmount(product, amount);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("home.sellAmount", { amount: formatPeso(amount) })}
+                    >
+                      <Text style={styles.qtyChipText}>₱{amount}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <View style={styles.amountRow}>
+                  <Input
+                    prefix="₱"
+                    placeholder={t("home.otherAmount")}
+                    keyboardType="decimal-pad"
+                    value={amountText}
+                    onChangeText={(text) => {
+                      setAmountText(text);
+                      setAmountBad(null);
+                    }}
+                    shake={amountBad !== null ? amountBad.count : 0}
+                    error={amountBad !== null ? amountBad.message : null}
+                    containerStyle={styles.flex1}
+                  />
+                  <Button title={t("product.sellShort")} color="green" onPress={sellTypedAmount} />
+                </View>
+                {/* One tap for a common amount (ice ₱10, rice ₱50...) */}
+                <AmountChips
+                  amounts={[5, 10, 20, 50]}
+                  value={amountText}
+                  onPick={(amount) => {
+                    setAmountText(String(amount));
+                    setAmountBad(null);
+                  }}
+                />
+                <Text style={styles.amountTitle}>{t("home.byPiece")}</Text>
+              </View>
+            ) : null}
             <View style={styles.qtyRow}>
               <Pressable
                 style={({ pressed }) => [styles.qtyButton, pressed ? styles.pressed : null]}
@@ -1476,49 +2713,15 @@ export default function Index() {
         ) : null}
       </Sheet>
 
-      {/* Hold a card: the small menu by the finger */}
-      <HoldMenu
-        at={hold !== null ? { x: hold.x, y: hold.y } : null}
-        title={hold !== null ? `${hold.product.name} · ${formatPeso(hold.product.price)}` : ""}
-        onClose={() => setHold(null)}
-        quick={
-          hold !== null
-            ? [1, 5, 10].map((count) => ({
-                icon: "shopping-cart" as const, // "as const" = exactly this icon name, not any text
-                label: t("hold.sell", { count: count }),
-                // Not more than the shelf has (loose items have no count)
-                disabled: hold.product.trackStock && hold.product.stock < count,
-                onPress: () => handleSell(hold.product, count),
-              }))
-            : []
-        }
-        items={
-          hold !== null
-            ? [
-                ...(hold.product.trackStock
-                  ? [{ icon: "inventory" as const, label: t("hold.restock"), onPress: () => openRestockFor(hold.product) }]
-                  : []),
-                {
-                  icon: hold.product.favorite ? ("star" as const) : ("star-border" as const),
-                  label: hold.product.favorite ? t("hold.unfavorite") : t("hold.favorite"),
-                  onPress: () => toggleFavorite(hold.product),
-                },
-                {
-                  icon: "edit" as const,
-                  label: t("hold.edit"),
-                  onPress: () => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: hold.product.id } })),
-                },
-                { icon: "more-horiz" as const, label: t("hold.other"), onPress: () => openQuantity(hold.product) },
-              ]
-            : []
-        }
-      />
+      {/* Hold a card: the small menu by the finger (keeps its own state) */}
+      <CardHoldMenu openRef={openHoldRef} actionsRef={holdActionsRef} />
       {pinModal}
 
       {/* "✓ Sold 2 × Coke · ₱40.00" slides in at the top */}
       <Toast
         message={toast}
         tone={toastTone}
+        stamp={toastSale !== null ? toastSale.id : undefined}
         onHide={() => {
           setToast(null);
           setToastSale(null);
@@ -1547,60 +2750,19 @@ export default function Index() {
 
       {/* The feature tour ("Ipakita ni Sarry") */}
 
-      {/* The setup checklist: each step opens the screen where it's done */}
-      <Sheet visible={setupOpen} title={t("setup.title")} onClose={() => setSetupOpen(false)}>
-        <Text style={styles.setupIntro}>{t("setup.intro")}</Text>
-        <View style={styles.setupBarRow}>
-          <View style={styles.flex1}>
-            <ProgressBar value={setupSteps.length > 0 ? setupDone / setupSteps.length : 0} color={colors.green} track={colors.greyBg} height={8} />
-          </View>
-          <Text style={styles.setupCount}>{t("setup.count", { done: setupDone, total: setupSteps.length })}</Text>
-        </View>
-        {setupSteps.map((step) => (
-          <Pressable
-            key={step.key}
-            style={({ pressed }) => [styles.setupRow, pressed ? styles.pressed : null]}
-            onPress={() => {
-              setSetupOpen(false);
-              router.push(step.route as Href);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ checked: step.done }}
-          >
-            <View style={[styles.setupIcon, step.done ? styles.setupIconDone : null]}>
-              <Icon name={step.done ? "check" : step.icon} size={font(18)} color={step.done ? colors.white : colors.green} />
-            </View>
-            <View style={styles.flex1}>
-              <Text style={[styles.setupStepTitle, step.done ? styles.setupStepDone : null]}>
-                {t(`setup.${step.key}Title`)}
-              </Text>
-              {!step.done ? <Text style={styles.setupStepHint}>{t(`setup.${step.key}Hint`)}</Text> : null}
-            </View>
-            {!step.done ? <Icon name="chevron-right" size={font(20)} color={colors.textMuted} /> : null}
-          </Pressable>
-        ))}
-        <Pressable
-          style={styles.setupHide}
-          onPress={() => {
-            setSetupOpen(false);
-            setSetupHidden(true);
-            setSetting(db, "setup_card_hidden", "1").catch((error) => console.log("Couldn't hide:", error));
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-        >
-          <Text style={styles.setupHideText}>{t("setup.hide")}</Text>
-        </Pressable>
-      </Sheet>
-
       {/* The More tile: every fast operation, same big tiles */}
-      <Sheet visible={moreOpen} title={t("home.allOps")} onClose={() => setMoreOpen(false)}>
-        <View style={styles.tileGrid}>
-          {shownOps.map((op, index) => (
-            <Tile key={op.title} index={index} {...op} onPress={() => runFromSheet(op)} />
-          ))}
-        </View>
-      </Sheet>
+      <MoreOpsSheet ops={shownOps} openRef={openMoreRef} />
+      {/* GCash & load: saved → the drawer reloads, with UNDO */}
+      <ServiceSheet
+        openRef={openServicesRef}
+        onSaved={(serviceId, message) => {
+          loadAll();
+          showUndo(message, async () => {
+            await deleteService(db, serviceId);
+            await loadAll();
+          });
+        }}
+      />
     </KeyboardSafe>
   );
 }
@@ -1610,80 +2772,6 @@ export default function Index() {
 // they look.
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
-    setupCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      padding: 12,
-      marginBottom: 14,
-      borderRadius: radius.large,
-      backgroundColor: colors.card,
-      ...cardShadow,
-    },
-    setupTitle: {
-      fontSize: font(14),
-      fontFamily: fonts.label,
-      color: colors.text,
-      marginBottom: 6,
-    },
-    setupBarRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-    },
-    setupCount: {
-      fontSize: font(12),
-      fontFamily: fonts.label,
-      color: colors.green,
-    },
-    setupIntro: {
-      fontSize: font(14),
-      fontFamily: fonts.body,
-      color: colors.textSoft,
-      marginBottom: 10,
-    },
-    setupRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
-    },
-    setupIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: colors.greenBg,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    setupIconDone: {
-      backgroundColor: colors.green,
-    },
-    setupStepTitle: {
-      fontSize: font(15),
-      fontFamily: fonts.bodySemibold,
-      color: colors.text,
-    },
-    setupStepDone: {
-      color: colors.textMuted,
-      textDecorationLine: "line-through",
-    },
-    setupStepHint: {
-      fontSize: font(12),
-      fontFamily: fonts.body,
-      color: colors.textMuted,
-    },
-    setupHide: {
-      alignSelf: "center",
-      marginTop: 14,
-    },
-    setupHideText: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.textMuted,
-    },
     screen: {
       flex: 1,
     },
@@ -1698,12 +2786,33 @@ function makeStyles({ colors, font }: Theme) {
     flex1: {
       flex: 1,
     },
+    amountBox: {
+      marginBottom: 4,
+    },
+    amountTitle: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+      marginBottom: 8,
+    },
+    amountRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 16,
+    },
     noMargin: {
       marginBottom: 0,
       marginTop: 0,
     },
 
     // Header
+    glow: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+    },
     appBar: {
       flexDirection: "row",
       alignItems: "center",
@@ -1718,22 +2827,26 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 2,
     },
     bell: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
+      width: BELL_SIZE,
+      height: BELL_SIZE,
+      borderRadius: BELL_SIZE / 2,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
       alignItems: "center",
       justifyContent: "center",
     },
+    // Worked out from the bell's size, not guessed: the dot's centre sits on
+    // the bell's rim at the 45° (top-right) point. A square corner would put
+    // it outside a round bell. (The bell has a 1 px border, so the room
+    // inside is BELL_SIZE − 2.)
     bellDot: {
       position: "absolute",
-      top: 0,
-      right: 1,
-      width: 10,
-      height: 10,
-      borderRadius: 5,
+      top: bellDotOffset,
+      right: bellDotOffset,
+      width: BELL_DOT_SIZE,
+      height: BELL_DOT_SIZE,
+      borderRadius: BELL_DOT_SIZE / 2,
       borderWidth: 1.5,
       borderColor: colors.background,
       backgroundColor: colors.red,
@@ -1779,12 +2892,11 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.green,
     },
-
     // Money card
     moneyCard: {
-      padding: 16,
+      padding: 14, // (was 16: Home polish step 4, products show sooner)
       borderRadius: radius.large + 2,
-      marginBottom: 14,
+      marginBottom: 12,
       overflow: "hidden", // the circles stay inside the rounded card
       shadowColor: colors.green,
       shadowOpacity: 0.3,
@@ -1828,7 +2940,8 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      height: 26,
+      // grows with the text size (a fixed height cut "Hide" at Extra large)
+      minHeight: font(26),
       paddingHorizontal: 10,
       borderRadius: 999,
       backgroundColor: "rgba(255, 255, 255, 0.16)", // white, mostly see-through
@@ -1843,40 +2956,44 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "space-between",
       gap: 8,
-      marginTop: 8,
+      marginTop: 4,
     },
-    drawerLink: {
-      fontSize: font(12),
-      fontFamily: fonts.label,
+    walletLine: {
+      marginTop: 4,
       color: colors.white,
-      textDecorationLine: "underline",
+      opacity: 0.9,
     },
     miniRow: {
       flexDirection: "row",
-      gap: 8,
-      marginTop: 12,
-      paddingTop: 12,
+      gap: 12,
+      marginTop: 10,
+      paddingTop: 10,
       borderTopWidth: 1,
       borderTopColor: "rgba(255, 255, 255, 0.18)",
     },
-    miniCard: {
+    // One half of the line: a small label, then the amount + a short note
+    miniHalf: {
       flex: 1,
-      paddingVertical: 10,
-      paddingHorizontal: 12,
-      borderRadius: radius.medium,
-      backgroundColor: "rgba(0, 0, 0, 0.12)", // a little darker than the card
+      gap: 2,
+    },
+    // The thin line between the two halves
+    miniDivider: {
+      width: 1,
+      backgroundColor: "rgba(255, 255, 255, 0.18)",
     },
     miniLabelRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
     },
+    flexShrink: {
+      flexShrink: 1, // may get narrower (and cut with …) so the rest fits
+    },
     miniLabel: {
       fontSize: font(11),
       fontFamily: fonts.body,
       color: colors.white,
       opacity: 0.85,
-      marginBottom: 2,
     },
     goalBox: {
       marginTop: 12,
@@ -1899,11 +3016,10 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.white,
     },
     miniSub: {
-      fontSize: font(10),
+      fontSize: font(11),
       fontFamily: fonts.body,
       color: colors.white,
-      opacity: 0.75,
-      marginTop: 2,
+      opacity: 0.8,
     },
     dueBadge: {
       fontSize: font(9),
@@ -1916,32 +3032,50 @@ function makeStyles({ colors, font }: Theme) {
       overflow: "hidden",
     },
 
-    // Undo bar
-    undoBar: {
+    // The last-sale pill, docked above the tab bar.
+    // bottom 34 = the raised Scan button sticks out 26 px above the bar, + 8
+    sukliDone: {
+      marginTop: 16,
+    },
+    undoDock: {
+      position: "absolute",
+      left: 14,
+      right: 14,
+      bottom: 34,
+    },
+    // The sticky search + chips bar over the list's top edge. A card-colored
+    // strip with a shadow: it also gives the fixed header a clean bottom edge
+    // (before, the tiles were cut off sharply under it).
+    stickyBar: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      paddingVertical: 2,
-      paddingLeft: 12,
-      paddingRight: 2,
-      borderRadius: radius.medium,
-      backgroundColor: colors.yellowBg,
-      marginBottom: 12,
-    },
-    undoButton: {
-      paddingHorizontal: 12,
+      paddingLeft: 14,
       paddingVertical: 8,
+      backgroundColor: colors.card,
+      ...cardShadow,
+      elevation: 4,
     },
-    undoButtonText: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.orange,
+    stickySearch: {
+      minWidth: 36,
+      minHeight: 36, // grows with the icon at Large / Extra large text
+      padding: 8,
+      borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.greyBg,
     },
-    undoText: {
-      flex: 1,
-      fontSize: font(13),
-      fontFamily: fonts.body,
-      color: colors.text,
+    stickyChips: {
+      gap: 6,
+      paddingRight: 14,
+    },
+    // Room for the pill (44) + its gap, on top of the usual tab bar room
+    contentWithPill: {
+      paddingBottom: tabBarClearance + 56,
     },
 
     // Section titles
@@ -2011,19 +3145,27 @@ function makeStyles({ colors, font }: Theme) {
       position: "absolute",
       top: 4,
       right: 4,
-      minWidth: 18,
-      height: 18,
-      borderRadius: 9,
+      // grows with the text size, so a big "12" still fits
+      minWidth: font(18),
+      height: font(18),
+      borderRadius: font(9),
       paddingHorizontal: 4,
       borderWidth: 1.5,
       borderColor: colors.card,
       alignItems: "center",
       justifyContent: "center",
     },
+    // Android adds extra room above the letters (font padding) and Plus
+    // Jakarta Sans sits a little high: without these the number looked
+    // off-center in its circle
     countText: {
       fontSize: font(10),
+      lineHeight: font(12),
       fontFamily: fonts.label,
       color: colors.white,
+      textAlign: "center",
+      textAlignVertical: "center",
+      includeFontPadding: false,
     },
     tileTitle: {
       fontSize: font(13),
@@ -2031,10 +3173,39 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.text,
     },
     tileSubtitle: {
-      fontSize: font(10),
+      // Only the big tiles (All tools sheet) show this line: a size up and
+      // textSoft, so it reads on the dark card and in bright light
+      fontSize: font(11),
       fontFamily: fonts.body,
-      color: colors.textMuted,
+      color: colors.textSoft,
       marginTop: 1,
+    },
+    // Compact tiles: the bubble on the tile's outer corner (inside, it would
+    // sit on the end of the name)
+    countBubbleCorner: {
+      top: -6,
+      right: -6,
+    },
+    // Home's compact tiles: the icon BESIDE the name (~52 px tall instead of
+    // ~85). flexGrow: tiles in the same row stretch to the tallest one, so a
+    // name on 2 lines ("Low stock") doesn't make the row uneven.
+    tileRow: {
+      flexGrow: 1,
+      flexDirection: "row",
+      gap: 6,
+      minHeight: 48,
+      paddingVertical: 8,
+      paddingHorizontal: 6,
+    },
+    tileIconSmall: {
+      width: 32,
+      height: 32,
+      borderRadius: 10,
+      marginBottom: 0,
+    },
+    tileTitleRow: {
+      flex: 1,
+      lineHeight: font(16),
     },
 
     // 1-tap staples
@@ -2064,6 +3235,7 @@ function makeStyles({ colors, font }: Theme) {
     staplePrice: {
       fontSize: font(13),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.green,
     },
     staplePlus: {
@@ -2089,19 +3261,29 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
-      minHeight: 30, // grows with Large / Extra large text
+      minHeight: 36, // grows with Large / Extra large text (+ hitSlop: a 48 px tap)
       paddingHorizontal: 11,
       borderRadius: 999, // a pill
       borderWidth: 1,
     },
-    chipDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-    },
     chipText: {
       fontSize: font(12),
       fontFamily: fonts.label,
+    },
+    // The sort chip: same size as a chip, soft grey fill, icon + word
+    sortChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      minHeight: 36,
+      paddingHorizontal: 11,
+      borderRadius: 999,
+      backgroundColor: colors.greyBg,
+    },
+    sortChipText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.text,
     },
     empty: {
       fontSize: font(14),
@@ -2115,6 +3297,58 @@ function makeStyles({ colors, font }: Theme) {
     gridRow: {
       gap: 8,
     },
+    // The small round 📷 on a big photo card without a photo
+    cameraButton: {
+      position: "absolute",
+      top: 8,
+      right: 8,
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "rgba(0, 0, 0, 0.45)",
+    },
+    snapBadge: {
+      position: "absolute",
+      left: 8,
+      bottom: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 999,
+      backgroundColor: "rgba(0, 0, 0, 0.55)",
+    },
+    snapBadgeText: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.white,
+    },
+    photoCard: {
+      flex: 1, // half the row
+      maxWidth: "49%", // ...also the last one when the row isn't full
+      marginBottom: 8,
+    },
+    photoName: {
+      fontSize: font(15),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+      marginTop: 6,
+      minHeight: font(36), // 2 lines, so the cards in a row line up
+    },
+    photoBottom: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      gap: 6,
+      marginTop: 2,
+    },
+    photoPrice: {
+      flexShrink: 1,
+      fontSize: font(18),
+      fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
+      color: colors.green,
+    },
     gridCard: {
       flex: 1, // each card takes a third of the row
       maxWidth: "32%", // ...also the last ones when the row isn't full
@@ -2127,14 +3361,40 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.card,
       ...cardShadow,
     },
-    gridTop: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      justifyContent: "space-between",
-      marginBottom: 6,
+    // 2 per row (big text): each card about half the row
+    gridCardWide: {
+      maxWidth: "49%",
     },
+    // ⋯ on the picture's top-right corner: a small card-colored circle, so it
+    // shows on any photo, light or dark (hitSlop makes the tap area bigger)
     moreButton: {
-      paddingHorizontal: 2,
+      position: "absolute",
+      top: 4,
+      right: 4,
+      minWidth: 24,
+      minHeight: 24,
+      borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.card,
+    },
+    // The ✓ flash after a tap-to-sell: centered on the picture
+    soldFlash: {
+      position: "absolute", // covers the whole picture
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    soldFlashDot: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.green,
     },
     thumb: {
       borderRadius: 10,
@@ -2144,13 +3404,20 @@ function makeStyles({ colors, font }: Theme) {
     gridName: {
       fontSize: font(12),
       lineHeight: font(16),
-      minHeight: font(16) * 2, // always room for 2 lines, so the cards line up
       fontFamily: fonts.bodySemibold,
       color: colors.text,
+      marginTop: 6,
+    },
+    // Price + stock, pushed to the bottom of the card. (The card is as tall
+    // as the tallest card in its row; marginTop auto puts the leftover space
+    // above this, instead of an empty line under every short name.)
+    gridBottom: {
+      marginTop: "auto",
     },
     gridPrice: {
       fontSize: font(14),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.green,
       marginTop: 4,
     },
@@ -2189,6 +3456,7 @@ function makeStyles({ colors, font }: Theme) {
       textAlign: "center",
       fontSize: font(34),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     qtyChips: {
@@ -2307,6 +3575,25 @@ function makeStyles({ colors, font }: Theme) {
     },
     closedButtonTextMain: {
       color: colors.white,
+    },
+    seeAllRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      minHeight: 44,
+      marginTop: 2,
+      marginBottom: 8,
+      // A white card like the ones around it: on the mint glow, a pale green
+      // button had no edge and looked washed out
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    seeAllRowText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.green,
     },
     productsLink: {
       flexDirection: "row",

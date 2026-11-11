@@ -1,16 +1,30 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { popIn } from "@/motion";
+import { useQuickClose } from "@/useQuickClose";
 
+import CheckDraw from "@/components/CheckDraw";
+import RippleRing from "@/components/RippleRing";
 import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
 import Gradient from "@/components/Gradient";
-import { changeReceiptMethod, getSetting, PAYMENT_METHODS, PaymentMethod, receiptNumber } from "@/db";
-import { photoUri } from "@/photos";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import PaymentQr from "@/components/PaymentQr";
+import { changeReceiptMethod, PAYMENT_METHODS, PaymentMethod, receiptNumber, setReceiptCashGiven } from "@/db";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -28,6 +42,7 @@ type ReceiptModalProps = {
   lines: ReceiptLine[];
   total: number;
   startMethod: PaymentMethod; // how they paid when it opens (can be changed here)
+  startCashGiven?: number | null; // cash already entered before the receipt (Counter Mode's Sukli)
   doneLabel: string; // "Done" / "Next customer"
   note?: string; // a small line under the Ref, e.g. "Saved in More → Receipts"
   onDone: () => void;
@@ -38,31 +53,71 @@ type ReceiptModalProps = {
 // change calculator for cash or my QR for GCash / Maya, Share and Done.
 // Used by Scan to sell AND Counter Mode, so both look the same.
 export default function ReceiptModal(props: ReceiptModalProps) {
-  const { colors } = useTheme();
+  const { colors, mode } = useTheme();
+  const dark = mode === "dark";
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
+  const insets = useSafeAreaInsets(); // the ✓ stays clear of the status bar
   const [method, setMethod] = useState<PaymentMethod>(props.startMethod);
-  // GCash / Maya: my QR picture's file name (null = none saved)
-  const [qr, setQr] = useState<string | null>(null);
+  // Done hides the receipt first, so it goes at once (the next customer is waiting)
+  const { shown, close } = useQuickClose(props.visible, props.onDone);
 
-  // Every new receipt starts with the method it was paid with
+  // The cash the customer gave (from the change calculator). null = not entered.
+  const [cashGiven, setCashGiven] = useState<number | null>(null);
+
+  // Every new receipt starts with the method it was paid with, and no cash entered
+  // (unless Counter Mode already has an amount from its own Sukli sheet)
   useEffect(() => {
     if (props.visible) {
       setMethod(props.startMethod);
-      loadQr(props.startMethod);
+      setCashGiven(props.startCashGiven ?? null);
     }
   }, [props.visible, props.receiptId]);
 
-  async function loadQr(chosen: PaymentMethod) {
-    if (chosen === "cash") {
-      setQr(null);
+  // Typing an "Other" amount opens the keyboard, which used to cover the box,
+  // the Sukli answer and Done. Same fix as Sheet.tsx: KeyboardAvoidingView
+  // lifts the receipt only while the keyboard is open (`enabled`), then we
+  // scroll to the bottom so the box, the answer and Done sit above the keyboard.
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const scrollRef = useRef<ScrollView>(null); // a "handle" on the ScrollView, to scroll it from code
+  useEffect(() => {
+    const showListener = Keyboard.addListener("keyboardDidShow", () => setKeyboardOpen(true));
+    const hideListener = Keyboard.addListener("keyboardDidHide", () => setKeyboardOpen(false));
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
+  }, []);
+
+  // The ScrollView got shorter (the keyboard is up): show its bottom part
+  function scrollDownIfTyping() {
+    if (keyboardOpen) {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }
+  }
+
+  // True once the owner picked GCash / Maya here: the saved cash was cleared, so
+  // the calculator must NOT start with the old amount when they go back to Cash.
+  const [leftCash, setLeftCash] = useState(false);
+
+  // Done: forget "leftCash" for the next receipt, then close
+  function finish() {
+    setLeftCash(false);
+    close();
+  }
+
+  // The calculator tells us the amount: keep it and save it on the receipt.
+  // `await` waits for the database; try/catch so a failed save shows a message.
+  async function saveCashGiven(amount: number | null) {
+    setCashGiven(amount);
+    if (props.receiptId === null) {
       return;
     }
     try {
-      setQr(await getSetting(db, chosen === "maya" ? "qr_maya" : "qr_gcash"));
+      await setReceiptCashGiven(db, props.receiptId, amount);
     } catch (error) {
-      console.log("Couldn't load the QR:", error);
+      sarryAlert(t("receipt.couldntSaveCash"), String(error));
     }
   }
 
@@ -71,11 +126,18 @@ export default function ReceiptModal(props: ReceiptModalProps) {
     if (props.receiptId === null) {
       return;
     }
+    // Optimistic: the chip changes at once; if saving fails, it goes back
+    const before = method;
+    setMethod(chosen);
     try {
       await changeReceiptMethod(db, props.receiptId, chosen);
-      setMethod(chosen);
-      await loadQr(chosen);
+      // Not cash any more: changeReceiptMethod cleared the saved cash amount
+      if (chosen !== "cash") {
+        setCashGiven(null);
+        setLeftCash(true);
+      }
     } catch (error) {
+      setMethod(before);
       sarryAlert(t("receipt.couldntSaveMethod"), String(error));
     }
   }
@@ -86,11 +148,18 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   // Send the receipt as text (Messenger, SMS...). "\n" = a new line.
   async function shareReceipt() {
     const lines = props.lines.map((line) => `${line.count} × ${line.name}  ${formatPeso(line.count * line.price)}`);
+    // Cash and change lines only when cash was entered and it covers the total
+    let cashLines = "";
+    if (method === "cash" && cashGiven !== null && cashGiven >= props.total) {
+      const change = Math.round((cashGiven - props.total) * 100) / 100;
+      cashLines = `Cash: ${formatPeso(cashGiven)}\nChange: ${formatPeso(change)}\n`;
+    }
     const message =
       `Sarry · Receipt\n${props.time}\n\n` +
       `${lines.join("\n")}\n\n` +
       `TOTAL: ${formatPeso(props.total)}\n` +
       `Paid by: ${methodName}\n` +
+      cashLines +
       `Ref. ${receiptRef}\n\nSalamat po!`;
     try {
       await Share.share({ message: message });
@@ -100,14 +169,33 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   }
 
   return (
-    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onDone}>
-      {/* Green gradient behind; the receipt scrolls if the QR makes it tall */}
-      <Gradient tone="green" style={styles.flex1}>
-        <ScrollView contentContainerStyle={styles.receiptScreen}>
+    <Modal visible={shown} animationType="none" onRequestClose={finish}>
+      {/* Fades in quickly; Done closes it at once, the next customer is waiting.
+          Green gradient behind; the receipt scrolls if the QR makes it tall */}
+      <Animated.View entering={FadeIn.duration(120)} style={styles.flex1}>
+      {/* Dark mode: a deep green glow, not the bright green (it looked harsh
+          under the dark card) */}
+      <Gradient tone={dark ? "night" : "green"} style={styles.flex1}>
+        <KeyboardAvoidingView behavior="padding" enabled={keyboardOpen} style={styles.flex1}>
+        <ScrollView
+          ref={scrollRef}
+          onLayout={scrollDownIfTyping}
+          // One tap on Done / a chip works while typing (it used to only close the keyboard)
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag" // drag the receipt to put the keyboard away
+          contentContainerStyle={[
+            styles.receiptScreen,
+            { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 20 },
+          ]}
+        >
           <View style={styles.receiptCard}>
-            {/* The ✓ pops in: grows, goes a bit too big, settles (a "spring") */}
-            <Animated.View entering={ZoomIn.springify().damping(9).delay(150)} style={styles.checkCircle}>
-              <Ionicons name="checkmark" size={34} color={colors.green} />
+            {/* Sale done, the one peak moment per customer: two white rings
+                ripple out from the ✓ over the green, the ✓ circle pops in and
+                its check draws itself. Done works at once; nothing waits. */}
+            <RippleRing size={68} color={colors.white} delayMs={60} style={styles.checkRipple} />
+            <RippleRing size={68} color={colors.white} delayMs={220} style={styles.checkRipple} />
+            <Animated.View entering={popIn} style={styles.checkCircle}>
+              <CheckDraw size={44} color={colors.green} ring={false} />
             </Animated.View>
             <Text style={styles.receiptTitle}>{t("receipt.sold")}</Text>
             <Text style={styles.receiptTime}>{props.time}</Text>
@@ -143,17 +231,25 @@ export default function ReceiptModal(props: ReceiptModalProps) {
               ))}
             </View>
             {/* Cash: how much change to give back */}
-            {method === "cash" ? <ChangeCalculator total={props.total} /> : null}
+            {method === "cash" ? (
+              <ChangeCalculator
+                total={props.total}
+                onGivenChange={saveCashGiven}
+                initialGiven={leftCash ? null : props.startCashGiven}
+              />
+            ) : null}
             {/* GCash / Maya: my QR right here, for a walk-in customer to scan */}
             {method !== "cash" ? (
-              qr !== null ? (
-                <View style={styles.receiptQrBox}>
-                  <Image source={{ uri: photoUri(qr) }} style={styles.receiptQr} resizeMode="contain" />
-                  <Text style={styles.receiptQrHint}>{t("receipt.scanToPay", { amount: formatPeso(props.total) })}</Text>
-                </View>
-              ) : (
-                <Text style={styles.receiptQrHint}>{t("receipt.noQr")}</Text>
-              )
+              <View style={styles.receiptQrBox}>
+                {/* With the total inside the QR (or my plain QR picture) */}
+                <PaymentQr
+                  wallet={method === "maya" ? "maya" : "gcash"}
+                  amount={props.total}
+                  size={180}
+                  emptyText={t("receipt.noQr")}
+                />
+                <Text style={styles.receiptQrHint}>{t("receipt.scanToPay", { amount: formatPeso(props.total) })}</Text>
+              </View>
             ) : null}
             <Text style={styles.receiptRef}>Ref. {receiptRef}</Text>
             {props.note !== undefined ? <Text style={styles.receiptQrHint}>{props.note}</Text> : null}
@@ -162,17 +258,24 @@ export default function ReceiptModal(props: ReceiptModalProps) {
           <View style={styles.buttons}>
             <Button
               title={t("receipt.share")}
-              icon="share-social-outline"
-              color="green"
-              outline
+              mIcon="share"
+              onColor="ghost"
               size="big"
               style={styles.flex1}
               onPress={shareReceipt}
             />
-            <Button title={props.doneLabel} color="green" size="big" style={styles.flex1} onPress={props.onDone} />
+            {/* The one thing to tap next: white on the bright green; in dark
+                mode a normal green button (white would glare) */}
+            {dark ? (
+              <Button title={props.doneLabel} color="green" size="big" style={styles.flex1} onPress={finish} />
+            ) : (
+              <Button title={props.doneLabel} onColor="solid" size="big" style={styles.flex1} onPress={finish} />
+            )}
           </View>
         </ScrollView>
+        </KeyboardAvoidingView>
       </Gradient>
+      </Animated.View>
     </Modal>
   );
 }
@@ -200,6 +303,11 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.card,
       marginBottom: 16,
     },
+    checkRipple: {
+      position: "absolute",
+      top: -34, // exactly behind the ✓ circle
+      alignSelf: "center",
+    },
     checkCircle: {
       position: "absolute",
       top: -34, // half of it sticks out above the card
@@ -215,7 +323,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     receiptTitle: {
       fontSize: font(22),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
       textAlign: "center",
     },
@@ -253,12 +361,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     receiptTotalLabel: {
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     receiptTotal: {
       fontSize: font(26),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.green,
     },
     methodLabel: {
@@ -271,12 +379,6 @@ function makeStyles({ colors, font }: Theme) {
     receiptQrBox: {
       alignItems: "center",
       marginTop: 12,
-    },
-    receiptQr: {
-      width: 180,
-      height: 180,
-      borderRadius: radius.medium,
-      backgroundColor: colors.white, // QR codes need white to scan
     },
     receiptQrHint: {
       fontSize: font(12),
@@ -302,7 +404,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     methodText: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
     methodTextOn: {

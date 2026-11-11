@@ -16,13 +16,17 @@ import { AppLockProvider, useAppLock } from "@/components/AppLock";
 import CounterMode from "@/components/CounterMode";
 import Celebration from "@/components/Celebration";
 import DialogHost from "@/components/DialogHost";
+import HeaderGlow from "@/components/HeaderGlow";
 import NotificationTaps from "@/components/NotificationTaps";
+import PriceAskHost from "@/components/PriceAskHost";
+import WidgetRefresh from "@/components/WidgetRefresh";
 import Opening from "@/components/Opening";
 import TourHost from "@/components/TourHost";
 import UndoToast from "@/components/UndoToast";
 import { setUpDatabase } from "@/db";
 // Importing this file starts i18next (the translations) once, for the whole app
 import "@/i18n";
+import { installErrorLog } from "@/errorLog";
 import { fonts } from "@/theme";
 import { ThemeProvider, useTheme } from "@/useTheme";
 
@@ -55,9 +59,13 @@ function AppStack() {
         screenOptions={{
           contentStyle: { backgroundColor: colors.background },
           headerStyle: { backgroundColor: colors.background },
+          headerBackground: () => <HeaderGlow />, // the mint glow, like Home's top
           headerShadowVisible: false, // no line between header and screen
           headerTintColor: colors.green, // the back arrow
           headerTitleStyle: { fontFamily: fonts.title, color: colors.text, fontSize: font(18) },
+          // New pages slide in from the right and slide back out: a feeling of
+          // going forward and back (Android's default is a plain fade-up)
+          animation: "slide_from_right",
         }}
       >
         {/* The 4 tab screens + the Scan button live in (tabs)/; the tab bar
@@ -65,6 +73,7 @@ function AppStack() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="add" options={{ title: t("titles.addProduct") }} />
         <Stack.Screen name="low-stock" options={{ title: t("titles.lowStock") }} />
+        <Stack.Screen name="labels" options={{ title: t("titles.labels") }} />
         {/* The product screen sets its own title to the product's name */}
         <Stack.Screen name="product/[id]" options={{ title: t("titles.product") }} />
         <Stack.Screen name="edit/[id]" options={{ title: t("titles.editProduct") }} />
@@ -75,17 +84,24 @@ function AppStack() {
         <Stack.Screen name="customer/[id]" options={{ title: t("titles.customer") }} />
         <Stack.Screen name="closings" options={{ title: t("titles.closings") }} />
         <Stack.Screen name="expenses" options={{ title: t("titles.expenses") }} />
+        <Stack.Screen name="services" options={{ title: t("titles.services") }} />
         <Stack.Screen name="insights" options={{ title: t("titles.insights") }} />
         <Stack.Screen name="transactions" options={{ title: t("titles.transactions") }} />
         <Stack.Screen name="payment-qr" options={{ title: t("titles.paymentQr") }} />
+        <Stack.Screen name="snap-test" options={{ title: t("titles.snapTest") }} />
+        <Stack.Screen name="error-log" options={{ title: t("titles.errorLog") }} />
+        <Stack.Screen name="speed-test" options={{ title: t("titles.speedTest") }} />
+        <Stack.Screen name="learn" options={{ title: t("titles.learn") }} />
         <Stack.Screen name="essentials" options={{ title: t("titles.essentials") }} />
         <Stack.Screen name="backup" options={{ title: t("titles.backup") }} />
         <Stack.Screen name="settings" options={{ title: t("titles.settings") }} />
         <Stack.Screen name="security" options={{ title: t("titles.security") }} />
+        <Stack.Screen name="snap-settings" options={{ title: t("titles.snapSettings") }} />
         <Stack.Screen name="catalogue" options={{ title: t("titles.catalogue") }} />
         <Stack.Screen name="shopping-list" options={{ title: t("titles.shopping") }} />
         <Stack.Screen name="alerts" options={{ title: t("titles.alerts") }} />
         <Stack.Screen name="receipts" options={{ title: t("titles.receipts") }} />
+        <Stack.Screen name="streak" options={{ title: t("titles.streak") }} />
         <Stack.Screen name="shopping-trips" options={{ title: t("titles.shoppingTrips") }} />
         {/* First-time setup: its own full screen (no header, Skip on top) */}
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
@@ -98,6 +114,9 @@ function AppStack() {
 // (Opening.tsx hides it), so there's no white flash while fonts load.
 // Called once, when this file loads.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Start writing problems down (More → Error log) before anything else runs
+installErrorLog();
 
 export default function RootLayout() {
   // Load the fonts (files inside the two @expo-google-fonts packages).
@@ -133,9 +152,12 @@ export default function RootLayout() {
             <Celebration />
             {/* A tapped reminder opens its screen */}
             <NotificationTaps />
+            {/* Keeps the home screen widget fresh (Android builds with the widget) */}
+            <WidgetRefresh />
             {/* Sarry's popups (sarryAlert), instead of Android's grey boxes */}
             {/* The feature tour, over the whole app (Home asks for it) */}
             <TourHost />
+            <PriceAskHost />
             <DialogHost />
             {/* "Deleted: … · UNDO" after a delete (showUndo) */}
             <UndoToast />

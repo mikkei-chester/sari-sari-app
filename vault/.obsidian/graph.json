@@ -5,18 +5,61 @@
   "showAttachments": false,
   "hideUnresolved": false,
   "showOrphans": true,
-  "collapse-color-groups": true,
-  "colorGroups": [],
-  "collapse-display": true,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "path:\"01 Dev Log\"  ",
+      "color": {
+        "a": 1,
+        "rgb": 2735175
+      }
+    },
+    {
+      "query": "path:\"02 Decisions\"  ",
+      "color": {
+        "a": 1,
+        "rgb": 14725458
+      }
+    },
+    {
+      "query": "path:\"03 Features\"  ",
+      "color": {
+        "a": 1,
+        "rgb": 3593140
+      }
+    },
+    {
+      "query": "path:\"04 Learning\"  ",
+      "color": {
+        "a": 1,
+        "rgb": 9910425
+      }
+    },
+    {
+      "query": "path:\"05 Bugs\"  ",
+      "color": {
+        "a": 1,
+        "rgb": 15154180
+      }
+    },
+    {
+      "query": "line:(ROADMAP)",
+      "color": {
+        "a": 1,
+        "rgb": 8829428
+      }
+    }
+  ],
+  "collapse-display": false,
   "showArrow": false,
-  "textFadeMultiplier": 0,
-  "nodeSizeMultiplier": 1.06627771295216,
-  "lineSizeMultiplier": 1.72494749124854,
-  "collapse-forces": true,
-  "centerStrength": 0.580552314274601,
-  "repelStrength": 10,
-  "linkStrength": 1,
-  "linkDistance": 237,
-  "scale": 0.7132754626224402,
-  "close": true
+  "textFadeMultiplier": -0.6,
+  "nodeSizeMultiplier": 1.23704395176974,
+  "lineSizeMultiplier": 1.28583430571762,
+  "collapse-forces": false,
+  "centerStrength": 0.50587320108907,
+  "repelStrength": 9.67322386603804,
+  "linkStrength": 0.28681446907818,
+  "linkDistance": 30,
+  "scale": 0.2677339269955082,
+  "close": false
 }

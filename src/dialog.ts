@@ -7,6 +7,8 @@
 //   ]);
 // The <DialogHost /> in the root layout shows them (one at a time, in order).
 
+import i18n from "@/i18n";
+
 export type DialogButton = {
   text?: string;
   style?: "default" | "cancel" | "destructive";
@@ -58,4 +60,11 @@ export function sarryAlert(
   } else {
     waiting.push(request);
   }
+}
+
+// Something failed unexpectedly: plain words for the store, and the technical
+// message for the Error log (More → For troubleshooting).
+export function sarryError(error: unknown) {
+  console.error("Couldn't finish an action:", error);
+  sarryAlert(i18n.t("common.somethingWrong"), i18n.t("common.somethingWrongMessage"));
 }

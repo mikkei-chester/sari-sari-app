@@ -22,6 +22,7 @@ Write: date · who · what they said · which screen. Then turn it into a fix or
 - [[Shareable receipt image]]: A receipt picture looks more trustworthy in chat than plain text.
 
 ## Later
+- [[Snap to identify]]: point the camera at a no-barcode item, Sarry shows the 3 closest products to confirm (on-device, offline, never auto-sells). Needs a development build; about +8–20 MB.
 - [[Expiry dates]]: Stops selling expired goods and losing money on things that went bad.
 - [[Home screen widget]]: See today's sales and cash without opening the app.
 - [[Price change history]]: Shows when the supplier raised prices, so selling prices can follow.

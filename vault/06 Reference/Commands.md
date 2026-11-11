@@ -36,6 +36,12 @@ git commit -m "short description of what works now"
 git push
 ```
 
+## Phone testing
+See and control the phone from the laptop, record demos, grab crash logs: [[Phone Testing with scrcpy]].
+
+## Claude Code sessions
+One task per session: `/wrap` then `/clear` when done, `/compact` only mid-task. Why: [[Context and Token Habits]].
+
 ## Expo Router in one line
 Each file in `src/app/` is a screen: `src/app/index.tsx` → home, `src/app/add-product.tsx` → `/add-product`.
 

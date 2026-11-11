@@ -1,7 +1,6 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
@@ -12,20 +11,29 @@ import {
   shareBackupFile,
   backUpDatabase,
   BackupPreview,
+  deleteAllProductsSafely,
   hasUndoRestore,
+  hasUndoStartFresh,
+  markBackupSaved,
   pickBackupFile,
   readBackupPreview,
   restoreDatabase,
   undoLastRestore,
+  undoStartFresh,
 } from "@/backup";
+import Icon from "@/components/Icon";
+import Hourglass from "@/components/motion/loaders/Hourglass";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import Input from "@/components/Input";
+import Sheet from "@/components/Sheet";
 import SarrySays from "@/components/SarrySays";
 import { usePinGate } from "@/components/PinGate";
-import { getProductPhotoNames, getSetting, setSetting } from "@/db";
+import { countForDeleteAll, getProductPhotoNames, getSetting, setSetting } from "@/db";
 import { shrinkOldPhotos } from "@/photos";
 import { daysSince, localDateText } from "@/dates";
 import { exportDailySummaryCsv, exportProductsCsv, exportSalesCsv } from "@/export";
+import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -95,17 +103,28 @@ export default function BackupScreen() {
   // UTC time text of the last backup made on this phone (null = never)
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   // Is there a safety copy from before the last restore?
+  const [shrinking, setShrinking] = useState(false); // the photo shrinking takes a while
   const [canUndo, setCanUndo] = useState(false);
+  const [canUndoWipe, setCanUndoWipe] = useState(false); // a Start fresh copy exists
   // The daily automatic backups: on/off, and the copies on this phone
   const [autoOn, setAutoOn] = useState(true);
   const [autoBackups, setAutoBackups] = useState<AutoBackup[]>([]);
+  const [autoSkippedPhotos, setAutoSkippedPhotos] = useState(0); // photos the auto copy left out
+  // Start fresh: what would go (null = sheet closed), and the word as typed
+  const [wipeCounts, setWipeCounts] = useState<{ products: number; sales: number } | null>(null);
+  const [wipeText, setWipeText] = useState("");
+  const wipingRef = useRef(false); // a double tap deletes only once
 
   async function load() {
     try {
       setLastBackupAt(await getSetting(db, "last_backup_at"));
       setCanUndo(hasUndoRestore());
+      setCanUndoWipe(hasUndoStartFresh());
       setAutoOn((await getSetting(db, "auto_backup")) !== "0");
       setAutoBackups(listAutoBackups());
+      // How many photos the last automatic copy left out (none = 0)
+      const skipped = Number(await getSetting(db, "auto_backup_photos_skipped"));
+      setAutoSkippedPhotos(Number.isFinite(skipped) ? skipped : 0);
     } catch (error) {
       console.log("Couldn't load the backup info:", error);
     }
@@ -118,13 +137,43 @@ export default function BackupScreen() {
     }, [])
   );
 
-  async function handleBackup() {
+  // `after?` (optional) runs once the owner answered "Did it save?"
+  // (Back up first, in the restore warning, shows the warning again then)
+  async function handleBackup(after?: () => void) {
     try {
       await backUpDatabase(db);
-      await load(); // show the new "Last backup" time
+      askIfSaved(after);
     } catch (error) {
-      sarryAlert("Couldn't back up", String(error));
+      sarryAlert(t("backup.couldntBackUp"), String(error));
     }
+  }
+
+  // Android doesn't say whether the share menu was cancelled, so ask.
+  // Only Yes counts as a backup: "Last backup" never says "today" when the
+  // file didn't leave the phone.
+  function askIfSaved(after?: () => void) {
+    sarryAlert(
+      t("backup.didItSaveTitle"),
+      t("backup.didItSaveMessage"),
+      [
+        { text: t("backup.notSaved"), style: "cancel", onPress: after },
+        {
+          text: t("backup.yesSaved"),
+          onPress: async () => {
+            try {
+              await markBackupSaved(db);
+              await load(); // show the new "Last backup" time
+            } catch (error) {
+              sarryAlert(t("common.couldntSave"), String(error));
+            }
+            if (after !== undefined) {
+              after();
+            }
+          },
+        },
+      ],
+      { cancelable: false }
+    );
   }
 
   async function toggleAuto(on: boolean) {
@@ -136,7 +185,7 @@ export default function BackupScreen() {
       }
       await load();
     } catch (error) {
-      sarryAlert("Couldn't save", String(error));
+      sarryAlert(t("common.couldntSave"), String(error));
     }
   }
 
@@ -147,31 +196,60 @@ export default function BackupScreen() {
       confirmRestore(backup.uri, preview);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      sarryAlert("Couldn't open the backup", message);
+      sarryAlert(t("backup.couldntOpenBackup"), message);
     }
+  }
+
+  // Start fresh: open the sheet with what would go
+  async function openWipe() {
+    try {
+      setWipeText("");
+      setWipeCounts(await countForDeleteAll(db));
+    } catch (error) {
+      sarryAlert(t("backup.wipeCouldnt"), String(error));
+    }
+  }
+
+  async function doWipe() {
+    if (wipingRef.current) {
+      return;
+    }
+    wipingRef.current = true;
+    try {
+      await deleteAllProductsSafely(db);
+      setWipeCounts(null);
+      await load(); // Undo shows now
+      sarryAlert(t("backup.wipeDoneTitle"), t("backup.wipeDoneMessage"));
+    } catch (error) {
+      sarryAlert(t("backup.wipeCouldnt"), String(error));
+    }
+    wipingRef.current = false;
   }
 
   // Make big old product photos small (one time; new ones are small already)
   async function handleShrinkPhotos() {
+    setShrinking(true);
     try {
       const names = await getProductPhotoNames(db);
       const result = await shrinkOldPhotos(names);
       if (result.count === 0) {
-        sarryAlert("Photos", "All product photos are already small.");
+        sarryAlert(t("backup.photosTitle"), t("backup.photosAlreadySmall"));
       } else {
         const megabytes = (result.savedBytes / (1024 * 1024)).toFixed(1);
-        sarryAlert("Photos", `${result.count} photo${result.count === 1 ? "" : "s"} made smaller. Saved ${megabytes} MB.`);
+        sarryAlert(t("backup.photosTitle"), t("backup.photosShrunk", { count: result.count, mb: megabytes }));
       }
     } catch (error) {
-      sarryAlert("Couldn't shrink the photos", String(error));
+      sarryAlert(t("backup.couldntShrink"), String(error));
     }
+    setShrinking(false);
   }
 
   async function saveAutoTo(backup: AutoBackup) {
     try {
       await shareBackupFile(backup.uri);
+      askIfSaved(); // a copy saved off the phone counts as a backup too
     } catch (error) {
-      sarryAlert("Couldn't share", String(error));
+      sarryAlert(t("common.couldntShare"), String(error));
     }
   }
 
@@ -187,27 +265,22 @@ export default function BackupScreen() {
       confirmRestore(uri, preview);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      sarryAlert("Couldn't open the file", message);
+      sarryAlert(t("backup.couldntOpenFile"), message);
     }
   }
 
   function confirmRestore(uri: string, preview: BackupPreview) {
     sarryAlert(
-      "Replace ALL data?",
-      describePreview(preview) +
-        "\n\nThis REPLACES every product, sale and utang in the app with this backup. " +
-        "(You can undo it right after with \"Undo last restore\".)",
+      t("backup.replaceTitle"),
+      describePreview(preview) + "\n\n" + t("backup.replaceMessage"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Back up first",
+          text: t("backup.backUpFirst"),
           // Make a backup, then show this same question again
-          onPress: async () => {
-            await handleBackup();
-            confirmRestore(uri, preview);
-          },
+          onPress: () => handleBackup(() => confirmRestore(uri, preview)),
         },
-        { text: "Replace", style: "destructive", onPress: () => doRestore(uri) },
+        { text: t("backup.replace"), style: "destructive", onPress: () => doRestore(uri) },
       ]
     );
   }
@@ -217,33 +290,51 @@ export default function BackupScreen() {
       await restoreDatabase(db, uri);
       await load();
       // The other screens reload by themselves when we go back (useFocusEffect)
-      sarryAlert("Restored", "The app now has the data from the backup.");
+      sarryAlert(t("backup.restoredTitle"), t("backup.restoredMessage"));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      sarryAlert("Couldn't restore", message);
+      sarryAlert(t("backup.couldntRestore"), message);
     }
   }
 
   function confirmUndo() {
     sarryAlert(
-      "Undo last restore?",
-      "This brings back the data the app had right before the last restore. " +
-        "(Tap it again to switch back.)",
+      t("backup.undoTitle"),
+      t("backup.undoMessage"),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Undo restore", style: "destructive", onPress: doUndo },
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("backup.undoRestore"), style: "destructive", onPress: doUndo },
       ]
     );
+  }
+
+  // Undo Start fresh: its own copy, so a restore since then didn't erase it
+  function confirmUndoWipe() {
+    sarryAlert(t("backup.undoWipeTitle"), t("backup.undoWipeMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("backup.undoWipeButton"), style: "destructive", onPress: doUndoWipe },
+    ]);
+  }
+
+  async function doUndoWipe() {
+    try {
+      await undoStartFresh(db);
+      await load();
+      sarryAlert(t("common.done"), t("backup.undoWipeDone"));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      sarryAlert(t("common.couldntUndo"), message);
+    }
   }
 
   async function doUndo() {
     try {
       await undoLastRestore(db);
       await load();
-      sarryAlert("Done", "The data from before the restore is back.");
+      sarryAlert(t("common.done"), t("backup.undoneMessage"));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      sarryAlert("Couldn't undo", message);
+      sarryAlert(t("common.couldntUndo"), message);
     }
   }
 
@@ -251,12 +342,12 @@ export default function BackupScreen() {
   // Android shows at most 3 buttons in a popup, so tap outside to cancel.
   function chooseExport() {
     sarryAlert(
-      "Export to spreadsheet",
-      "Which list do you want? (Tap outside to cancel.)",
+      t("backup.exportTitle"),
+      t("backup.exportMessage"),
       [
-        { text: "Products", onPress: () => runExport("products") },
-        { text: "Sales", onPress: () => runExport("sales") },
-        { text: "Daily summary", onPress: () => runExport("daily") },
+        { text: t("backup.exportProducts"), onPress: () => runExport("products") },
+        { text: t("backup.exportSales"), onPress: () => runExport("sales") },
+        { text: t("backup.exportDaily"), onPress: () => runExport("daily") },
       ],
       { cancelable: true }
     );
@@ -272,7 +363,7 @@ export default function BackupScreen() {
         await exportDailySummaryCsv(db);
       }
     } catch (error) {
-      sarryAlert("Couldn't export", String(error));
+      sarryAlert(t("backup.couldntExport"), String(error));
     }
   }
 
@@ -301,52 +392,50 @@ export default function BackupScreen() {
       {/* Last backup + the one main action */}
       <Card>
         <View style={styles.lastRow}>
-          <Ionicons
-            name={lastIsOld ? "warning-outline" : "checkmark-circle-outline"}
+          <Icon
+            name={lastIsOld ? "warning" : "check-circle"}
             size={28}
             color={lastIsOld ? colors.red : colors.green}
           />
           <View style={styles.flex1}>
-            <Text style={styles.label}>Last backup</Text>
+            <Text style={styles.label}>{t("backupScreen.last")}</Text>
             <Text style={[styles.lastText, lastIsOld ? styles.oldText : null]}>{lastText}</Text>
             {lastBackupAt !== null ? (
               <Text style={styles.hint}>{formatDateTime(lastBackupAt)}</Text>
             ) : null}
           </View>
         </View>
-        <Text style={styles.explain}>
-          Saves everything (products, sales, utang, settings, photos, QR pictures) into one file.
-          Send it to Google Drive or Messenger so it's safe even if this phone breaks.
-        </Text>
-        <Button title="Back up now" icon="cloud-upload-outline" color="green" size="big" onPress={handleBackup} />
+        <Text style={styles.explain}>{t("backupScreen.nowExplain")}</Text>
+        <Text style={styles.hint}>{t("backupScreen.privacyLine")}</Text>
+        <Button title={t("backupScreen.now")} cartoon="backup" color="green" size="big" onPress={handleBackup} />
       </Card>
 
       {/* Daily automatic copies on this phone (the newest 7) */}
-      <Text style={styles.group}>AUTOMATIC</Text>
+      <Text style={styles.group}>{t("backupScreen.groupAuto")}</Text>
       <Card>
         <View style={styles.autoRow}>
           <View style={styles.flex1}>
-            <Text style={styles.autoTitle}>Daily automatic backup</Text>
-            <Text style={styles.hint}>
-              Every day when Sarry opens, a copy is saved on this phone (the last 7 days). If the phone
-              is lost they're lost too: send one to Google Drive with "Save to…".
-            </Text>
+            <Text style={styles.autoTitle}>{t("backupScreen.auto")}</Text>
+            <Text style={styles.hint}>{t("backupScreen.autoExplain")}</Text>
+            {autoSkippedPhotos > 0 ? (
+              <Text style={styles.hint}>{t("backupScreen.autoSkippedPhotos")}</Text>
+            ) : null}
           </View>
           <Switch
             value={autoOn}
             onValueChange={toggleAuto}
             trackColor={{ false: colors.border, true: colors.green }}
             thumbColor={colors.white}
-            accessibilityLabel="Daily automatic backup"
+            accessibilityLabel={t("backupScreen.auto")}
           />
         </View>
         {autoBackups.map((backup, index) => (
           <View key={backup.uri} style={[styles.autoItem, index === 0 ? styles.autoItemFirst : null]}>
-            <Ionicons name="time-outline" size={20} color={colors.textSoft} />
+            <Icon name="schedule" size={20} color={colors.textSoft} />
             <Text style={styles.autoDate}>{autoDateText(backup.date)}</Text>
-            <Button title="Save to…" color="blue" outline size="small" onPress={() => saveAutoTo(backup)} />
+            <Button title={t("backupScreen.saveTo")} color="blue" outline size="small" onPress={() => saveAutoTo(backup)} />
             <Button
-              title="Restore"
+              title={t("backupScreen.restore")}
               color="red"
               outline
               size="small"
@@ -357,48 +446,104 @@ export default function BackupScreen() {
       </Card>
 
       {/* Restoring = replacing everything, so it needs the PIN */}
-      <Text style={styles.group}>RESTORE</Text>
+      <Text style={styles.group}>{t("backupScreen.groupRestore")}</Text>
       <Card>
-        <Text style={styles.explain}>
-          Replace all the data in the app with a backup file. You'll see what's inside the file
-          before anything changes.
-        </Text>
+        <Text style={styles.explain}>{t("backupScreen.restoreExplain")}</Text>
         <Button
-          title="Restore a backup"
-          icon="cloud-download-outline"
+          title={t("backupScreen.restoreButton")}
+          mIcon="cloud-download"
           color="red"
           outline
           onPress={() => askPin(handleRestore)}
         />
         {canUndo ? (
           <Button
-            title="Undo last restore"
-            icon="arrow-undo-outline"
+            title={t("backup.undoButton")}
+            mIcon="undo"
             color="grey"
             outline
             style={styles.gapTop}
             onPress={() => askPin(confirmUndo)}
           />
         ) : null}
+        {canUndoWipe ? (
+          <Button
+            title={t("backup.undoWipeButton")}
+            mIcon="undo"
+            color="grey"
+            outline
+            style={styles.gapTop}
+            onPress={() => askPin(confirmUndoWipe)}
+          />
+        ) : null}
       </Card>
 
-      <Text style={styles.group}>PHOTOS</Text>
+      <Text style={styles.group}>{t("backupScreen.groupPhotos")}</Text>
       <Card>
-        <Text style={styles.explain}>
-          Product photos from before version 1.3.1 are full size (1–2 MB each). Make them small (600 × 600):
-          they look the same on the cards, the app gets lighter and backups get smaller. QR pictures are not
-          touched.
-        </Text>
-        <Button title="Shrink old photos" icon="contract-outline" outline onPress={handleShrinkPhotos} />
+        <Text style={styles.explain}>{t("backupScreen.photosExplain")}</Text>
+        <Button
+          title={t("backupScreen.shrink")}
+          mIcon="photo-size-select-small"
+          outline
+          disabled={shrinking}
+          onPress={handleShrinkPhotos}
+        />
+        {/* The hourglass runs only while the photos are being shrunk */}
+        {shrinking ? (
+          <View style={styles.shrinking}>
+            <Hourglass size={24} />
+            <Text style={styles.hint}>{t("backupScreen.shrinking")}</Text>
+          </View>
+        ) : null}
       </Card>
 
-      <Text style={styles.group}>SPREADSHEET</Text>
+      <Text style={styles.group}>{t("backupScreen.groupSheet")}</Text>
       <Card>
-        <Text style={styles.explain}>
-          Products, sales or a daily summary for Google Sheets / Excel. (To read, not to restore.)
-        </Text>
-        <Button title="Export to spreadsheet" icon="document-text-outline" outline onPress={chooseExport} />
+        <Text style={styles.explain}>{t("backupScreen.sheetExplain")}</Text>
+        <Button title={t("backupScreen.export")} mIcon="description" outline onPress={chooseExport} />
       </Card>
+
+      {/* The most final thing in the app: the PIN every time, then typing a word */}
+      <Text style={styles.group}>{t("backup.wipeGroup")}</Text>
+      <Card>
+        <Text style={styles.explain}>{t("backup.wipeExplain")}</Text>
+        <Button
+          title={t("backup.wipeButton")}
+          mIcon="delete"
+          color="red"
+          outline
+          onPress={() => askPin(openWipe, { always: true })}
+        />
+      </Card>
+
+      <Sheet visible={wipeCounts !== null} title={t("backup.wipeTitle")} onClose={() => setWipeCounts(null)}>
+        {wipeCounts !== null ? (
+          <View>
+            <Text style={styles.wipeWarning}>
+              {t("backup.wipeCounts", { products: wipeCounts.products, sales: wipeCounts.sales })}
+            </Text>
+            <Text style={styles.explain}>{t("backup.wipeGoes")}</Text>
+            <Text style={styles.explain}>{t("backup.wipeStays")}</Text>
+            <Button title={t("backup.backUpFirst")} cartoon="backup" color="blue" outline onPress={handleBackup} />
+            <Input
+              label={t("backup.wipeType")}
+              value={wipeText}
+              onChangeText={setWipeText}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              containerStyle={styles.gapTop}
+            />
+            <Button
+              title={t("backup.wipeConfirm")}
+              mIcon="delete"
+              color="red"
+              disabled={wipeText.trim().toUpperCase() !== t("backup.wipeWord")}
+              style={styles.gapTop}
+              onPress={doWipe}
+            />
+          </View>
+        ) : null}
+      </Sheet>
 
       {pinModal}
     </ScrollView>
@@ -407,6 +552,18 @@ export default function BackupScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    shrinking: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      marginTop: 10,
+    },
+    wipeWarning: {
+      marginBottom: 8,
+      fontSize: font(16),
+      fontFamily: fonts.label,
+      color: colors.red,
+    },
     autoRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -414,7 +571,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     autoTitle: {
       fontSize: font(16),
-      fontWeight: "600",
+      fontFamily: fonts.label,
       color: colors.text,
       marginBottom: 2,
     },
@@ -454,7 +611,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     lastText: {
       fontSize: font(22),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
     },
     oldText: {
@@ -471,7 +628,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     group: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textMuted,
       letterSpacing: 1,
       marginTop: 16,

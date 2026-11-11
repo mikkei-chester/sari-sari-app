@@ -4,10 +4,10 @@ import { Product } from "@/db";
 // Stock is always counted in PIECES; these only turn it into words.
 
 // The ready-made pack names in the product form (any other can be typed)
-export const PACK_NAMES = ["pack", "case", "box", "dozen", "bundle", "ream"];
+export const PACK_NAMES = ["case", "box", "pack", "dozen", "bundle"];
 
 // "case" → "cases", "box" → "boxes"; 1 stays as it is
-function packWord(name: string, count: number): string {
+export function packWord(name: string, count: number): string {
   if (count === 1) {
     return name;
   }
@@ -53,4 +53,20 @@ export function suggestRestock(product: Product): RestockPreset {
     return { productId: product.id, count: Math.max(1, Math.ceil(need / product.packSize)), byPack: true };
   }
   return { productId: product.id, count: need, byPack: false };
+}
+
+// A suggested restock in pieces (a case of 24 × 2 → 48)
+export function presetPieces(product: Product, preset: RestockPreset): number {
+  if (preset.byPack && product.packSize !== null) {
+    return preset.count * product.packSize;
+  }
+  return preset.count;
+}
+
+// The quick restock button's words: "+1 case", "+2 boxes", "+8"
+export function presetText(product: Product, preset: RestockPreset): string {
+  if (preset.byPack && product.packName !== null) {
+    return `+${preset.count} ${packWord(product.packName, preset.count)}`;
+  }
+  return `+${preset.count}`;
 }

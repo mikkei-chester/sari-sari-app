@@ -24,6 +24,10 @@ Mikkei (2026-10-20): "generate a shopping list, especially for what's running ou
 - [x] Tick while buying; restock ticks it; "Add bought items to stock" restocks all ticked. ⚠ NOT TESTED
 - [x] Share as text, clear bought. ⚠ NOT TESTED
 - [x] Tested on the phone (Mikkei, 2026-10-20: "all good")
+- [x] Budget for the trip (2026-11-06): a "Set a budget" pill on the green card opens a sheet; the pill says "₱X left of ₱Y" or turns warm "₱X over your ₱Y budget". Kept in `settings` (`shopping_budget`); counts every priced row, bought or not. ⚠ NOT TESTED
+- [x] "N items have no price yet" is a button (2026-11-06): `price-check` cartoon + chevron, opens the price sheet of the first unpriced item (`openFirstUnpriced`). ⚠ NOT TESTED
+- [x] Set prices later (2026-11-07): the "no price yet" line starts a round in the price sheet ("2 of 5", Save and next, Skip for now, "All priced" toast). Add item says prices can wait. No database change. ⚠ NOT TESTED
+- [ ] Next ideas (not built): ask the price paid when ticking, "already stocked" hint, group by place, warn about ticked items still without a price
 
 ## Notes / links
 - Later: scan a supplier receipt with the camera to tick items (needs text recognition = a bigger library) → [[Future features]].

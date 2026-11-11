@@ -90,6 +90,15 @@ export function savePhotoBytes(fileName: string, bytes: Uint8Array) {
   file.write(bytes);
 }
 
+// Copy a photo to a new file name (Add Product: the first Snap photo also
+// becomes the product photo). A copy, not the same file: removing the Snap
+// photo later must not remove the product's photo too.
+export function copyPhotoFile(fileName: string): string {
+  const copyName = `${Date.now()}-photo.jpg`;
+  new File(photoFolder(), fileName).copy(new File(photoFolder(), copyName));
+  return copyName;
+}
+
 // Delete a photo file that no product uses anymore (after Retake or Remove).
 export function deletePhotoFile(fileName: string) {
   const file = new File(photoFolder(), fileName);

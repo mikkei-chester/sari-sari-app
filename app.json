@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sarry",
     "slug": "sari-sari-app",
-    "version": "1.6.0",
+    "version": "1.8.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "sarisariapp",
@@ -18,11 +18,12 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
       "package": "com.mikkei.sarry",
       "permissions": [
         "android.permission.CAMERA"
       ],
-      "versionCode": 9
+      "versionCode": 13
     },
     "web": {
       "output": "static",
@@ -40,6 +41,79 @@
       ],
       "expo-sqlite",
       "expo-sharing",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "SarryToday",
+              "label": "Sarry today",
+              "description": "Today's sales, low stock, Scan to sell and Utang",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "SarryTodaySmall",
+              "label": "Sarry today small",
+              "description": "Today's sales and items sold",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "SarryQuickScan",
+              "label": "Sarry quick scan",
+              "description": "One tap to Scan to sell",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "SarryLowStock",
+              "label": "Sarry low stock",
+              "description": "What's running out",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "SarryUtang",
+              "label": "Sarry utang",
+              "description": "What customers owe, and who owes the most",
+              "minWidth": "250dp",
+              "minHeight": "50dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "SarryCloseDay",
+              "label": "Sarry close the day",
+              "description": "Reminds you to close the day from 5 PM",
+              "minWidth": "250dp",
+              "minHeight": "50dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
       [
         "expo-camera",
         {
@@ -63,7 +137,8 @@
               "armeabi-v7a"
             ],
             "enableMinifyInReleaseBuilds": true,
-            "enableShrinkResourcesInReleaseBuilds": true
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "minSdkVersion": 26
           }
         }
       ],
@@ -76,7 +151,14 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#1b7f4b"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

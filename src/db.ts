@@ -2,7 +2,28 @@
 // Screens call these functions instead of writing SQL themselves.
 import { SQLiteDatabase } from "expo-sqlite";
 
+import { snapLibraryChanged } from "@/snapLibraryVersion";
+import { localDayStartUtc, periodStartUtc } from "@/dateBounds";
 import { findUnpaidEntries } from "@/utang";
+import { moneyMoves, ServiceKind, ServiceWallet } from "@/services";
+
+// Transaction queue: expo-sqlite lets two transactions start at the same time,
+// so two fast taps could run two sell() calls on top of each other.
+// This promise is the "end of the line": each new transaction waits for the
+// one before it to finish, then runs.
+let transactionQueue: Promise<unknown> = Promise.resolve();
+
+// Runs `work` inside a transaction, but only after earlier ones are done.
+// Do NOT call this from inside another transaction (it would wait for itself).
+// `export`: Add Product (src/app/add.tsx) uses it too.
+export function runInTransaction(db: SQLiteDatabase, work: () => Promise<void>): Promise<void> {
+  const next = transactionQueue.then(() => db.withTransactionAsync(work));
+  // A failed transaction must not block the next one, so the queue only
+  // remembers "it finished" and swallows the error here. The caller still
+  // gets the error, because we return `next` itself.
+  transactionQueue = next.catch(() => {});
+  return next;
+}
 
 // The shape of a product inside the app.
 // `export` lets other files import it.
@@ -31,6 +52,12 @@ export type Product = {
   // null = no pack (bought by the piece).
   packName: string | null;
   packSize: number | null;
+  // v20: the price of a WHOLE pack when sold as one (₱150 for 20 sticks).
+  // null = the pack isn't sold as one (only by the piece).
+  packPrice: number | null;
+  // Other words people use for it, split by commas: "yelo, ice tubig".
+  // Search finds the product by these too. null = none.
+  otherNames: string | null;
 };
 
 // The shape of a row coming out of SQLite.
@@ -49,21 +76,13 @@ type ProductRow = {
   favorite: number; // 1 = favorite, 0 = not
   pack_name: string | null;
   pack_size: number | null;
+  pack_price: number | null;
+  other_names: string | null;
 };
 
 // The columns every product query reads, written once so they all match.
 const PRODUCT_COLUMNS =
-  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, favorite, pack_name, pack_size";
-
-// Put into the database only the very first time, so the list isn't empty.
-const fakeProducts = [
-  { name: "Lucky Me Pancit Canton", price: 16, stock: 24, lowStockLevel: 6 },
-  { name: "Coke Mismo", price: 20, stock: 3, lowStockLevel: 6 },
-  { name: "Bear Brand Sachet", price: 12, stock: 40, lowStockLevel: 10 },
-  { name: "Skyflakes", price: 9, stock: 15, lowStockLevel: 5 },
-  { name: "Egg", price: 9, stock: 2, lowStockLevel: 6 },
-  { name: "Kopiko Brown Coffee", price: 8, stock: 30, lowStockLevel: 10 },
-];
+  "id, name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, favorite, pack_name, pack_size, pack_price, other_names";
 
 // Runs once when the app starts (see src/app/_layout.tsx).
 // Tables come from vault/06 Reference/Data Model.md.
@@ -147,6 +166,32 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       spent_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
+    -- GCash / Maya cash-in and cash-out, and e-load (src/services.ts).
+    -- Not product sales: they move money between the drawer and a wallet.
+    -- drawer_change / wallet_change are worked out when saved (+ in, − out),
+    -- so the totals are simple sums.
+    -- 2026-11-05: what a wallet (GCash, Maya, the load SIM) had when the
+    -- owner last typed it in. Its balance NOW is worked out from this plus
+    -- everything after set_at (getWalletBalances), so a deleted service or a
+    -- voided sale corrects it by itself.
+    CREATE TABLE IF NOT EXISTS wallets (
+      wallet TEXT PRIMARY KEY,        -- 'gcash' | 'maya' | ... | 'custom_1' (own name)
+      balance REAL NOT NULL,
+      set_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      name TEXT                       -- only for 'custom_N' wallets: what the owner called it
+    );
+
+    CREATE TABLE IF NOT EXISTS services (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,             -- 'cashin' | 'cashout' | 'load'
+      wallet TEXT NOT NULL,           -- 'gcash' | 'maya' | 'load'
+      amount REAL NOT NULL,
+      fee REAL NOT NULL DEFAULT 0,    -- what the store earns
+      drawer_change REAL NOT NULL,
+      wallet_change REAL NOT NULL,
+      done_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
     -- v10: one receipt = one customer's basket (Scan to sell / Counter Mode).
     -- The sales point to it with sales.receipt_id. customer_id = put on
     -- that customer's utang (NULL = paid right away).
@@ -198,6 +243,15 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       paid_at TEXT DEFAULT CURRENT_TIMESTAMP,
       method TEXT NOT NULL DEFAULT 'cash',
       reference TEXT
+    );
+
+    -- v15: reference photos for Snap to identify (3-5 per loose product).
+    -- A new table, so CREATE TABLE IF NOT EXISTS adds it on old phones too.
+    CREATE TABLE IF NOT EXISTS snap_photos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      file TEXT NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
 
@@ -293,6 +347,18 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!shoppingCols.some((column) => column.name === "price")) {
     await db.execAsync("ALTER TABLE shopping_list ADD COLUMN price REAL");
   }
+  // 2026-11-05: shopping_list.by_pack = 1 when the row is counted in the
+  // product's pack ("2 cases"). The quantity is still saved in PIECES.
+  if (!shoppingCols.some((column) => column.name === "by_pack")) {
+    await db.execAsync("ALTER TABLE shopping_list ADD COLUMN by_pack INTEGER NOT NULL DEFAULT 0");
+  }
+
+  // 2026-11-10: receipts.cash_given = the cash the customer handed over (from
+  // Sukli). NULL = not entered. The change is worked out: cash_given - total.
+  const receiptCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(receipts)");
+  if (!receiptCols.some((column) => column.name === "cash_given")) {
+    await db.execAsync("ALTER TABLE receipts ADD COLUMN cash_given REAL");
+  }
 
   // v11: customers.phone (for SMS reminders) and customers.utang_limit
   // (warn before their utang goes over it). NULL = not set.
@@ -321,24 +387,70 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!productCols.some((column) => column.name === "pack_size")) {
     await db.execAsync("ALTER TABLE products ADD COLUMN pack_size INTEGER");
   }
-
-  // Count the products. If there are none yet, add the fake ones.
-  const result = await db.getFirstAsync<{ count: number }>(
-    "SELECT COUNT(*) AS count FROM products"
-  );
-
-  if (result === null || result.count === 0) {
-    for (const product of fakeProducts) {
-      // The ? marks are filled in with the values after the SQL, in order.
-      await db.runAsync(
-        "INSERT INTO products (name, price, stock, low_stock_level) VALUES (?, ?, ?, ?)",
-        product.name,
-        product.price,
-        product.stock,
-        product.lowStockLevel
-      );
-    }
+  // v14: products.other_names ("yelo, ice tubig"), so search finds loose
+  // items by the word the customer says. NULL = none.
+  if (!productCols.some((column) => column.name === "other_names")) {
+    await db.execAsync("ALTER TABLE products ADD COLUMN other_names TEXT");
   }
+  // v20: products.pack_price (₱150 for a pack of 20), to sell a whole pack.
+  // NULL = no pack price.
+  if (!productCols.some((column) => column.name === "pack_price")) {
+    await db.execAsync("ALTER TABLE products ADD COLUMN pack_price REAL");
+  }
+
+  // v16: snap_photos.embedding = the photo's 1024 numbers from the Snap model
+  // (src/snap.ts), saved as raw bytes (BLOB). NULL = not read yet.
+  const snapCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(snap_photos)");
+  if (!snapCols.some((column) => column.name === "embedding")) {
+    await db.execAsync("ALTER TABLE snap_photos ADD COLUMN embedding BLOB");
+  }
+  // v17: snap_photos.learned = 1 for photos Snap kept after a sale
+  // (learnFromSnap in src/snap.ts), 0 for the ones I took myself
+  if (!snapCols.some((column) => column.name === "learned")) {
+    await db.execAsync("ALTER TABLE snap_photos ADD COLUMN learned INTEGER NOT NULL DEFAULT 0");
+  }
+
+  // Indexes: like the index at the back of a book, SQLite finds rows by
+  // these columns without reading the whole table (Home totals, reports,
+  // utang balances and Snap read them all the time). IF NOT EXISTS = only
+  // made once; they update by themselves.
+  await db.execAsync(`
+    CREATE INDEX IF NOT EXISTS idx_sales_sold_at ON sales (sold_at);
+    CREATE INDEX IF NOT EXISTS idx_sales_product ON sales (product_id);
+    CREATE INDEX IF NOT EXISTS idx_utang_entries_customer ON utang_entries (customer_id);
+    CREATE INDEX IF NOT EXISTS idx_utang_payments_customer ON utang_payments (customer_id);
+    CREATE INDEX IF NOT EXISTS idx_snap_photos_product ON snap_photos (product_id);
+    CREATE INDEX IF NOT EXISTS idx_sales_receipt ON sales (receipt_id);
+    CREATE INDEX IF NOT EXISTS idx_sales_method_sold_at ON sales (method, sold_at);
+    CREATE INDEX IF NOT EXISTS idx_utang_entries_created ON utang_entries (created_at);
+    CREATE INDEX IF NOT EXISTS idx_utang_payments_paid ON utang_payments (paid_at);
+    CREATE INDEX IF NOT EXISTS idx_services_wallet_done ON services (wallet, done_at);
+  `);
+
+  // v18: "Not an item" photos for Snap: the empty counter, a hand, a face.
+  // A view that looks more like these than like any product is ignored.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS snap_nothing (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      file TEXT NOT NULL,
+      embedding BLOB,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
+  // v19: how many times in a row Snap's number 1 was the right item (picked
+  // from the 3 choices, no Undo). Enough right picks = Snap may sell that
+  // item by itself (src/snap.ts, EARN_PICKS). A wrong one sets it back to 0.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS snap_trust (
+      product_id INTEGER PRIMARY KEY REFERENCES products(id),
+      right_picks INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+
+  // A new install starts with NO products (no sample ones): the store adds
+  // its own (Add, Scan, or Essentials). Phones that already have products
+  // keep them, nothing is deleted here.
 }
 
 // Turn one SQLite row into an app Product.
@@ -357,6 +469,8 @@ function rowToProduct(row: ProductRow): Product {
     favorite: row.favorite === 1,
     packName: row.pack_name,
     packSize: row.pack_size,
+    packPrice: row.pack_price,
+    otherNames: row.other_names,
   };
 }
 
@@ -455,12 +569,14 @@ export type NewProduct = {
   category: string | null;
   packName: string | null;
   packSize: number | null;
+  packPrice: number | null;
+  otherNames: string | null;
 };
 
 // Gives back the new product's id (shopping list: to link the list row)
 export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promise<number> {
   const result = await db.runAsync(
-    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, pack_name, pack_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, pack_name, pack_size, pack_price, other_names) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     product.name,
     product.price,
     product.stock,
@@ -471,7 +587,9 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promi
     product.cost,
     product.category,
     product.packName,
-    product.packSize
+    product.packSize,
+    product.packPrice,
+    product.otherNames
   );
   // lastInsertRowId = the id SQLite just gave the new row
   return result.lastInsertRowId;
@@ -481,7 +599,7 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promi
 // Stock is left alone on purpose: it only changes through sell and restock.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
   await db.runAsync(
-    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ? WHERE id = ?",
+    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ?, pack_price = ?, other_names = ? WHERE id = ?",
     product.name,
     product.price,
     product.lowStockLevel,
@@ -492,6 +610,8 @@ export async function updateProduct(db: SQLiteDatabase, id: number, product: New
     product.category,
     product.packName,
     product.packSize,
+    product.packPrice,
+    product.otherNames,
     id
   );
 }
@@ -504,8 +624,49 @@ export async function getProductPhotoNames(db: SQLiteDatabase): Promise<string[]
   return rows.map((row) => row.photo);
 }
 
+// Start fresh: how many products (removed ones too) and sales would go
+export async function countForDeleteAll(db: SQLiteDatabase): Promise<{ products: number; sales: number }> {
+  const products = await db.getFirstAsync<{ total: number }>("SELECT COUNT(*) AS total FROM products");
+  const sales = await db.getFirstAsync<{ total: number }>("SELECT COUNT(*) AS total FROM sales");
+  return { products: products?.total ?? 0, sales: sales?.total ?? 0 };
+}
+
+// Start fresh: every product and everything made from products goes.
+// What people owe stays: their utang is real, even if the sale is gone. It
+// stops counting as "from a sale", or the report would subtract it from sales
+// that aren't there any more. Customers, payments, expenses, closing history,
+// settings and "Not an item" photos stay too.
+// (Call through deleteAllProductsSafely in backup.ts: that saves a copy first.)
+export async function deleteAllProducts(db: SQLiteDatabase) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync("UPDATE utang_entries SET from_sale = 0, receipt_id = NULL");
+    for (const table of [
+      "sales",
+      "receipts",
+      "restocks",
+      "stock_counts",
+      "shopping_list",
+      "shopping_trip_items",
+      "shopping_trips",
+      "snap_photos",
+      "snap_trust",
+      "products",
+    ]) {
+      await db.runAsync(`DELETE FROM ${table}`);
+    }
+    // The streak's record came from those sales
+    await db.runAsync("DELETE FROM settings WHERE key IN ('streak_record', 'streak_asked')");
+  });
+  snapLibraryChanged(); // the Snap photos went with the products
+}
+
 // Save a new photo for a product (the Catalogue's "Take photo" button).
 // `photo` = the file name from takeProductPhoto() in src/photos.ts.
+// Give a product a barcode (e.g. its printed label's code, src/labels.ts)
+export async function setProductBarcode(db: SQLiteDatabase, id: number, barcode: string) {
+  await db.runAsync("UPDATE products SET barcode = ? WHERE id = ?", barcode, id);
+}
+
 export async function setProductPhoto(db: SQLiteDatabase, id: number, photo: string) {
   await db.runAsync("UPDATE products SET photo = ? WHERE id = ?", photo, id);
 }
@@ -514,6 +675,7 @@ export async function setProductPhoto(db: SQLiteDatabase, id: number, photo: str
 // old sales and restocks still point at a real product (see vault decision).
 export async function archiveProduct(db: SQLiteDatabase, id: number) {
   await db.runAsync("UPDATE products SET archived = 1 WHERE id = ?", id);
+  snapLibraryChanged(); // Snap stops comparing with its photos
 }
 
 // Removed (archived) products, A to Z.
@@ -527,6 +689,7 @@ export async function getArchivedProducts(db: SQLiteDatabase): Promise<Product[]
 // Bring a removed product back into the lists.
 export async function unarchiveProduct(db: SQLiteDatabase, id: number) {
   await db.runAsync("UPDATE products SET archived = 0 WHERE id = ?", id);
+  snapLibraryChanged(); // Snap compares with its photos again
 }
 
 // Sell some pieces: lower the stock and record the sale.
@@ -547,7 +710,13 @@ export async function sell(
   const priceEach = amount !== undefined ? amount : product.price;
   const costEach = amount !== undefined ? null : product.cost;
 
-  await db.withTransactionAsync(async () => {
+  // Safety net: a product with no price yet (0) is never sold for ₱0. Screens
+  // call askPrice() first, so this should never happen.
+  if (priceEach <= 0) {
+    throw new Error("sell(): product " + product.id + " has no price yet");
+  }
+
+  await runInTransaction(db, async () => {
     // Loose items (trackStock false) skip this: no stock to lower
     if (product.trackStock) {
       // `AND stock >= ?` makes sure the stock can never go below 0
@@ -576,6 +745,41 @@ export async function sell(
     saleId = insert.lastInsertRowId;
   });
 
+  return saleId;
+}
+
+// v20: sell ONE WHOLE PACK at its pack price (a pack of 20 for ₱150).
+// Saved as one sale of 20 pieces at ₱7.50 each, so totals, tubo, receipts
+// and reports stay right without a new kind of sale. Stock goes down by 20.
+// Gives back the sale id, or null (no pack price, or not enough stock).
+export async function sellPack(db: SQLiteDatabase, product: Product): Promise<number | null> {
+  if (product.packPrice === null || product.packSize === null || product.packSize < 2) {
+    return null;
+  }
+  const pieces = product.packSize;
+  const priceEach = product.packPrice / pieces;
+  let saleId: number | null = null;
+  await runInTransaction(db, async () => {
+    if (product.trackStock) {
+      const result = await db.runAsync(
+        "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?",
+        pieces,
+        product.id,
+        pieces
+      );
+      if (result.changes === 0) {
+        return; // not a whole pack left
+      }
+    }
+    const insert = await db.runAsync(
+      "INSERT INTO sales (product_id, quantity, price_each, cost_each) VALUES (?, ?, ?, ?)",
+      product.id,
+      pieces,
+      priceEach,
+      product.cost
+    );
+    saleId = insert.lastInsertRowId;
+  });
   return saleId;
 }
 
@@ -654,6 +858,9 @@ export type RecentSale = {
   productId: number;
   productName: string;
   quantity: number;
+  // true = this sale is in a basket put on someone's utang. The `?` means it
+  // can be left out (screens that just sold something leave it out = false).
+  onUtang?: boolean;
 };
 
 // Only sales from the last 5 minutes count, so Undo is for fixing a wrong tap,
@@ -665,8 +872,11 @@ export async function getRecentSale(db: SQLiteDatabase): Promise<RecentSale | nu
     product_id: number;
     name: string;
     quantity: number;
+    on_utang: number;
   }>(
-    `SELECT sales.id, sales.product_id, products.name, sales.quantity
+    `SELECT sales.id, sales.product_id, products.name, sales.quantity,
+            (SELECT COUNT(*) FROM receipts
+             WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang
      FROM sales
      JOIN products ON products.id = sales.product_id
      WHERE sales.sold_at >= datetime('now', '-5 minutes')
@@ -682,12 +892,24 @@ export async function getRecentSale(db: SQLiteDatabase): Promise<RecentSale | nu
     productId: row.product_id,
     productName: row.name,
     quantity: row.quantity,
+    onUtang: row.on_utang > 0,
   };
 }
 
 // Undo a sale: put the pieces back in stock and delete the sale row.
 // In a transaction so stock and sales stay in agreement.
+// A sale on someone's utang is refused: deleting only the sale would leave the
+// customer owing for it. Its receipt removes both ([[Utang sale changed outside its receipt]]).
 export async function undoSale(db: SQLiteDatabase, sale: RecentSale) {
+  const onUtang = await db.getFirstAsync<{ count: number }>(
+    `SELECT COUNT(*) AS count FROM sales
+     JOIN receipts ON receipts.id = sales.receipt_id
+     WHERE sales.id = ? AND receipts.customer_id IS NOT NULL`,
+    sale.id
+  );
+  if (onUtang !== null && onUtang.count > 0) {
+    throw new Error("This sale is on utang. Void its receipt in Receipts to remove the sale and the utang together.");
+  }
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       // Only products that track stock get pieces back
@@ -707,7 +929,8 @@ export async function restock(
   productId: number,
   quantity: number,
   newCost?: number
-) {
+): Promise<number> {
+  let restockId = 0;
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       "UPDATE products SET stock = stock + ? WHERE id = ?",
@@ -715,11 +938,12 @@ export async function restock(
       productId
     );
 
-    await db.runAsync(
+    const result = await db.runAsync(
       "INSERT INTO restocks (product_id, quantity) VALUES (?, ?)",
       productId,
       quantity
     );
+    restockId = result.lastInsertRowId;
 
     if (newCost !== undefined) {
       await db.runAsync("UPDATE products SET cost = ? WHERE id = ?", newCost, productId);
@@ -730,6 +954,40 @@ export async function restock(
       "UPDATE shopping_list SET checked = 1, stocked = 1 WHERE product_id = ? AND stocked = 0",
       productId
     );
+  });
+  // The new restocks row's id (for Undo)
+  return restockId;
+}
+
+// How many pieces each product got at its LAST restock: { productId: pieces }
+// (the restock picker's "Same as last time" chip)
+export async function getLastRestockAmounts(db: SQLiteDatabase): Promise<Record<number, number>> {
+  const rows = await db.getAllAsync<{ product_id: number; quantity: number }>(
+    `SELECT product_id, quantity FROM restocks
+     WHERE id IN (SELECT MAX(id) FROM restocks GROUP BY product_id)`
+  );
+  const amounts: Record<number, number> = {};
+  for (const row of rows) {
+    amounts[row.product_id] = row.quantity;
+  }
+  return amounts;
+}
+
+// Undo a restock (the quick +1 case on Low stock): stock back down and the
+// restocks row gone. The puhunan isn't touched (a quick restock never changes it).
+export async function undoRestock(db: SQLiteDatabase, restockId: number) {
+  await db.withTransactionAsync(async () => {
+    const row = await db.getFirstAsync<{ product_id: number; quantity: number }>(
+      "SELECT product_id, quantity FROM restocks WHERE id = ?",
+      restockId
+    );
+    if (row === null) {
+      return; // already gone
+    }
+    // MAX(0, ...): if some of these pieces were already sold, the stock can't
+    // go below 0 (+1 restock, sell it, then Undo would have made it -1)
+    await db.runAsync("UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?", row.quantity, row.product_id);
+    await db.runAsync("DELETE FROM restocks WHERE id = ?", restockId);
   });
 }
 
@@ -759,6 +1017,7 @@ export type CustomerWithBalance = {
   utangLimit: number | null;
   promiseDate: string | null;
   promiseNote: string | null;
+  lastPaidAt: string | null; // local time of their newest payment (null = never paid)
 };
 
 // Every customer with their balance (utang − payments), A to Z.
@@ -779,8 +1038,11 @@ export async function getCustomersWithBalance(
     utangLimit: number | null;
     promiseDate: string | null;
     promiseNote: string | null;
+    lastPaidAt: string | null;
   }>(
     `SELECT customers.id, customers.name, customers.phone, customers.utang_limit AS utangLimit,
+            (SELECT MAX(datetime(paid_at, 'localtime')) FROM utang_payments
+             WHERE utang_payments.customer_id = customers.id) AS lastPaidAt,
             customers.promise_date AS promiseDate, customers.promise_note AS promiseNote,
             ROUND(
               COALESCE((SELECT SUM(amount) FROM utang_entries
@@ -802,10 +1064,22 @@ export async function getCustomersWithBalance(
      ORDER BY created_at, id`
   );
 
+  // Group the entries by customer once, so each customer's list is a quick
+  // lookup instead of a filter over every entry (order stays oldest first).
+  const entriesByCustomer = new Map<number, typeof entries>();
+  for (const entry of entries) {
+    const list = entriesByCustomer.get(entry.customer_id);
+    if (list) {
+      list.push(entry);
+    } else {
+      entriesByCustomer.set(entry.customer_id, [entry]);
+    }
+  }
+
   return rows.map((row) => {
     let unpaidSince: string | null = null;
     if (row.balance > 0) {
-      const mine = entries.filter((entry) => entry.customer_id === row.id);
+      const mine = entriesByCustomer.get(row.id) ?? [];
       const unpaid = findUnpaidEntries(mine, row.paid);
       if (unpaid.length > 0) {
         unpaidSince = unpaid[0].at;
@@ -823,6 +1097,7 @@ export async function getCustomersWithBalance(
       utangLimit: row.utangLimit,
       promiseDate: row.promiseDate,
       promiseNote: row.promiseNote,
+      lastPaidAt: row.lastPaidAt,
     };
   });
 }
@@ -852,6 +1127,19 @@ export async function getCustomerById(
      FROM customers WHERE id = ?`,
     id
   );
+}
+
+// Fix a customer's name. Their history stays: it's linked by id, not by name.
+export async function renameCustomer(db: SQLiteDatabase, id: number, name: string) {
+  const existing = await db.getFirstAsync<{ id: number }>(
+    "SELECT id FROM customers WHERE name = ? COLLATE NOCASE AND id != ?",
+    name,
+    id
+  );
+  if (existing !== null) {
+    throw new Error(`"${name}" is already on the list.`);
+  }
+  await db.runAsync("UPDATE customers SET name = ? WHERE id = ?", name, id);
 }
 
 // Save a customer's phone number and utang limit (null = clear it)
@@ -889,6 +1177,8 @@ export type HistoryItem = {
   at: string; // local time as text, e.g. "2026-10-18 14:05:00"
   method: PaymentMethod | null; // payments only: cash / GCash / Maya
   reference: string | null; // payments only: GCash / Maya reference number
+  fromSale: boolean; // utang only: these items are already counted as sales
+  receiptId: number | null; // utang only: the receipt it came from, if any
 };
 
 // A customer's utang AND payments in one list, newest first.
@@ -906,15 +1196,17 @@ export async function getUtangHistory(
     at: string;
     method: string | null;
     reference: string | null;
+    from_sale: number;
+    receipt_id: number | null;
   }>(
     `SELECT 'utang' AS kind, id, description, amount,
             datetime(created_at, 'localtime') AS at,
-            NULL AS method, NULL AS reference
+            NULL AS method, NULL AS reference, from_sale, receipt_id
      FROM utang_entries WHERE customer_id = ?
      UNION ALL
      SELECT 'payment' AS kind, id, '' AS description, amount,
             datetime(paid_at, 'localtime') AS at,
-            method, reference
+            method, reference, 0 AS from_sale, NULL AS receipt_id
      FROM utang_payments WHERE customer_id = ?
      ORDER BY at DESC, kind`,
     customerId,
@@ -932,6 +1224,8 @@ export async function getUtangHistory(
       at: row.at,
       method: row.method !== null ? toMethod(row.method) : null,
       reference: row.reference,
+      fromSale: row.from_sale === 1,
+      receiptId: row.receipt_id,
     };
   });
 }
@@ -990,6 +1284,9 @@ export type SalesTotals = {
   cashExpected: number; // pesos - putOnUtang - gcash - maya + cash payments - expenses from the drawer
   profit: number; // (price - cost) × quantity, only for sales with a known cost
   pesosWithoutCost: number; // sales where the cost wasn't entered (not in profit)
+  serviceFees: number; // what GCash / Maya / load services earned
+  serviceCount: number; // how many services
+  serviceDrawer: number; // what services did to the drawer (+ cash-in / load, − cash-out)
   expenses: number; // all store expenses in the period
   expensesFromDrawer: number; // the expenses paid with drawer cash
   netProfit: number; // profit - expenses
@@ -1005,7 +1302,9 @@ function periodStart(days: number): string {
 // date(sold_at, 'localtime') turns the saved UTC time into a local date like
 // "2026-10-18". date('now', 'localtime', '-6 days') = the local date 6 days ago.
 export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<SalesTotals> {
-  const start = periodStart(days);
+  // The UTC text of local midnight at the start of the period. Comparing the
+  // raw column to it (instead of date(col,'localtime')) lets SQLite use its indexes.
+  const start = periodStartUtc(days);
 
   // CASE WHEN ... THEN ... ELSE ... END is SQL's "if": it picks a value per row.
   // Profit only adds sales with a known cost; the rest is counted separately.
@@ -1028,7 +1327,7 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
             COALESCE(SUM(CASE WHEN cost_each IS NULL
                               THEN quantity * price_each ELSE 0 END), 0) AS without_cost
      FROM sales
-     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', ?)`,
+     WHERE sold_at >= ?`,
     start
   );
   // All utang payments, and the ones paid in cash (only those go in the drawer)
@@ -1036,7 +1335,7 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     `SELECT COALESCE(SUM(amount), 0) AS paid,
             COALESCE(SUM(CASE WHEN method = 'cash' THEN amount ELSE 0 END), 0) AS cash
      FROM utang_payments
-     WHERE date(paid_at, 'localtime') >= date('now', 'localtime', ?)`,
+     WHERE paid_at >= ?`,
     start
   );
 
@@ -1044,7 +1343,7 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
   const utangRow = await db.getFirstAsync<{ total: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS total
      FROM utang_entries
-     WHERE from_sale = 1 AND date(created_at, 'localtime') >= date('now', 'localtime', ?)`,
+     WHERE from_sale = 1 AND created_at >= ?`,
     start
   );
 
@@ -1054,9 +1353,19 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     `SELECT COALESCE(SUM(amount), 0) AS total,
             COALESCE(SUM(CASE WHEN from_drawer = 1 THEN amount ELSE 0 END), 0) AS from_drawer
      FROM expenses
-     WHERE date(spent_at, 'localtime') >= date('now', 'localtime', ?)`,
+     WHERE spent_at >= ?`,
     start
   );
+
+  // GCash / Maya / load services: their fees, and what they did to the drawer
+  const servicesRow = await db.getFirstAsync<{ fees: number; count: number; drawer: number }>(
+    `SELECT COALESCE(SUM(fee), 0) AS fees, COUNT(*) AS count, COALESCE(SUM(drawer_change), 0) AS drawer
+     FROM services
+     WHERE done_at >= ?`,
+    start
+  );
+  const serviceFees = servicesRow !== null ? servicesRow.fees : 0;
+  const serviceDrawer = servicesRow !== null ? servicesRow.drawer : 0;
 
   const pesos = salesRow !== null ? salesRow.pesos : 0;
   const paymentsReceived = paymentsRow !== null ? paymentsRow.paid : 0;
@@ -1080,15 +1389,20 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     // Cash that should be in the drawer from the period:
     // all sales − the ones on utang − the ones paid by GCash/Maya
     // + utang paid back IN CASH − expenses paid with drawer cash
+    // + what GCash / load services did to the drawer (cash-out takes cash out)
     cashExpected:
       Math.round(
-        (pesos - putOnUtang - salesGcash - salesMaya + paymentsCash - expensesFromDrawer) * 100
+        (pesos - putOnUtang - salesGcash - salesMaya + paymentsCash - expensesFromDrawer + serviceDrawer) * 100
       ) / 100,
     profit: profit,
     pesosWithoutCost: salesRow !== null ? Math.round(salesRow.without_cost * 100) / 100 : 0,
+    serviceFees: Math.round(serviceFees * 100) / 100,
+    serviceCount: servicesRow !== null ? servicesRow.count : 0,
+    serviceDrawer: Math.round(serviceDrawer * 100) / 100,
     expenses: Math.round(expenses * 100) / 100,
     expensesFromDrawer: Math.round(expensesFromDrawer * 100) / 100,
-    netProfit: Math.round((profit - expenses) * 100) / 100,
+    // Tubo on products + what services earned − expenses
+    netProfit: Math.round((profit + serviceFees - expenses) * 100) / 100,
   };
 }
 
@@ -1117,10 +1431,10 @@ export async function getSalesByProduct(
             SUM(sales.quantity * sales.price_each) AS pesos
      FROM sales
      JOIN products ON products.id = sales.product_id
-     WHERE date(sales.sold_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE sales.sold_at >= ?
      GROUP BY sales.product_id
      ORDER BY pesos DESC`,
-    periodStart(days)
+    periodStartUtc(days)
   );
 
   return rows.map((row) => {
@@ -1213,6 +1527,8 @@ export type DaySummary = {
   digitalPaid: number; // utang paid by GCash or Maya
   expenses: number; // all expenses that day
   expensesFromDrawer: number; // the ones paid with drawer cash
+  serviceDrawer: number; // GCash / load services' effect on the drawer (+ / −)
+  serviceFees: number; // what the services earned
 };
 
 // One row per day, oldest first.
@@ -1231,6 +1547,8 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
     expenses_from_drawer: number;
     digital_sales: number;
     digital_paid: number;
+    service_drawer: number;
+    service_fees: number;
   }>(
     `SELECT day,
             SUM(pesos) AS pesos,
@@ -1241,25 +1559,31 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
             SUM(expenses) AS expenses,
             SUM(expenses_from_drawer) AS expenses_from_drawer,
             SUM(digital_sales) AS digital_sales,
-            SUM(digital_paid) AS digital_paid
+            SUM(digital_paid) AS digital_paid,
+            SUM(service_drawer) AS service_drawer,
+            SUM(service_fees) AS service_fees
      FROM (
        SELECT date(sold_at, 'localtime') AS day, quantity * price_each AS pesos,
               quantity AS items, 1 AS sales, 0 AS put_on_utang, 0 AS utang_paid,
               0 AS expenses, 0 AS expenses_from_drawer,
               CASE WHEN method != 'cash' THEN quantity * price_each ELSE 0 END AS digital_sales,
-              0 AS digital_paid
+              0 AS digital_paid, 0 AS service_drawer, 0 AS service_fees
        FROM sales
        UNION ALL
-       SELECT date(created_at, 'localtime'), 0, 0, 0, amount, 0, 0, 0, 0, 0
+       SELECT date(created_at, 'localtime'), 0, 0, 0, amount, 0, 0, 0, 0, 0, 0, 0
        FROM utang_entries WHERE from_sale = 1
        UNION ALL
        SELECT date(paid_at, 'localtime'), 0, 0, 0, 0, amount, 0, 0, 0,
-              CASE WHEN method != 'cash' THEN amount ELSE 0 END
+              CASE WHEN method != 'cash' THEN amount ELSE 0 END, 0, 0
        FROM utang_payments
        UNION ALL
        SELECT date(spent_at, 'localtime'), 0, 0, 0, 0, 0, amount,
-              CASE WHEN from_drawer = 1 THEN amount ELSE 0 END, 0, 0
+              CASE WHEN from_drawer = 1 THEN amount ELSE 0 END, 0, 0, 0, 0
        FROM expenses
+       UNION ALL
+       -- GCash / Maya / load services: what they did to the drawer, and their fees
+       SELECT date(done_at, 'localtime'), 0, 0, 0, 0, 0, 0, 0, 0, 0, drawer_change, fee
+       FROM services
      )
      GROUP BY day
      ORDER BY day`
@@ -1277,6 +1601,8 @@ export async function getDailySummary(db: SQLiteDatabase): Promise<DaySummary[]>
       expensesFromDrawer: row.expenses_from_drawer,
       digitalSales: row.digital_sales,
       digitalPaid: row.digital_paid,
+      serviceDrawer: row.service_drawer,
+      serviceFees: row.service_fees,
     };
   });
 }
@@ -1374,6 +1700,68 @@ export async function getClosingHistory(db: SQLiteDatabase): Promise<DrawerCount
   });
 }
 
+// What made up the drawer's expected cash on ONE day (for the Closing History detail).
+// Same rules as `cashExpected` in getSalesTotals, but for a single date.
+export type DayDrawerBreakdown = {
+  cashSales: number; // sales paid in cash (not utang, not GCash / Maya)
+  utangPaymentsCash: number; // utang paid back in cash
+  servicesDrawer: number; // GCash / load services (+ cash-in, − cash-out)
+  expensesFromDrawer: number; // expenses paid with drawer cash (shown as a minus)
+  total: number; // all of the above added up
+};
+
+// `day` is a local date like "2026-11-05"
+export async function getDayDrawerBreakdown(
+  db: SQLiteDatabase,
+  day: string
+): Promise<DayDrawerBreakdown> {
+  const salesRow = await db.getFirstAsync<{ cash: number }>(
+    `SELECT COALESCE(SUM(CASE WHEN method IN ('gcash', 'maya') THEN 0
+                              ELSE quantity * price_each END), 0) AS cash
+     FROM sales
+     WHERE date(sold_at, 'localtime') = ?`,
+    day
+  );
+  // Sales put on utang are in `sales` too, so take them out here
+  const utangRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS total
+     FROM utang_entries
+     WHERE from_sale = 1 AND date(created_at, 'localtime') = ?`,
+    day
+  );
+  const paymentsRow = await db.getFirstAsync<{ cash: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS cash
+     FROM utang_payments
+     WHERE method = 'cash' AND date(paid_at, 'localtime') = ?`,
+    day
+  );
+  const servicesRow = await db.getFirstAsync<{ drawer: number }>(
+    `SELECT COALESCE(SUM(drawer_change), 0) AS drawer
+     FROM services
+     WHERE date(done_at, 'localtime') = ?`,
+    day
+  );
+  const expensesRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS total
+     FROM expenses
+     WHERE from_drawer = 1 AND date(spent_at, 'localtime') = ?`,
+    day
+  );
+
+  const cashSales = (salesRow !== null ? salesRow.cash : 0) - (utangRow !== null ? utangRow.total : 0);
+  const utangPaymentsCash = paymentsRow !== null ? paymentsRow.cash : 0;
+  const servicesDrawer = servicesRow !== null ? servicesRow.drawer : 0;
+  const expensesFromDrawer = expensesRow !== null ? expensesRow.total : 0;
+
+  return {
+    cashSales: Math.round(cashSales * 100) / 100,
+    utangPaymentsCash: Math.round(utangPaymentsCash * 100) / 100,
+    servicesDrawer: Math.round(servicesDrawer * 100) / 100,
+    expensesFromDrawer: Math.round(expensesFromDrawer * 100) / 100,
+    total: Math.round((cashSales + utangPaymentsCash + servicesDrawer - expensesFromDrawer) * 100) / 100,
+  };
+}
+
 // ─── v5: expenses ─────────────────────────────────────────────────────
 
 export type Expense = {
@@ -1383,6 +1771,73 @@ export type Expense = {
   fromDrawer: boolean; // true = paid with cash from the drawer
   spentAt: string; // local time, e.g. "2026-10-18 14:05:00"
 };
+
+// ─── GCash / Maya / load services (src/services.ts) ────────────────
+
+// Save one service. Gives back its id (for UNDO).
+export async function addService(
+  db: SQLiteDatabase,
+  kind: ServiceKind,
+  wallet: ServiceWallet,
+  amount: number,
+  fee: number
+): Promise<number> {
+  const moves = moneyMoves(kind, amount, fee);
+  const result = await db.runAsync(
+    "INSERT INTO services (kind, wallet, amount, fee, drawer_change, wallet_change) VALUES (?, ?, ?, ?, ?, ?)",
+    kind,
+    wallet,
+    amount,
+    fee,
+    Math.round(moves.drawer * 100) / 100,
+    Math.round(moves.wallet * 100) / 100
+  );
+  return result.lastInsertRowId;
+}
+
+// One saved service, for the history screen (src/app/services.tsx)
+export type ServiceRow = {
+  id: number;
+  kind: ServiceKind;
+  wallet: ServiceWallet;
+  amount: number;
+  fee: number;
+  drawerChange: number;
+  at: string; // local time, e.g. "2026-11-03 14:05:00"
+};
+
+// The services of the last `days` days (1 = today), newest first
+export async function getServices(db: SQLiteDatabase, days: number): Promise<ServiceRow[]> {
+  const rows = await db.getAllAsync<{
+    id: number;
+    kind: ServiceKind;
+    wallet: ServiceWallet;
+    amount: number;
+    fee: number;
+    drawer_change: number;
+    at: string;
+  }>(
+    `SELECT id, kind, wallet, amount, fee, drawer_change, datetime(done_at, 'localtime') AS at
+     FROM services
+     WHERE date(done_at, 'localtime') >= date('now', 'localtime', ?)
+     ORDER BY id DESC`,
+    periodStart(days)
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    wallet: row.wallet,
+    amount: row.amount,
+    fee: row.fee,
+    drawerChange: row.drawer_change,
+    at: row.at,
+  }));
+}
+
+// UNDO after saving a service (or a mistake)
+export async function deleteService(db: SQLiteDatabase, serviceId: number) {
+  await db.runAsync("DELETE FROM services WHERE id = ?", serviceId);
+}
 
 export async function addExpense(
   db: SQLiteDatabase,
@@ -1436,6 +1891,47 @@ export async function getSetting(db: SQLiteDatabase, key: string): Promise<strin
   return row !== null ? row.value : null;
 }
 
+// The sales of an unfinished basket that still have no receipt (src/openBasket.ts).
+// Sales already in a receipt, or undone since, are left out.
+export async function getUnfinishedSales(
+  db: SQLiteDatabase,
+  saleIds: number[]
+): Promise<{ saleId: number; productId: number; name: string; price: number; quantity: number }[]> {
+  if (saleIds.length === 0) {
+    return [];
+  }
+  // One "?" per id: "?, ?, ?"
+  const marks = saleIds.map(() => "?").join(", ");
+  const rows = await db.getAllAsync<{ id: number; product_id: number; name: string; price_each: number; quantity: number }>(
+    `SELECT sales.id, sales.product_id, products.name, sales.price_each, sales.quantity
+     FROM sales
+     JOIN products ON products.id = sales.product_id
+     WHERE sales.id IN (${marks}) AND sales.receipt_id IS NULL
+     ORDER BY sales.id`,
+    ...saleIds
+  );
+  return rows.map((row) => ({
+    saleId: row.id,
+    productId: row.product_id,
+    name: row.name,
+    price: row.price_each,
+    quantity: row.quantity,
+  }));
+}
+
+// Is this photo file used by a product (its photo, or a Snap photo)?
+// Add Product's "Start over" only deletes draft photos nobody uses: after a
+// crash the product may have been saved while its draft stayed behind.
+export async function isPhotoInUse(db: SQLiteDatabase, file: string): Promise<boolean> {
+  const row = await db.getFirstAsync<{ count: number }>(
+    `SELECT (SELECT COUNT(*) FROM products WHERE photo = ?)
+          + (SELECT COUNT(*) FROM snap_photos WHERE file = ?) AS count`,
+    file,
+    file
+  );
+  return row !== null && row.count > 0;
+}
+
 // Save one setting. null = remove it.
 // INSERT OR REPLACE: add the row, or replace it if the key is already there.
 export async function setSetting(db: SQLiteDatabase, key: string, value: string | null) {
@@ -1464,16 +1960,38 @@ export type DaySales = {
   pesos: number;
 };
 
+// The products that made the most tubo (profit) in the last `days` days.
+// Tubo of a sale = pieces × (price − puhunan). Sales without a puhunan
+// (cost_each NULL) can't be counted, so they're left out.
+export type ProductTubo = { id: number; name: string; tubo: number; pieces: number };
+
+export async function getTopTubo(db: SQLiteDatabase, days: number, limit: number): Promise<ProductTubo[]> {
+  return await db.getAllAsync<ProductTubo>(
+    `SELECT p.id AS id, p.name AS name,
+            ROUND(SUM(s.quantity * (s.price_each - s.cost_each)), 2) AS tubo,
+            SUM(s.quantity) AS pieces
+     FROM sales s JOIN products p ON p.id = s.product_id
+     WHERE s.cost_each IS NOT NULL
+       AND s.sold_at >= ?
+     GROUP BY s.product_id
+     HAVING tubo > 0
+     ORDER BY tubo DESC
+     LIMIT ?`,
+    periodStartUtc(days),
+    limit
+  );
+}
+
 // The product sold most (by pieces) in the last `days` days, or null
 export async function getBestSeller(db: SQLiteDatabase, days: number): Promise<string | null> {
   const row = await db.getFirstAsync<{ name: string }>(
     `SELECT p.name AS name
      FROM sales s JOIN products p ON p.id = s.product_id
-     WHERE date(s.sold_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE s.sold_at >= ?
      GROUP BY s.product_id
      ORDER BY SUM(s.quantity) DESC
      LIMIT 1`,
-    `-${days - 1} days`
+    periodStartUtc(days)
   );
   return row !== null ? row.name : null;
 }
@@ -1483,14 +2001,18 @@ export async function getSalesPerDay(db: SQLiteDatabase, days: number): Promise<
     `SELECT date(sold_at, 'localtime') AS day,
             SUM(quantity * price_each) AS pesos
      FROM sales
-     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE sold_at >= ?
      GROUP BY day
      ORDER BY day`,
-    `-${days - 1} days`
+    periodStartUtc(days)
   );
 }
 
 // ─── v7: categories and favorites ────────────────────────────────────
+
+// The category for things sold loose (ice, rice by the kilo). Choosing it in
+// the form turns "Count the stock" off, so the item shows under Home's Loose chip.
+export const LOOSE_CATEGORY = "Loose items";
 
 // Categories shown in the form even before any product uses them
 export const DEFAULT_CATEGORIES = [
@@ -1503,7 +2025,7 @@ export const DEFAULT_CATEGORIES = [
   "Coffee & milk",
   "Household",
   "Personal care",
-  "Loose items",
+  LOOSE_CATEGORY,
 ];
 
 // Every category that a product in use has, A to Z (for the Home chips)
@@ -1556,9 +2078,10 @@ export async function getProductMovement(db: SQLiteDatabase): Promise<ProductMov
             COALESCE(SUM(sales.quantity), 0) AS sold14
      FROM products
      LEFT JOIN sales ON sales.product_id = products.id
-          AND date(sales.sold_at, 'localtime') >= date('now', 'localtime', '-13 days')
+          AND sales.sold_at >= ?
      WHERE products.archived = 0
-     GROUP BY products.id`
+     GROUP BY products.id`,
+    localDayStartUtc(13)
   );
 
   return rows.map((row) => {
@@ -1590,8 +2113,9 @@ export async function getSalesByWeekday(db: SQLiteDatabase): Promise<WeekdaySale
             SUM(quantity * price_each) AS pesos,
             COUNT(DISTINCT date(sold_at, 'localtime')) AS days
      FROM sales
-     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', '-55 days')
-     GROUP BY weekday`
+     WHERE sold_at >= ?
+     GROUP BY weekday`,
+    localDayStartUtc(55)
   );
   // strftime gives text ("0"…"6"); turn it into a number
   return rows.map((row) => {
@@ -1606,8 +2130,9 @@ export async function getSalesByHour(
   const rows = await db.getAllAsync<{ hour: string; sales: number }>(
     `SELECT strftime('%H', sold_at, 'localtime') AS hour, COUNT(*) AS sales
      FROM sales
-     WHERE date(sold_at, 'localtime') >= date('now', 'localtime', '-29 days')
-     GROUP BY hour`
+     WHERE sold_at >= ?
+     GROUP BY hour`,
+    localDayStartUtc(29)
   );
   return rows.map((row) => {
     return { hour: parseInt(row.hour, 10), sales: row.sales };
@@ -1623,9 +2148,10 @@ export async function getSalesByCategory(
             SUM(sales.quantity * sales.price_each) AS pesos
      FROM sales
      JOIN products ON products.id = sales.product_id
-     WHERE date(sales.sold_at, 'localtime') >= date('now', 'localtime', '-29 days')
+     WHERE sales.sold_at >= ?
      GROUP BY category
-     ORDER BY pesos DESC`
+     ORDER BY pesos DESC`,
+    localDayStartUtc(29)
   );
 }
 
@@ -1674,6 +2200,7 @@ export type Transaction = {
   at: string; // local time, e.g. "2026-10-19 14:05:00"
   otherId: number; // the product's id (sale) or the customer's id (payment)
   reference: string | null; // GCash/Maya reference number (payments only)
+  onUtang: boolean; // a sale on a receipt that was put on someone's utang
 };
 
 // Text from the database → a PaymentMethod (anything unknown counts as cash)
@@ -1697,26 +2224,29 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
     at: string;
     other_id: number;
     reference: string | null;
+    on_utang: number;
   }>(
     `SELECT 'sale' AS kind, sales.id, products.name AS title, sales.quantity,
             sales.quantity * sales.price_each AS amount, sales.method,
             datetime(sales.sold_at, 'localtime') AS at, sales.product_id AS other_id,
-            NULL AS reference
+            NULL AS reference,
+            (SELECT COUNT(*) FROM receipts
+             WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang
      FROM sales
      JOIN products ON products.id = sales.product_id
-     WHERE date(sales.sold_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE sales.sold_at >= ?
      UNION ALL
      SELECT 'payment', utang_payments.id, customers.name, 0,
             utang_payments.amount, utang_payments.method,
             datetime(utang_payments.paid_at, 'localtime'), utang_payments.customer_id,
-            utang_payments.reference
+            utang_payments.reference, 0
      FROM utang_payments
      JOIN customers ON customers.id = utang_payments.customer_id
-     WHERE date(utang_payments.paid_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE utang_payments.paid_at >= ?
      ORDER BY at DESC
      LIMIT 500`,
-    periodStart(days),
-    periodStart(days)
+    periodStartUtc(days),
+    periodStartUtc(days)
   );
 
   return rows.map((row) => {
@@ -1730,6 +2260,7 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
       at: row.at,
       otherId: row.other_id,
       reference: row.reference,
+      onUtang: row.on_utang > 0,
     };
   });
 }
@@ -1748,6 +2279,10 @@ export type ShoppingItem = {
   price: number | null; // price each typed on the list (null = not typed)
   priceEach: number | null; // what we count with: typed price, else puhunan
   photo: string | null;
+  category: string | null; // the product's category, for its icon (null = typed by hand)
+  packName: string | null; // the product's pack ("case"), if it comes in one
+  packSize: number | null; // pieces in that pack (24)
+  byPack: boolean; // counted in packs on the list ("2 cases"); quantity is still pieces
 };
 
 // The whole list: still to buy first, then the bought ones; oldest first
@@ -1764,10 +2299,15 @@ export async function getShoppingList(db: SQLiteDatabase): Promise<ShoppingItem[
     cost: number | null;
     price: number | null;
     photo: string | null;
+    category: string | null;
+    pack_name: string | null;
+    pack_size: number | null;
+    by_pack: number;
   }>(
     `SELECT shopping_list.id, shopping_list.product_id, shopping_list.name,
             shopping_list.quantity, shopping_list.checked, shopping_list.stocked,
-            shopping_list.price, products.stock, products.cost, products.photo
+            shopping_list.price, shopping_list.by_pack, products.stock, products.cost,
+            products.photo, products.category, products.pack_name, products.pack_size
      FROM shopping_list
      LEFT JOIN products ON products.id = shopping_list.product_id
      ORDER BY shopping_list.checked, shopping_list.id`
@@ -1785,6 +2325,10 @@ export async function getShoppingList(db: SQLiteDatabase): Promise<ShoppingItem[
     // ?? = "use the right side when the left is null"
     priceEach: row.price ?? row.cost,
     photo: row.photo,
+    category: row.category,
+    packName: row.pack_name,
+    packSize: row.pack_size,
+    byPack: row.by_pack === 1,
   }));
 }
 
@@ -1858,6 +2402,12 @@ export async function setShoppingChecked(db: SQLiteDatabase, id: number, checked
   await db.runAsync("UPDATE shopping_list SET checked = ? WHERE id = ?", checked ? 1 : 0, id);
 }
 
+// Count a row in its product's pack (byPack true) or in pieces, with its
+// quantity (still in pieces, e.g. 48 for 2 cases of 24)
+export async function setShoppingByPack(db: SQLiteDatabase, id: number, byPack: boolean, quantity: number) {
+  await db.runAsync("UPDATE shopping_list SET by_pack = ?, quantity = ? WHERE id = ?", [byPack ? 1 : 0, quantity, id]);
+}
+
 export async function setShoppingQuantity(db: SQLiteDatabase, id: number, quantity: number) {
   await db.runAsync("UPDATE shopping_list SET quantity = ? WHERE id = ?", Math.max(1, quantity), id);
 }
@@ -1875,6 +2425,30 @@ export async function linkShoppingToProduct(db: SQLiteDatabase, shoppingId: numb
 // The price each for one list item (null = clear it, use the puhunan again)
 export async function setShoppingPrice(db: SQLiteDatabase, id: number, price: number | null) {
   await db.runAsync("UPDATE shopping_list SET price = ? WHERE id = ?", price, id);
+}
+
+// ─── Price later: a product with price 0 has no selling price yet ─────
+
+// Save a price on a product that had none (or change it)
+export async function setProductPrice(db: SQLiteDatabase, id: number, price: number) {
+  await db.runAsync("UPDATE products SET price = ? WHERE id = ?", price, id);
+}
+
+// The store's usual markup, in percent: for each product that has both a
+// price and a puhunan, (price - puhunan) / puhunan. We give back the MIDDLE
+// one (the median), so one odd product doesn't pull it. Fewer than 3 products
+// to learn from = null (the caller then uses a plain guess).
+export async function getTypicalMarkupPercent(db: SQLiteDatabase): Promise<number | null> {
+  const rows = await db.getAllAsync<{ price: number; cost: number }>(
+    "SELECT price, cost FROM products WHERE archived = 0 AND price > 0 AND cost > 0"
+  );
+  if (rows.length < 3) {
+    return null;
+  }
+  const markups = rows.map((row) => ((row.price - row.cost) / row.cost) * 100);
+  markups.sort((a, b) => a - b);
+  const middle = Math.floor(markups.length / 2);
+  return markups.length % 2 === 1 ? markups[middle] : (markups[middle - 1] + markups[middle]) / 2;
 }
 
 // ─── 1.6: undo ───────────────────────────────────────────────────────
@@ -2061,6 +2635,118 @@ export async function copyTripToList(
 // "Add bought items to stock": every ticked product that isn't in stock yet
 // gets restocked with its list quantity (restock() then marks it stocked).
 // Gives back how many products were restocked.
+// ─── 2026-11-05: wallet balances (GCash, Maya, the load SIM) ─────────
+
+// One wallet: what it has now, and when the owner last typed it in
+export type WalletBalance = {
+  balance: number; // now: what was typed + everything since
+  setAt: string; // when it was typed (UTC, like every saved time)
+  name: string | null; // the owner's own name for a 'custom_N' wallet (null for the others)
+};
+
+// The wallets table is made when the app starts (setUpDatabase). After an
+// update while the app was open that hasn't happened yet, so these two make
+// it first if it's missing (IF NOT EXISTS: nothing happens when it's there).
+// 2026-11-06 migration: phones that made the table earlier have no `name`
+// column (own-named wallets), so add it when PRAGMA table_info doesn't list it.
+let walletsTableReady = false; // checked once per app start, not on every Home load
+
+async function ensureWalletsTable(db: SQLiteDatabase) {
+  if (walletsTableReady) {
+    return;
+  }
+  await db.execAsync(
+    "CREATE TABLE IF NOT EXISTS wallets (wallet TEXT PRIMARY KEY, balance REAL NOT NULL, set_at TEXT DEFAULT CURRENT_TIMESTAMP, name TEXT)"
+  );
+  const columns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(wallets)");
+  if (!columns.some((column) => column.name === "name")) {
+    await db.execAsync("ALTER TABLE wallets ADD COLUMN name TEXT");
+  }
+  walletsTableReady = true;
+}
+
+// The owner checked the GCash app (or the load SIM) and types what it shows.
+// One row per wallet: the new number replaces the old one. `name` is only for
+// an own-named wallet; leaving it out keeps the name that is already saved
+// (COALESCE = "the first one that isn't empty").
+export async function setWalletBalance(db: SQLiteDatabase, wallet: string, balance: number, name?: string) {
+  await ensureWalletsTable(db);
+  await db.runAsync(
+    `INSERT INTO wallets (wallet, balance, set_at, name) VALUES (?, ?, CURRENT_TIMESTAMP, ?)
+     ON CONFLICT(wallet) DO UPDATE SET
+       balance = excluded.balance,
+       set_at = excluded.set_at,
+       name = COALESCE(excluded.name, wallets.name)`,
+    [wallet, balance, name !== undefined ? name : null]
+  );
+}
+
+// Every wallet the owner has set, with its balance now:
+//   what was typed
+//   + services since then (cash-in −, cash-out +, load −: services.wallet_change)
+//   + sales paid by this wallet since then (GCash / Maya only)
+//   + utang paid by this wallet since then (GCash / Maya only)
+// Money moved some other way (the owner's own transfers) isn't known:
+// that's why the owner can type the real number again any time.
+export async function getWalletBalances(db: SQLiteDatabase): Promise<Record<string, WalletBalance>> {
+  await ensureWalletsTable(db);
+  const rows = await db.getAllAsync<{ wallet: string; balance: number; set_at: string; name: string | null }>(
+    "SELECT wallet, balance, set_at, name FROM wallets"
+  );
+  const result: Record<string, WalletBalance> = {};
+  if (rows.length === 0) {
+    return result;
+  }
+
+  // The oldest "typed in" time of all wallets. Nothing older than this can
+  // count for any wallet, so each table is read ONCE from here on (3 queries
+  // in total, instead of up to 3 per wallet).
+  let oldest = rows[0].set_at;
+  for (const row of rows) {
+    if (row.set_at < oldest) {
+      oldest = row.set_at;
+    }
+  }
+
+  const serviceRows = await db.getAllAsync<{ wallet: string; done_at: string; change: number }>(
+    "SELECT wallet, done_at, wallet_change AS change FROM services WHERE done_at >= ?",
+    [oldest]
+  );
+  const saleRows = await db.getAllAsync<{ method: string; sold_at: string; total: number }>(
+    "SELECT method, sold_at, quantity * price_each AS total FROM sales WHERE method IN ('gcash', 'maya') AND sold_at >= ?",
+    [oldest]
+  );
+  const paymentRows = await db.getAllAsync<{ method: string; paid_at: string; amount: number }>(
+    "SELECT method, paid_at, amount FROM utang_payments WHERE method IN ('gcash', 'maya') AND paid_at >= ?",
+    [oldest]
+  );
+
+  for (const row of rows) {
+    // Same arithmetic as before, but each wallet only adds the rows that
+    // belong to it and are newer than its own set_at.
+    let total = row.balance;
+    for (const service of serviceRows) {
+      if (service.wallet === row.wallet && service.done_at >= row.set_at) {
+        total = total + (service.change ?? 0);
+      }
+    }
+    if (row.wallet === "gcash" || row.wallet === "maya") {
+      for (const sale of saleRows) {
+        if (sale.method === row.wallet && sale.sold_at >= row.set_at) {
+          total = total + (sale.total ?? 0);
+        }
+      }
+      for (const payment of paymentRows) {
+        if (payment.method === row.wallet && payment.paid_at >= row.set_at) {
+          total = total + (payment.amount ?? 0);
+        }
+      }
+    }
+    result[row.wallet] = { balance: Math.round(total * 100) / 100, setAt: row.set_at, name: row.name };
+  }
+  return result;
+}
+
 export async function restockBoughtShopping(db: SQLiteDatabase): Promise<number> {
   const rows = await db.getAllAsync<{ product_id: number; quantity: number; price: number | null }>(
     `SELECT product_id, quantity, price FROM shopping_list
@@ -2085,8 +2771,10 @@ export type Receipt = {
   at: string; // local time, e.g. "2026-10-20 14:05:00"
   method: PaymentMethod;
   customerName: string | null; // put on this customer's utang (null = paid)
+  customerId: number | null; // the same customer's id (null = paid)
   total: number;
   pieces: number;
+  cashGiven: number | null; // cash handed over (null = not entered)
 };
 
 // One line on a receipt: the same product at the same price, added up
@@ -2136,7 +2824,65 @@ export async function changeReceiptMethod(db: SQLiteDatabase, receiptId: number,
   await db.withTransactionAsync(async () => {
     await db.runAsync("UPDATE receipts SET method = ? WHERE id = ?", method, receiptId);
     await db.runAsync("UPDATE sales SET method = ? WHERE receipt_id = ?", method, receiptId);
+    // Cash given only makes sense for cash
+    if (method !== "cash") {
+      await db.runAsync("UPDATE receipts SET cash_given = NULL WHERE id = ?", receiptId);
+    }
   });
+}
+
+// Save how much cash the customer gave (null = clear it, e.g. when the
+// payment is changed to GCash)
+export async function setReceiptCashGiven(db: SQLiteDatabase, receiptId: number, cashGiven: number | null) {
+  await db.runAsync("UPDATE receipts SET cash_given = ? WHERE id = ?", cashGiven, receiptId);
+}
+
+// The sukli numbers of ONE day, shown as two quiet lines under Cash sales.
+// Only for looking: it never changes the expected cash.
+export type DaySukliSummary = {
+  handedOver: number; // total cash the customers handed over (receipts that saved it)
+  sukliBack: number; // total sukli given back on those receipts
+  withCash: number; // N: cash receipts that saved how much the customer gave
+  cashReceipts: number; // M: all cash receipts of the day
+};
+
+// `day` is a local date like "2026-11-05" (same as getDayDrawerBreakdown)
+export async function getDaySukliSummary(db: SQLiteDatabase, day: string): Promise<DaySukliSummary> {
+  // One row per receipt: its total (from its sales) and the cash given.
+  // A voided receipt is deleted, so it is not here. A receipt put on
+  // utang (customer_id set) is not a cash sale, so it is skipped too.
+  const row = await db.getFirstAsync<{
+    handed: number | null;
+    sukli: number | null;
+    with_cash: number | null;
+    all_cash: number | null;
+  }>(
+    `SELECT SUM(cash_given) AS handed,
+            SUM(CASE WHEN cash_given IS NOT NULL AND cash_given > total
+                     THEN cash_given - total ELSE 0 END) AS sukli,
+            SUM(CASE WHEN cash_given IS NOT NULL THEN 1 ELSE 0 END) AS with_cash,
+            COUNT(*) AS all_cash
+     FROM (
+       SELECT receipts.cash_given AS cash_given,
+              SUM(sales.quantity * sales.price_each) AS total
+       FROM receipts
+       JOIN sales ON sales.receipt_id = receipts.id
+       WHERE receipts.method = 'cash'
+         AND receipts.customer_id IS NULL
+         AND date(receipts.created_at, 'localtime') = ?
+       GROUP BY receipts.id
+     )`,
+    day
+  );
+  if (row === null) {
+    return { handedOver: 0, sukliBack: 0, withCash: 0, cashReceipts: 0 };
+  }
+  return {
+    handedOver: Math.round((row.handed ?? 0) * 100) / 100,
+    sukliBack: Math.round((row.sukli ?? 0) * 100) / 100,
+    withCash: row.with_cash ?? 0,
+    cashReceipts: row.all_cash ?? 0,
+  };
 }
 
 // The receipts of the last `days` days, newest first, with their totals
@@ -2147,30 +2893,47 @@ export async function getReceipts(db: SQLiteDatabase, days: number): Promise<Rec
     at: string;
     method: string;
     customer_name: string | null;
+    customer_id: number | null;
     total: number;
     pieces: number;
+    cash_given: number | null;
   }>(
     `SELECT receipts.id, datetime(receipts.created_at, 'localtime') AS at,
-            receipts.method, customers.name AS customer_name,
+            receipts.method, customers.name AS customer_name, receipts.customer_id,
+            receipts.cash_given,
             SUM(sales.quantity * sales.price_each) AS total,
             SUM(sales.quantity) AS pieces
      FROM receipts
      JOIN sales ON sales.receipt_id = receipts.id
      LEFT JOIN customers ON customers.id = receipts.customer_id
-     WHERE date(receipts.created_at, 'localtime') >= date('now', 'localtime', ?)
+     WHERE receipts.created_at >= ?
      GROUP BY receipts.id
      ORDER BY receipts.id DESC
      LIMIT 300`,
-    periodStart(days)
+    periodStartUtc(days)
   );
   return rows.map((row) => ({
     id: row.id,
     at: row.at,
     method: toMethod(row.method),
     customerName: row.customer_name,
+    customerId: row.customer_id,
     total: Math.round(row.total * 100) / 100,
     pieces: row.pieces,
+    cashGiven: row.cash_given,
   }));
+}
+
+// One customer's balance: all utang minus all payments (below 0 = they paid
+// more than they owe, e.g. after a voided utang they had partly paid)
+export async function getCustomerBalance(db: SQLiteDatabase, customerId: number): Promise<number> {
+  const row = await db.getFirstAsync<{ balance: number }>(
+    `SELECT COALESCE((SELECT SUM(amount) FROM utang_entries WHERE customer_id = ?), 0)
+          - COALESCE((SELECT SUM(amount) FROM utang_payments WHERE customer_id = ?), 0) AS balance`,
+    customerId,
+    customerId
+  );
+  return row !== null ? Math.round(row.balance * 100) / 100 : 0;
 }
 
 // What's on one receipt
@@ -2210,4 +2973,327 @@ export async function voidReceipt(db: SQLiteDatabase, receiptId: number) {
     await db.runAsync("DELETE FROM utang_entries WHERE receipt_id = ?", receiptId);
     await db.runAsync("DELETE FROM receipts WHERE id = ?", receiptId);
   });
+}
+
+// ─── v15: reference photos for Snap to identify ─────────────────────
+
+// Snap to identify needs a few photos of each loose / no-barcode product,
+// taken in the store. Fewer than SNAP_MIN = "needs photos".
+export const SNAP_MIN = 3;
+export const SNAP_MAX = 5;
+
+export type SnapPhoto = {
+  id: number;
+  file: string; // file name in the photo folder (src/photos.ts)
+};
+
+// One product's reference photos that I took myself, oldest first
+// (learned ones are counted separately: countLearnedSnapPhotos)
+export async function getSnapPhotos(db: SQLiteDatabase, productId: number): Promise<SnapPhoto[]> {
+  return await db.getAllAsync<SnapPhoto>(
+    "SELECT id, file FROM snap_photos WHERE product_id = ? AND learned = 0 ORDER BY id",
+    productId
+  );
+}
+
+// The photos Snap kept after sales of this product, oldest first
+export async function getLearnedSnapPhotos(db: SQLiteDatabase, productId: number): Promise<SnapPhoto[]> {
+  return await db.getAllAsync<SnapPhoto>(
+    "SELECT id, file FROM snap_photos WHERE product_id = ? AND learned = 1 ORDER BY id",
+    productId
+  );
+}
+
+export async function countLearnedSnapPhotos(db: SQLiteDatabase, productId: number): Promise<number> {
+  const row = await db.getFirstAsync<{ count: number }>(
+    "SELECT COUNT(*) AS count FROM snap_photos WHERE product_id = ? AND learned = 1",
+    productId
+  );
+  return row !== null ? row.count : 0;
+}
+
+// Gives back the new photo's id (to save its embedding right after).
+// learned = true: Snap kept it after a sale (not taken by me).
+export async function addSnapPhoto(
+  db: SQLiteDatabase,
+  productId: number,
+  file: string,
+  learned: boolean = false
+): Promise<number> {
+  const result = await db.runAsync(
+    "INSERT INTO snap_photos (product_id, file, learned) VALUES (?, ?, ?)",
+    productId,
+    file,
+    learned ? 1 : 0
+  );
+  snapLibraryChanged();
+  return result.lastInsertRowId;
+}
+
+// Snap's habit tie-breaker: how many of each product were sold around this
+// hour (this hour, the one before and the one after) in the last 30 days.
+// { 12: 30, 15: 4 }. Products with none are not in it.
+export async function getSalesAroundThisHour(db: SQLiteDatabase): Promise<Record<number, number>> {
+  const hour = new Date().getHours(); // 0-23, phone time
+  const rows = await db.getAllAsync<{ product_id: number; count: number }>(
+    `SELECT product_id, SUM(quantity) AS count FROM sales
+     WHERE sold_at >= datetime('now', '-30 days')
+       AND CAST(strftime('%H', sold_at, 'localtime') AS INTEGER) BETWEEN ? AND ?
+     GROUP BY product_id`,
+    hour - 1,
+    hour + 1
+  );
+  const counts: Record<number, number> = {};
+  for (const row of rows) {
+    counts[row.product_id] = row.count;
+  }
+  return counts;
+}
+
+// Save a photo's embedding (bytes from embeddingToBytes in src/snap.ts)
+export async function setSnapEmbedding(db: SQLiteDatabase, id: number, bytes: Uint8Array) {
+  await db.runAsync("UPDATE snap_photos SET embedding = ? WHERE id = ?", bytes, id);
+}
+
+// Every Snap photo of products still in use, with its saved embedding
+// (null = not read by the model yet). For the Snap button.
+export type SnapPhotoForMatching = {
+  id: number;
+  productId: number;
+  file: string;
+  learned: number; // 1 = Snap kept it after a sale, 0 = taken by the owner (SQLite has no booleans)
+  embedding: Uint8Array | null; // SQLite gives a BLOB back as bytes
+};
+
+export async function getSnapPhotosForMatching(db: SQLiteDatabase): Promise<SnapPhotoForMatching[]> {
+  return await db.getAllAsync<SnapPhotoForMatching>(
+    `SELECT snap_photos.id AS id, snap_photos.product_id AS productId,
+            snap_photos.file AS file, snap_photos.learned AS learned,
+            snap_photos.embedding AS embedding
+     FROM snap_photos
+     JOIN products ON products.id = snap_photos.product_id
+     WHERE products.archived = 0`
+  );
+}
+
+// A cheap "fingerprint" of what Snap compares with: how many Snap photos of
+// products in use (and the newest id), and the same for "Not an item" photos.
+// No BLOBs are read, so it is quick. Snap asks now and then (every few
+// seconds, not every frame) to notice a change nobody announced.
+export async function getSnapLibrarySignature(db: SQLiteDatabase): Promise<string> {
+  const photos = await db.getFirstAsync<{ count: number; newest: number | null }>(
+    `SELECT COUNT(*) AS count, MAX(snap_photos.id) AS newest
+     FROM snap_photos
+     JOIN products ON products.id = snap_photos.product_id
+     WHERE products.archived = 0`
+  );
+  const nothing = await db.getFirstAsync<{ count: number; newest: number | null }>(
+    "SELECT COUNT(*) AS count, MAX(id) AS newest FROM snap_nothing"
+  );
+  return (
+    (photos?.count ?? 0) + "/" + (photos?.newest ?? 0) + "/" + (nothing?.count ?? 0) + "/" + (nothing?.newest ?? 0)
+  );
+}
+
+// ─── "Not an item" photos (snap_nothing) ────────────────────────────
+
+export type NothingPhoto = {
+  id: number;
+  file: string;
+  embedding: Uint8Array | null; // null = not read by the model yet
+};
+
+export async function getNothingPhotos(db: SQLiteDatabase): Promise<NothingPhoto[]> {
+  return await db.getAllAsync<NothingPhoto>("SELECT id, file, embedding FROM snap_nothing ORDER BY id");
+}
+
+// How many "Not an item" photos there are (only counts them, so it's quick)
+export async function countNothingPhotos(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ count: number }>("SELECT COUNT(*) AS count FROM snap_nothing");
+  if (row === null) {
+    return 0;
+  }
+  return row.count;
+}
+
+// Gives back the new photo's id
+export async function addNothingPhoto(db: SQLiteDatabase, file: string): Promise<number> {
+  const result = await db.runAsync("INSERT INTO snap_nothing (file) VALUES (?)", file);
+  snapLibraryChanged();
+  return result.lastInsertRowId;
+}
+
+export async function setNothingEmbedding(db: SQLiteDatabase, id: number, bytes: Uint8Array) {
+  await db.runAsync("UPDATE snap_nothing SET embedding = ? WHERE id = ?", bytes, id);
+}
+
+// ─── Snap's right picks per product (snap_trust) ────────────────────
+
+// { 12: 10, 15: 3 }: right picks in a row. Products with none are not in it.
+export async function getAllSnapTrust(db: SQLiteDatabase): Promise<Record<number, number>> {
+  const rows = await db.getAllAsync<{ product_id: number; right_picks: number }>(
+    "SELECT product_id, right_picks FROM snap_trust"
+  );
+  const trust: Record<number, number> = {};
+  for (const row of rows) {
+    trust[row.product_id] = row.right_picks;
+  }
+  return trust;
+}
+
+export async function getSnapTrust(db: SQLiteDatabase, productId: number): Promise<number> {
+  const row = await db.getFirstAsync<{ right_picks: number }>(
+    "SELECT right_picks FROM snap_trust WHERE product_id = ?",
+    productId
+  );
+  return row !== null ? row.right_picks : 0;
+}
+
+// Add the row, or change it if the product already has one
+// (ON CONFLICT ... DO UPDATE = SQLite's "insert or update")
+export async function setSnapTrust(db: SQLiteDatabase, productId: number, rightPicks: number) {
+  await db.runAsync(
+    `INSERT INTO snap_trust (product_id, right_picks) VALUES (?, ?)
+     ON CONFLICT(product_id) DO UPDATE SET right_picks = excluded.right_picks`,
+    productId,
+    rightPicks
+  );
+}
+
+// Removes the row only. The file stays, so Undo can put the row back.
+export async function deleteNothingPhoto(db: SQLiteDatabase, id: number) {
+  await db.runAsync("DELETE FROM snap_nothing WHERE id = ?", id);
+  snapLibraryChanged();
+}
+
+// Removes the row only. The file stays, so Undo can put the row back.
+export async function deleteSnapPhoto(db: SQLiteDatabase, id: number) {
+  await db.runAsync("DELETE FROM snap_photos WHERE id = ?", id);
+  snapLibraryChanged();
+}
+
+// How many reference photos each product has: { 12: 3, 15: 1 }.
+// Products with none are not in it (read them as 0).
+export async function getSnapPhotoCounts(db: SQLiteDatabase): Promise<Record<number, number>> {
+  const rows = await db.getAllAsync<{ product_id: number; count: number }>(
+    "SELECT product_id, COUNT(*) AS count FROM snap_photos GROUP BY product_id"
+  );
+  const counts: Record<number, number> = {};
+  for (const row of rows) {
+    counts[row.product_id] = row.count;
+  }
+  return counts;
+}
+
+// Every Snap photo of products still in use, with the product's name
+// (Snap test screen, and later the Snap button)
+export type SnapPhotoWithProduct = {
+  id: number;
+  productId: number;
+  productName: string;
+  file: string;
+  learned: number; // 1 = Snap kept it after a sale, 0 = taken by the owner
+};
+
+export async function getAllSnapPhotos(db: SQLiteDatabase): Promise<SnapPhotoWithProduct[]> {
+  return await db.getAllAsync<SnapPhotoWithProduct>(
+    `SELECT snap_photos.id AS id, snap_photos.product_id AS productId, products.name AS productName,
+            snap_photos.file AS file, snap_photos.learned AS learned
+     FROM snap_photos
+     JOIN products ON products.id = snap_photos.product_id
+     WHERE products.archived = 0
+     ORDER BY products.name, snap_photos.id`
+  );
+}
+
+// ─── Speed test (Sarry Dev only): a real-size store ─────────────────
+
+// Test products carry this in other_names, so they can be found and removed
+export const TEST_PRODUCT_MARK = "speed-test-item";
+
+// Adds `count` products like a real store has (prices, stock, categories),
+// each with a few sales spread over the last 30 days (never today, so
+// today's money stays real). One transaction: all or nothing, and fast.
+export async function addTestProducts(db: SQLiteDatabase, count: number) {
+  await db.withTransactionAsync(async () => {
+    for (let i = 1; i <= count; i++) {
+      const price = 5 + (i % 40) * 2.5; // ₱5 to ₱102.50
+      const result = await db.runAsync(
+        "INSERT INTO products (name, price, stock, low_stock_level, barcode, track_stock, photo, cost, category, other_names) VALUES (?, ?, ?, ?, NULL, 1, NULL, ?, ?, ?)",
+        `Test item ${String(i).padStart(3, "0")}`,
+        price,
+        i % 25, // some sold out, some low
+        5,
+        Math.round(price * 0.8 * 100) / 100,
+        DEFAULT_CATEGORIES[i % DEFAULT_CATEGORIES.length],
+        TEST_PRODUCT_MARK
+      );
+      const productId = result.lastInsertRowId;
+      for (let s = 0; s < 4; s++) {
+        const daysBack = 1 + ((i + s * 7) % 30);
+        await db.runAsync(
+          "INSERT INTO sales (product_id, quantity, price_each, cost_each, sold_at) VALUES (?, ?, ?, ?, datetime('now', ?))",
+          productId,
+          1 + (s % 3),
+          price,
+          Math.round(price * 0.8 * 100) / 100,
+          `-${daysBack} days`
+        );
+      }
+    }
+  });
+}
+
+// How many test products there are now
+export async function countTestProducts(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM products WHERE other_names = ?",
+    TEST_PRODUCT_MARK
+  );
+  return row !== null ? row.n : 0;
+}
+
+// Removes the test products and everything that points to them (their
+// sales, restocks, counts, list rows, Snap photos and trust)
+export async function removeTestProducts(db: SQLiteDatabase) {
+  const ids = "SELECT id FROM products WHERE other_names = ?";
+  await db.withTransactionAsync(async () => {
+    for (const table of [
+      "sales",
+      "restocks",
+      "stock_counts",
+      "shopping_list",
+      "shopping_trip_items",
+      "snap_photos",
+      "snap_trust",
+    ]) {
+      await db.runAsync(`DELETE FROM ${table} WHERE product_id IN (${ids})`, TEST_PRODUCT_MARK);
+    }
+    await db.runAsync("DELETE FROM products WHERE other_names = ?", TEST_PRODUCT_MARK);
+  });
+  snapLibraryChanged();
+}
+
+// Read several settings in ONE query. Keys never saved are simply missing
+// from the result (so the caller's default still applies).
+export async function getSettings(
+  db: SQLiteDatabase,
+  keys: string[]
+): Promise<Record<string, string>> {
+  const result: Record<string, string> = {};
+  if (keys.length === 0) {
+    return result;
+  }
+  // One "?" per key: "?, ?, ?"
+  const marks = keys.map(() => "?").join(", ");
+  const rows = await db.getAllAsync<{ key: string; value: string | null }>(
+    `SELECT key, value FROM settings WHERE key IN (${marks})`,
+    keys
+  );
+  for (const row of rows) {
+    if (row.value !== null) {
+      result[row.key] = row.value;
+    }
+  }
+  return result;
 }

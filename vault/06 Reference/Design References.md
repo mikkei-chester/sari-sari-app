@@ -30,3 +30,57 @@ updated: 2026-10-20
 - Light: canvas `#F8F5EF`, card `#FFFFFF`, border `#E8E5DD`, text `#191C1B`, secondary `#5E6360`; tints green `#E8F5EE`, purple `#F3EAFD`, yellow `#FEF8EC`, red `#FDEBEB`, blue `#EBF3FD`.
 - Dark: canvas `#1B1E1D`, card `#262A28`, border `#343A37`, text `#F0F4F1`, secondary `#9EA5A1`; green `#2FA067`, purple `#A86CE4`, yellow `#F8C863`, red `#E55B5B`, blue `#478DF2`.
 - Weights: 400 body, 600 labels / buttons / chips, 700 only titles + money. Cards radius 16–18 + 1px border + shadow `0 2 8 rgba(25,28,27,.04)`. Icon tiles 48–56px, radius 12–16. Touch ≥ 48px.
+
+- 2026-10-29 · Mikkei · screenshots of Edit Product (Egg + 5 Snap photos), Counter Mode (resting ✓ + live camera), Scan to sell (Tissue, Egg) · asked to fix icon inconsistencies and spacing → [[Scan screens polish 2026-10-29]]
+
+## Website references (2026-10-29, screenshots in `design/references/website/`, look only)
+Desktop (1280) + phone (390) full-page screenshots, taken with Playwright for [[Website]]. Never copy their text, logos or pictures.
+| Site | Worth borrowing |
+|---|---|
+| Loyverse (`loyverse-*`) | Feature rows that alternate picture / text, each with a short ✓ list and one "Explore" link; hero on a soft green block with the product beside the headline |
+| Utak POS (`utak-*`) | Filipino trust row right under the hero button (BIR accredited, after-sales support, price); Taglish one-liners |
+| GCash (`gcash-*`) | "Scan to download" QR next to the hero on desktop: a laptop visitor installs on the phone in one step; big-number proof tiles |
+| Maya (`maya-*`) | 4 icon + one-word features in a row right after the hero; a closing "Get the app" band at the bottom |
+| GrowSari (`growsari-*`) | Closest audience (sari-sari owners): the cartoon tindera is the brand, "Super Tindera" pride, store-owner testimonials. Too busy and orange-heavy to copy |
+| Square POS (`square-pos-*`) | Calm: big headline, lots of white space, rows divided by thin lines with "Learn more +" |
+
+## From Mikkei: website references (2026-10-30, `design/references/website/from-mikkei/`)
+| File | What we took |
+|---|---|
+| `reference-1.webp` Curely (full app landing page) | Floating info cards around the hero phone, bento feature grid (tall colored card with a phone in the middle), closing download band with a QR, fuller footer with columns. Skipped: pricing, stock-photo testimonials |
+| `reference-2.webp` Fluxor (sky, clouds, paper planes) | Illustrated world + grain texture → drawn sun / clouds / moon in the day story, paper grain on the store front |
+| `reference-3.webp` Elara (editorial) | Slightly tilted phone overlapping cards |
+| `reference-4.webp` Banky (dark fintech) | Big type, one phone at an angle. Skipped: dark purple mood, "+12K users" style made-up numbers |
+Mikkei picked all four ideas + slight phone tilt; no reviews until there are real ones → [[Website references round 2]]
+- 2026-10-30 · Stitch · project "Sarry App Marketing Site" (desktop + mobile from [[Stitch prompt - website]]) · took the day cards, 4 promise cards, 3 step cards, FAQ cards, 2 x 2 "easy" grid; skipped its made-up numbers and Taglish (for now) → [[Website ideas from Stitch]]
+
+## Web research (2026-10-30, 30-minute pass, patterns only, nothing copied)
+- Duolingo shape language (blog.duolingo.com/shape-language-duolingos-art-style): few bold rounded shapes, clear silhouettes, exaggeration, space around art, illustrations that tell a small story. Used for the Sarry-style sky.
+- Headspace (blakecrosley.com/guides/design/headspace): warm off-white instead of pure white, color-tinted shadows, big color blocks, characters always doing something. Used: warm page color, tinted shadows, colored sections.
+- App landing pages (applaunchflow.com/blog/mobile-app-landing-page-examples-2026): one primary action, screens as an ordered story, proof only if verifiable; with no reviews, use workflow demos and a clear maker identity. Used: Made behind a real counter card.
+- Conversion examples (klientboost.com/cro/mobile-app-landing-page): repeat the CTA near the end, desktop QR (Cash App) once a link exists. Used: phone bottom button; QR waits for the download link.
+- Round 2 (same day): budget Android + slow data (odphp.health.gov digital deserts; simonwillison.net web performance budgets): load only what shows first, test on cheap phones. Used: trimmed first load ~800 KB -> ~510 KB.
+- Share previews (developers.facebook.com sharing images): 1200 x 630, og:image width/height tags, full https address once online. Used: images/share.jpg + og tags (scripts/make-share-image.py).
+- Carousels (smashingmagazine.com carousel UX; baymard.com carousel on mobile): manual control, swipe on touch, arrow keys, labeled buttons, no autoplay. Used: swipe + arrow keys on the feature fan.
+- GCash / Maya: no homepage teardown found, only app case studies (theuxda.com); takeaway is to stay with patterns people already know, so nothing new was added.
+- Mikkei's SVGator Sarry moves (`assets/sarry-animations/sarry-svgator.zip`, 2026-10-30): eight small moves of her real model, now the website's only Sarry animations. Mikkei asked for less whitespace, fewer repeated patterns and better shelf products in the same message.
+
+## 2026-10-31: phone screenshots from Mikkei
+56 screenshots of nearly every screen (kept out of Git in `sarry_pics/`: they show the QR and store data). Asked for: consistent icons, faster Close, a soft press on main buttons, optimistic updates. Findings: [[UX audit 2026-10-31]] round 4.
+
+## 2026-11-02: references 9 and 10 (`reference/new-reference-9.webp`, `-10.webp`)
+Mikkei asked whether Sarry should go "iOS style" because screens feel cluttered for store owners.
+- 9 (mood app): a 7-day row of round day pills over the month as a grid of filled circles; one warm sentence as the headline. Use for the streak page (dots only, no faces: [[Sarry is the only character]] rule).
+- 10 (finance app): ONE big number per screen with smaller decimals, quick-amount chips (₱20 / ₱100 / Max), grouped rows in one card, a short segmented switch. Use for the product screen and selling by peso.
+- Decision: iOS principles, not the iOS look. See the dev log [[2026-11-02]].
+
+## 2026-11-03: phone screenshots from Mikkei
+- Home: Fast Sell tile stuck under Low stock → [[Fast Sell tile stuck lower than its row]]. The grey gear on the money card is Expo Go's own button.
+- Add Product step 3: categories should be easy to search → [[Category picker - search and wrap]].
+- 2026-11-03: UI Motion Prompts (https://nameless-water-00e7.z66nry86gf.workers.dev/), Mikkei: "pick what effects would be best". Used: Check Draw, Sliding Thumb, Key Ripple → [[Button effects - ripple and success morph]].
+
+## 2026-11-04: a motion-library prompt + free motion resources
+Mikkei pasted a prompt for a home-made animation library (tab bar variants, loaders, done states, inputs, controls) and a list of free sources: Reanimated + Moti, @gorhom/animated-tabbar, react-native-curved-bottom-bar, Lottie / LottieFiles, Rive, Mobbin, Dribbble. Didn't buy the UI Motion Prompts pack. Liked: the variety of tab bar and loader ideas. Built our own in Sarry's rules → [[Motion lab - own effects with Sarry's motion rules]].
+
+## 2026-11-06: wallet cards (GCash, Maya, Globe, Smart, DITO)
+Mikkei used Manus to recreate the compact direction D of the "Sarry wallet cards" canvas (`assets/stuff/index.html`) and sent light + dark screenshots. Liked: the compact cards, a color per wallet. Disliked: the repeated "Set balance" button ("sitting menacingly"), and SIM providers that are not set showing at all. Wanted: Sarry's own design to be uniform, own icons in Sarry style, and the whole screen scrollable. Decisions: [[Wallet look - Sarry list rows and own icons, not company logos]], [[Load balance per SIM provider]].

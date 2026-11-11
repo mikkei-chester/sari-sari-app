@@ -1,12 +1,14 @@
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { popIn } from "@/motion";
 
 import Button from "@/components/Button";
-import Icon from "@/components/Icon";
+import CheckDraw from "@/components/CheckDraw";
 import Mascot from "@/components/Mascot";
 import Money from "@/components/Money";
 import ProgressBar from "@/components/ProgressBar";
+import RippleRing from "@/components/RippleRing";
 import Sheet from "@/components/Sheet";
 import { fonts, formatPeso } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -49,13 +51,19 @@ export default function BayadReceipt(props: BayadReceiptProps) {
             {/* The ✓ pops in (Reanimated skips it when the phone asks for less motion) */}
             {fullyPaid ? (
               // All paid: Sarry celebrates (pops in)
-              <Animated.View entering={ZoomIn.springify().damping(10)}>
+              <Animated.View entering={popIn}>
                 <Mascot pose="celebrate" size={110} />
               </Animated.View>
             ) : (
-              <Animated.View entering={ZoomIn.springify().damping(10)} style={styles.check}>
-                <Icon name="check" size={28} color={colors.white} />
-              </Animated.View>
+              // Bayad saved: the sheet slides up (0.25 s), then the check draws
+              // itself and two purple rings (utang's color) ripple out
+              <View>
+                <RippleRing size={52} color={colors.purple} delayMs={260} style={styles.ripple} />
+                <RippleRing size={52} color={colors.purple} delayMs={420} style={styles.ripple} />
+                <Animated.View entering={popIn} style={styles.check}>
+                  <CheckDraw size={36} color={colors.white} ring={false} delayMs={250} />
+                </Animated.View>
+              </View>
             )}
             <Text style={styles.name}>{props.customerName}</Text>
             <Text style={styles.time}>{info.time}</Text>
@@ -80,7 +88,8 @@ export default function BayadReceipt(props: BayadReceiptProps) {
           ) : (
             <View style={styles.line}>
               <Text style={styles.leftLabel}>{t("bayadReceipt.stillOwes")}</Text>
-              <Money value={info.after} size={24} color={colors.purple} />
+              {/* Counts DOWN from what they owed to what's left */}
+              <Money value={info.after} from={info.before} delayMs={250} countUp size={24} color={colors.purple} />
             </View>
           )}
 
@@ -92,7 +101,7 @@ export default function BayadReceipt(props: BayadReceiptProps) {
           <View style={styles.buttons}>
             <Button
               title={t("bayadReceipt.share")}
-              icon="share-social-outline"
+              mIcon="share"
               color="green"
               outline
               style={styles.flex1}
@@ -130,6 +139,11 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       marginBottom: 14,
     },
+    ripple: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+    },
     check: {
       width: 52,
       height: 52,
@@ -165,6 +179,7 @@ function makeStyles({ colors, font }: Theme) {
     value: {
       fontSize: font(15),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     divider: {

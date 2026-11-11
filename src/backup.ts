@@ -7,8 +7,10 @@ import * as Sharing from "expo-sharing";
 import { backupDatabaseAsync, deserializeDatabaseAsync, SQLiteDatabase } from "expo-sqlite";
 
 import { localDateText } from "@/dates";
-import { getSetting, setSetting, setUpDatabase } from "@/db";
+import i18n from "@/i18n";
+import { getSetting, setSetting, setUpDatabase, deleteAllProducts } from "@/db";
 import { readPhotoBytes, savePhotoBytes } from "@/photos";
+import { forgetSnapMemory } from "@/snap";
 
 // Now as text for a file name, e.g. "2026-10-18-1430" (phone's own time zone).
 // The time is in it so two backups on the same day don't replace each other.
@@ -26,7 +28,15 @@ function nowText(): string {
 
 // The whole backup (database + photos + a label) as bytes, ready to be
 // written to a file. Used by "Back up now" AND the daily automatic copy.
-async function makeBackupBytes(db: SQLiteDatabase): Promise<Uint8Array> {
+// Options: photoBudgetBytes = the most photo bytes to put in. Leave it out
+// (manual "Back up now") to keep EVERY photo. Gives back the file's bytes and
+// how many photos were left out because of the budget.
+async function makeBackupBytes(
+  db: SQLiteDatabase,
+  options: { photoBudgetBytes?: number } = {}
+): Promise<{ bytes: Uint8Array; skippedPhotos: number }> {
+  let photoBytesTotal = 0; // running total of photo bytes added so far
+  let skippedPhotos = 0;
   // 1. Get the whole database as bytes (a Uint8Array = a list of numbers 0–255).
   //    This includes changes SQLite hasn't moved into the main file yet.
   const dbBytes = await db.serializeAsync();
@@ -41,10 +51,15 @@ async function makeBackupBytes(db: SQLiteDatabase): Promise<Uint8Array> {
     await copy.execAsync(
       "CREATE TABLE backup_photos (name TEXT PRIMARY KEY, data BLOB NOT NULL)"
     );
-    // Photos that a product still uses + my GCash/Maya QR pictures (settings).
+    // Photos that a product still uses + Snap reference photos + my GCash/Maya
+    // QR pictures (settings).
     // UNION (without ALL) also removes any name that appears twice.
     const rows = await copy.getAllAsync<{ photo: string }>(
       `SELECT photo FROM products WHERE photo IS NOT NULL
+       UNION
+       SELECT file AS photo FROM snap_photos
+       UNION
+       SELECT file AS photo FROM snap_nothing
        UNION
        SELECT value AS photo FROM settings
        WHERE key IN ('qr_gcash', 'qr_maya') AND value IS NOT NULL`
@@ -52,6 +67,15 @@ async function makeBackupBytes(db: SQLiteDatabase): Promise<Uint8Array> {
     for (const row of rows) {
       const photoBytes = await readPhotoBytes(row.photo);
       if (photoBytes !== null) {
+        // Over the budget? Leave this photo out (a smaller one later may still fit).
+        if (
+          options.photoBudgetBytes !== undefined &&
+          photoBytesTotal + photoBytes.length > options.photoBudgetBytes
+        ) {
+          skippedPhotos += 1;
+          continue;
+        }
+        photoBytesTotal += photoBytes.length;
         await copy.runAsync(
           "INSERT INTO backup_photos (name, data) VALUES (?, ?)",
           row.photo,
@@ -88,7 +112,7 @@ async function makeBackupBytes(db: SQLiteDatabase): Promise<Uint8Array> {
   } finally {
     await copy.closeAsync();
   }
-  return bytes;
+  return { bytes, skippedPhotos };
 }
 
 export async function backUpDatabase(db: SQLiteDatabase) {
@@ -98,7 +122,8 @@ export async function backUpDatabase(db: SQLiteDatabase) {
     throw new Error("Sharing isn't available on this phone.");
   }
 
-  const bytes = await makeBackupBytes(db);
+  // No budget: the manual backup keeps every photo
+  const { bytes } = await makeBackupBytes(db);
 
   // 2. Save the bytes as a file in the app's cache folder (a temporary place).
   const file = new File(Paths.cache, `sarry-backup-${nowText()}.db`);
@@ -109,14 +134,32 @@ export async function backUpDatabase(db: SQLiteDatabase) {
   file.write(bytes);
 
   // 3. Open the share menu with that file.
-  await Sharing.shareAsync(file.uri, {
-    dialogTitle: "Save the backup somewhere safe",
-    mimeType: "application/octet-stream", // "just a file", for Android
-  });
+  try {
+    await Sharing.shareAsync(file.uri, {
+      dialogTitle: i18n.t("backupScreen.shareTitle"),
+      mimeType: "application/octet-stream", // "just a file", for Android
+    });
+  } finally {
+    // The cache copy has every customer name, phone and utang amount, so
+    // delete it once the share menu closes (success or not). A failed
+    // delete must never break the share, so it has its own try/catch.
+    try {
+      if (file.exists) {
+        file.delete();
+      }
+    } catch {
+      // nothing we can do; the phone clears the cache folder eventually
+    }
+  }
 
-  // 4. Remember when, for "Last backup: 3 days ago".
-  //    (Android doesn't tell us if the share menu was cancelled, so this
-  //    means "the backup file was made and offered".)
+  // 4. "Last backup" is NOT set here: Android doesn't tell us if the share
+  //    menu was cancelled. The Backup screen asks "Did it save?" and calls
+  //    markBackupSaved only on Yes, so "backed up" means it left the phone.
+}
+
+// The owner said the backup reached a safe place (Drive, Messenger...):
+// remember when, for "Last backup: 3 days ago", the reminder and the setup guide
+export async function markBackupSaved(db: SQLiteDatabase) {
   await setSetting(db, "last_backup_at", new Date().toISOString());
 }
 
@@ -128,6 +171,10 @@ export async function backUpDatabase(db: SQLiteDatabase) {
 // Drive. (Uninstalling Sarry deletes this folder too.)
 
 const AUTO_KEEP = 7;
+
+// Most photo bytes an automatic copy may hold (40 MB). Phones with little
+// memory can freeze if every photo is loaded at once. Set to 0 to test the hint.
+const AUTO_PHOTO_BUDGET_BYTES = 40 * 1024 * 1024;
 
 function autoFolder(): Directory {
   return new Directory(Paths.document, "auto-backups");
@@ -174,9 +221,15 @@ export async function autoBackupIfDue(db: SQLiteDatabase): Promise<boolean> {
     return false; // already done today
   }
 
-  const bytes = await makeBackupBytes(db);
+  // The automatic copy holds everything in memory while it's built, so it
+  // only takes photos up to AUTO_PHOTO_BUDGET_BYTES.
+  const { bytes, skippedPhotos } = await makeBackupBytes(db, {
+    photoBudgetBytes: AUTO_PHOTO_BUDGET_BYTES,
+  });
   file.create();
   file.write(bytes);
+  // Remember how many photos were left out (0 = none), for a hint on the Backup screen
+  await setSetting(db, "auto_backup_photos_skipped", String(skippedPhotos));
 
   // Keep only the newest 7: delete the rest
   const all = listAutoBackups();
@@ -192,7 +245,7 @@ export async function autoBackupIfDue(db: SQLiteDatabase): Promise<boolean> {
 // (Google Drive, Messenger, Files…)
 export async function shareBackupFile(uri: string) {
   await Sharing.shareAsync(uri, {
-    dialogTitle: "Save the backup somewhere safe",
+    dialogTitle: i18n.t("backupScreen.shareTitle"),
     mimeType: "application/octet-stream",
   });
 }
@@ -288,7 +341,7 @@ export async function readBackupPreview(uri: string): Promise<BackupPreview> {
   }
 }
 
-// ─── Safety copy (undo a restore) ─────────────────────────────────────
+// ─── Safety copies (undo a restore, undo Start fresh) ─────────────────
 
 // Right before a restore, the app's current data is saved here, inside the
 // app's own folder (Paths.document is kept; Paths.cache can be cleared).
@@ -296,9 +349,51 @@ function safetyCopyFile(): File {
   return new File(Paths.document, "before-restore.db");
 }
 
+// Start fresh has its OWN safety copy. With one shared file, a restore right
+// after Start fresh (or the other way round) wrote over the other's undo.
+function startFreshCopyFile(): File {
+  return new File(Paths.document, "before-start-fresh.db");
+}
+
+// Save the app's current data as a safety copy (the restore one by default)
+async function saveSafetyCopy(db: SQLiteDatabase, safety: File = safetyCopyFile()) {
+  const currentBytes = await db.serializeAsync();
+  if (safety.exists) {
+    safety.delete();
+  }
+  safety.create();
+  safety.write(currentBytes);
+}
+
+// Start fresh: a safety copy first, so Undo on the Backup screen can bring it
+// all back, then everything made from products goes. The photo files stay on
+// the phone: the safety copy holds only the data, not the pictures.
+export async function deleteAllProductsSafely(db: SQLiteDatabase) {
+  await saveSafetyCopy(db, startFreshCopyFile());
+  await deleteAllProducts(db);
+  forgetSnapMemory(); // Snap keeps photo numbers in memory
+}
+
 // Is there a safety copy to go back to?
 export function hasUndoRestore(): boolean {
   return safetyCopyFile().exists;
+}
+
+// Is there a Start fresh copy to go back to?
+export function hasUndoStartFresh(): boolean {
+  return startFreshCopyFile().exists;
+}
+
+// Bring back the products from before Start fresh. It's a restore, so the
+// empty store goes into the restore safety copy ("Undo last restore" swaps
+// back). The Start fresh copy is then used up: deleted, so its button hides.
+export async function undoStartFresh(db: SQLiteDatabase) {
+  const file = startFreshCopyFile();
+  if (!file.exists) {
+    throw new Error("There's no earlier data to go back to.");
+  }
+  await restoreDatabase(db, file.uri);
+  file.delete();
 }
 
 // Go back to the data from before the last restore.
@@ -334,13 +429,7 @@ export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
     // 3a. Save the app's CURRENT data as the safety copy, so a wrong restore
     //     can be undone. (The file's bytes were already read in step 1, so
     //     this is safe even when undoing from this same file.)
-    const currentBytes = await db.serializeAsync();
-    const safety = safetyCopyFile();
-    if (safety.exists) {
-      safety.delete();
-    }
-    safety.create();
-    safety.write(currentBytes);
+    await saveSafetyCopy(db);
 
     // 3b. Put the photos back in the photo folder (older backups have no
     //     backup_photos table: then there's simply nothing to put back)
@@ -373,4 +462,7 @@ export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
 
   // 7. Put this phone's "last backup" time back (the copy brought the file's own)
   await setSetting(db, "last_backup_at", lastBackupAt);
+
+  // 8. Snap's memory still holds the old data's photos and right picks
+  forgetSnapMemory();
 }

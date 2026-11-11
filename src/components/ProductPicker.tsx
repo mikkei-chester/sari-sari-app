@@ -1,16 +1,21 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
+import Icon from "@/components/Icon";
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import SarrySays from "@/components/SarrySays";
-import { getAllProducts, Product } from "@/db";
-import { RestockPreset } from "@/packs";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import RepeatPressable from "@/components/RepeatPressable";
+import { getAllProducts, getLastRestockAmounts, getSetting, Product, setSetting } from "@/db";
+import { sarryAlert } from "@/dialog";
+import { packWord, RestockPreset } from "@/packs";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { productMatches } from "@/search";
+import { useQuickClose } from "@/useQuickClose";
 
 // One chosen product and how many (always in PIECES, also when restocking
 // by the pack: 2 cases of 24 → quantity 48)
@@ -31,6 +36,16 @@ type ProductPickerProps = {
   // Restock: products already picked when it opens (Low stock → Restock).
   // They're shown first. Without it the picker starts empty.
   preselect?: RestockPreset[];
+  // The color of its job: green for selling and restocking (default), purple for utang
+  accent?: "green" | "purple";
+};
+
+// Restocking a big delivery takes a while. The counts are kept here while
+// counting, so a closed app (a call, a dead battery) doesn't lose them.
+const RESTOCK_DRAFT_KEY = "restock_draft";
+type RestockDraft = {
+  quantities: Record<number, number>;
+  byPack: Record<number, boolean>;
 };
 
 // A popup to choose products and quantities, like a small shopping cart.
@@ -40,6 +55,10 @@ export default function ProductPicker(props: ProductPickerProps) {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
+  const accent = props.accent ?? "green";
+  const accentColor = accent === "purple" ? colors.purple : colors.green;
+  // Cancel hides the list first, so it goes at once (cancel() still does the real work)
+  const { shown: popupShown, close } = useQuickClose(props.visible, cancel);
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   // How many of each product: { productId: quantity }.
@@ -48,6 +67,11 @@ export default function ProductPicker(props: ProductPickerProps) {
   // Restocking: which products are counted in packs instead of pieces
   // ({ productId: true } = the − / + count cases)
   const [byPack, setByPack] = useState<Record<number, boolean>>({});
+  // Restocking: pieces each product got last time ({ productId: pieces })
+  const [lastAmounts, setLastAmounts] = useState<Record<number, number>>({});
+  // Restocking: false until an old draft was checked, so the fresh (empty)
+  // counts aren't written over it first
+  const draftReadyRef = useRef(false);
 
   // Each time the popup opens: load the products and start with an empty cart
   useEffect(() => {
@@ -64,15 +88,85 @@ export default function ProductPicker(props: ProductPickerProps) {
     }
     setQuantities(startQuantities);
     setByPack(startByPack);
+    draftReadyRef.current = false;
+    if (props.mode === "restock") {
+      offerDraft(startQuantities, startByPack);
+    }
     async function load() {
       try {
         setProducts(await getAllProducts(db));
+        if (props.mode === "restock") {
+          setLastAmounts(await getLastRestockAmounts(db));
+        }
       } catch (error) {
         console.log("Couldn't load products:", error);
       }
     }
     load();
   }, [props.visible]);
+
+  // Restocking: counts left from before the app closed? Ask to continue them.
+  async function offerDraft(startQuantities: Record<number, number>, startByPack: Record<number, boolean>) {
+    try {
+      const saved = await getSetting(db, RESTOCK_DRAFT_KEY);
+      if (saved !== null) {
+        const draft: RestockDraft = JSON.parse(saved);
+        // Object.values = the numbers in the object, without their keys
+        const counted = Object.values(draft.quantities).filter((count) => count > 0).length;
+        if (counted > 0) {
+          sarryAlert(
+            t("lowStock.draftTitle"),
+            t("lowStock.draftMessage", { count: counted }),
+            [
+              { text: t("form.draftStartOver"), style: "destructive", onPress: () => clearDraft() },
+              {
+                text: t("form.draftContinue"),
+                onPress: () => {
+                  // The old counts, plus anything this restock started with
+                  setQuantities({ ...draft.quantities, ...startQuantities });
+                  setByPack({ ...draft.byPack, ...startByPack });
+                  draftReadyRef.current = true;
+                },
+              },
+            ],
+            { cancelable: false }
+          );
+          return;
+        }
+      }
+    } catch (error) {
+      console.log("Couldn't read the restock draft:", error);
+    }
+    draftReadyRef.current = true;
+  }
+
+  function clearDraft() {
+    draftReadyRef.current = true;
+    setSetting(db, RESTOCK_DRAFT_KEY, null).catch((error) => console.log("Couldn't clear the restock draft:", error));
+  }
+
+  // Keep the counts while restocking, half a second after the last tap
+  useEffect(() => {
+    if (!props.visible || props.mode !== "restock" || !draftReadyRef.current) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      const anyCounted = Object.values(quantities).some((count) => count > 0);
+      const draft: RestockDraft = { quantities: quantities, byPack: byPack };
+      setSetting(db, RESTOCK_DRAFT_KEY, anyCounted ? JSON.stringify(draft) : null).catch((error) =>
+        console.log("Couldn't keep the restock draft:", error)
+      );
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [quantities, byPack]);
+
+  // Cancel and Confirm are the owner's own choice: the draft goes
+  function cancel() {
+    if (props.mode === "restock") {
+      clearDraft();
+    }
+    props.onCancel();
+  }
 
   // Is this product being counted in packs (restock only, and it has a pack)?
   function countsPacks(product: Product): boolean {
@@ -101,15 +195,59 @@ export default function ProductPicker(props: ProductPickerProps) {
   // { ...quantities } copies the old one, then one key gets the new number.
   const isRestock = props.mode === "restock";
 
+  // setQuantities((current) => ...) = "start from the NEWEST counts": holding
+  // + calls this many times before the screen redraws (RepeatPressable)
   function change(product: Product, by: number) {
-    let next = quantityOf(product) + by;
-    if (next < 0) {
-      next = 0;
+    setQuantities((current) => {
+      let next = (current[product.id] ?? 0) + by;
+      if (next < 0) {
+        next = 0;
+      }
+      if (!isRestock && product.trackStock && next > product.stock) {
+        next = product.stock; // can't take more than what's on the shelf
+      }
+      return { ...current, [product.id]: next };
+    });
+  }
+
+  // Restock chips: fewer − / + taps.
+  // "+1 case": count in cases and add one (from pieces, it starts at 1 case)
+  function addOnePack(product: Product) {
+    if (countsPacks(product)) {
+      change(product, 1);
+      return;
     }
-    if (!isRestock && product.trackStock && next > product.stock) {
-      next = product.stock; // can't take more than what's on the shelf
+    setByPack({ ...byPack, [product.id]: true });
+    setQuantities({ ...quantities, [product.id]: 1 });
+  }
+
+  // "Same as last time": last restock's pieces, shown in cases when they
+  // make whole cases (48 pcs with cases of 24 → 2 cases)
+  function applyLastAmount(product: Product, pieces: number) {
+    const size = product.packSize;
+    if (size !== null && size >= 2 && pieces % size === 0) {
+      setByPack({ ...byPack, [product.id]: true });
+      setQuantities({ ...quantities, [product.id]: pieces / size });
+      return;
     }
-    setQuantities({ ...quantities, [product.id]: next });
+    setByPack({ ...byPack, [product.id]: false });
+    setQuantities({ ...quantities, [product.id]: pieces });
+  }
+
+  // The words on the "Last: 2 box" chip: the same amount applyLastAmount
+  // will put in (whole cases when they fit, else pieces)
+  function lastLabel(product: Product, pieces: number): string {
+    const size = product.packSize;
+    if (product.packName !== null && size !== null && size >= 2 && pieces % size === 0) {
+      const count = pieces / size;
+      return t("lowStock.lastAmount", { count: count, unit: packWord(product.packName, count) });
+    }
+    return t("lowStock.lastAmount", { count: pieces, unit: "pcs" });
+  }
+
+  // Back to 0 in one tap (the − only takes off 1)
+  function clearCount(product: Product) {
+    setQuantities((current) => ({ ...current, [product.id]: 0 }));
   }
 
   // The products with a quantity above 0, and their total
@@ -128,13 +266,17 @@ export default function ProductPicker(props: ProductPickerProps) {
     if (isRestock && !p.trackStock) {
       return false; // loose items: nothing to restock
     }
-    return p.name.toLowerCase().includes(searchText);
+    return productMatches(p, searchText);
   });
   // Preselected products first (the ones the screen opened this for)
   const presetIds = (props.preselect ?? []).map((preset) => preset.productId);
   if (presetIds.length > 0) {
     shown.sort((a, b) => Number(presetIds.includes(b.id)) - Number(presetIds.includes(a.id)));
   }
+  // Restock: the search bar only shows once the list is long (more than 8
+  // products you can restock). The other pickers always show it.
+  const restockable = products.filter((p) => p.trackStock).length;
+  const showSearch = !isRestock || restockable > 8 || search !== "";
   // How many pieces in total (shown instead of pesos when restocking)
   let pieces = 0;
   for (const item of picked) {
@@ -142,22 +284,27 @@ export default function ProductPicker(props: ProductPickerProps) {
   }
 
   return (
-    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onCancel}>
-      <View style={styles.screen}>
+    <Modal visible={popupShown} animationType="none" onRequestClose={close}>
+      {/* Fades in quickly; Cancel closes it at once */}
+      <Animated.View entering={FadeIn.duration(120)} style={styles.screen}>
         <Text style={styles.title}>{props.title}</Text>
         {/* Restocking: Sarry carrying a box */}
-        {isRestock ? <SarrySays pose="restocking" size={52} text={t("sarrySays.restockHint")} /> : null}
+        {isRestock ? <SarrySays pose="restocking" size={44} text={t("sarrySays.restockHint")} /> : null}
 
-        <View style={styles.searchBar}>
-          <Ionicons name="search-outline" size={18} color={colors.textMuted} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search products…"
-            placeholderTextColor={colors.textMuted}
-            value={search}
-            onChangeText={setSearch}
-          />
-        </View>
+        {/* Restocking with only a few products: no search bar needed.
+            It stays if something is typed, so the text can be cleared. */}
+        {showSearch ? (
+          <View style={styles.searchBar}>
+            <Icon name="search" size={18} color={colors.textMuted} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder={t("essentials.search")}
+              placeholderTextColor={colors.textMuted}
+              value={search}
+              onChangeText={setSearch}
+            />
+          </View>
+        ) : null}
 
         <FlatList
           data={shown}
@@ -168,38 +315,55 @@ export default function ProductPicker(props: ProductPickerProps) {
             const quantity = quantityOf(item);
             const soldOut = !isRestock && item.trackStock && item.stock === 0;
             return (
-              <View style={[styles.row, quantity > 0 ? styles.rowPicked : null]}>
+              <View style={[styles.row, quantity > 0 ? [styles.rowPicked, { borderColor: accentColor }] : null]}>
                 <View style={styles.flex1}>
                   <Text style={styles.name} numberOfLines={1}>
                     {item.name}
                   </Text>
                   <Text style={styles.info}>
-                    {formatPeso(item.price)}
+                    {item.price > 0 ? formatPeso(item.price) : t("priceAsk.setPrice")}
                     {item.trackStock ? ` · ${item.stock} left` : " · loose"}
                   </Text>
-                  {/* Restocking a product with a pack: count pieces or packs */}
-                  {isRestock && item.packName !== null && item.packSize !== null ? (
+                  {/* Restocking: the quick chips (the pcs / box choice is under the count) */}
+                  {isRestock ? (
                     <View style={styles.unitRow}>
+                      {/* Quick chips: +1 case (or +10), Last: 2 box */}
                       <Pressable
-                        style={[styles.unitChip, !countsPacks(item) ? styles.unitChipOn : null]}
-                        onPress={() => (countsPacks(item) ? toggleUnit(item) : null)}
+                        style={({ pressed }) => [styles.quickChip, pressed ? styles.pressed : null]}
+                        onPress={() =>
+                          item.packName !== null && item.packSize !== null && item.packSize >= 2
+                            ? addOnePack(item)
+                            : change(item, countsPacks(item) ? 1 : 10)
+                        }
+                        hitSlop={8}
                         accessibilityRole="button"
-                        accessibilityState={{ selected: !countsPacks(item) }}
                       >
-                        <Text style={[styles.unitText, !countsPacks(item) ? styles.unitTextOn : null]}>pcs</Text>
-                      </Pressable>
-                      <Pressable
-                        style={[styles.unitChip, countsPacks(item) ? styles.unitChipOn : null]}
-                        onPress={() => (countsPacks(item) ? null : toggleUnit(item))}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: countsPacks(item) }}
-                      >
-                        <Text style={[styles.unitText, countsPacks(item) ? styles.unitTextOn : null]}>
-                          {item.packName} ({item.packSize})
+                        <Text style={styles.quickText}>
+                          {item.packName !== null && item.packSize !== null && item.packSize >= 2
+                            ? t("lowStock.plusPack", { pack: packWord(item.packName, 1) })
+                            : t("lowStock.plusTen")}
                         </Text>
                       </Pressable>
-                      {countsPacks(item) && quantity > 0 ? (
-                        <Text style={styles.unitPieces}>= {piecesFor(item, quantity)} pcs</Text>
+                      {lastAmounts[item.id] !== undefined ? (
+                        <Pressable
+                          style={({ pressed }) => [styles.quickChip, pressed ? styles.pressed : null]}
+                          onPress={() => applyLastAmount(item, lastAmounts[item.id])}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                        >
+                          <Text style={styles.quickText}>{lastLabel(item, lastAmounts[item.id])}</Text>
+                        </Pressable>
+                      ) : null}
+                      {/* Only while something is counted: one tap back to 0 */}
+                      {quantity > 0 ? (
+                        <Pressable
+                          onPress={() => clearCount(item)}
+                          hitSlop={10}
+                          accessibilityRole="button"
+                          accessibilityLabel={t("lowStock.clearCount")}
+                        >
+                          <Text style={styles.clearText}>{t("lowStock.clearCount")}</Text>
+                        </Pressable>
                       ) : null}
                     </View>
                   ) : null}
@@ -207,14 +371,61 @@ export default function ProductPicker(props: ProductPickerProps) {
                 {soldOut ? (
                   <Text style={styles.out}>out</Text>
                 ) : (
+                  <View style={styles.rightColumn}>
                   <View style={styles.stepper}>
-                    <Pressable style={styles.stepButton} onPress={() => change(item, -1)} hitSlop={6}>
-                      <Ionicons name="remove" size={20} color={colors.text} />
-                    </Pressable>
+                    {/* The same − / + as the rest of the app: grey less, green more */}
+                    {/* Hold − / + to keep counting (RepeatPressable) */}
+                    <RepeatPressable
+                      style={styles.stepButton}
+                      onStep={() => change(item, -1)}
+                      hitSlop={6}
+                      accessibilityLabel={t("home.less")}
+                    >
+                      {/* Dimmed at 0: nothing to take away (still there, same size) */}
+                      <View style={quantity === 0 ? styles.dimmed : null}>
+                        <Icon name="remove" size={20} color={colors.textSoft} />
+                      </View>
+                    </RepeatPressable>
                     <Text style={styles.quantity}>{quantity}</Text>
-                    <Pressable style={styles.stepButton} onPress={() => change(item, 1)} hitSlop={6}>
-                      <Ionicons name="add" size={20} color={colors.text} />
-                    </Pressable>
+                    <RepeatPressable
+                      style={[styles.stepButton, styles.stepPlus]}
+                      onStep={() => change(item, 1)}
+                      hitSlop={6}
+                      accessibilityLabel={t("home.more")}
+                    >
+                      <Icon name="add" size={20} color={colors.green} />
+                    </RepeatPressable>
+                  </View>
+                  {/* Restock, product with a pack: what is the count counting? */}
+                  {isRestock && item.packName !== null && item.packSize !== null ? (
+                    <>
+                      <View style={styles.unitSwitch}>
+                        <Pressable
+                          style={[styles.unitSegment, !countsPacks(item) ? styles.unitChipOn : null]}
+                          onPress={() => (countsPacks(item) ? toggleUnit(item) : null)}
+                          hitSlop={{ top: 8, bottom: 8 }}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: !countsPacks(item) }}
+                        >
+                          <Text style={[styles.unitText, !countsPacks(item) ? styles.unitTextOn : null]}>pcs</Text>
+                        </Pressable>
+                        <Pressable
+                          style={[styles.unitSegment, countsPacks(item) ? styles.unitChipOn : null]}
+                          onPress={() => (countsPacks(item) ? null : toggleUnit(item))}
+                          hitSlop={{ top: 8, bottom: 8 }}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: countsPacks(item) }}
+                        >
+                          <Text style={[styles.unitText, countsPacks(item) ? styles.unitTextOn : null]}>
+                            {item.packName} {item.packSize}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      {countsPacks(item) && quantity > 0 ? (
+                        <Text style={styles.unitPieces}>= {piecesFor(item, quantity)} pcs</Text>
+                      ) : null}
+                    </>
+                  ) : null}
                   </View>
                 )}
               </View>
@@ -227,19 +438,24 @@ export default function ProductPicker(props: ProductPickerProps) {
           <Text style={styles.footerText}>
             {picked.length} product{picked.length === 1 ? "" : "s"}
           </Text>
-          <Text style={styles.total}>{isRestock ? `+${pieces} pcs` : formatPeso(total)}</Text>
+          <Text style={[styles.total, { color: accentColor }]}>{isRestock ? `+${pieces} pcs` : formatPeso(total)}</Text>
         </View>
         <View style={styles.buttons}>
-          <Button title="Cancel" color="grey" outline style={styles.flex1} onPress={props.onCancel} />
+          <Button title={t("common.cancel")} color="grey" outline style={styles.flex1} onPress={close} />
           <Button
             title={props.confirmLabel}
-            color={isRestock ? "blue" : "purple"}
+            color={accent}
             disabled={picked.length === 0}
             style={styles.flex1}
-            onPress={() => props.onConfirm(picked)}
+            onPress={() => {
+              if (isRestock) {
+                clearDraft();
+              }
+              props.onConfirm(picked);
+            }}
           />
         </View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
@@ -255,7 +471,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     title: {
       fontSize: font(20),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
       marginBottom: 10,
     },
@@ -277,16 +493,10 @@ function makeStyles({ colors, font }: Theme) {
     },
     unitRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "center",
       gap: 6,
       marginTop: 6,
-    },
-    unitChip: {
-      paddingVertical: 3,
-      paddingHorizontal: 10,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     unitChipOn: {
       backgroundColor: colors.blue,
@@ -294,11 +504,51 @@ function makeStyles({ colors, font }: Theme) {
     },
     unitText: {
       fontSize: font(12),
-      fontWeight: "600",
+      fontFamily: fonts.label,
       color: colors.textSoft,
     },
     unitTextOn: {
       color: colors.white,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    dimmed: {
+      opacity: 0.35,
+    },
+    rightColumn: {
+      alignItems: "flex-end",
+      gap: 6,
+    },
+    // pcs | box: ONE joined switch (round chips are shortcuts, this is a choice)
+    unitSwitch: {
+      flexDirection: "row",
+      borderRadius: radius.small,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: "hidden",
+    },
+    unitSegment: {
+      paddingVertical: 4,
+      paddingHorizontal: 10,
+    },
+    clearText: {
+      marginLeft: "auto",
+      paddingHorizontal: 6,
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.textMuted,
+    },
+    quickChip: {
+      paddingVertical: 5,
+      paddingHorizontal: 10,
+      borderRadius: 999,
+      backgroundColor: colors.greenBg,
+    },
+    quickText: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.green,
     },
     unitPieces: {
       fontSize: font(12),
@@ -315,14 +565,13 @@ function makeStyles({ colors, font }: Theme) {
     },
     rowPicked: {
       borderWidth: 2,
-      borderColor: colors.purple,
     },
     flex1: {
       flex: 1,
     },
     name: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.bodySemibold,
       color: colors.text,
     },
     info: {
@@ -331,7 +580,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     out: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.red,
     },
     stepper: {
@@ -342,14 +591,17 @@ function makeStyles({ colors, font }: Theme) {
     stepButton: {
       width: 34,
       height: 34,
-      borderRadius: 17,
+      borderRadius: radius.small,
       backgroundColor: colors.greyBg,
       alignItems: "center",
       justifyContent: "center",
     },
+    stepPlus: {
+      backgroundColor: colors.greenBg,
+    },
     quantity: {
       fontSize: font(17),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.text,
       minWidth: 26,
       textAlign: "center",
@@ -368,8 +620,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     total: {
       fontSize: font(24),
-      fontWeight: "bold",
-      color: colors.purple,
+      fontFamily: fonts.money,
     },
     buttons: {
       flexDirection: "row",

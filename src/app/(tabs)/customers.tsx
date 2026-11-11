@@ -1,9 +1,10 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useScrollToTop } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { listFade } from "@/motion";
 
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -18,13 +19,13 @@ import ProgressBar from "@/components/ProgressBar";
 import { SarrySweeping, usePullRefresh } from "@/components/PullRefresh";
 import Sheet from "@/components/Sheet";
 import SwipeRow from "@/components/SwipeRow";
-import ScreenTip from "@/components/ScreenTip";
+import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { promiseDateLabel, promiseStatus } from "@/promise";
-import { daysOld, OLD_UTANG_DAYS, shortDate, smsLink } from "@/utang";
-import { sarryAlert } from "@/dialog";
+import { daysOld, OLD_UTANG_DAYS, payerBadge, shortDate, smsLink } from "@/utang";
+import { sarryAlert, sarryError } from "@/dialog";
 
 // Every customer gets their own avatar color, picked from their name
 function avatarColors(colors: Colors, name: string): { background: string; color: string } {
@@ -62,18 +63,31 @@ export default function CustomersScreen() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
+  // Tap the Utang tab again while on it = scroll back to the top
+  const listRef = useRef<FlatList<CustomerWithBalance>>(null);
+  useScrollToTop(listRef);
   const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
   const [search, setSearch] = useState("");
+  // true = reading the database failed: show "Couldn't load · Try again"
+  // instead of "No customers yet" (which would look like the utang is gone)
+  const [loadFailed, setLoadFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
+  // Sarry's first-time tip already says how reminders work, so the grey
+  // hint at the bottom waits until the tip is gone (true = tip on show)
+  const tipShowing = useTipShowing("utang");
   // The "New customer" sheet
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState("");
+  // No name typed: the box shakes and says why (no popup)
+  const [nameBad, setNameBad] = useState<{ message: string; count: number } | null>(null);
 
   async function loadCustomers() {
     try {
       setCustomers(await getCustomersWithBalance(db));
+      setLoadFailed(false);
     } catch (error) {
       console.log("Couldn't load customers:", error);
+      setLoadFailed(true);
     }
   }
 
@@ -90,7 +104,7 @@ export default function CustomersScreen() {
   async function handleAdd() {
     const cleanName = newName.trim();
     if (cleanName === "") {
-      sarryAlert(t("utang.missingName"), t("utang.missingNameMessage"));
+      setNameBad((before) => ({ message: t("utang.missingNameMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
     try {
@@ -116,7 +130,7 @@ export default function CustomersScreen() {
         await Share.share({ message: message });
       }
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -171,19 +185,22 @@ export default function CustomersScreen() {
       return a.name.localeCompare(b.name);
     });
 
-  function chip(key: Filter, label: string, tone: "purple" | "red" | "green") {
+  function chip(key: Filter, label: string, tone: "purple" | "red" | "green", empty: boolean = false) {
     const active = filter === key;
     const strong = tone === "red" ? colors.red : tone === "green" ? colors.green : colors.purple;
     const pale = tone === "red" ? colors.redBg : tone === "green" ? colors.greenBg : colors.purpleBg;
+    // A chip with nobody in it (Overdue 0) goes quiet grey, so red only
+    // shows up when something is really overdue. Still tappable.
+    const quiet = empty && !active;
     return (
       <Pressable
         key={key}
-        style={[styles.chip, { backgroundColor: active ? strong : pale }]}
+        style={[styles.chip, { backgroundColor: active ? strong : quiet ? colors.greyBg : pale }]}
         onPress={() => setFilter(key)}
         accessibilityRole="button"
         accessibilityState={{ selected: active }}
       >
-        <Text style={[styles.chipText, { color: active ? colors.white : strong }]}>{label}</Text>
+        <Text style={[styles.chipText, { color: active ? colors.white : quiet ? colors.textMuted : strong }]}>{label}</Text>
       </Pressable>
     );
   }
@@ -191,6 +208,9 @@ export default function CustomersScreen() {
   const header = (
     <View>
       <SarrySweeping visible={pull.refreshing} />
+      {/* Sarry's tip, the first time only. Inside the list, so it scrolls
+          away with the page (above the list it stayed put and covered it) */}
+      <ScreenTip id="utang" />
       {/* The purple card: total outside, how many owe, the overdue strip */}
       <Gradient tone="purple" style={styles.totalCard}>
         <View style={styles.circle} pointerEvents="none" />
@@ -235,31 +255,26 @@ export default function CustomersScreen() {
             </Pressable>
           ) : null}
         </View>
-        <Pressable
-          style={({ pressed }) => [styles.addButton, pressed ? styles.pressed : null]}
-          onPress={() => setAddOpen(true)}
-          hitSlop={4}
-          accessibilityRole="button"
-          accessibilityLabel={t("utang.newCustomer")}
-        >
-          <Icon name="person-add" size={font(18)} color={colors.white} />
-          <Text style={styles.addText}>{t("utang.newCustomer")}</Text>
-        </Pressable>
+        {/* (No "New customer" button here any more (Mikkei). To add someone:
+            search their name → "Add … as a customer" under the results) */}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-        {chip("all", t("utang.filterAll", { count: customers.length }), "purple")}
-        {chip("overdue", t("utang.filterOverdue", { count: overdueCount }), "red")}
-        {chip("paid", t("utang.filterPaid", { count: paidUpCount }), "green")}
-      </ScrollView>
+      {/* The filter chips only once there's someone to filter
+          (with nobody yet, "Overdue (0)" and "Paid up (0)" were just noise) */}
+      {customers.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          {chip("all", t("utang.filterAll", { count: customers.length }), "purple")}
+          {chip("overdue", t("utang.filterOverdue", { count: overdueCount }), "red", overdueCount === 0)}
+          {chip("paid", t("utang.filterPaid", { count: paidUpCount }), "green", paidUpCount === 0)}
+        </ScrollView>
+      ) : null}
     </View>
   );
 
   return (
     <View style={styles.screen}>
-      {/* Sarry's tip, the first time only */}
-      <ScreenTip id="utang" />
       <FlatList
+        ref={listRef}
         data={shown}
         keyExtractor={(item) => item.id.toString()}
         keyboardShouldPersistTaps="handled"
@@ -267,22 +282,48 @@ export default function CustomersScreen() {
         ListHeaderComponent={header}
         refreshControl={pull.control}
         ListFooterComponent={
-          peopleOwing > 0 ? (
+          peopleOwing > 0 && tipShowing === false ? (
             <View style={styles.hintRow}>
-              <Icon name="chat" size={font(16)} color={colors.textMuted} />
+              <SarryIcon name="remind" size={font(20)} />
               <Text style={styles.hintText}>{t("utang.remindHint")}</Text>
             </View>
           ) : null
         }
         ListEmptyComponent={
-          customers.length === 0 ? (
+          loadFailed && customers.length === 0 ? (
+            <EmptyState
+              icon="alert-circle-outline"
+              title={t("empty.loadFailedTitle")}
+              message={t("empty.loadFailedMessage")}
+              actionLabel={t("empty.tryAgain")}
+              onAction={loadCustomers}
+            />
+          ) : customers.length === 0 ? (
             <EmptyState
               mascot="listahan"
               icon="people-outline"
               title={t("utang.noCustomers")}
               message={t("utang.noCustomersMessage")}
-              actionLabel={t("utang.newCustomer")}
-              onAction={() => setAddOpen(true)}
+              actionLabel={t("utang.addFirstCustomer")}
+              actionColor="purple"
+              actionIcon="person-add"
+              onAction={() => {
+                setNewName(search.trim()); // a name typed in the search comes along
+                setAddOpen(true);
+              }}
+            />
+          ) : search.trim() !== "" ? (
+            // Searched a name that isn't there: add them, name filled in
+            <EmptyState
+              icon="search-outline"
+              title={t("utang.nobodyFound")}
+              actionColor="purple"
+              actionIcon="person-add"
+              actionLabel={t("utang.addAsCustomer", { name: search.trim() })}
+              onAction={() => {
+                setNewName(search.trim());
+                setAddOpen(true);
+              }}
             />
           ) : (
             <EmptyState icon="search-outline" title={t("utang.nobodyFound")} />
@@ -297,7 +338,7 @@ export default function CustomersScreen() {
 
           return (
             // Fade in one after another; the press-shrink is on the row inside
-            <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 35).duration(260)}>
+            <Animated.View entering={listFade(index)}>
               {/* Swipe right = quick Bayad, left = 💬 reminder (only when they owe) */}
               <SwipeRow
                 left={
@@ -336,19 +377,27 @@ export default function CustomersScreen() {
                       <Text style={[styles.name, styles.flex1]} numberOfLines={1}>
                         {item.name}
                       </Text>
+                      {/* How they pay (owner only): Good payer / Slow / Promise missed */}
+                      <PayerPill customer={item} />
                       {owes ? (
                         <Text style={styles.amount}>{formatPeso(item.balance)}</Text>
                       ) : (
                         <View style={styles.paidPill}>
                           <Icon name="check" size={font(12)} color={colors.green} />
-                          <Text style={styles.paidPillText}>{t("utang.paid")}</Text>
+                          {/* Below 0: they paid extra, so it says how much */}
+                          <Text style={styles.paidPillText}>
+                            {item.balance < 0 ? t("utang.creditShort", { amount: formatPeso(-item.balance) }) : t("utang.paid")}
+                          </Text>
                         </View>
                       )}
                     </View>
                     {owes && item.unpaidSince !== null ? (
                       <Text style={[styles.since, overdue ? styles.sinceOverdue : null]} numberOfLines={1}>
                         {overdue ? `${t("utang.overdueLabel")} · ` : ""}
-                        {t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
+                        {/* today / yesterday: "since yesterday" (a date would repeat it) */}
+                        {days <= 1
+                          ? t("utang.owingSinceRecent", { days: daysWords(days) })
+                          : t("utang.owingSince", { date: shortDate(item.unpaidSince), days: daysWords(days) })}
                       </Text>
                     ) : null}
                     {/* Promise to pay: "Promised Fri, Oct 25" (red when missed) */}
@@ -409,8 +458,14 @@ export default function CustomersScreen() {
           label={t("utang.name")}
           placeholder={t("utang.namePlaceholder")}
           value={newName}
-          onChangeText={setNewName}
+          onChangeText={(text) => {
+            setNewName(text);
+            setNameBad(null);
+          }}
+          shake={nameBad !== null ? nameBad.count : 0}
+          error={nameBad !== null ? nameBad.message : null}
           autoFocus
+          autoCapitalize="words" // "aling nena" → "Aling Nena"
           // The keyboard's Enter/Done key also saves
           onSubmitEditing={handleAdd}
           returnKeyType="done"
@@ -419,6 +474,27 @@ export default function CustomersScreen() {
         <Button title={t("utang.addCustomer")} mIcon="person-add" color="purple" size="big" onPress={handleAdd} />
       </Sheet>
     </View>
+  );
+}
+
+// A small label about how someone pays (see payerBadge in src/utang.ts)
+function PayerPill(props: { customer: CustomerWithBalance }) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  const badge = payerBadge(props.customer);
+  if (badge === null) {
+    return null;
+  }
+  const look = {
+    good: { text: t("utang.badgeGood"), color: colors.green, background: colors.greenBg },
+    slow: { text: t("utang.badgeSlow"), color: colors.orange, background: colors.yellowBg },
+    missed: { text: t("utang.badgeMissed"), color: colors.red, background: colors.redBg },
+  }[badge];
+  return (
+    <Text style={[styles.payerPill, { color: look.color, backgroundColor: look.background }]} numberOfLines={1}>
+      {look.text}
+    </Text>
   );
 }
 
@@ -500,7 +576,7 @@ function makeStyles({ colors, font }: Theme) {
       opacity: 0.8,
     },
 
-    // Search + new customer
+    // Search (adding a customer starts here too)
     toolsRow: {
       flexDirection: "row",
       gap: 8,
@@ -524,21 +600,6 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.body,
       color: colors.text,
     },
-    addButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      minHeight: 42, // grows with Large / Extra large text
-      paddingHorizontal: 12,
-      borderRadius: radius.medium,
-      backgroundColor: colors.purple,
-    },
-    addText: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.white,
-    },
-
     // Chips
     chipRow: {
       gap: 6,
@@ -595,6 +656,14 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 8,
     },
+    payerPill: {
+      fontSize: font(10),
+      fontFamily: fonts.label,
+      paddingVertical: 2,
+      paddingHorizontal: 7,
+      borderRadius: 999,
+      overflow: "hidden",
+    },
     name: {
       fontSize: font(14),
       fontFamily: fonts.bodySemibold,
@@ -603,6 +672,7 @@ function makeStyles({ colors, font }: Theme) {
     amount: {
       fontSize: font(15),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.purple,
     },
     paidPill: {
@@ -620,9 +690,9 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.green,
     },
     since: {
-      fontSize: font(11),
+      fontSize: font(12),
       fontFamily: fonts.body,
-      color: colors.textMuted,
+      color: colors.textSoft,
       marginTop: 1,
     },
     sinceOverdue: {
@@ -636,9 +706,9 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 6,
     },
     percent: {
-      fontSize: font(10),
+      fontSize: font(11),
       fontFamily: fonts.label,
-      color: colors.textMuted,
+      color: colors.textSoft,
     },
     remindButton: {
       width: 38,

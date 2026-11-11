@@ -1,17 +1,35 @@
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
 import Button from "@/components/Button";
+import ShimmerText from "@/components/motion/loaders/ShimmerText";
+import SnapResults from "@/components/SnapResults";
 import { getActiveProductByBarcode, getProductByBarcode, Product } from "@/db";
-import { cardShadow, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { scanOk } from "@/feedback";
+import { LiveScanner } from "@/liveCamera";
+import {
+  embedLiveFrame,
+  findTopForLook,
+  findTopSnapProducts,
+  LiveFrame,
+  prepareSnap,
+  SnapResult,
+  snapNeedsDevBuild,
+} from "@/snap";
+import { sarryAlert } from "@/dialog";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { waitForSaves } from "@/pendingSave";
 
 // This file is the route "/scan".
 // Scan a barcode → see which product it is, or add it as a new product.
+// Snap (the pill on the camera) finds an item without a barcode.
+// Uses the live camera when this build has it (Sarry Dev, real app), like
+// Scan to sell; Expo Go keeps the older BarcodeScanner.
 export default function ScanScreen() {
   const styles = useStyles(makeStyles);
   const db = useSQLiteContext();
@@ -22,6 +40,60 @@ export default function ScanScreen() {
   const [found, setFound] = useState<Product | null>(null);
   // The code belongs to a REMOVED product: its name, else ""
   const [removedName, setRemovedName] = useState("");
+  const { t } = useTranslation();
+  // Snap (the shutter on the camera): true while the model looks at the
+  // photo, then the best 3 products (null = sheet closed)
+  const [snapLooking, setSnapLooking] = useState(false);
+  const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
+
+  // Get Snap ready while the camera opens (no await)
+  useEffect(() => {
+    if (!snapNeedsDevBuild()) {
+      prepareSnap(db).catch(() => {});
+    }
+  }, []);
+
+  // Results from a Snap: the sheet, or "no photos yet"
+  function showSnapResult(result: SnapResult) {
+    if (result.choices.length === 0) {
+      sarryAlert(t("snapResults.failed"), t("snapResults.noPhotos"));
+    } else {
+      setSnapResult(result);
+    }
+  }
+
+  // The live camera sent a frame. Find has no hands-free Snap (it only
+  // opens items), so only the Snap pill's frame (manual) counts.
+  async function handleLiveFrame(frame: LiveFrame) {
+    if (!frame.manual || snapLooking || snapResult !== null) {
+      return;
+    }
+    setSnapLooking(true);
+    try {
+      const look = await embedLiveFrame(frame);
+      showSnapResult(await findTopForLook(db, look));
+    } catch (error) {
+      sarryAlert(t("snapResults.failed"), String(error));
+    }
+    setSnapLooking(false);
+  }
+
+  // The older camera took a photo for Snap
+  async function handleSnap(uri: string, size: { width: number; height: number }) {
+    setSnapLooking(true);
+    try {
+      showSnapResult(await findTopSnapProducts(db, uri, size));
+    } catch (error) {
+      sarryAlert(t("snapResults.failed"), String(error));
+    }
+    setSnapLooking(false);
+  }
+
+  // A product chosen after a Snap: open it
+  function openSnapPick(product: Product) {
+    setSnapResult(null);
+    router.push({ pathname: "/product/[id]", params: { id: product.id } });
+  }
 
   function handleScanned(code: string) {
     scanOk();
@@ -41,6 +113,8 @@ export default function ScanScreen() {
   // Find which product has this code
   async function lookUp(code: string) {
     try {
+      // A product just added may still be saving: wait, then look
+      await waitForSaves();
       const product = await getActiveProductByBarcode(db, code);
       setFound(product);
 
@@ -64,8 +138,16 @@ export default function ScanScreen() {
 
   // What to show under the camera, depending on what we found
   function renderResult() {
+    if (snapLooking) {
+      // The shimmer needs a box to measure, so it sits in a centered wrapper
+      return (
+        <View style={styles.lookingBox}>
+          <ShimmerText text={t("snapResults.looking")} style={styles.lookingText} />
+        </View>
+      );
+    }
     if (scannedCode === null) {
-      return <Text style={styles.message}>Point the camera at a barcode…</Text>;
+      return <Text style={styles.message}>{snapNeedsDevBuild() ? t("find.aim") : t("find.aimSnap")}</Text>;
     }
 
     // A known product: show it and offer to open it
@@ -76,17 +158,24 @@ export default function ScanScreen() {
           <Text style={styles.name}>{found.name}</Text>
           <Text style={styles.info}>
             {formatPeso(found.price)} ·{" "}
-            <Text style={isLow ? styles.low : undefined}>{found.stock} left</Text>
+            <Text style={isLow ? styles.low : undefined}>{t("find.stockLeft", { count: found.stock })}</Text>
           </Text>
           <View style={styles.buttons}>
             <Button
-              title="Open"
-              icon="open-outline"
+              title={t("find.open")}
+              mIcon="open-in-new"
               color="blue"
               style={styles.flex1}
               onPress={() => router.push({ pathname: "/product/[id]", params: { id: found.id } })}
             />
-            <Button title="Scan again" icon="scan-outline" color="grey" outline style={styles.flex1} onPress={scanAgain} />
+            <Button
+              title={t("find.scanAgain")}
+              cartoon="scan"
+              color="grey"
+              outline
+              style={styles.flex1}
+              onPress={scanAgain}
+            />
           </View>
         </>
       );
@@ -96,11 +185,8 @@ export default function ScanScreen() {
     if (removedName !== "") {
       return (
         <>
-          <Text style={styles.message}>
-            This barcode is on a removed product: "{removedName}". Bring it back from
-            More → Removed products.
-          </Text>
-          <Button title="Scan again" icon="scan-outline" color="grey" outline onPress={scanAgain} />
+          <Text style={styles.message}>{t("find.removed", { name: removedName })}</Text>
+          <Button title={t("find.scanAgain")} cartoon="scan" color="grey" outline onPress={scanAgain} />
         </>
       );
     }
@@ -108,16 +194,23 @@ export default function ScanScreen() {
     // Nobody has this code yet: offer to add it
     return (
       <>
-        <Text style={styles.message}>New barcode: {scannedCode}</Text>
+        <Text style={styles.message}>{t("find.newCode", { code: scannedCode })}</Text>
         <View style={styles.buttons}>
           <Button
-            title="Add product"
-            icon="add-circle-outline"
+            title={t("find.addProduct")}
+            cartoon="add-product"
             color="green"
             style={styles.flex1}
             onPress={() => router.push({ pathname: "/add", params: { barcode: scannedCode } })}
           />
-          <Button title="Scan again" icon="scan-outline" color="grey" outline style={styles.flex1} onPress={scanAgain} />
+          <Button
+            title={t("find.scanAgain")}
+            cartoon="scan"
+            color="grey"
+            outline
+            style={styles.flex1}
+            onPress={scanAgain}
+          />
         </View>
       </>
     );
@@ -128,10 +221,30 @@ export default function ScanScreen() {
       {/* The camera only shows while we're looking for a code.
           "Scan again" sets the code back to null, so a fresh camera appears. */}
       <View style={styles.cameraArea}>
-        {scannedCode === null ? <BarcodeScanner onScanned={handleScanned} /> : null}
+        {LiveScanner !== null ? (
+          // The live camera keeps running while a result shows (paused), so
+          // "Scan again" or closing the Snap sheet is instant
+          <LiveScanner
+            onScanned={handleScanned}
+            onFrame={handleLiveFrame}
+            handsFree={false}
+            paused={scannedCode !== null || snapLooking || snapResult !== null}
+          />
+        ) : /* Older camera: a new one after a Snap too (closing the sheet brings it back) */
+        scannedCode === null && !snapLooking && snapResult === null ? (
+          <BarcodeScanner onScanned={handleScanned} onSnap={snapNeedsDevBuild() ? undefined : handleSnap} />
+        ) : null}
       </View>
 
       <View style={styles.result}>{renderResult()}</View>
+
+      <SnapResults
+        result={snapResult}
+        pickLabel={t("snapResults.pickOpen")}
+        allowSoldOut
+        onPick={openSnapPick}
+        onClose={() => setSnapResult(null)}
+      />
     </View>
   );
 }
@@ -167,10 +280,17 @@ function makeStyles({ colors, font }: Theme) {
       textAlign: "center",
       marginBottom: 12,
     },
+    lookingBox: {
+      alignSelf: "center",
+      marginBottom: 12,
+    },
+    lookingText: {
+      fontSize: font(16),
+    },
     name: {
       color: colors.text, // dark mode: never the default black
       fontSize: font(22),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       textAlign: "center",
     },
     info: {
@@ -180,7 +300,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     low: {
       color: colors.red,
-      fontWeight: "bold",
+      fontFamily: fonts.label,
     },
     buttons: {
       flexDirection: "row",

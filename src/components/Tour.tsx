@@ -11,6 +11,9 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One stop: which part of the screen to light up (null = no part, the tip
 // sits in the middle), and its words (already translated by the screen).
+// The dimmed part of the screen around the lit-up stop
+const DIM = "rgba(0, 0, 0, 0.62)";
+
 export type TourStep = {
   target: TourTarget | null;
   title: string;
@@ -18,6 +21,7 @@ export type TourStep = {
   scroll?: boolean; // it's inside the screen's list: scroll it into view first
   wide?: boolean; // light up the whole width (e.g. a row of product cards)
   pose?: MascotPose; // what Sarry is doing at this stop (default: pointing)
+  round?: boolean; // a round thing (the Scan button): a round hole, not a box
 };
 
 type TourProps = {
@@ -146,6 +150,21 @@ export default function Tour(props: TourProps) {
   if (hole !== null && step.wide === true) {
     hole = { ...hole, x: 10, width: width - 20 }; // the whole row
   }
+  // Round: a circle as big as the box's longer side, on the same center
+  if (hole !== null && step.round === true) {
+    const size = Math.max(hole.width, hole.height);
+    hole = {
+      x: hole.x + hole.width / 2 - size / 2,
+      y: hole.y + hole.height / 2 - size / 2,
+      width: size,
+      height: size,
+    };
+  }
+  // The hole's corner: a circle for round stops, else the cards' rounding
+  const holeRadius = hole !== null && step.round === true ? hole.width / 2 : radius.large;
+  // How thick the dark frame around the hole is: bigger than the screen, so
+  // it covers everything (see the comment where it's drawn)
+  const frame = Math.max(width, coverHeight) + 40;
 
   // Where the tip goes: under the box if it fits there, else above it, else
   // (a very tall box) on the side with more room. Never on top of the box.
@@ -177,17 +196,30 @@ export default function Tour(props: TourProps) {
       >
         {!ready ? null : hole !== null ? (
           <>
-            {/* Dark everywhere except the hole */}
-            <View style={[styles.dim, { left: 0, top: 0, width: width, height: Math.max(0, hole.y) }]} />
-            <View style={[styles.dim, { left: 0, top: hole.y + hole.height, width: width, bottom: 0 }]} />
-            <View style={[styles.dim, { left: 0, top: hole.y, width: Math.max(0, hole.x), height: hole.height }]} />
+            {/* Dark everywhere except the hole, with ROUNDED corners: one
+                view around the hole with a huge dark border. Its inside is the
+                hole; borderRadius rounds the inside edge too. (Four dark boxes
+                left the hole's corners square: a white square showed around
+                the round Scan button.) */}
             <View
-              style={[styles.dim, { left: hole.x + hole.width, top: hole.y, right: 0, height: hole.height }]}
+              style={{
+                position: "absolute",
+                left: hole.x - frame,
+                top: hole.y - frame,
+                width: hole.width + frame * 2,
+                height: hole.height + frame * 2,
+                borderWidth: frame,
+                borderColor: DIM,
+                borderRadius: holeRadius + frame,
+              }}
             />
-            {/* A bright outline around the lit-up part */}
+            {/* A bright outline around the lit-up part, the same shape */}
             <View
               pointerEvents="none"
-              style={[styles.outline, { left: hole.x, top: hole.y, width: hole.width, height: hole.height }]}
+              style={[
+                styles.outline,
+                { left: hole.x, top: hole.y, width: hole.width, height: hole.height, borderRadius: holeRadius },
+              ]}
             />
           </>
         ) : (
@@ -250,7 +282,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     dim: {
       position: "absolute",
-      backgroundColor: "rgba(0, 0, 0, 0.62)",
+      backgroundColor: DIM,
     },
     outline: {
       position: "absolute",

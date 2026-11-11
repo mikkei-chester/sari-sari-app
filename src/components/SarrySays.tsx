@@ -2,6 +2,7 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
 import Mascot, { MascotPose } from "@/components/Mascot";
 import SpeechBubble, { BubbleKind } from "@/components/SpeechBubble";
+import { useSarrySize } from "@/components/useSarrySize";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -22,6 +23,8 @@ type SarrySaysProps = {
 export default function SarrySays(props: SarrySaysProps) {
   const { sarryOn } = useTheme();
   const styles = useStyles(makeStyles);
+  // She grows with a tall bubble (see useSarrySize)
+  const { size, onBubbleLayout } = useSarrySize(props.size ?? 64);
 
   if (!sarryOn) {
     return null;
@@ -29,16 +32,18 @@ export default function SarrySays(props: SarrySaysProps) {
 
   return (
     <View style={[styles.row, props.style]}>
-      <Mascot pose={props.pose} size={props.size ?? 64} />
-      <SpeechBubble tail="left" kind={props.kind} color={props.color} style={styles.bubble}>
+      <Mascot pose={props.pose} size={size} />
+      <View style={styles.bubble} onLayout={onBubbleLayout}>
+      <SpeechBubble tail="left" kind={props.kind} color={props.color}>
         <View style={styles.inside}>
-          <View style={styles.flex1}>
+          <View style={styles.words}>
             {props.title !== undefined ? <Text style={styles.title}>{props.title}</Text> : null}
             <Text style={styles.text}>{props.text}</Text>
           </View>
           {props.right}
         </View>
       </SpeechBubble>
+      </View>
     </View>
   );
 }
@@ -49,20 +54,22 @@ function makeStyles({ colors, font }: Theme) {
     row: {
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 6,
+      gap: 2, // the bubble keeps its own room for the tail
       marginBottom: 12,
     },
-    // The bubble takes all the room next to Sarry, so the words never get cut
+    // The bubble is as wide as its words (a short line = a small bubble, not
+    // one stretched across the screen); flexShrink lets long lines wrap
+    // The bubble takes the rest of the row next to Sarry
     bubble: {
       flex: 1,
-      marginTop: 4,
     },
     inside: {
       flexDirection: "row",
       alignItems: "flex-start",
       gap: 8,
     },
-    flex1: {
+    // The words fill the bubble, so an × button sits at the right edge
+    words: {
       flex: 1,
     },
     title: {

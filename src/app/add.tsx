@@ -1,9 +1,11 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 
 import ProductForm from "@/components/ProductForm";
-import { addProduct, checkBarcodeIsFree, linkShoppingToProduct, NewProduct } from "@/db";
+import { addProduct, addSnapPhoto, checkBarcodeIsFree, linkShoppingToProduct, NewProduct, runInTransaction } from "@/db";
+import { saveInBackground } from "@/pendingSave";
+import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 
 // This file is the route "/add" (Expo Router: file name = screen address).
 // The form and its checks live in src/components/ProductForm.tsx.
@@ -27,19 +29,45 @@ export default function AddProductScreen() {
   }>();
 
   // The form calls this only after all its checks pass
-  async function handleSave(product: NewProduct) {
+  async function handleSave(product: NewProduct, snapFiles: string[]) {
     // If another product has this barcode, this throws and the form shows the message
     await checkBarcodeIsFree(db, product.barcode, null);
-    const productId = await addProduct(db, product);
-    if (params.shoppingId !== undefined) {
-      await linkShoppingToProduct(db, parseInt(params.shoppingId, 10), productId);
-    }
-    // Go back. The screen behind reloads itself when it shows again.
-    router.back();
+
+    // The saving runs in the background (src/pendingSave.ts): no waiting
+    saveInBackground(async () => {
+      // The Snap photos saved below: { id, file } for each, read by the
+      // model AFTER the transaction is done
+      const savedPhotos: { id: number; file: string }[] = [];
+
+      // All or nothing: the product, its Snap photos and the shopping list
+      // tick are saved together. If one step fails, none of them stay, so
+      // there is never a product saved half-way.
+      await runInTransaction(db, async () => {
+        const productId = await addProduct(db, product);
+        // The Snap photos taken in the form: saved now that the product has an id
+        for (const file of snapFiles) {
+          const photoId = await addSnapPhoto(db, productId, file);
+          savedPhotos.push({ id: photoId, file: file });
+        }
+        if (params.shoppingId !== undefined) {
+          await linkShoppingToProduct(db, parseInt(params.shoppingId, 10), productId);
+        }
+      });
+
+      // Read by the model in the background (Sarry Dev / real app)
+      if (!snapNeedsDevBuild()) {
+        for (const photo of savedPhotos) {
+          saveSnapEmbedding(db, photo.id, photo.file).catch((error) => console.log("Couldn't read the Snap photo:", error));
+        }
+      }
+    });
+    // The form goes back by itself now (after its redraw). The screen behind
+    // waits for the save, then reloads.
   }
 
   return (
     <ProductForm
+      steps={true}
       showStock={true}
       saveLabel={t("form.saveProduct")}
       startBarcode={params.barcode}

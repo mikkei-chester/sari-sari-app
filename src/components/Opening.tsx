@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, StyleSheet, Text } from "react-native";
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
   withSequence,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 
@@ -86,9 +86,10 @@ export default function Opening() {
   // animation callback, and it also works if an animation is skipped).
   useEffect(() => {
     if (mode === "full") {
-      logoScale.value = withSequence(withTiming(1.12, { duration: 220 }), withSpring(1, { damping: 8 }));
-      sarryOpacity.value = withDelay(300, withTiming(1, { duration: 250 }));
-      sarryY.value = withDelay(300, withSpring(0, { damping: 12 }));
+      // Quick and smooth, no bounce (Mikkei finds springy motion on Sarry weird)
+      logoScale.value = withSequence(withTiming(1.06, { duration: 180 }), withTiming(1, { duration: 180 }));
+      sarryOpacity.value = withDelay(300, withTiming(1, { duration: 200 }));
+      sarryY.value = withDelay(300, withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) }));
       textOpacity.value = withDelay(650, withTiming(1, { duration: 300 }));
       coverOpacity.value = withDelay(FULL_MS - 350, withTiming(0, { duration: 350 }));
     } else if (mode === "quick") {

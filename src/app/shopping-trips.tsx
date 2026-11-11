@@ -7,12 +7,13 @@ import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import PressableScale from "@/components/PressableScale";
 import Sheet from "@/components/Sheet";
 import { copyTripToList, getShoppingTripItems, getShoppingTrips, ShoppingTrip, ShoppingTripItem } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
 
 // This file is the route "/shopping-trips" (Shopping list → Past trips):
 // every finished trip to the supplier, newest first. Tap one to see what
@@ -47,7 +48,7 @@ export default function ShoppingTripsScreen() {
       setItems(await getShoppingTripItems(db, trip.id));
       setOpen(trip);
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -69,7 +70,7 @@ export default function ShoppingTripsScreen() {
         { text: t("trips.goToList"), onPress: () => router.navigate("/shopping-list") },
       ]);
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -87,7 +88,7 @@ export default function ShoppingTripsScreen() {
     try {
       await Share.share({ message: message });
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -110,7 +111,7 @@ export default function ShoppingTripsScreen() {
             accessibilityRole="button"
           >
             <View style={styles.icon}>
-              <Icon name="shopping-cart" size={font(20)} color={colors.orange} />
+              <SarryIcon name="shopping-list" size={font(26)} />
             </View>
             <View style={styles.flex1}>
               <Text style={styles.title}>{item.at.slice(0, 16)}</Text>
@@ -213,6 +214,7 @@ function makeStyles({ colors, font }: Theme) {
     amount: {
       fontSize: font(16),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     line: {
@@ -240,6 +242,7 @@ function makeStyles({ colors, font }: Theme) {
     totalText: {
       fontSize: font(18),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
   });

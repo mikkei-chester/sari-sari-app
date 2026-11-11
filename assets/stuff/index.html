@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wallets — Sarry</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+      --page: #161918;
+      --card: #262a28;
+      --text: #f0f4f1;
+      --soft: #c3ccc7;
+      --muted: #89948e;
+      --line: #343a36;
+      --button: #202522;
+      --toggle: #2e3531;
+      --low: #f39243;
+      --low-pill: #4a3320;
+      --wallet-blue: #2f7fe8;
+      --wallet-green: #25955c;
+      --wallet-purple: #9356d6;
+      --wallet-yellow: #f2b134;
+      --wallet-red: #e04b4b;
+      --icon-on-dark: #ffffff;
+      --track-alpha: .25;
+      --card-tint: 20%;
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --page: #f8f5ef;
+      --card: #fff;
+      --text: #191c1b;
+      --soft: #5e6360;
+      --muted: #747b76;
+      --line: #e5e7e4;
+      --button: #f0f1ee;
+      --toggle: #e1e5e1;
+      --low: #a04d00;
+      --low-pill: #fdebd8;
+      --icon-on-dark: #ffffff;
+      --track-alpha: .25;
+      --card-tint: 12%;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font-family: Inter, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; }
+    .phone {
+      width: min(100%, 390px);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      background: var(--page);
+      overflow: hidden;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 32px;
+      margin-bottom: 20px;
+    }
+    .title-wrap { display: flex; align-items: center; gap: 9px; }
+    .back {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 9px;
+      color: var(--soft);
+      background: transparent;
+      cursor: pointer;
+      font-size: 22px;
+      line-height: 1;
+    }
+    .back:hover, .back:focus-visible { background: var(--button); outline: none; }
+    h1 {
+      margin: 0;
+      font: 700 16px/1 Plus Jakarta Sans, sans-serif;
+      letter-spacing: -.02em;
+    }
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 5px 8px 5px 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--soft);
+      background: var(--toggle);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .theme-toggle:focus-visible { outline: 2px solid var(--wallet-blue); outline-offset: 2px; }
+    .theme-toggle svg { width: 15px; height: 15px; }
+    .section { margin-top: 17px; }
+    .section-label {
+      display: block;
+      margin: 0 0 8px 1px;
+      color: var(--soft);
+      font: 600 12px/1.25 Plus Jakarta Sans, sans-serif;
+      letter-spacing: .01em;
+    }
+    .grid { display: grid; gap: 8px; }
+    .grid.wallets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.loads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .wallet-card {
+      --wallet: var(--wallet-blue);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 82px;
+      padding: 10px 10px 14px;
+      border: 1px solid color-mix(in srgb, var(--wallet) 22%, var(--line));
+      border-radius: 14px;
+      color: var(--text);
+      background: color-mix(in srgb, var(--wallet) var(--card-tint), var(--card));
+      text-align: left;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 160ms cubic-bezier(.23,1,.32,1), opacity 220ms cubic-bezier(.23,1,.32,1);
+      animation: rise 220ms cubic-bezier(.23,1,.32,1) both;
+      animation-delay: var(--delay, 0ms);
+    }
+    .wallet-card.load { min-height: 74px; padding-top: 9px; }
+    .wallet-card:hover { border-color: color-mix(in srgb, var(--wallet) 60%, var(--line)); }
+    .wallet-card:active { transform: scale(.97); }
+    .wallet-card:focus-visible { outline: 2px solid var(--wallet); outline-offset: 2px; }
+    .wallet-card.low { --wallet: var(--low); }
+    .wallet-card.not-set { --wallet: var(--wallet-red); }
+    .wallet-card .top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .badge {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      color: var(--icon-on-dark);
+      background: var(--wallet);
+    }
+    .load .badge { width: 26px; height: 26px; border-radius: 8px 3px 8px 8px; }
+    .badge svg { width: 19px; height: 19px; }
+    .load .badge svg { width: 17px; height: 17px; }
+    .wallet-name { min-width: 0; }
+    .name {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: 600 13px/1.05 Plus Jakarta Sans, sans-serif;
+    }
+    .kind { display: block; margin-top: 3px; color: var(--soft); font-size: 9px; line-height: 1; }
+    .amount-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: auto;
+      min-width: 0;
+      padding-top: 8px;
+    }
+    .amount {
+      font: 700 20px/1 Plus Jakarta Sans, sans-serif;
+      letter-spacing: -.035em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .load .amount { font-size: 17px; }
+    .low .amount { color: var(--wallet); }
+    .set-balance {
+      font: 700 13px/1 Plus Jakarta Sans, sans-serif;
+      white-space: nowrap;
+    }
+    .set-balance .plus { color: var(--wallet); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 18px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      color: var(--low);
+      background: var(--low-pill);
+      font: 600 10px/1 Plus Jakarta Sans, sans-serif;
+    }
+    .rail {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      background: color-mix(in srgb, var(--wallet) 25%, transparent);
+    }
+    .rail::after {
+      display: block;
+      width: var(--fill, 0%);
+      height: 100%;
+      border-radius: inherit;
+      background: var(--wallet);
+      content: "";
+    }
+    .wallet-card.low .rail { background: color-mix(in srgb, var(--wallet) 25%, transparent); }
+    .wallet-card.low .rail::after { background: var(--wallet); }
+    .wallet-card.not-set .rail { background: color-mix(in srgb, var(--wallet-red) 25%, transparent); }
+    .wallet-card.not-set .rail::after { display: none; }
+    .helper {
+      margin: 20px 1px 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="phone" data-theme="dark" id="app">
+    <header class="topbar">
+      <div class="title-wrap">
+        <button class="back" aria-label="Go back" type="button">‹</button>
+        <h1>GCash &amp; load</h1>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="Switch to light mode">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
+        <span>Light</span>
+      </button>
+    </header>
+
+    <section class="section" aria-labelledby="wallets-label">
+      <h2 class="section-label" id="wallets-label">Wallets</h2>
+      <div class="grid wallets">
+        <button class="wallet-card" style="--wallet:var(--wallet-blue);--fill:75%;--delay:40ms" type="button" aria-label="GCash, 1,500 pesos. Tap to set balance">
+          <span class="top"><span class="badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M9 9h4a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h5"/></svg></span><span class="wallet-name"><span class="name">GCash</span><span class="kind">E-wallet</span></span></span>
+          <span class="amount-row"><span class="amount">₱1,500</span></span><span class="rail" aria-hidden="true"></span>
+        </button>
+        <button class="wallet-card" style="--wallet:var(--wallet-green);--fill:41%;--delay:80ms" type="button" aria-label="Maya, 820 pesos. Tap to set balance">
+          <span class="top"><span class="badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14v10H5zM7 8V6h8l2 2M15 13h4"/><circle cx="15" cy="13" r="1"/></svg></span><span class="wallet-name"><span class="name">Maya</span><span class="kind">E-wallet</span></span></span>
+          <span class="amount-row"><span class="amount">₱820</span></span><span class="rail" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="load-label">
+      <h2 class="section-label" id="load-label">Load</h2>
+      <div class="grid loads">
+        <button class="wallet-card load low" style="--wallet:var(--wallet-purple);--fill:80%;--delay:120ms" type="button" aria-label="Globe, 80 pesos, low balance. Tap to set balance">
+          <span class="top"><span class="badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4M12 3.5c2.2 2.2 3.4 5.05 3.4 8.5S14.2 18.3 12 20.5M12 3.5C9.8 5.7 8.6 8.55 8.6 12s1.2 6.3 3.4 8.5"/></svg></span><span class="wallet-name"><span class="name">Globe</span><span class="kind">Load SIM</span></span></span>
+          <span class="amount-row"><span class="amount">₱80</span><span class="pill">Low</span></span><span class="rail" aria-hidden="true"></span>
+        </button>
+        <button class="wallet-card load" style="--wallet:var(--wallet-yellow);--fill:87.5%;--delay:160ms" type="button" aria-label="Smart, 350 pesos. Tap to set balance">
+          <span class="top"><span class="badge" style="color:#191c1b"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18h3v-4H4zM8.5 18h3v-7h-3zM13 18h3V7h-3zM17.5 18h3V4h-3z"/></svg></span><span class="wallet-name"><span class="name">Smart</span><span class="kind">Load SIM</span></span></span>
+          <span class="amount-row"><span class="amount">₱350</span></span><span class="rail" aria-hidden="true"></span>
+        </button>
+        <button class="wallet-card load not-set" style="--wallet:var(--wallet-red);--fill:0%;--delay:200ms" type="button" aria-label="DITO, balance not set. Tap to set balance">
+          <span class="top"><span class="badge"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="5" r="1.3" fill="currentColor" stroke="none"/><path d="M12 8v11M7.5 12.5a6 6 0 0 1 9 0M4.5 9a10 10 0 0 1 15 0"/></svg></span><span class="wallet-name"><span class="name">DITO</span><span class="kind">Load SIM</span></span></span>
+          <span class="amount-row"><span class="set-balance"><span class="plus">+</span> Set balance</span></span><span class="rail" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+    <p class="helper">Tap any wallet to update its balance.</p>
+  </main>
+  <script>
+    const app = document.getElementById('app');
+    const toggle = document.getElementById('themeToggle');
+    const label = toggle.querySelector('span');
+    toggle.addEventListener('click', () => {
+      const light = app.dataset.theme !== 'light';
+      app.dataset.theme = light ? 'light' : 'dark';
+      toggle.setAttribute('aria-pressed', String(light));
+      toggle.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+      label.textContent = light ? 'Dark' : 'Light';
+    });
+  </script>
+</body>
+</html>

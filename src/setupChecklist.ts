@@ -3,13 +3,13 @@
 // No SQL here (db.ts) and no words here (each step has translation keys).
 import { SQLiteDatabase } from "expo-sqlite";
 
-import { MIconName } from "@/components/Icon";
-import { getAllProducts, getSetting } from "@/db";
+import { CartoonIconName } from "@/icons/cartoonIcons";
+import { getSetting, Product } from "@/db";
 import { hasPin } from "@/lock";
 
 export type SetupStep = {
   key: "store" | "products" | "photos" | "pin" | "qr" | "backup" | "goal";
-  icon: MIconName;
+  icon: CartoonIconName; // Sarry's cartoon icon
   done: boolean;
   route: string; // where tapping the step goes
 };
@@ -18,20 +18,20 @@ export type SetupStep = {
 const PRODUCTS_GOAL = 5;
 const PHOTOS_GOAL = 3;
 
-export async function getSetupSteps(db: SQLiteDatabase): Promise<SetupStep[]> {
-  const products = await getAllProducts(db);
+// `products`: the list the screen already read (no need to read it twice)
+export async function getSetupSteps(db: SQLiteDatabase, products: Product[]): Promise<SetupStep[]> {
   const withPhoto = products.filter((product) => product.photo !== null).length;
   const qrGcash = await getSetting(db, "qr_gcash");
   const qrMaya = await getSetting(db, "qr_maya");
 
   return [
-    { key: "store", icon: "storefront", done: (await getSetting(db, "store_name")) !== null, route: "/settings" },
-    { key: "products", icon: "add-circle", done: products.length >= PRODUCTS_GOAL, route: "/add" },
-    { key: "photos", icon: "add-a-photo", done: withPhoto >= PHOTOS_GOAL, route: "/catalogue" },
-    { key: "pin", icon: "lock", done: await hasPin(), route: "/security" },
-    { key: "qr", icon: "qr-code-2", done: qrGcash !== null || qrMaya !== null, route: "/payment-qr" },
+    { key: "store", icon: "home", done: (await getSetting(db, "store_name")) !== null, route: "/settings" },
+    { key: "products", icon: "add-product", done: products.length >= PRODUCTS_GOAL, route: "/essentials" },
+    { key: "photos", icon: "camera", done: withPhoto >= PHOTOS_GOAL, route: "/catalogue" },
+    { key: "pin", icon: "pin-lock", done: await hasPin(), route: "/security" },
+    { key: "qr", icon: "qr", done: qrGcash !== null || qrMaya !== null, route: "/payment-qr" },
     // A backup SENT somewhere (Back up now), not only the automatic copy on the phone
-    { key: "backup", icon: "cloud-upload", done: (await getSetting(db, "last_backup_at")) !== null, route: "/backup" },
-    { key: "goal", icon: "flag", done: (await getSetting(db, "daily_goal")) !== null, route: "/settings" },
+    { key: "backup", icon: "backup", done: (await getSetting(db, "last_backup_at")) !== null, route: "/backup" },
+    { key: "goal", icon: "tour", done: (await getSetting(db, "daily_goal")) !== null, route: "/settings" },
   ];
 }

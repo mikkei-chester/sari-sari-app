@@ -13,10 +13,11 @@ import {
   getBiometricsOn,
   hasPin,
   pinRecentlyOk,
+  pinWaitSeconds,
   redeemRecoveryCode,
   rememberPinOk,
 } from "@/lock";
-import { minTap, radius } from "@/theme";
+import { fonts, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -104,7 +105,13 @@ export function usePinGate() {
         runPending();
         return;
       }
-      sarryAlert(t("lock.recoveryWrong"));
+      // Too many wrong tries in a row: say how long to wait instead of "wrong"
+      const waitSeconds = await pinWaitSeconds();
+      if (waitSeconds > 0) {
+        sarryAlert(t("lock.recoveryWait", { seconds: waitSeconds }));
+      } else {
+        sarryAlert(t("lock.recoveryWrong"));
+      }
     } catch (error) {
       sarryAlert(t("lock.couldntCheck"), String(error));
     }
@@ -190,7 +197,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     title: {
       fontSize: font(20),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
     },
     text: {
@@ -226,7 +233,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     linkText: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.blue,
     },
   });

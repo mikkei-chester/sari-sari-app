@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { popIn } from "@/motion";
+import i18n from "@/i18n";
 
 import Mascot from "@/components/Mascot";
 import { DialogButton, DialogRequest, onDialog } from "@/dialog";
@@ -47,11 +49,13 @@ export default function DialogHost() {
   }
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={backOrOutside}>
-      <Pressable style={styles.backdrop} onPress={backOrOutside} accessibilityLabel="Close">
+    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={backOrOutside}>
+      {/* Fades in quickly; on closing it's gone at once */}
+      <Animated.View entering={FadeIn.duration(100)} style={styles.flex1}>
+      <Pressable style={styles.backdrop} onPress={backOrOutside} accessibilityLabel={i18n.t("common.close")}>
         {/* The card itself doesn't close when tapped */}
         <Pressable style={styles.cardWrap} onPress={() => {}}>
-          <Animated.View entering={ZoomIn.duration(180)} style={styles.card}>
+          <Animated.View entering={popIn} style={styles.card}>
             <Mascot pose={danger ? "worried" : "happy"} size={72} style={styles.mascot} />
             <Text style={styles.title}>{now.title}</Text>
             {now.message !== undefined && now.message !== "" ? <Text style={styles.message}>{now.message}</Text> : null}
@@ -87,6 +91,7 @@ export default function DialogHost() {
           </Animated.View>
         </Pressable>
       </Pressable>
+      </Animated.View>
     </Modal>
   );
 }

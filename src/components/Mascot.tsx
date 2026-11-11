@@ -151,6 +151,9 @@ export default function Mascot(props: MascotProps) {
       source={POSES[props.pose]}
       style={{ width: size, height: size }}
       resizeMode="contain"
+      // Android fades every new picture in (300 ms): a new pose after a tap
+      // looked like she "phased" in mid-hop. 0 = show it at once.
+      fadeDuration={0}
       // Screen readers skip her: she's decoration, the text next to her says it all
       accessible={false}
     />

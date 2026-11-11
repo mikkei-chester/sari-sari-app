@@ -58,12 +58,24 @@ export async function getClosedDays(db: SQLiteDatabase): Promise<Set<string>> {
 }
 
 // Add the days from `from` to `to` (both included) to the closed days
-async function rememberClosedDays(db: SQLiteDatabase, from: string, to: string) {
+export async function rememberClosedDays(db: SQLiteDatabase, from: string, to: string) {
   const days = await getClosedDays(db);
   const day = new Date(from + "T00:00:00"); // local midnight of that day
   for (let i = 0; i < 400 && localDateText(day) <= to; i++) {
     days.add(localDateText(day));
     day.setDate(day.getDate() + 1);
+  }
+  const list = [...days].sort().slice(-120);
+  await setSetting(db, "closed_days", list.join(","));
+}
+
+// One past day, marked closed or not (the streak page's calendar)
+export async function setDayClosed(db: SQLiteDatabase, day: string, closed: boolean) {
+  const days = await getClosedDays(db);
+  if (closed) {
+    days.add(day);
+  } else {
+    days.delete(day);
   }
   const list = [...days].sort().slice(-120);
   await setSetting(db, "closed_days", list.join(","));

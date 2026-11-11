@@ -1,40 +1,55 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Href, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Modal, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 
 import {
   DrawerCount,
   getLastStartingChange,
   getSetting,
-  getSalesByHour,
   getSalesByProduct,
   getSalesTotals,
   getSalesPerDay,
+  getDaySukliSummary,
+  DaySukliSummary,
   getTodayDrawerCount,
   ProductSales,
   saveDrawerCount,
   SalesTotals,
+  getWalletBalances,
+  WalletBalance,
 } from "@/db";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { listFade } from "@/motion";
 
 import EmptyState from "@/components/EmptyState";
 import BarChart, { Bar } from "@/components/BarChart";
 import Gradient from "@/components/Gradient";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import Money from "@/components/Money";
 import Button from "@/components/Button";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
-import Mascot from "@/components/Mascot";
 import SarrySays from "@/components/SarrySays";
 import Sheet from "@/components/Sheet";
+import SlidingSegment from "@/components/SlidingSegment";
+import CheckDraw from "@/components/CheckDraw";
+import DayClosedShutter from "@/components/DayClosedShutter";
+import WalletTiles from "@/components/WalletTiles";
+import { pickTomorrowTip, TomorrowTip } from "@/tomorrowTip";
+import { getStreak } from "@/streak";
+import Chevron from "@/components/Chevron";
+import QuickModal from "@/components/QuickModal";
+import RippleRing from "@/components/RippleRing";
+import Shake from "@/components/Shake";
 import { localDateText } from "@/dates";
-import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
+import { clockTime } from "@/utang";
+import { logSpeed } from "@/speedLog";
+import { cardShadow, fonts, formatPeso, parsePeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { sarryAlert } from "@/dialog";
+import { sarryAlert, sarryError } from "@/dialog";
 
 // One line of a receipt-style list: label on the left, amount on the right.
 // A small component used only on this screen.
@@ -59,6 +74,33 @@ function Line(props: LineProps) {
   );
 }
 
+// Two muted lines about sukli (only for looking, never part of the sum).
+// Shows nothing when no receipt saved how much the customer gave.
+function SukliNotes(props: { summary: DaySukliSummary | null }) {
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  if (props.summary === null || props.summary.withCash === 0) {
+    return null;
+  }
+  const counts = t("reportDetails.ofReceipts", { n: props.summary.withCash, m: props.summary.cashReceipts });
+  return (
+    <View style={styles.sukliNotes}>
+      <View style={styles.line}>
+        <Text style={styles.sukliText}>
+          {t("reportDetails.handedOver")} ({counts})
+        </Text>
+        <Text style={styles.sukliText}>{formatPeso(props.summary.handedOver)}</Text>
+      </View>
+      <View style={styles.line}>
+        <Text style={styles.sukliText}>
+          {t("reportDetails.sukliBack")} ({counts})
+        </Text>
+        <Text style={styles.sukliText}>{formatPeso(props.summary.sukliBack)}</Text>
+      </View>
+    </View>
+  );
+}
+
 // This file is the route "/today": the sales report (today or the last 7 days).
 export default function TodayScreen() {
   const { colors, font, simpleMode, sarryOn } = useTheme();
@@ -67,10 +109,12 @@ export default function TodayScreen() {
   const db = useSQLiteContext();
   // 1 = today, 7 = the last 7 days, 30 = the last 30 days (today included)
   const [days, setDays] = useState(1);
-  // Sales per 2-hour block (last 30 days), for the busy-hours chart
-  const [hours, setHours] = useState<Bar[]>([]);
   const [totals, setTotals] = useState<SalesTotals | null>(null);
+  // Today's sukli numbers (null = not today, or not loaded)
+  const [sukli, setSukli] = useState<DaySukliSummary | null>(null);
   const [byProduct, setByProduct] = useState<ProductSales[]>([]);
+  // The last 7 days' best-sellers (loaded on Today only): shown while today has no sales
+  const [weekProducts, setWeekProducts] = useState<ProductSales[]>([]);
   // Close the day: today's last closing count (null = not closed yet),
   // whether the form is open, and what's typed in it
   const [closing, setClosing] = useState<DrawerCount | null>(null);
@@ -80,24 +124,56 @@ export default function TodayScreen() {
   // One Sarry at a time: her report line waits until the first-time tip is closed
   const tipShowing = useTipShowing("report");
   // The day's story after closing (null = closed / not shown): the drawer result
-  const [story, setStory] = useState<{ difference: number } | null>(null);
+  // After Close the day: the drawer's difference and one tip for tomorrow
+  const [story, setStory] = useState<{ difference: number; tip: TomorrowTip | null; day: number | null } | null>(null);
+  // Goes up by 1 each time a day is closed, once its popup is gone: the
+  // Close the day row's ✓ then draws itself and ripples (see CloseMark)
+  const [closedBurst, setClosedBurst] = useState(0);
+  // What each wallet has now (GCash, Maya, Load SIM)
+  const [walletBalances, setWalletBalances] = useState<Record<string, WalletBalance>>({});
   const [startText, setStartText] = useState("");
   const [drawerText, setDrawerText] = useState("");
+  // A wrong starting change / count: the box shakes and says why (no popup)
+  const [startBad, setStartBad] = useState<{ message: string; count: number } | null>(null);
+  const [countBad, setCountBad] = useState<{ message: string; count: number } | null>(null);
   // The receipt-style details are hidden until "Show details" is tapped
   const [showDetails, setShowDetails] = useState(false);
+  // The ⓘ sheet: what the numbers mean
+  const [numbersOpen, setNumbersOpen] = useState(false);
   // The last 7 days for the chart (oldest first, today last)
   const [week, setWeek] = useState<Bar[]>([]);
 
   async function loadReport() {
+    const started = Date.now(); // load time → the Expo terminal
     try {
-      const loadedTotals = await getSalesTotals(db, days);
+      // All at once (Promise.all), then shown together = one redraw. Before,
+      // the totals showed first and the charts / best-sellers popped in after
+      // (also when switching Today / 7 days / 30 days).
+      const [loadedTotals, loadedByProduct, loadedWeek, loadedClosing, loadedWeekProducts] = await Promise.all([
+        getSalesTotals(db, days),
+        getSalesByProduct(db, days),
+        loadWeek(),
+        getTodayDrawerCount(db),
+        // Today only: the week's best-sellers, for when today has no sales yet
+        days === 1 ? getSalesByProduct(db, 7) : Promise.resolve([] as ProductSales[]),
+      ]);
       setTotals(loadedTotals);
-      const loadedByProduct = await getSalesByProduct(db, days);
       setByProduct(loadedByProduct);
-      setWeek(await loadWeek());
-      setHours(await loadHours());
-      const loadedClosing = await getTodayDrawerCount(db);
+      setWeek(loadedWeek);
       setClosing(loadedClosing);
+      setWeekProducts(loadedWeekProducts);
+      try {
+        // await = wait for the database. Only today has these two lines.
+        setSukli(days === 1 ? await getDaySukliSummary(db, localDateText(new Date())) : null);
+      } catch (error) {
+        console.log("Couldn't load the sukli numbers:", error);
+      }
+      try {
+        setWalletBalances(await getWalletBalances(db));
+      } catch (error) {
+        console.log("Couldn't load the wallet balances:", error);
+      }
+      logSpeed("report", Date.now() - started);
     } catch (error) {
       console.log("Couldn't load the report:", error);
     }
@@ -131,6 +207,12 @@ export default function TodayScreen() {
     day: "numeric",
   });
   const isToday = days === 1;
+  // First thing in the morning: today has nothing yet. The big zeros say
+  // nothing, so the two small tiles wait for the first sale.
+  const quietDay = isToday && totals.pesos === 0 && totals.expenses === 0 && totals.cashExpected === 0;
+  // Today with no sales: show the week's best-sellers instead of an empty list
+  const showWeekProducts = isToday && byProduct.length === 0 && weekProducts.length > 0;
+  const shownProducts = showWeekProducts ? weekProducts : byProduct;
 
   // The end-of-day summary as plain text, for the family chat (Z-reading).
   // Built from what the screen already loaded: no new database query.
@@ -188,7 +270,7 @@ export default function TodayScreen() {
       // .join("\n") glues the lines into one text, one line each
       await Share.share({ message: lines.join("\n") });
     } catch (error) {
-      sarryAlert(String(error));
+      sarryError(error);
     }
   }
 
@@ -204,14 +286,14 @@ export default function TodayScreen() {
     if (totals === null) {
       return;
     }
-    const startingChange = startText.trim() === "" ? 0 : parseFloat(startText);
-    const counted = parseFloat(drawerText);
+    const startingChange = startText.trim() === "" ? 0 : parsePeso(startText);
+    const counted = parsePeso(drawerText);
     if (isNaN(startingChange) || startingChange < 0) {
-      sarryAlert("Invalid starting change", "Type 0 or more (or leave it empty for 0).");
+      setStartBad((before) => ({ message: t("report.invalidStartMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
     if (isNaN(counted) || counted < 0) {
-      sarryAlert("Invalid amount", "Type how much cash is in the drawer now.");
+      setCountBad((before) => ({ message: t("report.invalidCountMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
 
@@ -219,36 +301,55 @@ export default function TodayScreen() {
       const difference = await saveDrawerCount(db, totals.cashExpected, startingChange, counted);
       setCloseOpen(false);
       await loadReport();
-      // Sarry tells the day's story (with her off: the short message as before)
-      if (sarryOn) {
-        setStory({ difference: difference });
-      } else if (difference < 0) {
-        sarryAlert(t("story.closed"), t("story.short", { amount: formatPeso(-difference) }));
-      } else if (difference > 0) {
-        sarryAlert(t("story.closed"), t("story.over", { amount: formatPeso(difference) }));
-      } else {
-        sarryAlert(t("story.closed"), t("story.matches"));
+      // The shutter comes down: "Day closed" with the day's numbers
+      // (DayClosedShutter; Sarry is on it only when she's on)
+      // One tip for tomorrow (a failed check just means no tip)
+      let tip: TomorrowTip | null = null;
+      try {
+        tip = await pickTomorrowTip(db);
+      } catch (error) {
+        console.log("Couldn't pick a tip for tomorrow:", error);
       }
+      // "DAY 12" on the sign: the selling streak (it includes today once
+      // something sold today; a day without sales gets no badge)
+      let day: number | null = null;
+      try {
+        const streak = await getStreak(db);
+        day = streak > 0 ? streak : null;
+      } catch (error) {
+        console.log("Couldn't read the streak:", error);
+      }
+      setStory({ difference: difference, tip: tip, day: day });
     } catch (error) {
-      sarryAlert("Couldn't save", String(error));
+      sarryAlert(t("common.couldntSave"), String(error));
     }
+  }
+
+  // The day's popup is gone and the Close the day row is in view again
+  function celebrateClose() {
+    setClosedBurst((count) => count + 1);
+  }
+
+  function closeStory() {
+    setStory(null);
+    celebrateClose();
   }
 
   // The result line, e.g. "Closed 20:05 · ₱15.00 short"
   let closingText = "";
   if (closing !== null) {
-    let result = "matches";
+    let result = t("report.closedMatches");
     if (closing.difference < 0) {
-      result = `${formatPeso(-closing.difference)} short`;
+      result = t("report.closedShort", { amount: formatPeso(-closing.difference) });
     } else if (closing.difference > 0) {
-      result = `${formatPeso(closing.difference)} over`;
+      result = t("report.closedOver", { amount: formatPeso(closing.difference) });
     }
-    // characters 11–15 of "2026-10-18 20:05:00" = "20:05"
-    closingText = `Closed ${closing.countedAt.slice(11, 16)} · ${result}`;
+    // "2026-10-18 20:05:00" → "8:05 PM" (12-hour, like the rest of the app)
+    closingText = t("report.closedLine", { time: clockTime(closing.countedAt), result: result });
   }
 
   // In the close form: what the whole drawer should have = starting change + cash expected
-  const startingChangeTyped = parseFloat(startText);
+  const startingChangeTyped = parsePeso(startText);
   const drawerShouldHave =
     (isNaN(startingChangeTyped) ? 0 : startingChangeTyped) + totals.cashExpected;
 
@@ -271,68 +372,38 @@ export default function TodayScreen() {
     return bars;
   }
 
-  // Busy hours: sales counted per 2-hour block from 6 AM to 10 PM
-  async function loadHours(): Promise<Bar[]> {
-    const perHour = await getSalesByHour(db);
-    const bars: Bar[] = [];
-    let best = -1;
-    let bestIndex = -1;
-    for (let start = 6; start < 22; start = start + 2) {
-      let count = 0;
-      for (const row of perHour) {
-        if (row.hour >= start && row.hour < start + 2) {
-          count = count + row.sales;
-        }
-      }
-      // "6", "8", … "12", "2", … in 12-hour time with AM / PM on a few
-      const shown = start > 12 ? start - 12 : start;
-      bars.push({ label: `${shown}${start < 12 ? "a" : "p"}`, value: count });
-      if (count > best) {
-        best = count;
-        bestIndex = bars.length - 1;
-      }
-    }
-    if (best > 0) {
-      bars[bestIndex].highlight = true; // the busiest block in the strong color
-    }
-    return bars;
-  }
-
   // The ⓘ button: the explanations, only when asked for
   function explainNumbers() {
-    sarryAlert(
-      "What the numbers mean",
-      "SALES: everything customers bought, cash or utang.  " +
-        "CASH: the money that should be in the drawer (sales − utang − GCash/Maya + utang paid in cash − drawer expenses), " +
-        "not counting the starting change.  " +
-        "NET TUBO: what the store really earned (price − puhunan − expenses)."
-    );
+    setNumbersOpen(true);
   }
 
   // Everything above the best-sellers list. It goes in the FlatList's
   // ListHeaderComponent, so the WHOLE screen scrolls together.
   const header = (
     <View>
+      {/* Sarry's tip, the first time only. Inside the list, so it scrolls
+          away with the page (above the list it stayed put and covered it) */}
+      <ScreenTip id="report" />
       {/* Today / 7 days / 30 days, and the ⓘ button */}
       <View style={styles.topRow}>
-        <View style={styles.segment}>
-          {[1, 7, 30].map((value) => {
-            const on = days === value;
-            const label = value === 1 ? t("report.today") : value === 7 ? t("report.week") : t("report.month");
-            return (
-              <Pressable
-                key={value}
-                style={[styles.segmentItem, on ? styles.segmentOn : null]}
-                onPress={() => setDays(value)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-              >
-                <Text style={[styles.segmentText, on ? styles.segmentTextOn : null]}>{label}</Text>
-              </Pressable>
-            );
-          })}
+        {/* The green pill slides to the period you tap */}
+        <View style={styles.segmentWrap}>
+        <SlidingSegment
+          options={[
+            { value: 1, label: t("report.today") },
+            { value: 7, label: t("report.week") },
+            { value: 30, label: t("report.month") },
+          ]}
+          value={days}
+          onChange={setDays}
+          thumbColor={colors.green}
+          textColor={colors.textSoft}
+          textOnColor={colors.white}
+          radius={999}
+          minHeight={34}
+        />
         </View>
-        <Pressable onPress={explainNumbers} hitSlop={10} accessibilityRole="button" accessibilityLabel="What the numbers mean">
+        <Pressable onPress={explainNumbers} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("report.numbersTitle")}>
           <Icon name="info-outline" size={font(24)} color={colors.textMuted} />
         </Pressable>
       </View>
@@ -342,11 +413,16 @@ export default function TodayScreen() {
       {totals !== null && tipShowing === false ? (
         <SarrySays
           pose="investigating"
-          kind="think"
+          size={88}
           text={
-            totals.items === 0
-              ? t("sarrySays.reportNone")
-              : t("sarrySays.reportSome", { count: totals.items, tubo: formatPeso(totals.netProfit) })
+            // Today, or the 7 / 30 days view (then she doesn't say "today")
+            isToday
+              ? totals.items === 0
+                ? t("sarrySays.reportNone")
+                : t("sarrySays.reportSome", { count: totals.items, tubo: formatPeso(totals.netProfit) })
+              : totals.items === 0
+                ? t("sarrySays.reportNonePeriod", { days: days })
+                : t("sarrySays.reportSomePeriod", { days: days, count: totals.items, tubo: formatPeso(totals.netProfit) })
           }
         />
       ) : null}
@@ -375,19 +451,31 @@ export default function TodayScreen() {
           ) : (
             <Money value={totals.netProfit} size={32} color={colors.white} countUp smallCents />
           )}
-          <Text style={styles.heroSub}>{t("report.afterExpenses", { amount: formatPeso(totals.expenses) })}</Text>
-          <View style={styles.heroMiniRow}>
-            <View style={styles.heroMini}>
-              <Text style={styles.heroMiniLabel}>{t("report.totalSales")}</Text>
-              <Text style={styles.heroMiniValue}>{formatPeso(totals.pesos)}</Text>
-              <Text style={styles.heroMiniSub}>{t("report.itemsCount", { count: totals.items, sales: totals.sales })}</Text>
+          {/* First thing in the morning: all zeros say nothing, so compare
+              with yesterday (the next-to-last bar of the week's chart) */}
+          {isToday && totals.pesos === 0 && totals.expenses === 0 ? (
+            <Text style={styles.heroSub}>
+              {week.length >= 2 && week[week.length - 2].value > 0
+                ? t("report.noSalesYesterday", { amount: formatPeso(week[week.length - 2].value) })
+                : t("report.noSalesYet")}
+            </Text>
+          ) : (
+            <Text style={styles.heroSub}>{t("report.afterExpenses", { amount: formatPeso(totals.expenses) })}</Text>
+          )}
+          {quietDay ? null : (
+            <View style={styles.heroMiniRow}>
+              <View style={styles.heroMini}>
+                <Text style={styles.heroMiniLabel}>{t("report.totalSales")}</Text>
+                <Text style={styles.heroMiniValue}>{formatPeso(totals.pesos)}</Text>
+                <Text style={styles.heroMiniSub}>{t("report.itemsCount", { count: totals.items, sales: totals.sales })}</Text>
+              </View>
+              <View style={styles.heroMini}>
+                <Text style={styles.heroMiniLabel}>{isToday ? t("report.cashDrawer") : t("report.cashIn")}</Text>
+                <Text style={styles.heroMiniValue}>{formatPeso(totals.cashExpected)}</Text>
+                <Text style={styles.heroMiniSub}>{t("report.cashSub")}</Text>
+              </View>
             </View>
-            <View style={styles.heroMini}>
-              <Text style={styles.heroMiniLabel}>{isToday ? t("report.cashDrawer") : t("report.cashIn")}</Text>
-              <Text style={styles.heroMiniValue}>{formatPeso(totals.cashExpected)}</Text>
-              <Text style={styles.heroMiniSub}>{t("report.cashSub")}</Text>
-            </View>
-          </View>
+          )}
         </Gradient>
       </Animated.View>
 
@@ -397,25 +485,25 @@ export default function TodayScreen() {
           <Text style={styles.cardTitle}>{t("report.paymentFlow")}</Text>
           {(() => {
             const cash = Math.max(0, totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya);
+            // Only the ways really used, biggest first: "Maya 0%" says nothing
             const parts = [
               { label: t("report.cash"), amount: cash, color: colors.green },
               { label: "GCash", amount: totals.salesGcash, color: colors.blue },
               { label: "Maya", amount: totals.salesMaya, color: colors.purple },
               { label: t("report.utang"), amount: totals.putOnUtang, color: colors.orange },
-            ];
+            ]
+              .filter((part) => part.amount > 0)
+              .sort((a, b) => b.amount - a.amount);
             return (
               <>
                 <View style={styles.flowBar}>
-                  {parts.map((part) =>
-                    part.amount > 0 ? (
-                      <View key={part.label} style={{ flex: part.amount, backgroundColor: part.color }} />
-                    ) : null
-                  )}
+                  {parts.map((part) => (
+                    <View key={part.label} style={{ flex: part.amount, backgroundColor: part.color }} />
+                  ))}
                 </View>
                 <View style={styles.flowLegend}>
                   {parts.map((part) => (
-                    // Nothing paid this way → dimmed, so the real ones stand out
-                    <View key={part.label} style={[styles.flowItem, part.amount === 0 ? styles.flowItemZero : null]}>
+                    <View key={part.label} style={styles.flowItem}>
                       <View style={[styles.flowDot, { backgroundColor: part.color }]} />
                       <View>
                         <Text style={styles.flowLabel}>
@@ -435,38 +523,56 @@ export default function TodayScreen() {
       {/* Sales per day, last 7 days */}
       <Animated.View entering={FadeInDown.delay(120).duration(260)} style={styles.card}>
         <Text style={styles.cardTitle}>{t("report.salesChart")}</Text>
+        {week.some((bar) => bar.value > 0) ? (
+          <Text style={styles.chartLine}>
+            {t("report.weekTotal", { amount: formatPeso(week.reduce((sum, bar) => sum + bar.value, 0)) })}
+          </Text>
+        ) : null}
         <View style={styles.gapTop}>
           <BarChart bars={week} />
         </View>
       </Animated.View>
 
-      {/* Busy hours (last 30 days) */}
-      {hours.some((bar) => bar.value > 0) ? (
-        <Animated.View entering={FadeInDown.delay(180).duration(260)} style={styles.card}>
-          <Text style={styles.cardTitle}>{t("report.busyHours")}</Text>
-          <View style={styles.gapTop}>
-            <BarChart bars={hours} />
-          </View>
-        </Animated.View>
-      ) : null}
+      {/* (Busy hours moved to Insights only: it's about the shop's pattern, not about today) */}
 
       {/* Shortcuts */}
       <View style={styles.linkRow}>
         <Pressable style={styles.linkCard} onPress={() => router.push("/insights")} accessibilityRole="button">
-          <Icon name="insights" size={font(18)} color={colors.blue} />
+          <SarryIcon name="insights" size={font(24)} />
           <Text style={styles.linkCardText}>{t("report.insights")}</Text>
         </Pressable>
         <Pressable style={styles.linkCard} onPress={() => router.push("/transactions")} accessibilityRole="button">
-          <Icon name="receipt" size={font(18)} color={colors.purple} />
+          <SarryIcon name="history" size={font(24)} />
           <Text style={styles.linkCardText}>{t("report.transactions")}</Text>
         </Pressable>
       </View>
+
+      {/* GCash / Maya / load services in this period: what they earned */}
+      {totals.serviceCount > 0 ? (
+        // Opens the history. `as Href`: the typed list of screens updates when the dev server runs
+        <Pressable style={styles.expenseCard} onPress={() => router.push("/services" as Href)} accessibilityRole="button">
+          {/* Green tile: this is money earned (the expense card's red means money out) */}
+          <View style={[styles.expenseIcon, { backgroundColor: colors.greenBg }]}>
+            <SarryIcon name="phone" size={font(24)} />
+          </View>
+          <Text style={[styles.expenseTitle, styles.flex1]}>
+            {t("services.reportLine", { count: totals.serviceCount })}
+          </Text>
+          <Text style={[styles.expenseAmount, { color: colors.green }]}>+{formatPeso(totals.serviceFees)}</Text>
+          <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
+
+      {/* What each wallet has now (only wallets that were set) */}
+      {Object.keys(walletBalances).length > 0 ? (
+        <WalletTiles balances={walletBalances} />
+      ) : null}
 
       {/* Expenses in this period */}
       {totals.expenses > 0 ? (
         <Pressable style={styles.expenseCard} onPress={() => router.push("/expenses")} accessibilityRole="button">
           <View style={styles.expenseIcon}>
-            <Icon name="receipt-long" size={font(18)} color={colors.red} />
+            <SarryIcon name="expenses" size={font(24)} />
           </View>
           <Text style={[styles.expenseTitle, styles.flex1]}>{t("report.expenses")}</Text>
           <Text style={styles.expenseAmount}>−{formatPeso(totals.expenses)}</Text>
@@ -477,16 +583,18 @@ export default function TodayScreen() {
       {/* Close the day: one compact row, only on the Today view */}
       {isToday ? (
         <View style={styles.closeRow}>
-          <Pressable style={styles.flex1} onPress={() => router.push("/closings")}>
+          {closing !== null ? <CloseMark burst={closedBurst} /> : null}
+          <Pressable style={styles.flex1} onPress={() => router.push("/closings")} accessibilityRole="link">
             <Text style={closing === null ? styles.closeHint : closing.difference < 0 ? styles.closeShort : styles.closeOk}>
-              {closing !== null ? closingText : "Not closed yet"}
+              {closing !== null ? closingText : t("report.notClosed")}
             </Text>
             <Text style={styles.link}>History ›</Text>
           </Pressable>
           <Button
             title={closing !== null ? "Close again" : "Close the day"}
-            icon="lock-closed-outline"
+            cartoon="close-day"
             color="orange"
+            outline={closing !== null} // already closed: a calm outline, not a loud button
             size="small"
             onPress={openClose}
           />
@@ -496,7 +604,7 @@ export default function TodayScreen() {
       {/* Send the summary to the family chat */}
       <Button
         title={t("summary.share")}
-        icon="share-social-outline"
+        mIcon="share"
         color="green"
         outline
         size="small"
@@ -512,51 +620,69 @@ export default function TodayScreen() {
       ) : null}
 
       {/* The receipt-style details: hidden until asked for */}
-      <Pressable style={styles.detailsToggle} onPress={() => setShowDetails(!showDetails)}>
+      <Pressable
+        style={styles.detailsToggle}
+        onPress={() => setShowDetails(!showDetails)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showDetails }}
+      >
         <Text style={styles.detailsToggleText}>{showDetails ? "Hide details" : "Show details"}</Text>
-        <Ionicons name={showDetails ? "chevron-up" : "chevron-down"} size={16} color={colors.green} />
+        <Chevron open={showDetails} size={18} color={colors.green} />
       </Pressable>
       {showDetails ? (
         <View style={styles.details}>
-          <Text style={styles.detailsTitle}>Cash</Text>
-          <Line label="Sales" amount={totals.pesos} />
-          <Line label="Put on utang" amount={totals.putOnUtang} sign="−" />
+          <Text style={styles.detailsTitle}>{t("reportDetails.cash")}</Text>
+          <Line label={t("reportDetails.sales")} amount={totals.pesos} />
+          <Line label={t("reportDetails.putOnUtang")} amount={totals.putOnUtang} sign="−" />
           {/* GCash/Maya money goes to the phone, not the drawer */}
-          <Line label="Paid by GCash" amount={totals.salesGcash} sign="−" />
-          <Line label="Paid by Maya" amount={totals.salesMaya} sign="−" />
-          <Line label="Utang paid back (cash)" amount={totals.paymentsCash} sign="+" />
-          <Line label="Expenses from drawer" amount={totals.expensesFromDrawer} sign="−" />
+          <Line label={t("reportDetails.paidGcash")} amount={totals.salesGcash} sign="−" />
+          <Line label={t("reportDetails.paidMaya")} amount={totals.salesMaya} sign="−" />
+          <Line label={t("reportDetails.utangPaidCash")} amount={totals.paymentsCash} sign="+" />
+          <Line label={t("reportDetails.expensesDrawer")} amount={totals.expensesFromDrawer} sign="−" />
+          {/* Services: + cash-in / load, − cash-out (the sign follows the total) */}
+          {totals.serviceCount > 0 ? (
+            <Line
+              label={t("services.detailCash")}
+              amount={Math.abs(totals.serviceDrawer)}
+              sign={totals.serviceDrawer >= 0 ? "+" : "−"}
+            />
+          ) : null}
           <Line label={isToday ? "In the drawer" : "Cash in"} amount={totals.cashExpected} total />
+          <SukliNotes summary={sukli} />
 
-          <Text style={[styles.detailsTitle, styles.gapTop]}>Tubo</Text>
-          <Line label="Profit on sales" amount={totals.profit} />
-          <Line label="Expenses (all)" amount={totals.expenses} sign="−" />
-          <Line label="Net tubo" amount={totals.netProfit} total />
-          <Pressable onPress={() => router.push("/expenses")}>
+          <Text style={[styles.detailsTitle, styles.gapTop]}>{t("reportDetails.tubo")}</Text>
+          <Line label={t("reportDetails.profit")} amount={totals.profit} />
+          {totals.serviceCount > 0 ? <Line label={t("services.detailFees")} amount={totals.serviceFees} sign="+" /> : null}
+          <Line label={t("reportDetails.expensesAll")} amount={totals.expenses} sign="−" />
+          <Line label={t("reportDetails.netTubo")} amount={totals.netProfit} total />
+          <Pressable onPress={() => router.push("/expenses")} accessibilityRole="link">
             <Text style={[styles.link, styles.gapTop]}>Expenses ›</Text>
           </Pressable>
-          <Pressable onPress={() => router.push("/transactions")}>
+          <Pressable onPress={() => router.push("/transactions")} accessibilityRole="link">
             <Text style={[styles.link, styles.gapTop]}>All transactions ›</Text>
           </Pressable>
         </View>
       ) : null}
 
-      <Text style={styles.listTitle}>{t("report.bestSellers")}</Text>
+      {/* Hidden while there's nothing to list on a quiet day (Sarry already said so above) */}
+      {shownProducts.length > 0 || !isToday ? (
+        <Text style={styles.listTitle}>{showWeekProducts ? t("report.bestSellersWeek") : t("report.bestSellers")}</Text>
+      ) : null}
     </View>
   );
 
   return (
     <View style={styles.screen}>
-      {/* Sarry's tip, the first time only */}
-      <ScreenTip id="report" />
       <FlatList
-        data={byProduct}
+        data={shownProducts}
         keyExtractor={(item) => item.productId.toString()}
         ListHeaderComponent={header}
-        ListEmptyComponent={<EmptyState icon="bar-chart-outline" title={t("empty.noSalesTitle")} message={t("empty.noSalesMessage")} />}
+        ListEmptyComponent={
+          isToday ? null : <EmptyState icon="bar-chart-outline" title={t("empty.noSalesTitle")} message={t("empty.noSalesMessage")} />
+        }
         contentContainerStyle={styles.content}
         renderItem={({ item, index }) => (
-          <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 30).duration(240)} style={styles.row}>
+          <Animated.View entering={listFade(index)} style={styles.row}>
             {/* index = the row's position (0, 1, 2...), so +1 gives the rank.
                 Number 1 gets a filled green circle */}
             <View style={[styles.rankCircle, index === 0 ? styles.rankFirst : null]}>
@@ -574,123 +700,142 @@ export default function TodayScreen() {
       />
 
       {/* The closing form pops up over the report */}
-      <Modal
-        visible={closeOpen}
-        animationType="slide"
-        onRequestClose={() => setCloseOpen(false)}
-      >
-        <KeyboardSafe>
-          <ScrollView contentContainerStyle={styles.modal} keyboardShouldPersistTaps="handled">
-            <Text style={styles.modalTitle}>Close the day</Text>
-            <Text style={styles.explain}>
-              Count ALL the cash in the drawer. The app compares it with what should be there.
-            </Text>
 
-            <Text style={styles.label}>Starting change (put in this morning)</Text>
-            <TextInput
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-              placeholder="₱ 0"
-              keyboardType="decimal-pad"
-              value={startText}
-              onChangeText={setStartText}
-            />
+      {/* The ⓘ: one part per number, so it can be scanned */}
+      <Sheet visible={numbersOpen} title={t("report.numbersTitle")} onClose={() => setNumbersOpen(false)}>
+        <Text style={styles.numbersName}>{t("report.totalSales")}</Text>
+        <Text style={styles.numbersText}>{t("report.numbersSales")}</Text>
+        <Text style={styles.numbersName}>{t("report.cashDrawer")}</Text>
+        <Text style={styles.numbersText}>{t("report.numbersCash")}</Text>
+        <Text style={styles.numbersSum}>{t("report.numbersCashSum")}</Text>
+        <Text style={styles.numbersName}>{t("report.netTubo")}</Text>
+        <Text style={styles.numbersText}>{t("report.numbersTubo")}</Text>
+        <Text style={styles.numbersSum}>{t("report.numbersTuboSum")}</Text>
+      </Sheet>
+      <QuickModal visible={closeOpen} animationType="slide" onClose={() => setCloseOpen(false)}>
+        {(close) => (
+        <KeyboardSafe style={styles.modalBackground}>
+          <ScrollView contentContainerStyle={styles.modal} keyboardShouldPersistTaps="handled">
+            <Text style={styles.modalTitle}>{t("reportDetails.closeTitle")}</Text>
+            <Text style={styles.explain}>{t("reportDetails.closeExplain")}</Text>
+
+            <Text style={styles.label}>{t("reportDetails.startLabel")}</Text>
+            <Shake trigger={startBad !== null ? startBad.count : 0}>
+              <TextInput
+                placeholderTextColor={colors.textMuted}
+                style={[styles.input, startBad !== null ? { borderColor: colors.red } : null]}
+                placeholder="₱ 0"
+                keyboardType="decimal-pad"
+                value={startText}
+                onChangeText={(text) => {
+                  setStartText(text);
+                  setStartBad(null);
+                }}
+              />
+            </Shake>
+            {startBad !== null ? <Text style={styles.badText}>{startBad.message}</Text> : null}
 
             <View style={styles.expectBox}>
-              <Line label="Starting change" amount={isNaN(startingChangeTyped) ? 0 : startingChangeTyped} />
-              <Line label="Cash from today" amount={totals.cashExpected} sign="+" />
-              <Line label="The drawer should have" amount={drawerShouldHave} total />
+              <Line label={t("reportDetails.startLine")} amount={isNaN(startingChangeTyped) ? 0 : startingChangeTyped} />
+              <Line label={t("reportDetails.cashToday")} amount={totals.cashExpected} sign="+" />
+              <Line label={t("reportDetails.shouldHave")} amount={drawerShouldHave} total />
             </View>
+            <SukliNotes summary={sukli} />
 
-            <Text style={styles.label}>Cash in the drawer now (count it all)</Text>
-            <TextInput
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-              placeholder="₱"
-              keyboardType="decimal-pad"
-              autoFocus
-              value={drawerText}
-              onChangeText={setDrawerText}
-            />
+            <Text style={styles.label}>{t("reportDetails.countLabel")}</Text>
+            <Shake trigger={countBad !== null ? countBad.count : 0}>
+              <TextInput
+                placeholderTextColor={colors.textMuted}
+                style={[styles.input, countBad !== null ? { borderColor: colors.red } : null]}
+                placeholder="₱"
+                keyboardType="decimal-pad"
+                autoFocus
+                value={drawerText}
+                onChangeText={(text) => {
+                  setDrawerText(text);
+                  setCountBad(null);
+                }}
+              />
+            </Shake>
+            {countBad !== null ? <Text style={styles.badText}>{countBad.message}</Text> : null}
 
             <Button
-              title="Save"
-              icon="checkmark-circle-outline"
+              title={t("reportDetails.save")}
+              mIcon="check-circle"
               color="orange"
               size="big"
               style={styles.saveButton}
               onPress={handleSaveClose}
             />
             <Button
-              title="Cancel"
+              title={t("common.cancel")}
               color="grey"
               outline
               style={styles.cancelButton}
-              onPress={() => setCloseOpen(false)}
+              onPress={close}
             />
           </ScrollView>
         </KeyboardSafe>
-      </Modal>
-      {/* E: the day's story (after Close the day) */}
-      <Sheet visible={story !== null} title={t("story.closed")} onClose={() => setStory(null)}>
-        {story !== null ? (
-          <View style={styles.storyBox}>
-            <Mascot pose={story.difference < 0 ? "worried" : "celebrate"} size={110} />
-            <Text style={styles.storyTitle}>{story.difference < 0 ? t("story.titleShort") : t("story.title")}</Text>
-            <Text style={styles.storyLine}>
-              {t("story.sales", { amount: formatPeso(totals.pesos), count: totals.items })}
-            </Text>
-            {byProduct.length > 0 ? (
-              <Text style={styles.storyLine}>{t("story.best", { name: byProduct[0].name, count: byProduct[0].quantity })}</Text>
-            ) : null}
-            {!simpleMode && totals.pesosWithoutCost < totals.pesos ? (
-              <Text style={styles.storyLine}>{t("story.tubo", { amount: formatPeso(totals.netProfit) })}</Text>
-            ) : null}
-            <Text style={[styles.storyLine, { color: story.difference < 0 ? colors.red : colors.green }]}>
-              {story.difference < 0
-                ? t("story.short", { amount: formatPeso(-story.difference) })
-                : story.difference > 0
-                  ? t("story.over", { amount: formatPeso(story.difference) })
-                  : t("story.matches")}
-            </Text>
-            <View style={styles.storyButtons}>
-              <Button title={t("summary.share")} icon="share-social-outline" color="green" outline style={styles.flex1} onPress={shareSummary} />
-              <Button title={t("story.done")} color="green" style={styles.flex1} onPress={() => setStory(null)} />
-            </View>
-          </View>
-        ) : null}
-      </Sheet>
+        )}
+      </QuickModal>
+      {/* After Close the day: the store's shutter comes down with the day's numbers */}
+      <DayClosedShutter
+        visible={story !== null}
+        pesos={totals.pesos}
+        items={totals.items}
+        tubo={!simpleMode && totals.pesosWithoutCost < totals.pesos ? totals.netProfit : null}
+        best={byProduct.length > 0 ? { name: byProduct[0].name, count: byProduct[0].quantity } : null}
+        difference={story !== null ? story.difference : 0}
+        tip={story !== null ? story.tip : null}
+        dayNumber={story !== null ? story.day : null}
+        showSarry={sarryOn}
+        onShare={shareSummary}
+        onDone={closeStory}
+      />
+    </View>
+  );
+}
+
+// The orange ✓ on the Close the day row (orange = the drawer / closing).
+// burst 0 = just there; each new number (a day just closed, its popup gone)
+// draws the check again and sends two rings out. key = burst makes React
+// build them new, so they play again.
+function CloseMark(props: { burst: number }) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const fresh = props.burst > 0;
+  return (
+    <View style={styles.closeMark}>
+      {fresh ? (
+        <>
+          <RippleRing key={`a${props.burst}`} size={28} color={colors.orange} delayMs={200} style={styles.closeRipple} />
+          <RippleRing key={`b${props.burst}`} size={28} color={colors.orange} delayMs={360} style={styles.closeRipple} />
+        </>
+      ) : null}
+      <View style={[styles.closeDisc, { backgroundColor: colors.orange }]}>
+        <CheckDraw key={props.burst} size={20} color={colors.white} ring={false} still={!fresh} delayMs={200} />
+      </View>
     </View>
   );
 }
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
-    storyBox: {
+    closeMark: {
+      width: 28,
+      height: 28,
+    },
+    closeRipple: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+    },
+    closeDisc: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
       alignItems: "center",
-      gap: 6,
-    },
-    storyTitle: {
-      fontSize: font(20),
-      fontFamily: fonts.title,
-      color: colors.text,
-      textAlign: "center",
-      marginBottom: 4,
-    },
-    storyLine: {
-      fontSize: font(15),
-      fontFamily: fonts.body,
-      color: colors.textSoft,
-      textAlign: "center",
-    },
-    storyButtons: {
-      flexDirection: "row",
-      gap: 8,
-      marginTop: 14,
-      alignSelf: "stretch",
-    },
-    flowItemZero: {
-      opacity: 0.4,
+      justifyContent: "center",
     },
     noTubo: {
       fontSize: font(17),
@@ -702,30 +847,12 @@ function makeStyles({ colors, font }: Theme) {
       marginBottom: 8,
     },
     // v9 "Ulat Kita" look (design/stitch/v2/report.png)
-    segment: {
+    // The grey track behind the sliding pill
+    segmentWrap: {
       flex: 1,
       flexDirection: "row",
-      padding: 3,
       borderRadius: 999,
       backgroundColor: colors.greyBg,
-    },
-    segmentItem: {
-      flex: 1,
-      minHeight: 34, // grows with Large / Extra large text
-      borderRadius: 999,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    segmentOn: {
-      backgroundColor: colors.green,
-    },
-    segmentText: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.textSoft,
-    },
-    segmentTextOn: {
-      color: colors.white,
     },
     hero: {
       padding: 16,
@@ -794,6 +921,7 @@ function makeStyles({ colors, font }: Theme) {
     heroMiniValue: {
       fontSize: font(16),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.white,
       marginTop: 2,
     },
@@ -818,11 +946,36 @@ function makeStyles({ colors, font }: Theme) {
     },
     flowBar: {
       flexDirection: "row",
-      height: 12,
+      height: 16,
+      gap: 2, // a small gap, so neighbouring colors stay apart
       borderRadius: 6,
       overflow: "hidden",
       marginTop: 12,
       backgroundColor: colors.greyBg,
+    },
+    numbersName: {
+      marginTop: 12,
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    numbersText: {
+      marginTop: 2,
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+    },
+    numbersSum: {
+      marginTop: 2,
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    chartLine: {
+      marginTop: 2,
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
     },
     flowLegend: {
       flexDirection: "row",
@@ -850,6 +1003,7 @@ function makeStyles({ colors, font }: Theme) {
     flowValue: {
       fontSize: font(14),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     linkRow: {
@@ -899,6 +1053,7 @@ function makeStyles({ colors, font }: Theme) {
     expenseAmount: {
       fontSize: font(15),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.red,
     },
     rankCircle: {
@@ -939,7 +1094,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     detailsToggleText: {
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.green,
     },
     details: {
@@ -950,7 +1105,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     detailsTitle: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.textMuted,
       letterSpacing: 1,
     },
@@ -976,6 +1131,14 @@ function makeStyles({ colors, font }: Theme) {
       borderTopWidth: 1,
       borderTopColor: colors.border,
     },
+    sukliNotes: {
+      marginTop: 8,
+    },
+    sukliText: {
+      flex: 1,
+      fontSize: font(13),
+      color: colors.textMuted,
+    },
     lineLabel: {
       flex: 1,
       fontSize: font(15),
@@ -988,12 +1151,12 @@ function makeStyles({ colors, font }: Theme) {
     lineLabelTotal: {
       flex: 1,
       fontSize: font(16),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.text,
     },
     lineAmountTotal: {
       fontSize: font(18),
-      fontWeight: "bold",
+      fontFamily: fonts.money,
       color: colors.text,
     },
     warning: {
@@ -1003,7 +1166,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     link: {
       fontSize: font(13),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.orange,
     },
     closeRow: {
@@ -1023,13 +1186,13 @@ function makeStyles({ colors, font }: Theme) {
     closeOk: {
       flex: 1,
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.green,
     },
     closeShort: {
       flex: 1,
       fontSize: font(14),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.red,
     },
     listTitle: {
@@ -1069,7 +1232,12 @@ function makeStyles({ colors, font }: Theme) {
     pesos: {
       fontSize: font(15),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.green,
+    },
+    // The popup is a full-screen Modal: it needs its own background, or dark mode shows white
+    modalBackground: {
+      backgroundColor: colors.background,
     },
     modal: {
       flexGrow: 1, // in a ScrollView: at least full height, can grow longer
@@ -1084,13 +1252,20 @@ function makeStyles({ colors, font }: Theme) {
     modalTitle: {
       color: colors.text, // dark mode: never the default black
       fontSize: font(22),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
     },
     label: {
       fontSize: font(14),
       color: colors.textMuted,
       marginTop: 12,
       marginBottom: 6,
+    },
+    // The reason under a wrong box, in red
+    badText: {
+      marginTop: 4,
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.red,
     },
     input: {
       color: colors.text,

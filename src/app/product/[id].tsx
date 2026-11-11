@@ -7,33 +7,47 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import {
   archiveProduct,
   countStock,
+  getAllSnapTrust,
   getLastCount,
   getProductById,
+  getSnapPhotos,
   LastCount,
   Product,
   restock,
   sell,
   setFavorite,
   unarchiveProduct,
+  sellPack,
+  undoRestock,
+  undoSale,
 } from "@/db";
-import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
+import SnapPhotosCard from "@/components/SnapPhotosCard";
 import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/Icon";
+import SarryIcon from "@/components/SarryIcon";
 import Input from "@/components/Input";
 import KeyboardSafe from "@/components/KeyboardSafe";
+import PressableScale from "@/components/PressableScale";
+import Sheet from "@/components/Sheet";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
+import RepeatPressable from "@/components/RepeatPressable";
 import { categoryIcon } from "@/categoryIcon";
 import { keyTap } from "@/feedback";
-import { packBreakdown, RestockPreset, suggestRestock } from "@/packs";
+import { packBreakdown, packWord, RestockPreset, suggestRestock } from "@/packs";
 import { photoUri } from "@/photos";
-import { fonts, formatPeso, radius } from "@/theme";
+import { CartoonIconName } from "@/icons/cartoonIcons";
+import { cardShadow, fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { askPrice, hasNoPrice } from "@/askPrice";
+import { isStoreCode } from "@/labels";
+import { EARN_PICKS, pickDots } from "@/snap";
 import { showUndo } from "@/undo";
+import { waitForSaves } from "@/pendingSave";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -51,6 +65,8 @@ export default function ProductDetailScreen() {
 
   // `Product | null`: null while loading, or if the product doesn't exist
   const [product, setProduct] = useState<Product | null>(null);
+  // Snap's progress with this product (null = no Snap photos yet)
+  const [snapStatus, setSnapStatus] = useState<{ picks: number } | null>(null);
   const [loaded, setLoaded] = useState(false);
   // How many to sell with the big Sell button
   const [quantity, setQuantity] = useState(1);
@@ -60,16 +76,27 @@ export default function ProductDetailScreen() {
   const [lastCount, setLastCount] = useState<LastCount | null>(null);
   // Is the "count the shelf" box open, and what's typed in it
   const [counting, setCounting] = useState(false);
+  // Is the Photos for Snap sheet open?
+  const [snapOpen, setSnapOpen] = useState(false);
   const [countText, setCountText] = useState("");
+  // A wrong amount / count: the box shakes and says why (no popup)
+  const [amountBad, setAmountBad] = useState<{ message: string; count: number } | null>(null);
+  const [countBad, setCountBad] = useState<{ message: string; count: number } | null>(null);
   // Restock: the picker, with this product already picked
   const [restockPreset, setRestockPreset] = useState<RestockPreset[] | null>(null);
 
   async function loadProduct() {
     try {
+      // A save from the Edit screen may still be running: wait, then read
+      await waitForSaves();
       const found = await getProductById(db, id);
       setProduct(found);
       const count = await getLastCount(db, id);
       setLastCount(count);
+      // Snap: does it have photos, and how many right picks in a row?
+      const snapPhotos = await getSnapPhotos(db, id);
+      const trust = await getAllSnapTrust(db);
+      setSnapStatus(snapPhotos.length > 0 ? { picks: trust[id] ?? 0 } : null);
     } catch (error) {
       console.log("Couldn't load product:", error);
     }
@@ -82,11 +109,10 @@ export default function ProductDetailScreen() {
     }, [id])
   );
 
-  // – and + buttons. Never below 1.
+  // – and + buttons. Never below 1. setQuantity((current) => ...) starts
+  // from the NEWEST number: holding the button calls this again and again.
   function decreaseQuantity() {
-    if (quantity > 1) {
-      setQuantity(quantity - 1);
-    }
+    setQuantity((current) => (current > 1 ? current - 1 : current));
   }
 
   // Never more than what's in stock (loose items have no limit)
@@ -94,9 +120,8 @@ export default function ProductDetailScreen() {
     if (product === null) {
       return;
     }
-    if (!product.trackStock || quantity < product.stock) {
-      setQuantity(quantity + 1);
-    }
+    const limit = product.trackStock ? product.stock : Infinity;
+    setQuantity((current) => (current < limit ? current + 1 : current));
   }
 
   // Loose items only: sell for a typed peso amount (e.g. ice ₱10)
@@ -104,18 +129,22 @@ export default function ProductDetailScreen() {
     if (product === null) {
       return;
     }
-    const amount = parseFloat(amountText);
+    const amount = parsePeso(amountText);
     if (isNaN(amount) || amount <= 0) {
-      sarryAlert(t("product.invalidAmount"), t("product.invalidAmountMessage"));
+      setAmountBad((before) => ({ message: t("product.invalidAmountMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
 
+    keyTap();
     try {
       // quantity 1, price = the typed amount (see `amount?` in db.ts sell)
-      await sell(db, product, 1, amount);
+      const saleId = await sell(db, product, 1, amount);
       setAmountText("");
-      sarryAlert(t("product.sold"), t("product.soldAmount", { name: product.name, amount: formatPeso(amount) }));
       await loadProduct();
+      // A toast with UNDO, like Home (was a popup you had to tap OK on)
+      if (saleId !== null) {
+        offerUndo(saleId, 1, t("product.soldAmount", { name: product.name, amount: formatPeso(amount) }));
+      }
     } catch (error) {
       sarryAlert(t("product.couldntSell"), String(error));
     }
@@ -125,20 +154,88 @@ export default function ProductDetailScreen() {
     if (product === null) {
       return;
     }
+    // "Price later" product: ask the price first, never sell for ₱0
+    let toSell = product;
+    if (hasNoPrice(product)) {
+      const ready = await askPrice(product);
+      if (ready === null) {
+        return;
+      }
+      toSell = ready;
+    }
     keyTap();
     try {
-      await sell(db, product, quantity);
+      const saleId = await sell(db, toSell, quantity);
+      const sold = quantity;
       setQuantity(1); // ready for the next customer
       await loadProduct(); // show the new stock
+      // Say it worked, with UNDO (before, nothing said the sale went through)
+      if (saleId !== null) {
+        offerUndo(
+          saleId,
+          sold,
+          t("home.soldManyToast", { quantity: sold, name: product.name, price: formatPeso(toSell.price * sold) })
+        );
+      } else {
+        sarryAlert(t("counter.outOfStock", { name: product.name }));
+      }
     } catch (error) {
       sarryAlert(t("product.couldntSell"), String(error));
     }
   }
 
+  // "Set price" (a "Price later" product): the same popup as when selling
+  async function handleSetPrice() {
+    if (product === null) {
+      return;
+    }
+    const ready = await askPrice(product);
+    if (ready !== null) {
+      await loadProduct();
+    }
+  }
+
+  // "Sell 1 pack": the whole pack at its pack price (sellPack in db.ts)
+  async function handleSellPack() {
+    if (product === null || product.packPrice === null || product.packName === null || product.packSize === null) {
+      return;
+    }
+    keyTap();
+    const pack = packWord(product.packName, 1);
+    try {
+      const saleId = await sellPack(db, product);
+      await loadProduct();
+      if (saleId !== null) {
+        offerUndo(
+          saleId,
+          product.packSize,
+          t("home.soldPackToast", { pack: pack, name: product.name, price: formatPeso(product.packPrice) })
+        );
+      } else {
+        sarryAlert(t("counter.outOfStock", { name: product.name }));
+      }
+    } catch (error) {
+      sarryAlert(t("product.couldntSell"), String(error));
+    }
+  }
+
+  // The "Sold …  UNDO" toast (src/undo.ts). UNDO puts the stock back and
+  // deletes that sale, then shows the product again.
+  function offerUndo(saleId: number, quantity: number, message: string) {
+    if (product === null) {
+      return;
+    }
+    const sale = { id: saleId, productId: product.id, productName: product.name, quantity: quantity };
+    showUndo(message, async () => {
+      await undoSale(db, sale);
+      await loadProduct();
+    });
+  }
+
   async function handleSaveCount() {
-    const counted = parseInt(countText, 10);
+    const counted = parseCount(countText);
     if (isNaN(counted) || counted < 0) {
-      sarryAlert(t("product.invalidCount"), t("product.invalidCountMessage"));
+      setCountBad((before) => ({ message: t("product.invalidCountMessage"), count: before === null ? 1 : before.count + 1 }));
       return;
     }
 
@@ -166,10 +263,13 @@ export default function ProductDetailScreen() {
     if (product === null) {
       return;
     }
+    // Optimistic: the star changes at once; if saving fails, it goes back
+    const before = product;
+    setProduct({ ...product, favorite: !product.favorite });
     try {
-      await setFavorite(db, product.id, !product.favorite);
-      await loadProduct(); // the star changes
+      await setFavorite(db, before.id, !before.favorite);
     } catch (error) {
+      setProduct(before);
       sarryAlert(t("product.couldntSave"), String(error));
     }
   }
@@ -178,10 +278,20 @@ export default function ProductDetailScreen() {
   async function handleRestockPicked(items: PickedItem[]) {
     setRestockPreset(null);
     try {
+      const restockIds: number[] = [];
+      let pieces = 0;
       for (const item of items) {
-        await restock(db, item.product.id, item.quantity); // quantity is in pieces
+        restockIds.push(await restock(db, item.product.id, item.quantity)); // quantity is in pieces
+        pieces = pieces + item.quantity;
       }
       await loadProduct();
+      // Say it worked, with UNDO (before, only the number changed)
+      showUndo(t("home.addedToStockMessage", { pieces: pieces, count: items.length }), async () => {
+        for (const restockId of restockIds) {
+          await undoRestock(db, restockId);
+        }
+        await loadProduct();
+      });
     } catch (error) {
       sarryAlert(t("home.couldntRestock"), String(error));
     }
@@ -218,6 +328,9 @@ export default function ProductDetailScreen() {
 
   // Loose items (trackStock false) are never low or sold out
   const isLow = product.trackStock && product.stock <= product.lowStockLevel;
+  // No factory barcode (none, or only our printed label code): found by eye,
+  // so it gets the label button and the Snap photos card
+  const needsSnap = product.barcode === null || product.barcode === "" || isStoreCode(product.barcode);
   const isSoldOut = product.trackStock && product.stock === 0;
   const total = product.price * quantity;
 
@@ -235,6 +348,34 @@ export default function ProductDetailScreen() {
     lastCountText = `${lastCount.countedAt.slice(0, 16)} · ${diffText}`;
   }
 
+  // The one line under the price: "24 in stock · Drinks"
+  let stockText = t("product.inStock", { count: product.stock });
+  if (!product.trackStock) {
+    stockText = t("product.loose");
+  } else if (isSoldOut) {
+    stockText = t("product.outOfStock");
+  } else if (isLow) {
+    stockText = t("product.leftLow", { count: product.stock });
+  }
+  const stockLine = product.category !== null ? `${stockText} · ${product.category}` : stockText;
+
+  // Bought by the pack: "3 packs + 4 pcs" under Restock
+  const packText = packBreakdown(product.stock, product.packName, product.packSize);
+  // The pack, only when all three parts are set (null = no pack)
+  let pack: { name: string; size: number; price: number } | null = null;
+  if (product.packName !== null && product.packSize !== null && product.packPrice !== null) {
+    pack = { name: product.packName, size: product.packSize, price: product.packPrice };
+  }
+  // "Snap knows it ✓" / "Snap learning ●●○" (under the price and on the tile)
+  let snapText: string | null = null;
+  if (snapStatus !== null) {
+    snapText =
+      snapStatus.picks >= EARN_PICKS ? t("snap.knowsShort") : t("snap.learningShort", { dots: pickDots(snapStatus.picks) });
+  }
+
+  // Under Edit: the barcode, so it's still easy to find
+  const detailsText = product.barcode !== null ? t("product.barcodeLine", { code: product.barcode }) : undefined;
+
   return (
     // ScrollView: the screen is long, and the boxes need room for the keyboard
     <KeyboardSafe>
@@ -244,84 +385,101 @@ export default function ProductDetailScreen() {
         <Stack.Screen
           options={{
             title: product.name,
+            // Edit (needs the owner PIN if one is set) and the star (Quick sell)
             headerRight: () => (
-              <Pressable
-                onPress={toggleFavorite}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={product.favorite ? t("product.unfavorite") : t("product.favorite")}
-              >
-                <Icon name={product.favorite ? "star" : "star-outline"} size={26} color={product.favorite ? colors.yellow : colors.textMuted} />
-              </Pressable>
+              <View style={styles.headerButtons}>
+                <Pressable
+                  onPress={() => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("product.edit")}
+                >
+                  <Icon name="edit" size={24} color={colors.textSoft} />
+                </Pressable>
+                <Pressable
+                  onPress={toggleFavorite}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={product.favorite ? t("product.unfavorite") : t("product.favorite")}
+                >
+                  <Icon name={product.favorite ? "star" : "star-outline"} size={26} color={product.favorite ? colors.yellow : colors.textMuted} />
+                </Pressable>
+              </View>
             ),
           }}
         />
 
-        {/* ── Top card: the photo (or category icon), name, price, badges ── */}
-        <Card style={styles.topCard}>
+        {/* ── Top: photo, name, ONE big price, one stock line ──
+            (Calmer since 2026-11-02: one big number, then one list of rows.
+            The less-used parts open in a sheet from their row.) */}
+        <View style={styles.top}>
           {product.photo !== null ? (
             <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} />
           ) : (
             <View style={styles.photoEmpty}>
-              <Icon name={categoryIcon(product.category)} size={52} color={colors.green} />
+              <SarryIcon name={categoryIcon(product.category)} size={60} />
             </View>
           )}
           <Text style={styles.name}>{product.name}</Text>
-          <Money value={product.price} size={28} color={colors.green} smallCents />
-          <View style={styles.badgeRow}>
-            {!product.trackStock ? (
-              <Badge text={t("product.loose")} tone="grey" />
-            ) : isSoldOut ? (
-              <Badge text={t("product.outOfStock")} tone="red" />
-            ) : isLow ? (
-              <Badge text={t("product.leftLow", { count: product.stock })} tone="red" />
-            ) : (
-              <Badge text={t("product.inStock", { count: product.stock })} tone="green" />
-            )}
-            {product.category !== null ? <Badge text={product.category} tone="grey" /> : null}
-            {product.barcode !== null ? (
-              <View style={styles.barcodeChip}>
-                <Icon name="barcode-reader" size={font(14)} color={colors.textSoft} />
-                <Text style={styles.barcodeText}>{product.barcode}</Text>
-              </View>
-            ) : null}
-          </View>
-        </Card>
+          {product.price > 0 ? (
+            <Money value={product.price} size={40} color={colors.text} smallCents />
+          ) : (
+            // No price yet ("Price later"): tap to set it
+            <Pressable onPress={handleSetPrice} hitSlop={8} accessibilityRole="button">
+              <Text style={styles.setPrice}>{t("priceAsk.setPrice")}</Text>
+            </Pressable>
+          )}
+          <Text style={[styles.stockLine, isLow || isSoldOut ? styles.stockLineLow : null]}>{stockLine}</Text>
+          {/* Puhunan and tubo: information, not a button (hidden in Simple mode) */}
+          {simpleMode ? null : (
+            <Text style={styles.infoLine}>
+              {product.cost !== null && product.price > 0
+                ? t("product.costTubo", { cost: formatPeso(product.cost), tubo: formatPeso(product.price - product.cost) })
+                : product.cost !== null
+                  ? t("priceAsk.puhunan", { amount: formatPeso(product.cost) })
+                  : t("product.noCost")}
+            </Text>
+          )}
+          {detailsText !== undefined ? <Text style={styles.infoLine}>{detailsText}</Text> : null}
+          {snapText !== null ? (
+            <Text style={[styles.infoLine, snapStatus !== null && snapStatus.picks >= EARN_PICKS ? { color: colors.green } : null]}>
+              {snapText}
+            </Text>
+          ) : null}
+        </View>
 
         {/* ── Sell ── */}
         <Card>
-          <Text style={styles.cardTitle}>{t("product.sellTitle")}</Text>
           <View style={styles.quantityRow}>
-            <Pressable
-              style={({ pressed }) => [styles.quantityButton, pressed ? styles.pressed : null]}
-              onPress={decreaseQuantity}
+            {/* Hold − / + to keep counting (RepeatPressable) */}
+            <RepeatPressable
+              style={styles.quantityButton}
+              onStep={decreaseQuantity}
               hitSlop={6}
-              accessibilityRole="button"
               accessibilityLabel={t("home.less")}
             >
               <Icon name="remove" size={font(26)} color={colors.textSoft} />
-            </Pressable>
+            </RepeatPressable>
             <Text style={styles.quantity}>{quantity}</Text>
-            <Pressable
-              style={({ pressed }) => [styles.quantityButton, styles.quantityPlus, pressed ? styles.pressed : null]}
-              onPress={increaseQuantity}
+            <RepeatPressable
+              style={[styles.quantityButton, styles.quantityPlus]}
+              onStep={increaseQuantity}
               hitSlop={6}
-              accessibilityRole="button"
               accessibilityLabel={t("home.more")}
             >
               <Icon name="add" size={font(26)} color={colors.green} />
-            </Pressable>
+            </RepeatPressable>
           </View>
           <Button
             title={isSoldOut ? t("product.outOfStock") : t("home.sellQty", { count: quantity, price: formatPeso(total) })}
-            mIcon="point-of-sale"
+            cartoon="sell"
             color="green"
             size="big"
             disabled={isSoldOut}
             onPress={handleSell}
           />
 
-          {/* Loose items can also be sold by peso amount (ice ₱10) */}
+          {/* Loose items are often sold by peso amount (ice ₱10): kept here */}
           {!product.trackStock ? (
             <View style={styles.amountRow}>
               <Input
@@ -330,7 +488,12 @@ export default function ProductDetailScreen() {
                 placeholder="10"
                 keyboardType="decimal-pad"
                 value={amountText}
-                onChangeText={setAmountText}
+                onChangeText={(text) => {
+                  setAmountText(text);
+                  setAmountBad(null);
+                }}
+                shake={amountBad !== null ? amountBad.count : 0}
+                error={amountBad !== null ? amountBad.message : null}
                 containerStyle={styles.flex1}
               />
               <Button title={t("product.sellShort")} color="green" style={styles.amountButton} onPress={handleSellAmount} />
@@ -338,105 +501,101 @@ export default function ProductDetailScreen() {
           ) : null}
         </Card>
 
-        {/* ── Stock and money: tiles ── */}
-        <Card>
-          <Text style={styles.cardTitle}>{product.trackStock ? t("product.stockTitle") : t("product.moneyTitle")}</Text>
-          <View style={styles.statRow}>
-            {product.trackStock ? (
-              <View style={[styles.stat, { backgroundColor: isLow ? colors.redBg : colors.greenBg }]}>
-                <Text style={styles.statLabel}>{t("product.statStock")}</Text>
-                <Text style={[styles.statValue, { color: isLow ? colors.red : colors.green }]}>{product.stock}</Text>
-                {/* Bought by the pack: how many full packs that is */}
-                {packBreakdown(product.stock, product.packName, product.packSize) !== null ? (
-                  <Text style={styles.statSub}>{packBreakdown(product.stock, product.packName, product.packSize)}</Text>
-                ) : null}
-              </View>
-            ) : null}
-            {product.trackStock ? (
-              <View style={[styles.stat, { backgroundColor: colors.greyBg }]}>
-                <Text style={styles.statLabel}>{t("product.statAlert")}</Text>
-                <Text style={styles.statValue}>{product.lowStockLevel}</Text>
-              </View>
-            ) : null}
-            {simpleMode ? null : (
-              <View style={[styles.stat, { backgroundColor: colors.blueBg }]}>
-                <Text style={styles.statLabel}>{t("product.statTubo")}</Text>
-                <Text style={[styles.statValue, { color: colors.blue }]} numberOfLines={1} adjustsFontSizeToFit>
-                  {product.cost !== null ? formatPeso(product.price - product.cost) : "—"}
-                </Text>
-              </View>
-            )}
-          </View>
-          {!simpleMode ? (
-            <Text style={styles.small}>
-              {product.cost !== null ? t("product.costEach", { amount: formatPeso(product.cost) }) : t("product.noCost")}
-            </Text>
+        {/* ── What you can do with it: tiles with Sarry's cartoon icons (like
+            Home's), 2 per row. Which ones show depends on the product. ── */}
+        <View style={styles.tiles}>
+          {/* A whole pack at its pack price (cigarettes, a tray of eggs) */}
+          {pack !== null ? (
+            <ActionTile
+              cartoon="sell"
+              tint={colors.greenBg}
+              title={t("product.sellPackTile", { pack: packWord(pack.name, 1) })}
+              subtitle={t("product.sellPackSub", { price: formatPeso(pack.price), count: pack.size })}
+              disabled={product.trackStock && product.stock < pack.size}
+              onPress={handleSellPack}
+            />
           ) : null}
-          {!product.trackStock ? <Text style={styles.small}>{t("product.looseNote")}</Text> : null}
-
-          {/* Restock + count the shelf */}
           {product.trackStock ? (
             <>
-              <Text style={styles.small}>{t("product.lastCount", { text: lastCountText })}</Text>
-              {counting ? (
-                <View style={styles.amountRow}>
-                  <Input
-                    label={t("product.countLabel")}
-                    placeholder="0"
-                    keyboardType="number-pad"
-                    autoFocus
-                    value={countText}
-                    onChangeText={setCountText}
-                    containerStyle={styles.flex1}
-                  />
-                  <Button title={t("product.save")} color="blue" style={styles.amountButton} onPress={handleSaveCount} />
-                  <Button title="" icon="close" color="grey" outline style={styles.amountButton} onPress={() => setCounting(false)} />
-                </View>
-              ) : (
-                <View style={styles.stockButtons}>
-                  <Button
-                    title={t("product.restock")}
-                    mIcon="inventory-2"
-                    color="green"
-                    outline
-                    size="small"
-                    style={styles.flex1}
-                    onPress={() => setRestockPreset([suggestRestock(product)])}
-                  />
-                  <Button
-                    title={t("product.countShelf")}
-                    mIcon="fact-check"
-                    color="blue"
-                    outline
-                    size="small"
-                    style={styles.flex1}
-                    onPress={() => setCounting(true)}
-                  />
-                </View>
-              )}
+              <ActionTile
+                cartoon="restock"
+                tint={colors.greenBg}
+                title={t("product.restock")}
+                subtitle={packText !== null ? packText : t("product.alertAt", { count: product.lowStockLevel })}
+                onPress={() => setRestockPreset([suggestRestock(product)])}
+              />
+              <ActionTile
+                cartoon="checklist"
+                tint={colors.blueBg}
+                title={t("product.countShelf")}
+                subtitle={t("product.lastCount", { text: lastCountText })}
+                onPress={() => setCounting(true)}
+              />
             </>
           ) : null}
-        </Card>
-
-        {/* ── Edit / Remove (need the owner PIN if one is set) ── */}
-        <View style={styles.actionRow}>
-          <Button
-            title={t("product.edit")}
-            mIcon="edit"
-            color="blue"
-            outline
-            style={styles.flex1}
-            onPress={() => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))}
-          />
-          <Button
-            title={t("product.remove")}
-            mIcon="delete"
-            color="red"
-            outline
-            style={styles.flex1}
-            onPress={() => askPin(handleRemove)}
-          />
+          {/* No factory barcode: reference photos for Snap, and a label */}
+          {needsSnap ? (
+            <>
+              <ActionTile
+                cartoon="camera"
+                tint={colors.purpleBg}
+                title={t("product.snapTile")}
+                subtitle={snapText !== null ? snapText : t("product.snapRowSub")}
+                onPress={() => setSnapOpen(true)}
+              />
+              <ActionTile
+                cartoon="qr"
+                tint={colors.yellowBg}
+                title={t("product.labelTile")}
+                // What the sticker does: a loose item's scan always sells 1 at
+                // its price (so it fits fixed-price ones like ₱10 ice)
+                subtitle={
+                  !product.trackStock
+                    ? t("product.labelSubLoose", { price: formatPeso(product.price) })
+                    : product.barcode !== null && isStoreCode(product.barcode)
+                      ? t("product.labelSubAgain")
+                      : t("product.labelSub")
+                }
+                onPress={() => router.push({ pathname: "/labels", params: { id: product.id } })}
+              />
+            </>
+          ) : null}
         </View>
+
+        {/* Remove: a quiet red link at the bottom, away from everything else
+            (needs the owner PIN if one is set; removed products can come back) */}
+        <Pressable
+          style={styles.removeLink}
+          onPress={() => askPin(handleRemove)}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Text style={styles.removeText}>{t("product.removeThis")}</Text>
+        </Pressable>
+        {!product.trackStock ? <Text style={styles.small}>{t("product.looseNote")}</Text> : null}
+
+        {/* Count the shelf: one box in a sheet */}
+        <Sheet visible={counting} title={t("product.countShelf")} onClose={() => setCounting(false)}>
+          <Input
+            label={t("product.countLabel")}
+            placeholder="0"
+            keyboardType="number-pad"
+            autoFocus
+            value={countText}
+            onChangeText={(text) => {
+              setCountText(text);
+              setCountBad(null);
+            }}
+            shake={countBad !== null ? countBad.count : 0}
+            error={countBad !== null ? countBad.message : null}
+          />
+          <Button title={t("product.save")} color="blue" style={styles.sheetButton} onPress={handleSaveCount} />
+        </Sheet>
+
+        {/* Photos for Snap: the same card as before, in a sheet */}
+        <Sheet visible={snapOpen} title={t("product.snapRow")} onClose={() => setSnapOpen(false)}>
+          <SnapPhotosCard productId={product.id} />
+        </Sheet>
 
         <ProductPicker
           visible={restockPreset !== null}
@@ -453,6 +612,43 @@ export default function ProductDetailScreen() {
   );
 }
 
+// One action on the product screen: Sarry's cartoon icon on a soft tinted
+// square, the action, and one short line under it. Half the width, so two
+// sit side by side (an odd last one takes the whole row).
+type ActionTileProps = {
+  cartoon: CartoonIconName;
+  tint: string;
+  title: string;
+  subtitle?: string;
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+function ActionTile(props: ActionTileProps) {
+  const { font } = useTheme();
+  const styles = useStyles(makeStyles);
+  return (
+    <PressableScale
+      style={[styles.tile, props.disabled ? styles.tileDisabled : null]}
+      onPress={props.onPress}
+      disabled={props.disabled}
+      accessibilityLabel={props.subtitle !== undefined ? props.title + ", " + props.subtitle : props.title}
+    >
+      <View style={[styles.tileIcon, { backgroundColor: props.tint }]}>
+        <SarryIcon name={props.cartoon} size={font(28)} />
+      </View>
+      <Text style={styles.tileTitle} numberOfLines={2}>
+        {props.title}
+      </Text>
+      {props.subtitle !== undefined ? (
+        <Text style={styles.tileSub} numberOfLines={2}>
+          {props.subtitle}
+        </Text>
+      ) : null}
+    </PressableScale>
+  );
+}
+
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
@@ -466,9 +662,83 @@ function makeStyles({ colors, font }: Theme) {
     pressed: {
       opacity: 0.7,
     },
-    topCard: {
+    // The top: no card around it, so the big price is what the eye meets
+    top: {
       alignItems: "center",
-      gap: 6,
+      gap: 4,
+      paddingTop: 4,
+      paddingBottom: 4,
+    },
+    stockLine: {
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+    },
+    stockLineLow: {
+      color: colors.red,
+    },
+    infoLine: {
+      marginTop: 2,
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      textAlign: "center",
+    },
+    headerButtons: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 18,
+    },
+    tiles: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 10,
+    },
+    tile: {
+      flexBasis: "45%",
+      flexGrow: 1,
+      minHeight: 116,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      ...cardShadow,
+    },
+    tileDisabled: {
+      opacity: 0.5,
+    },
+    tileIcon: {
+      width: 46,
+      height: 46,
+      borderRadius: 14, // the same soft rounded square as Home's tiles
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 8,
+    },
+    tileTitle: {
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    tileSub: {
+      marginTop: 2,
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    removeLink: {
+      alignSelf: "center",
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 12,
+      marginTop: 4,
+    },
+    removeText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.red,
+    },
+    sheetButton: {
+      marginTop: 12,
     },
     photo: {
       width: 160,
@@ -485,39 +755,18 @@ function makeStyles({ colors, font }: Theme) {
       justifyContent: "center",
       marginBottom: 4,
     },
+    setPrice: {
+      fontSize: font(24),
+      fontFamily: fonts.title,
+      color: colors.green,
+      textAlign: "center",
+      marginVertical: 6,
+    },
     name: {
       fontSize: font(20),
       fontFamily: fonts.title,
       color: colors.text,
       textAlign: "center",
-    },
-    badgeRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      justifyContent: "center",
-      alignItems: "center",
-      gap: 6,
-      marginTop: 4,
-    },
-    barcodeChip: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      paddingVertical: 3,
-      paddingHorizontal: 8,
-      borderRadius: 999,
-      backgroundColor: colors.greyBg,
-    },
-    barcodeText: {
-      fontSize: font(12),
-      fontFamily: fonts.bodyMedium,
-      color: colors.textSoft,
-    },
-    cardTitle: {
-      fontSize: font(15),
-      fontFamily: fonts.label,
-      color: colors.text,
-      marginBottom: 10,
     },
     quantityRow: {
       flexDirection: "row",
@@ -542,6 +791,7 @@ function makeStyles({ colors, font }: Theme) {
       textAlign: "center",
       fontSize: font(32),
       fontFamily: fonts.money,
+      fontVariant: ["tabular-nums"], // equal-width digits: amounts line up
       color: colors.text,
     },
     amountRow: {
@@ -553,48 +803,11 @@ function makeStyles({ colors, font }: Theme) {
     amountButton: {
       marginBottom: 2,
     },
-    statRow: {
-      flexDirection: "row",
-      gap: 8,
-      marginBottom: 8,
-    },
-    stat: {
-      flex: 1,
-      alignItems: "center",
-      paddingVertical: 10,
-      paddingHorizontal: 6,
-      borderRadius: radius.medium,
-    },
-    statLabel: {
-      fontSize: font(12),
-      fontFamily: fonts.body,
-      color: colors.textSoft,
-    },
-    statValue: {
-      fontSize: font(22),
-      fontFamily: fonts.money,
-      color: colors.text,
-    },
-    statSub: {
-      fontSize: font(11),
-      fontFamily: fonts.body,
-      color: colors.textSoft,
-      marginTop: 2,
-    },
     small: {
       fontSize: font(13),
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 4,
-    },
-    stockButtons: {
-      flexDirection: "row",
-      gap: 8,
-      marginTop: 12,
-    },
-    actionRow: {
-      flexDirection: "row",
-      gap: 8,
     },
   });
 }

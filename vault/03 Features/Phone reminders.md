@@ -16,3 +16,6 @@ version: 1.5
 
 ## Added 2026-10-25
 - Weekly summary (Sundays 7 PM): sales, best seller, streak. Setting `notif_weekly`. All reminders pause during [[Sarado muna]]; low stock time is choosable (6–10 AM).
+
+## Tested 2026-10-25
+Mikkei: the notifications come through on his own phone (installed build). ✓

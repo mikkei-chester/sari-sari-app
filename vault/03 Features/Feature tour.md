@@ -25,3 +25,6 @@ See [[Version 1.5 plan]].
 - Scan: the ref is on the round button (`Pressable`), not its frame.
 - Products: the first product card is the stop (`cardRef` on `ProductCard` index 0), lit as a whole row (`wide: true`).
 - Finishing scrolls Home back to the top.
+
+## 2026-11-03: short first tour
+The first tour on a new store waits for 1 product and shows 4 stops (products, scan, tiles, done). Settings → Take the tour still shows all 7. [[First run - do first, read less]]. Not tested on the phone yet.

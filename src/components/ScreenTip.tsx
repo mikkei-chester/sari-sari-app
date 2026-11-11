@@ -1,4 +1,4 @@
-import { useSQLiteContext } from "expo-sqlite";
+import { SQLiteDatabase, useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet } from "react-native";
@@ -61,6 +61,14 @@ export function useTipShowing(id: ScreenTipId): boolean | null {
     return false;
   }
   return seen === undefined ? null : !seen;
+}
+
+// Show a screen's tip again (Learn Sarry → Show me): forget that it was seen,
+// so it appears the next time that screen opens
+export async function showTipAgain(db: SQLiteDatabase, id: ScreenTipId) {
+  seenTips[id] = false;
+  tipListeners.forEach((listener) => listener());
+  await setSetting(db, `tip_${id}`, "0");
 }
 
 export default function ScreenTip(props: { id: ScreenTipId }) {

@@ -1,0 +1,49 @@
+# EAS Build upload filter. Once this file exists, EAS uses it INSTEAD of
+# .gitignore, so everything from .gitignore that must stay out is repeated here.
+# Goal: upload only what the app build needs (src, assets the app requires,
+# modules, config), not the website, design files, notes or raw art.
+
+# --- same as .gitignore ---
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env*.local
+*.tsbuildinfo
+/ios
+/android
+graphify-out/
+.playwright-cli/
+.playwright/
+sarry_pics/
+error_logs/
+
+# --- not needed to build the app ---
+.git/
+.claude/
+.vscode/
+vault/
+website/
+design/
+reference/
+scripts/
+
+# Raw art and animation sources (the app only requires assets/mascot,
+# assets/images, assets/sounds, assets/fonts and assets/models)
+assets/sarry-animations/
+assets/imgs/
+assets/stuff/

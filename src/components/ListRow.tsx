@@ -3,6 +3,7 @@ import { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { IconName } from "@/components/Button";
+import Icon from "@/components/Icon";
 import PressableScale from "@/components/PressableScale";
 import { fonts } from "@/theme";
 import SarryIcon from "@/components/SarryIcon";
@@ -29,6 +30,7 @@ const CARTOON_TWIN: Partial<Record<IconName, CartoonIconName>> = {
   "lock-closed-outline": "pin-lock",
   "school-outline": "tour",
   "map-outline": "checklist",
+  "camera-outline": "camera",
 };
 
 type ListRowProps = {
@@ -36,6 +38,8 @@ type ListRowProps = {
   subtitle?: string;
   icon?: IconName;
   tone?: "green" | "blue" | "red" | "purple" | "orange" | "grey"; // the icon's color
+  leading?: ReactNode; // replaces the icon circle (e.g. the wallet badge)
+  accessibilityLabel?: string; // what a screen reader says (default: title + subtitle)
   right?: ReactNode; // e.g. <Text>₱120.00</Text>; without it (and with onPress): a › arrow
   onPress?: () => void;
   onLongPress?: () => void;
@@ -59,7 +63,8 @@ export default function ListRow(props: ListRowProps) {
   // The inside of the row is the same whether it can be tapped or not
   const inside = (
     <>
-      {props.icon !== undefined ? (
+      {props.leading !== undefined ? props.leading : null}
+      {props.leading === undefined && props.icon !== undefined ? (
         <View style={[styles.iconCircle, { backgroundColor: tone.background }]}>
           {CARTOON_TWIN[props.icon] !== undefined ? (
             <SarryIcon name={CARTOON_TWIN[props.icon]!} size={font(26)} />
@@ -74,7 +79,7 @@ export default function ListRow(props: ListRowProps) {
       </View>
       {props.right !== undefined ? props.right : null}
       {props.right === undefined && props.onPress !== undefined ? (
-        <Ionicons name="chevron-forward" size={font(18)} color={colors.textMuted} />
+        <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
       ) : null}
     </>
   );
@@ -85,10 +90,15 @@ export default function ListRow(props: ListRowProps) {
     return (
       <PressableScale
         style={rowStyle}
+        ripple="rgba(27, 127, 75, 0.12)" // a faint green ripple from the finger
         onPress={props.onPress}
         onLongPress={props.onLongPress}
         accessibilityLabel={
-          props.subtitle !== undefined ? `${props.title}. ${props.subtitle}` : props.title
+          props.accessibilityLabel !== undefined
+            ? props.accessibilityLabel
+            : props.subtitle !== undefined
+              ? `${props.title}. ${props.subtitle}`
+              : props.title
         }
       >
         {inside}

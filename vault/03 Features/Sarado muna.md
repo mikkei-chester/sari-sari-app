@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.6
 ---
 # Sarado muna (store closed for a while)
@@ -18,4 +18,4 @@ Mikkei's idea ([[Feedback 2026-10-24]] insight 4): on a day off the app kept rem
 
 ## Done when
 - [x] Close / open in Settings, banner + Tell my suki on Home, reminders paused (⚠ NOT TESTED)
-- [ ] Phone: close "Until tomorrow" → banner + Sarry sleeping; Tell my suki opens the share menu; Open the store → banner gone; the next day it's open by itself
+- [x] Phone: close "Until tomorrow" → banner + Sarry sleeping; Tell my suki opens the share menu; Open the store → banner gone; the next day it's open by itself (tested 2026-11-12)

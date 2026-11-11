@@ -44,8 +44,18 @@ export const lightColors = {
   // Gradients (top-left → bottom-right) for the hero cards and main buttons
   gradGreenFrom: "#23995a",
   gradGreenTo: "#0f5c35",
+  // The soft mint glow (Direction A): behind Home's top, and the tab bar's top edge
+  glowTop: "#c6e7d3",
+  glowTab: "#d6eedf",
   gradPurpleFrom: "#9356d6",
   gradPurpleTo: "#5b2696",
+
+  // The store's wooden window and cardboard sign (Day closed, 2026-11-05)
+  wood: "#9b6a3c",
+  woodLight: "#ab7a4a",
+  woodDark: "#6e4826",
+  cardboard: "#dcbf91",
+  marker: "#33261a", // marker-pen writing on the cardboard
 };
 
 // The type of a color set: "an object with exactly these keys".
@@ -81,13 +91,21 @@ export const darkColors: Colors = {
   disabled: "#5a615d",
   white: "#fff",
   black: "#000",
-  background: "#1b1e1d",
+  background: "#161918", // a step darker than before (#1b1e1d) so cards stand out (2026-11-05)
   card: "#262a28",
 
   gradGreenFrom: "#2fa067",
   gradGreenTo: "#145a37",
+  glowTop: "#25513b",
+  glowTab: "#22412f",
   gradPurpleFrom: "#a86ce4",
   gradPurpleTo: "#5e2f94",
+
+  wood: "#6b4a2d",
+  woodLight: "#77543a",
+  woodDark: "#4a321e",
+  cardboard: "#b39770",
+  marker: "#241a10",
 };
 
 // Rounded corners, the same everywhere
@@ -166,4 +184,51 @@ export function formatPeso(value: number): string {
   }
 
   return (negative ? "-₱" : "₱") + withCommas + cents;
+}
+
+// A typed number of PIECES → a whole number. parseInt alone reads "1,000"
+// as 1 (it stops at the comma), and many phone number pads have a comma key.
+//   "24" / "1,000" / " 12 " → 24 / 1000 / 12
+//   "1.5" / "12,5" / "abc" / "" → NaN (not a whole count: the screen says so)
+export function parseCount(text: string): number {
+  let clean = text.replace(/\s/g, "");
+  // Groups of ",000" = thousands commas
+  if (/^\d{1,3}(,\d{3})+$/.test(clean)) {
+    clean = clean.replace(/,/g, "");
+  }
+  if (!/^\d+$/.test(clean)) {
+    return NaN;
+  }
+  return parseInt(clean, 10);
+}
+
+// The opposite of formatPeso: a typed amount → a number, rounded to centavos.
+// parseFloat alone stops at the first comma: parseFloat("1,000") = 1, so a
+// ₱1,000 bayad would be saved as ₱1. Here:
+//   "1,000" / "₱1,000.50" / " 250 " → 1000 / 1000.5 / 250
+//   "12,50" / "1,00" → 12.5 / 1 (some keyboards type a comma for the decimal point)
+//   "12,5,0" / "abc" / "-5" / "" → NaN (not sure what was meant: the
+//   screen says "invalid amount" instead of guessing)
+export function parsePeso(text: string): number {
+  // Take out spaces and the peso sign
+  let clean = text.replace(/[\s₱]/g, "");
+  if (clean.includes(",")) {
+    // /^\d{1,3}(,\d{3})+(\.\d*)?$/ = 1 to 3 digits, then groups of ",000", then maybe ".50"
+    const thousands = /^\d{1,3}(,\d{3})+(\.\d*)?$/;
+    // One comma with 1 or 2 digits after it, and no dot: "12,50"
+    const decimalComma = /^\d+,\d{1,2}$/;
+    if (thousands.test(clean)) {
+      clean = clean.replace(/,/g, "");
+    } else if (decimalComma.test(clean)) {
+      clean = clean.replace(",", ".");
+    } else {
+      return NaN;
+    }
+  }
+  // Only digits and at most one dot are allowed from here ("1.2.3" → NaN)
+  if (!/^\d*\.?\d*$/.test(clean) || clean === "" || clean === ".") {
+    return NaN;
+  }
+  // Round to centavos: 10.005 → 10.01
+  return Math.round(parseFloat(clean) * 100) / 100;
 }

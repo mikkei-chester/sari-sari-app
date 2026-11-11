@@ -10,10 +10,10 @@
 // normally, greys for "off" (a tab that isn't chosen). Dark mode has its own:
 // a light mint outline (a dark one disappears on a dark screen), same fills.
 export const ICON_COLORS = {
-  on: { O: "#1E3A2B", G: "#1F8A50", L: "#BFE6CF", Y: "#F4C542", T: "#E9B872", R: "#E5534B", P: "#7B5CC4", C: "#FFFDF7", W: "#FFFFFF" },
-  off: { O: "#7D8681", G: "#A9B1AC", L: "#E2E6E3", Y: "#D3D8D4", T: "#D3D8D4", R: "#A9B1AC", P: "#A9B1AC", C: "#F7F8F7", W: "#FFFFFF" },
-  onDark: { O: "#D7EFE0", G: "#2FA067", L: "#2E5A44", Y: "#F4C542", T: "#D9A562", R: "#EF6B63", P: "#9277D6", C: "#33403A", W: "#FFFFFF" },
-  offDark: { O: "#8C9590", G: "#525A56", L: "#3A413D", Y: "#5E6662", T: "#5E6662", R: "#525A56", P: "#525A56", C: "#2C322F", W: "#C9CFCB" },
+  on: { O: "#1E3A2B", G: "#1F8A50", L: "#BFE6CF", Y: "#F4C542", T: "#E9B872", R: "#E5534B", P: "#7B5CC4", C: "#FFFDF7", W: "#FFFFFF", B: "#1E6FD9" },
+  off: { O: "#7D8681", G: "#A9B1AC", L: "#E2E6E3", Y: "#D3D8D4", T: "#D3D8D4", R: "#A9B1AC", P: "#A9B1AC", C: "#F7F8F7", W: "#FFFFFF", B: "#A9B1AC" },
+  onDark: { O: "#D7EFE0", G: "#2FA067", L: "#2E5A44", Y: "#F4C542", T: "#D9A562", R: "#EF6B63", P: "#9277D6", C: "#33403A", W: "#FFFFFF", B: "#478DF2" },
+  offDark: { O: "#8C9590", G: "#525A56", L: "#3A413D", Y: "#5E6662", T: "#5E6662", R: "#525A56", P: "#525A56", C: "#2C322F", W: "#C9CFCB", B: "#525A56" },
 };
 export type IconColorKey = keyof typeof ICON_COLORS.on;
 
@@ -43,11 +43,14 @@ export const CARTOON_ICONS = {
     `<rect x="4.5" y="3" width="15" height="18" rx="2" fill="{P}" ${S}/>` +
     `<rect x="8" y="5.5" width="9" height="13" rx="1" fill="{C}" ${S}/>` +
     `<path d="M11 16 V8.5 H13 a1.9 1.9 0 0 1 0 3.8 H11 M10 10.4 H15" fill="none" ${S}/>`,
-  // A handheld barcode scanner with a yellow beam
+  // A barcode label in a green scan frame, with a red scan line across
+  // (what the camera screen looks like; the old scanner gun looked odd)
   scan:
-    `<path d="M4 8 a2 2 0 0 1 2-2 H15 a2 2 0 0 1 2 2 V11 a2 2 0 0 1 -2 2 H11.2 L9.8 19.2 a1 1 0 0 1 -1 .8 H7.4 a1 1 0 0 1 -1-1.2 L7.6 13 H6 a2 2 0 0 1 -2-2 Z" fill="{G}" ${S}/>` +
-    `<rect x="12.5" y="7.8" width="2.5" height="3.4" rx=".6" fill="{Y}" ${S}/>` +
-    `<path d="M19.2 7 L21 6 M19.6 9.5 H21.6 M19.2 12 L21 13" fill="none" ${S}/>`,
+    `<path d="M3.3 7.5 V5.3 a2 2 0 0 1 2-2 H7.5 M16.5 3.3 H18.7 a2 2 0 0 1 2 2 V7.5 M20.7 16.5 V18.7 a2 2 0 0 1 -2 2 H16.5 M7.5 20.7 H5.3 a2 2 0 0 1 -2-2 V16.5" fill="none" stroke="{G}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<rect x="5.5" y="6.5" width="13" height="11" rx="1.5" fill="{C}" ${S}/>` +
+    `<path d="M8.5 9.5 V14.5 M13.5 9.5 V14.5 M15.5 9.5 V14.5" fill="none" stroke="{O}" stroke-width="1" stroke-linecap="round"/>` +
+    `<path d="M10.8 9.5 V14.5" fill="none" stroke="{O}" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M4.5 12 H19.5" fill="none" stroke="{R}" stroke-width="1.6" stroke-linecap="round"/>`,
   // Bars going up: yellow, light green, green
   report:
     `<rect x="4.5" y="12.5" width="4" height="8" rx="1" fill="{Y}" ${S}/>` +
@@ -61,8 +64,14 @@ export const CARTOON_ICONS = {
 
   // ── Stock: the same box, a different badge ──
   "add-product": BOX + badge("G", `<path d="M17.5 15.6 V19.4 M15.6 17.5 H19.4" ${WHITE_LINE}/>`),
-  restock: BOX + badge("G", `<path d="M17.5 19.5 V15.7 M15.9 17.2 L17.5 15.6 L19.1 17.2" ${WHITE_LINE}/>`),
-  "low-stock": BOX + badge("R", `<path d="M17.5 15.4 V17.8 M17.5 19.6 V19.65" ${WHITE_LINE}/>`),
+  // A delivery truck: Restock = what arrived. (Add item, Restock and Low stock
+  // were the same box with a tiny badge, too alike side by side on Home.)
+  restock:
+    `<rect x="2.5" y="6.5" width="11.5" height="10" rx="1.4" fill="{T}" ${S}/>` +
+    `<path d="M14 10 H17.8 L21.5 13.6 V16.5 H14 Z" fill="{L}" ${S}/>` +
+    `<circle cx="7" cy="17.8" r="1.9" fill="{O}" ${S}/><circle cx="17.2" cy="17.8" r="1.9" fill="{O}" ${S}/>`,
+  // A pale, nearly empty box with a red mark
+  "low-stock": BOX.split("{T}").join("{C}") + badge("R", `<path d="M17.5 15.4 V17.8 M17.5 19.6 V19.65" ${WHITE_LINE}/>`),
   // A yellow price tag with a ₱
   "price-check":
     `<path d="M3.5 12.4 V5 a1.5 1.5 0 0 1 1.5-1.5 H12.4 L20.5 11.6 a1.6 1.6 0 0 1 0 2.2 L13.8 20.5 a1.6 1.6 0 0 1 -2.2 0 Z" fill="{Y}" ${S}/>` +
@@ -76,6 +85,11 @@ export const CARTOON_ICONS = {
 
   // ── Money ──
   // A green wallet with a gold coin
+  // A green bill: money coming in (Bayad)
+  cash:
+    `<rect x="2.5" y="6.5" width="19" height="11" rx="2" fill="{L}" ${S}/>` +
+    `<circle cx="12" cy="12" r="3" fill="{C}" ${S}/>` +
+    `<path d="M6 10 V10.05 M18 14 V14.05" fill="none" ${S}/>`,
   expenses:
     `<rect x="3" y="7" width="18" height="13" rx="2.3" fill="{G}" ${S}/>` +
     `<path d="M5.5 7 L15.5 3.8 a1 1 0 0 1 1.3 .9 V7" fill="{L}" ${S}/>` +
@@ -198,6 +212,145 @@ export const CARTOON_ICONS = {
   tour:
     `<path d="M6 21 V3.5" fill="none" ${S}/>` +
     `<path d="M6 4 H17.5 L15.2 7.8 L17.5 11.6 H6 Z" fill="{G}" ${S}/>`,
+  // A camera (product photos)
+  camera:
+    `<path d="M3.5 8.5 a2 2 0 0 1 2-2 H8 L9.5 4.5 H14.5 L16 6.5 H18.5 a2 2 0 0 1 2 2 V17.5 a2 2 0 0 1 -2 2 H5.5 a2 2 0 0 1 -2-2 Z" fill="{G}" ${S}/>` +
+    `<circle cx="12" cy="13" r="3.8" fill="{L}" ${S}/>` +
+    `<circle cx="17.3" cy="9.3" r=".9" fill="{Y}"/>`,
+  // A red ladybug (Error log: the problems the app wrote down)
+  bug:
+    `<path d="M10.5 4.6 L9 2.8 M13.5 4.6 L15 2.8" fill="none" ${S}/>` +
+    `<circle cx="12" cy="6.8" r="2.8" fill="{O}" ${S}/>` +
+    `<ellipse cx="12" cy="14" rx="6.5" ry="7" fill="{R}" ${S}/>` +
+    `<path d="M12 7.5 V20.8" fill="none" ${S}/>` +
+    `<circle cx="9.3" cy="12.3" r="1" fill="{O}"/><circle cx="14.7" cy="12.3" r="1" fill="{O}"/>` +
+    `<circle cx="9.6" cy="16.6" r="1" fill="{O}"/><circle cx="14.4" cy="16.6" r="1" fill="{O}"/>`,
+  // A speed gauge on a green stand (Speed test)
+  speed:
+    `<path d="M3.5 16 a8.5 8.5 0 0 1 17 0 Z" fill="{C}" ${S}/>` +
+    `<rect x="3.5" y="16" width="17" height="3.5" rx="1.2" fill="{G}" ${S}/>` +
+    `<path d="M6.5 16 A5.5 5.5 0 0 1 12 10.5" fill="none" stroke="{G}" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M15.9 12.1 A5.5 5.5 0 0 1 17.5 16" fill="none" stroke="{R}" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M12 16 L15 12.5" fill="none" ${S}/>` +
+    `<circle cx="12" cy="16" r="1.3" fill="{O}" ${S}/>`,
+  // A calendar page (promise to pay)
+  calendar:
+    `<rect x="3.5" y="5" width="17" height="15.5" rx="2.2" fill="{C}" ${S}/>` +
+    `<path d="M3.5 7.2 a2.2 2.2 0 0 1 2.2-2.2 H18.3 a2.2 2.2 0 0 1 2.2 2.2 V10 H3.5 Z" fill="{R}" ${S}/>` +
+    `<path d="M8 3 V6.5 M16 3 V6.5" fill="none" ${S}/>` +
+    `<rect x="12.8" y="13" width="4" height="4" rx=".8" fill="{Y}" ${S}/>`,
+
+  // ── Product categories (a product without a photo) ──
+  // A green soft-drink bottle with a red cap and a cream label
+  "cat-drinks":
+    `<path d="M10 4 H14 V6.5 L15.8 9.5 V19.3 a1.7 1.7 0 0 1 -1.7 1.7 H9.9 a1.7 1.7 0 0 1 -1.7-1.7 V9.5 L10 6.5 Z" fill="{G}" ${S}/>` +
+    `<rect x="9.6" y="2.6" width="4.8" height="2" rx=".7" fill="{R}" ${S}/>` +
+    `<rect x="8.2" y="12.5" width="7.6" height="4" fill="{C}" ${S}/>`,
+  // A yellow chip bag with crimped ends and a red logo
+  "cat-snacks":
+    `<path d="M6 3.5 H18 L16.8 12 L18 20.5 H6 L7.2 12 Z" fill="{Y}" ${S}/>` +
+    `<path d="M6.3 5.8 H17.7 M6.3 18.2 H17.7" fill="none" ${S}/>` +
+    `<circle cx="12" cy="12" r="2.6" fill="{R}" ${S}/>`,
+  // A bowl of yellow noodles with chopsticks
+  "cat-noodles":
+    `<path d="M13.5 9 L20 3.5 M15.5 10 L21 5.5" fill="none" ${S}/>` +
+    `<path d="M6.5 12 Q7.5 7.5 8.8 12 Q10 7.5 11.2 12 Q12.4 7.5 13.6 12 Q14.8 7.5 16 12 Q17 8.5 17.5 12" fill="{Y}" ${S}/>` +
+    `<path d="M3.5 12 H20.5 A8.5 8.5 0 0 1 3.5 12 Z" fill="{C}" ${S}/>` +
+    `<path d="M7 16 H17" fill="none" stroke="{R}" stroke-width="1.6" stroke-linecap="round"/>`,
+  // A red can with a cream label
+  "cat-canned":
+    `<rect x="6" y="5" width="12" height="15.5" rx="2" fill="{R}" ${S}/>` +
+    `<rect x="6" y="9.5" width="12" height="6.5" fill="{C}" ${S}/>` +
+    `<ellipse cx="12" cy="5" rx="6" ry="1.8" fill="{C}" ${S}/>` +
+    `<circle cx="12" cy="12.75" r="1.5" fill="{G}" ${S}/>`,
+  // A green bowl with a heap of white rice
+  "cat-rice":
+    `<path d="M5.5 12 A6.5 5.5 0 0 1 18.5 12 Z" fill="{C}" ${S}/>` +
+    `<path d="M3.5 12 H20.5 A8.5 8.5 0 0 1 3.5 12 Z" fill="{G}" ${S}/>` +
+    `<path d="M9.5 9.5 H9.51 M12.5 8.3 H12.51 M14.8 10 H14.81 M11.5 10.5 H11.51" fill="none" ${S}/>`,
+  // A red sauce bottle with a green cap and a cream label
+  "cat-condiments":
+    `<path d="M10.5 4.5 H13.5 V7 a3 3 0 0 1 3 3 V19.3 a1.7 1.7 0 0 1 -1.7 1.7 H9.2 a1.7 1.7 0 0 1 -1.7-1.7 V10 a3 3 0 0 1 3-3 Z" fill="{R}" ${S}/>` +
+    `<rect x="10" y="2.6" width="4" height="2.2" rx=".7" fill="{G}" ${S}/>` +
+    `<rect x="7.5" y="12.5" width="9" height="4.5" fill="{C}" ${S}/>`,
+  // A cream mug of coffee with steam
+  "cat-coffee":
+    `<path d="M8.5 7 Q7.5 5.5 8.5 4 M12 7 Q11 5.5 12 4" fill="none" ${S}/>` +
+    `<path d="M16 11 H17.3 a2.4 2.4 0 0 1 0 4.8 H16" fill="none" ${S}/>` +
+    `<path d="M4.5 9 H16 V17.5 a3 3 0 0 1 -3 3 H7.5 a3 3 0 0 1 -3-3 Z" fill="{C}" ${S}/>` +
+    `<path d="M4.5 9 H16 V11.5 H4.5 Z" fill="{T}" ${S}/>`,
+  // A spray bottle (cleaning)
+  "cat-household":
+    `<path d="M15 5 H18.5" fill="none" ${S}/>` +
+    `<rect x="8.5" y="3" width="6.5" height="4" rx="1.2" fill="{G}" ${S}/>` +
+    `<rect x="10.2" y="7" width="3" height="2.5" fill="{C}" ${S}/>` +
+    `<rect x="7" y="9.5" width="9.5" height="11" rx="2.2" fill="{L}" ${S}/>` +
+    `<path d="M10 13 V17" fill="none" stroke="{W}" stroke-width="1.6" stroke-linecap="round"/>`,
+  // A bar of soap with bubbles
+  "cat-personal":
+    `<circle cx="16.5" cy="6.5" r="2.6" fill="{C}" ${S}/>` +
+    `<circle cx="11.5" cy="5" r="1.4" fill="{C}" ${S}/>` +
+    `<circle cx="20" cy="10.5" r="1.5" fill="{C}" ${S}/>` +
+    `<rect x="3" y="10.5" width="15" height="9" rx="3.5" fill="{L}" ${S}/>` +
+    `<path d="M6.5 13.5 H10" fill="none" stroke="{W}" stroke-width="1.6" stroke-linecap="round"/>`,
+  // A brown paper bag (pandesal, loose items by the piece)
+  "cat-loose":
+    `<path d="M6 4.5 L7.5 6 L9 4.5 L10.5 6 L12 4.5 L13.5 6 L15 4.5 L16.5 6 L18 4.5 V19 a1.5 1.5 0 0 1 -1.5 1.5 H7.5 A1.5 1.5 0 0 1 6 19 Z" fill="{T}" ${S}/>` +
+    `<path d="M9 11.5 a3 2.5 0 0 1 6 0 Z" fill="{Y}" ${S}/>` +
+    `<path d="M9 15 H15" fill="none" ${S}/>`,
+  // ── Wallets (GCash & load screen). Our own drawings, NOT the companies' logos ──
+  // GCash: a blue coin with a cream face and a ₱
+  "wallet-gcash":
+    `<circle cx="12" cy="12" r="8.8" fill="{B}" ${S}/>` +
+    `<circle cx="12" cy="12" r="5.6" fill="{C}" ${S}/>` +
+    `<path d="M10.6 15.6 V8.6 H12.7 a1.9 1.9 0 0 1 0 3.8 H10.6 M9.6 10.4 H14.2" fill="none" ${S}/>`,
+  // Maya: a green wallet with a cream bill peeking out and a clasp
+  "wallet-maya":
+    `<path d="M6 9 V6 a1 1 0 0 1 1-1 H17 a1 1 0 0 1 1 1 V9" fill="{C}" ${S}/>` +
+    `<rect x="3.5" y="8.5" width="17" height="11.5" rx="2.5" fill="{G}" ${S}/>` +
+    `<rect x="14.5" y="12.5" width="6.5" height="4" rx="1.5" fill="{L}" ${S}/>` +
+    `<circle cx="17.2" cy="14.5" r="0.9" fill="{Y}" ${S}/>`,
+  // GoTyme: a purple bank card with a stripe and a cream chip
+  "wallet-gotyme":
+    `<rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="{P}" ${S}/>` +
+    `<path d="M3 10 H21" fill="none" ${S}/>` +
+    `<rect x="6" y="13" width="5" height="3" rx="1" fill="{C}" ${S}/>`,
+  // ShopeePay: a yellow shopping bag with a handle and a cream coin
+  "wallet-shopeepay":
+    `<path d="M8.5 8.5 V7 a3.5 3.5 0 0 1 7 0 V8.5" fill="none" ${S}/>` +
+    `<path d="M5.5 8.5 H18.5 L19.5 19 a1.5 1.5 0 0 1 -1.5 1.6 H6 A1.5 1.5 0 0 1 4.5 19 Z" fill="{Y}" ${S}/>` +
+    `<circle cx="12" cy="14.2" r="2.6" fill="{C}" ${S}/>`,
+  // Coins.ph: two stacked blue coins
+  "wallet-coins":
+    `<ellipse cx="12" cy="16" rx="7" ry="3.2" fill="{B}" ${S}/>` +
+    `<path d="M5 16 V12 M19 16 V12" fill="none" ${S}/>` +
+    `<ellipse cx="12" cy="12" rx="7" ry="3.2" fill="{B}" ${S}/>` +
+    `<ellipse cx="12" cy="8" rx="7" ry="3.2" fill="{C}" ${S}/>`,
+  // GrabPay: a green map pin with a cream dot
+  "wallet-grabpay":
+    `<path d="M12 21 C7 15.5 5.5 12.8 5.5 9.7 a6.5 6.5 0 0 1 13 0 C18.5 12.8 17 15.5 12 21 Z" fill="{G}" ${S}/>` +
+    `<circle cx="12" cy="9.7" r="2.4" fill="{C}" ${S}/>`,
+  // Own-named wallet: a tan purse with a flap and a clasp (any bank or wallet the owner adds)
+  "wallet-custom":
+    `<rect x="3.5" y="7" width="17" height="13" rx="2.5" fill="{T}" ${S}/>` +
+    `<path d="M3.5 11 H20.5" fill="none" ${S}/>` +
+    `<circle cx="12" cy="15.5" r="1.3" fill="{Y}" ${S}/>`,
+  // Globe: a purple globe with a meridian and an equator
+  "load-globe":
+    `<circle cx="12" cy="12" r="8.8" fill="{P}" ${S}/>` +
+    `<ellipse cx="12" cy="12" rx="3.6" ry="8.8" fill="none" ${S}/>` +
+    `<path d="M3.4 12 H20.6" fill="none" ${S}/>`,
+  // Smart: a yellow SIM card with a cut corner and a cream chip
+  "load-smart":
+    `<path d="M6 3.5 H14.5 L19.5 8.5 V19 a1.5 1.5 0 0 1 -1.5 1.5 H6 a1.5 1.5 0 0 1 -1.5-1.5 V5 a1.5 1.5 0 0 1 1.5-1.5 Z" fill="{Y}" ${S}/>` +
+    `<rect x="8" y="11" width="8" height="6.5" rx="1.4" fill="{C}" ${S}/>` +
+    `<path d="M8 14.2 H16 M12 11 V17.5" fill="none" stroke="{O}" stroke-width="1" stroke-linecap="round"/>`,
+  // DITO: a red tower with a cream lamp, sending signal both ways
+  "load-dito":
+    `<path d="M12 9.5 L8 20.5 H16 Z" fill="{R}" ${S}/>` +
+    `<path d="M9.7 15.5 H14.3" fill="none" ${S}/>` +
+    `<circle cx="12" cy="6.5" r="2" fill="{C}" ${S}/>` +
+    `<path d="M7.6 4 a6 6 0 0 0 0 5 M16.4 4 a6 6 0 0 1 0 5" fill="none" ${S}/>`,
 } as const;
 
 export type CartoonIconName = keyof typeof CARTOON_ICONS;

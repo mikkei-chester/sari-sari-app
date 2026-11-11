@@ -1,28 +1,32 @@
 import { useSQLiteContext } from "expo-sqlite";
-import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
+import { requireOptionalNativeModule } from "expo";
 
 import Button from "@/components/Button";
 import PinPad from "@/components/PinPad";
 import Mascot from "@/components/Mascot";
 import Logo from "@/components/Logo";
-import {
+import { hasPin,
   askBiometrics,
   canUseBiometrics,
   checkPin,
   getBiometricsOn,
   getCounterMode,
   forgetPinOk,
+  getHideInRecents,
   getRelockMinutes,
   isAskingBiometrics,
   isLockEnabled,
   moveOldPin,
+  pinWaitSeconds,
   redeemRecoveryCode,
   setCounterMode,
   rememberPinOk,
 } from "@/lock";
-import { minTap, radius } from "@/theme";
+import { fonts, minTap, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -32,6 +36,8 @@ type AppLockValue = {
   locked: boolean; // the lock screen is showing (e.g. the tour waits for this)
   startCounterMode: () => Promise<void>;
   exitCounterMode: () => Promise<void>;
+  // Call after the lock or the "hide in recent apps" setting changes
+  refreshRecentsCover: () => Promise<void>;
 };
 
 const AppLockContext = createContext<AppLockValue | null>(null);
@@ -53,6 +59,33 @@ export function AppLockProvider(props: { children: ReactNode }) {
   // The AppState listener below is made once, so it reads Counter Mode from a ref
   const counterModeRef = useRef(false);
 
+  // Hides the app in the phone's recent-apps list (and blocks screenshots)
+  // only when ALL of these are true: the lock is on, the "hide in recent
+  // apps" setting is on, and Counter Mode is off. Otherwise it lets
+  // screenshots work as normal. Safe to call any time.
+  const refreshRecentsCover = useCallback(async () => {
+    try {
+      const wanted = !counterModeRef.current && (await isLockEnabled()) && (await getHideInRecents(db));
+      // The native part of expo-screen-capture is only in builds made after
+      // 2026-11-09 (not in the current Sarry Dev or Expo Go). First ask quietly
+      // whether it's there: requireOptionalNativeModule gives null instead of
+      // a red error. Without it there is nothing to hide, so stop here.
+      if (requireOptionalNativeModule("ExpoScreenCapture") === null) {
+        return;
+      }
+      // Loaded here (not at the top of the file) on purpose: a top-level
+      // import would crash the whole app in a build without the native part.
+      const ScreenCapture = require("expo-screen-capture");
+      if (wanted) {
+        await ScreenCapture.preventScreenCaptureAsync();
+      } else {
+        await ScreenCapture.allowScreenCaptureAsync();
+      }
+    } catch (error) {
+      console.log("Couldn't change the recents cover:", error);
+    }
+  }, [db]);
+
   // At start: move the old PIN, read Counter Mode, lock if the lock is on
   useEffect(() => {
     async function start() {
@@ -64,6 +97,7 @@ export function AppLockProvider(props: { children: ReactNode }) {
         if (!counter && (await isLockEnabled())) {
           setLocked(true);
         }
+        await refreshRecentsCover();
       } catch (error) {
         console.log("Couldn't check the lock:", error);
       }
@@ -114,25 +148,34 @@ export function AppLockProvider(props: { children: ReactNode }) {
     }
   }
 
-  async function startCounterMode() {
+  // useCallback keeps the same function between renders, so the useMemo below
+  // only makes a new value when counterMode or locked really change
+  const startCounterMode = useCallback(async () => {
     forgetPinOk(); // a helper takes the phone: ask for the PIN again
     await setCounterMode(db, true);
     counterModeRef.current = true;
     setCounterModeState(true);
-  }
+    await refreshRecentsCover(); // Counter Mode is never hidden
+  }, [db, refreshRecentsCover]);
 
-  async function exitCounterMode() {
+  const exitCounterMode = useCallback(async () => {
     await setCounterMode(db, false);
     counterModeRef.current = false;
     setCounterModeState(false);
-  }
+    await refreshRecentsCover();
+  }, [db, refreshRecentsCover]);
+
+  const contextValue = useMemo(
+    () => ({ counterMode, locked, startCounterMode, exitCounterMode, refreshRecentsCover }),
+    [counterMode, locked, startCounterMode, exitCounterMode, refreshRecentsCover]
+  );
 
   if (!ready) {
     return null; // a split second at start, so nothing shows before the lock
   }
 
   return (
-    <AppLockContext.Provider value={{ counterMode, locked, startCounterMode, exitCounterMode }}>
+    <AppLockContext.Provider value={contextValue}>
       {props.children}
       {/* Unlocking the app with the PIN counts for "PIN once" too */}
       <LockScreen
@@ -197,7 +240,9 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
         sarryAlert(t("lock.recoveryDone"), t("lock.recoveryDoneMessage"));
         return;
       }
-      sarryAlert(t("lock.recoveryWrong"));
+      // Wrong (or refused because of a wait): show the wait if there is one
+      const left = await pinWaitSeconds();
+      sarryAlert(left > 0 ? t("lock.recoveryWait", { seconds: left }) : t("lock.recoveryWrong"));
     } catch (error) {
       sarryAlert(t("lock.couldntCheck"), String(error));
     }
@@ -263,7 +308,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     title: {
       fontSize: font(22),
-      fontWeight: "bold",
+      fontFamily: fonts.title,
       color: colors.text,
       marginTop: 18,
     },
@@ -298,8 +343,36 @@ function makeStyles({ colors, font }: Theme) {
     },
     linkText: {
       fontSize: font(15),
-      fontWeight: "bold",
+      fontFamily: fonts.label,
       color: colors.blue,
     },
   });
+}
+
+// The Counter Mode tile (Home, More) and its button in Lock & PIN. Starting it
+// always asks for the owner's PIN (or fingerprint), even right after setting
+// the PIN, the same as leaving it: only the owner changes what the phone can
+// do. No PIN yet: nobody could get out again, so it offers to set one.
+// The screen passes its own askPin (usePinGate) and shows its {pinModal}.
+export function useAskStartCounter(
+  askPin: (action: () => void, options?: { always?: boolean }) => void | Promise<void>
+): () => void {
+  const { startCounterMode } = useAppLock();
+  const { t } = useTranslation();
+
+  return async function askStartCounter() {
+    if (!(await hasPin())) {
+      sarryAlert(t("security.needPinFirst"), t("security.needPinFirstMessage"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("more.setPin"), onPress: () => router.push("/security") },
+      ]);
+      return;
+    }
+    askPin(
+      () => {
+        startCounterMode().catch((error) => sarryAlert(t("security.couldntSave"), String(error)));
+      },
+      { always: true }
+    );
+  };
 }

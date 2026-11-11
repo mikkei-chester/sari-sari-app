@@ -14,12 +14,16 @@ type MoneyProps = {
   size?: number; // font size before the text-size setting (default 17)
   color?: string; // default: the normal text color
   countUp?: boolean;
+  // With countUp: start counting from this amount instead of ₱0 (e.g. a
+  // balance counting DOWN from what they owed to what's left)
+  from?: number;
+  delayMs?: number; // with countUp: wait this long first (e.g. until a sheet has slid up)
   hidden?: boolean; // show "₱ ••••" instead (the 👁 hide-money setting)
   smallCents?: boolean; // ".50" smaller and lighter, like "₱1,250.50" in the Stitch design
   style?: StyleProp<TextStyle>;
 };
 
-const DURATION_MS = 500;
+const DURATION_MS = 300;
 
 export default function Money(props: MoneyProps) {
   const { colors, font } = useTheme();
@@ -30,9 +34,10 @@ export default function Money(props: MoneyProps) {
   const countUp = props.countUp === true && !reduceMotion;
 
   // The number on screen right now (it moves toward props.value)
-  const [shown, setShown] = useState(countUp ? 0 : props.value);
+  const start = props.from ?? 0;
+  const [shown, setShown] = useState(countUp ? start : props.value);
   // useRef keeps the last shown number between redraws without causing one
-  const shownRef = useRef(countUp ? 0 : props.value);
+  const shownRef = useRef(countUp ? start : props.value);
 
   useEffect(() => {
     if (!countUp) {
@@ -43,13 +48,14 @@ export default function Money(props: MoneyProps) {
 
     const from = shownRef.current;
     const to = props.value;
-    const startTime = Date.now();
+    const startTime = Date.now() + (props.delayMs ?? 0);
     let frame = 0;
 
     // requestAnimationFrame(step) = "run step() right before the next screen
     // refresh" (about 60 times a second). Each step moves the number a bit.
     function step() {
-      const progress = Math.min(1, (Date.now() - startTime) / DURATION_MS); // 0 → 1
+      // 0 → 1 (stays 0 during the delay: Date.now() is still before startTime)
+      const progress = Math.max(0, Math.min(1, (Date.now() - startTime) / DURATION_MS));
       const eased = 1 - (1 - progress) * (1 - progress); // fast first, gentle at the end
       const now = from + (to - from) * eased;
       shownRef.current = now;
@@ -68,6 +74,8 @@ export default function Money(props: MoneyProps) {
     <Text
       style={[
         { fontSize: font(props.size ?? 17), fontFamily: fonts.money, color: props.color ?? colors.text },
+        // Equal-width digits: the count-up doesn't wiggle, and amounts line up
+        { fontVariant: ["tabular-nums"] },
         props.style,
       ]}
       // A screen reader reads the real amount, not the rolling one

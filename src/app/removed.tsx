@@ -38,7 +38,7 @@ export default function RemovedProductsScreen() {
       await unarchiveProduct(db, id);
       await loadProducts(); // it disappears from this list
     } catch (error) {
-      sarryAlert("Couldn't bring it back", String(error));
+      sarryAlert(t("removed.couldntBringBack"), String(error));
     }
   }
 
@@ -58,7 +58,7 @@ export default function RemovedProductsScreen() {
             </View>
             <Button
               title="Bring back"
-              icon="arrow-undo-outline"
+              mIcon="unarchive"
               color="blue"
               outline
               size="small"
