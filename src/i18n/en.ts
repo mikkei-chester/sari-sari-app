@@ -518,6 +518,21 @@ export const en = {
     clear: "Remove the promise",
   },
 
+  // Expiry dates on a restock (the restock picker from a product's screen)
+  expiry: {
+    title: "Expires",
+    noDate: "No date",
+    oneWeek: "1 week",
+    oneMonth: "1 month",
+    threeMonths: "3 months",
+    sixMonths: "6 months",
+    oneYear: "1 year",
+    on: "Expires {{date}}",
+    hint: "Hold − / + to move the date to what's printed on the pack",
+    dayEarlier: "One day earlier",
+    dayLater: "One day later",
+  },
+
   // Monthly report (/monthly): one calendar month, compared with the month before
   monthly: {
     months: {

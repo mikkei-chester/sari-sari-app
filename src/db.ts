@@ -409,6 +409,13 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!snapCols.some((column) => column.name === "learned")) {
     await db.execAsync("ALTER TABLE snap_photos ADD COLUMN learned INTEGER NOT NULL DEFAULT 0");
   }
+  // v18 (1.9.0): restocks.expires_on = when that delivery expires, as date
+  // text "2026-12-20". NULL = no date given (all old restocks, and restocks
+  // where I picked "No date").
+  const restockCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(restocks)");
+  if (!restockCols.some((column) => column.name === "expires_on")) {
+    await db.execAsync("ALTER TABLE restocks ADD COLUMN expires_on TEXT");
+  }
 
   // Indexes: like the index at the back of a book, SQLite finds rows by
   // these columns without reading the whole table (Home totals, reports,
@@ -924,11 +931,14 @@ export async function undoSale(db: SQLiteDatabase, sale: RecentSale) {
 // Add stock when a delivery arrives, and record the restock.
 // `newCost?` is optional: when the supplier's price changed, the product's
 // cost (puhunan) is updated in the same step, so new sales get the new cost.
+// `expiresOn?` is optional too: the delivery's expiry date ("2026-12-20").
+// Left out (or null) = no date, like every restock before 1.9.0.
 export async function restock(
   db: SQLiteDatabase,
   productId: number,
   quantity: number,
-  newCost?: number
+  newCost?: number,
+  expiresOn?: string | null
 ): Promise<number> {
   let restockId = 0;
   await db.withTransactionAsync(async () => {
@@ -939,9 +949,10 @@ export async function restock(
     );
 
     const result = await db.runAsync(
-      "INSERT INTO restocks (product_id, quantity) VALUES (?, ?)",
+      "INSERT INTO restocks (product_id, quantity, expires_on) VALUES (?, ?, ?)",
       productId,
-      quantity
+      quantity,
+      expiresOn ?? null
     );
     restockId = result.lastInsertRowId;
 

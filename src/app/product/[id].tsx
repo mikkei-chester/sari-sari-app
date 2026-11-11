@@ -275,13 +275,15 @@ export default function ProductDetailScreen() {
   }
 
   // Restock this product: the picker opens with it picked (suggested amount)
-  async function handleRestockPicked(items: PickedItem[]) {
+  // expiresOn = the date from the picker's "Expires" row, or null (No date)
+  async function handleRestockPicked(items: PickedItem[], expiresOn: string | null) {
     setRestockPreset(null);
     try {
       const restockIds: number[] = [];
       let pieces = 0;
       for (const item of items) {
-        restockIds.push(await restock(db, item.product.id, item.quantity)); // quantity is in pieces
+        // quantity is in pieces; undefined = the puhunan stays the same
+        restockIds.push(await restock(db, item.product.id, item.quantity, undefined, expiresOn));
         pieces = pieces + item.quantity;
       }
       await loadProduct();
@@ -600,6 +602,7 @@ export default function ProductDetailScreen() {
         <ProductPicker
           visible={restockPreset !== null}
           mode="restock"
+          askExpiry
           preselect={restockPreset ?? undefined}
           title={t("home.restockPickerTitle")}
           confirmLabel={t("home.restockPickerConfirm")}
