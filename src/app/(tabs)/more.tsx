@@ -286,6 +286,12 @@ export default function MoreScreen() {
               onPress={() => router.push("/expenses")}
             />
             <Row
+              cartoon="calendar"
+              title={t("more.monthly")}
+              description={t("more.monthlyDesc")}
+              onPress={() => router.push("/monthly")}
+            />
+            <Row
               cartoon="close-day"
               title={t("more.closings")}
               description={t("more.closingsDesc")}

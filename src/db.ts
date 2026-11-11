@@ -3,7 +3,7 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
 import { snapLibraryChanged } from "@/snapLibraryVersion";
-import { localDayStartUtc, periodStartUtc } from "@/dateBounds";
+import { localDayStartUtc, MonthText, monthBoundsUtc, periodStartUtc } from "@/dateBounds";
 import { findUnpaidEntries } from "@/utang";
 import { moneyMoves, ServiceKind, ServiceWallet } from "@/services";
 
@@ -1304,7 +1304,24 @@ function periodStart(days: number): string {
 export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<SalesTotals> {
   // The UTC text of local midnight at the start of the period. Comparing the
   // raw column to it (instead of date(col,'localtime')) lets SQLite use its indexes.
-  const start = periodStartUtc(days);
+  // No end: the period runs up to now (and any time after, so a far-off end).
+  return getTotalsBetween(db, periodStartUtc(days), NO_END);
+}
+
+// "No end date": later than any saved time ("9999..." sorts after "2026...")
+const NO_END = "9999-12-31 23:59:59";
+
+// The same totals for a calendar month, like "2026-10" (Monthly report).
+// `upToDay` (optional): only the 1st up to that day (see monthBoundsUtc).
+export async function getMonthTotals(db: SQLiteDatabase, month: MonthText, upToDay?: number): Promise<SalesTotals> {
+  const bounds = monthBoundsUtc(month, upToDay);
+  return getTotalsBetween(db, bounds.start, bounds.end);
+}
+
+// The totals for every row from `start` (included) up to `end` (not included).
+// Both are UTC text from src/dateBounds.ts. One place does the math, so the
+// Report and the Monthly report can never disagree.
+async function getTotalsBetween(db: SQLiteDatabase, start: string, end: string): Promise<SalesTotals> {
 
   // CASE WHEN ... THEN ... ELSE ... END is SQL's "if": it picks a value per row.
   // Profit only adds sales with a known cost; the rest is counted separately.
@@ -1327,24 +1344,27 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
             COALESCE(SUM(CASE WHEN cost_each IS NULL
                               THEN quantity * price_each ELSE 0 END), 0) AS without_cost
      FROM sales
-     WHERE sold_at >= ?`,
-    start
+     WHERE sold_at >= ? AND sold_at < ?`,
+    start,
+    end
   );
   // All utang payments, and the ones paid in cash (only those go in the drawer)
   const paymentsRow = await db.getFirstAsync<{ paid: number; cash: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS paid,
             COALESCE(SUM(CASE WHEN method = 'cash' THEN amount ELSE 0 END), 0) AS cash
      FROM utang_payments
-     WHERE paid_at >= ?`,
-    start
+     WHERE paid_at >= ? AND paid_at < ?`,
+    start,
+    end
   );
 
   // Only "Put on utang" entries: those were sales without cash
   const utangRow = await db.getFirstAsync<{ total: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS total
      FROM utang_entries
-     WHERE from_sale = 1 AND created_at >= ?`,
-    start
+     WHERE from_sale = 1 AND created_at >= ? AND created_at < ?`,
+    start,
+    end
   );
 
   // Expenses: all of them for net profit, and the ones paid from the drawer
@@ -1353,16 +1373,18 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     `SELECT COALESCE(SUM(amount), 0) AS total,
             COALESCE(SUM(CASE WHEN from_drawer = 1 THEN amount ELSE 0 END), 0) AS from_drawer
      FROM expenses
-     WHERE spent_at >= ?`,
-    start
+     WHERE spent_at >= ? AND spent_at < ?`,
+    start,
+    end
   );
 
   // GCash / Maya / load services: their fees, and what they did to the drawer
   const servicesRow = await db.getFirstAsync<{ fees: number; count: number; drawer: number }>(
     `SELECT COALESCE(SUM(fee), 0) AS fees, COUNT(*) AS count, COALESCE(SUM(drawer_change), 0) AS drawer
      FROM services
-     WHERE done_at >= ?`,
-    start
+     WHERE done_at >= ? AND done_at < ?`,
+    start,
+    end
   );
   const serviceFees = servicesRow !== null ? servicesRow.fees : 0;
   const serviceDrawer = servicesRow !== null ? servicesRow.drawer : 0;
