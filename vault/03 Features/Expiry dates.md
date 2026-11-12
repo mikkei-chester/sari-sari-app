@@ -25,6 +25,8 @@ Stops selling expired goods and losing money on things that went bad.
 5. **One product's restock** (built 2026-11-12, after Mikkei's first try: on SkyFlakes' screen the restock still listed every product, so the date at the bottom didn't clearly belong to SkyFlakes): the product screen's Restock shows **only that product** ("Restock SkyFlakes Crackers", Sarry: "How many came? Then the date from the pack."), no search, no draft, and the date as a card right under it ("Expiry date, if the pack shows one"). Home's Restock stays the many-product list without a date. See [[Restock on a product's screen - that product only]].
 6. **Add Item** (built 2026-11-12): step 3 shows the same date chooser once the starting stock is above 0 (starts on No date). Saved as the product's first delivery (`addStartingBatch`: a restocks row, no extra stock). Shared chooser: `src/components/ExpiryChooser.tsx`.
 
+7. **Line + wheel** (built 2026-11-12, Mikkei's pick): the date is one line "Expires  No date ›" right under the count (restock) or the stock (Add Item); tap → a sheet with the chips + a Day | Month | Year wheel (`DateWheel`), No date / Set date. Replaces the − / + day stepper. Typing the stock in Add Item scrolls the page so the line shows above the keyboard. See [[Expiry date - a line and a wheel sheet]].
+
 ## Later (not built)
 - The loss on the Report / Monthly report ("Expired: ₱120").
 - Expiry date on the other restocks (Low stock, Home, shopping list). Note from the first try: the ••• sheet's "Restock" link on Home opens the many-product list with the product picked, which looks like the product screen's restock but has no date. Confusing; fix when dates come to Home's restock.
@@ -42,5 +44,7 @@ Stops selling expired goods and losing money on things that went bad.
 - [ ] Step 4 tested on the phone: on an expired / soon product, tap Pull out expired, keep the number, Take off stock: stock goes down, the line and the bell update; Undo puts them back; a too-big number shakes the box
 - [x] Step 5 built
 - [ ] Step 5 tested on the phone: a product screen's Restock shows only that product + the date card under it; Cancel then Home's Restock still offers an unfinished Home draft (not cleared)
+- [x] Step 7 built
+- [ ] Step 7 tested on the phone: the line shows above the keyboard while typing the stock in Add Item; the wheel spins and snaps (slow drag and fast flick), Feb shortens the days, "1 month" chip moves the wheels; Close keeps the old date; No date clears it; dark mode + Extra large look right
 - [x] Step 6 built
 - [ ] Step 6 tested on the phone: Add Item, starting stock 12 + "1 week": the new product's screen shows "Expires soon … 12 from that batch"; stock is 12 (not 24); stock 0 hides the date row

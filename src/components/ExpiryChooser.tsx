@@ -1,24 +1,28 @@
-import { Dispatch, SetStateAction } from "react";
+import { Dispatch, SetStateAction, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 
+import Button from "@/components/Button";
 import Icon from "@/components/Icon";
-import RepeatPressable from "@/components/RepeatPressable";
-import { expiryChoices } from "@/expiry";
-import { addDays, promiseDateLabel } from "@/promise";
+import DateWheel from "@/components/DateWheel";
+import SarryIcon from "@/components/SarryIcon";
+import Sheet from "@/components/Sheet";
+import { localDateText } from "@/dates";
+import { expiryChoices, expiryStatus } from "@/expiry";
+import { promiseDateLabel } from "@/promise";
 import { fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
-// The expiry date chooser: No date / 1 week ... 1 year chips, then − / + one
-// day (hold to keep going) to match the date printed on the pack.
+// The expiry date line: "Expires  No date ›" (or "Sun, Dec 20 ›").
+// It is one short line on purpose, so it fits right under the box being
+// typed in and stays visible above the keyboard. Tapping it closes the
+// keyboard and opens a sheet: quick chips (1 week ... 1 year) on top and a
+// Day | Month | Year wheel (DateWheel) to match the date printed on the pack.
 // Used by the restock on a product's screen and by Add Item's step 3.
-// It keeps no date itself: the screen holds it with useState and passes
-// its setter as onChange. null = "No date".
+// The screen holds the date with useState and passes its setter as onChange.
 type ExpiryChooserProps = {
-  value: string | null; // "2026-12-20" or null
-  // Dispatch<SetStateAction<...>> = the type of a useState setter: it takes
-  // a new value OR a function "(current) => new value" (needed for holding
-  // − / +, see moveDay)
+  value: string | null; // "2026-12-20", or null = No date
+  // Dispatch<SetStateAction<...>> = the type of a useState setter
   onChange: Dispatch<SetStateAction<string | null>>;
 };
 
@@ -26,78 +30,140 @@ export default function ExpiryChooser(props: ExpiryChooserProps) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
-  const value = props.value;
+  const [open, setOpen] = useState(false);
+  // The date being picked in the sheet. It only becomes the real one on
+  // "Set date", so Close leaves the old date alone. null = nothing picked yet.
+  const [draft, setDraft] = useState<string | null>(null);
 
-  // One day earlier / later. Holding − / + calls this many times before the
-  // screen redraws, so it starts from the NEWEST date (the function form),
-  // not the one this screen drew with.
-  function moveDay(by: number) {
-    props.onChange((current) => (current === null ? null : addDays(current, by)));
+  function openSheet() {
+    Keyboard.dismiss(); // the stock box's keyboard would cover the sheet
+    setDraft(props.value);
+    setOpen(true);
+  }
+
+  // The line's date in orange when it's within 7 days, red when already past
+  let dateColor = colors.text;
+  if (props.value !== null) {
+    const status = expiryStatus(props.value);
+    if (status === "expired") {
+      dateColor = colors.red;
+    } else if (status === "soon") {
+      dateColor = colors.orange;
+    }
   }
 
   return (
-    <View style={styles.box}>
-      <View style={styles.chipRow}>
-        <Pressable
-          style={[styles.chip, value === null ? styles.chipOn : null]}
-          onPress={() => props.onChange(null)}
-          hitSlop={4}
-          accessibilityRole="button"
-          accessibilityState={{ selected: value === null }}
+    <>
+      <Pressable
+        style={({ pressed }) => [styles.line, pressed ? styles.pressed : null]}
+        onPress={openSheet}
+        accessibilityRole="button"
+        accessibilityLabel={
+          props.value === null ? t("expiry.lineNone") : t("expiry.on", { date: promiseDateLabel(props.value) })
+        }
+      >
+        <SarryIcon name="calendar" size={22} />
+        <Text style={styles.lineLabel}>{t("expiry.title")}</Text>
+        <Text
+          style={[styles.lineValue, props.value === null ? styles.lineValueNone : { color: dateColor }]}
+          numberOfLines={1}
         >
-          <Text style={[styles.chipText, value === null ? styles.chipTextOn : null]}>{t("expiry.noDate")}</Text>
-        </Pressable>
-        {expiryChoices().map((choice) => (
-          <Pressable
-            key={choice.labelKey}
-            style={[styles.chip, value === choice.date ? styles.chipOn : null]}
-            onPress={() => props.onChange(choice.date)}
-            hitSlop={4}
-            accessibilityRole="button"
-            accessibilityState={{ selected: value === choice.date }}
-          >
-            <Text style={[styles.chipText, value === choice.date ? styles.chipTextOn : null]}>{t(choice.labelKey)}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {/* A date is picked: move it one day at a time until it matches the pack */}
-      {value !== null ? (
-        <>
-          <View style={styles.dateRow}>
-            <RepeatPressable
-              style={styles.stepButton}
-              onStep={() => moveDay(-1)}
-              hitSlop={6}
-              accessibilityLabel={t("expiry.dayEarlier")}
-            >
-              <Icon name="remove" size={20} color={colors.textSoft} />
-            </RepeatPressable>
-            <Text style={styles.date}>{t("expiry.on", { date: promiseDateLabel(value) })}</Text>
-            <RepeatPressable
-              style={[styles.stepButton, styles.stepPlus]}
-              onStep={() => moveDay(1)}
-              hitSlop={6}
-              accessibilityLabel={t("expiry.dayLater")}
-            >
-              <Icon name="add" size={20} color={colors.green} />
-            </RepeatPressable>
+          {props.value === null ? t("expiry.noDate") : promiseDateLabel(props.value)}
+        </Text>
+        <Icon name="chevron-right" size={20} color={colors.textMuted} />
+      </Pressable>
+
+      <Sheet visible={open} title={t("expiry.sheetTitle")} onClose={() => setOpen(false)}>
+        <View style={styles.sheetBody}>
+          {/* Quick choices: one tap gets close, the wheel fixes the day */}
+          <View style={styles.chipRow}>
+            {expiryChoices().map((choice) => (
+              <Pressable
+                key={choice.labelKey}
+                style={[styles.chip, draft === choice.date ? styles.chipOn : null]}
+                onPress={() => setDraft(choice.date)}
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityState={{ selected: draft === choice.date }}
+              >
+                <Text style={[styles.chipText, draft === choice.date ? styles.chipTextOn : null]}>{t(choice.labelKey)}</Text>
+              </Pressable>
+            ))}
           </View>
-          <Text style={styles.hint}>{t("expiry.hint")}</Text>
-        </>
-      ) : null}
-    </View>
+
+          {/* The wheels start on today until something is picked */}
+          <DateWheel value={draft ?? localDateText(new Date())} onChange={setDraft} />
+
+          <Text style={styles.sheetDate}>
+            {draft === null ? t("expiry.wheelHint") : t("expiry.on", { date: promiseDateLabel(draft) })}
+          </Text>
+
+          <View style={styles.buttons}>
+            <Button
+              title={t("expiry.noDate")}
+              color="grey"
+              outline
+              style={styles.flex1}
+              onPress={() => {
+                props.onChange(null);
+                setOpen(false);
+              }}
+            />
+            <Button
+              title={t("expiry.setDate")}
+              color="green"
+              disabled={draft === null}
+              style={styles.flex1}
+              onPress={() => {
+                props.onChange(draft);
+                setOpen(false);
+              }}
+            />
+          </View>
+        </View>
+      </Sheet>
+    </>
   );
 }
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
-    box: {
+    // A thing you choose, so it gets a border (cards don't)
+    line: {
+      flexDirection: "row",
+      alignItems: "center",
       gap: 8,
+      minHeight: 48,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    lineLabel: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    lineValue: {
+      flex: 1,
+      textAlign: "right",
+      fontSize: font(14),
+      fontFamily: fonts.label,
+    },
+    lineValueNone: {
+      color: colors.textMuted,
+    },
+    sheetBody: {
+      gap: 12,
     },
     chipRow: {
       flexDirection: "row",
       flexWrap: "wrap",
-      alignItems: "center",
       gap: 6,
     },
     chip: {
@@ -119,34 +185,18 @@ function makeStyles({ colors, font }: Theme) {
     chipTextOn: {
       color: colors.white,
     },
-    dateRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-    },
-    stepButton: {
-      width: 34,
-      height: 34,
-      borderRadius: radius.small,
-      backgroundColor: colors.greyBg,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    stepPlus: {
-      backgroundColor: colors.greenBg,
-    },
-    date: {
-      flex: 1,
+    sheetDate: {
       textAlign: "center",
-      fontSize: font(15),
+      fontSize: font(14),
       fontFamily: fonts.label,
-      color: colors.text,
+      color: colors.textSoft,
     },
-    hint: {
-      fontSize: font(12),
-      color: colors.textMuted,
-      textAlign: "center",
+    buttons: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    flex1: {
+      flex: 1,
     },
   });
 }

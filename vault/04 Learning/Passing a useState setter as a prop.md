@@ -23,11 +23,13 @@ const [expiresOn, setExpiresOn] = useState<string | null>(null);
 // child: both forms work
 props.onChange(null);
 props.onChange((current) => (current === null ? null : addDays(current, 1)));
+// and it can be handed on to another child as it is:
+<DateWheel value={draft ?? today} onChange={setDraft} />
 ```
 
 ## Where I used it in the app
 `src/components/ExpiryChooser.tsx` (the expiry chips + day stepper), used by `ProductPicker` and `ProductForm`. [[Expiry dates]]
 
 ## Gotchas
-- A plain `(date: string | null) => void` type would NOT allow the function form, and holding − / + needs it (see [[setState with a function]]).
+- A plain `(date: string | null) => void` type would NOT allow the function form (see [[setState with a function]]). The − / + it was first needed for became a wheel ([[Expiry date - a line and a wheel sheet]]), but the type still fits a setter.
 - The parent still owns the value; the child only asks for changes.

@@ -524,7 +524,14 @@ export const en = {
   // Expiry dates on a restock (the restock picker from a product's screen)
   expiry: {
     title: "Expires",
-    titleOne: "Expiry date, if the pack shows one",
+    optional: "Only if the pack shows a date.",
+    sheetTitle: "When does it expire?",
+    setDate: "Set date",
+    lineNone: "Expires: no date. Tap to set one.",
+    wheelHint: "Tap a choice, or spin to the date on the pack.",
+    wheelDay: "Day",
+    wheelMonth: "Month",
+    wheelYear: "Year",
     noDate: "No date",
     oneWeek: "1 week",
     oneMonth: "1 month",
@@ -532,9 +539,6 @@ export const en = {
     sixMonths: "6 months",
     oneYear: "1 year",
     on: "Expires {{date}}",
-    hint: "Hold − / + to move the date to what's printed on the pack",
-    dayEarlier: "One day earlier",
-    dayLater: "One day later",
     // Product screen (step 2)
     next: "Next to expire: {{date}} · {{count}} from that batch",
     soon: "Expires soon: {{date}} · {{count}} from that batch",

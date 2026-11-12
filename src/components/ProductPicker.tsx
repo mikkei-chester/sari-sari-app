@@ -306,9 +306,10 @@ export default function ProductPicker(props: ProductPickerProps) {
   // One product: a card right under it. Otherwise: a strip above the total.
   const expiryBox =
     isRestock && props.askExpiry ? (
-      <View style={props.oneProduct ? styles.expiryCard : styles.expiryBox}>
-        <Text style={styles.expiryTitle}>{props.oneProduct ? t("expiry.titleOne") : t("expiry.title")}</Text>
+      <View style={props.oneProduct ? styles.expiryUnder : styles.expiryBox}>
+        {props.oneProduct ? null : <Text style={styles.expiryTitle}>{t("expiry.title")}</Text>}
         <ExpiryChooser value={expiresOn} onChange={setExpiresOn} />
+        {props.oneProduct ? <Text style={styles.expiryNote}>{t("expiry.optional")}</Text> : null}
       </View>
     ) : null;
 
@@ -653,14 +654,15 @@ function makeStyles({ colors, font }: Theme) {
       borderTopColor: colors.divider,
       gap: 8,
     },
-    // One product's restock: the Expires box as its own card under the product
-    expiryCard: {
+    // One product's restock: the Expires line right under the product
+    expiryUnder: {
       marginTop: 2,
-      padding: 12,
-      borderRadius: radius.medium,
-      backgroundColor: colors.card,
-      gap: 8,
-      ...cardShadow,
+      gap: 4,
+    },
+    expiryNote: {
+      fontSize: font(12),
+      color: colors.textMuted,
+      paddingHorizontal: 4,
     },
     expiryTitle: {
       fontSize: font(14),

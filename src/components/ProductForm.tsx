@@ -1247,7 +1247,12 @@ export default function ProductForm(props: ProductFormProps) {
                         placeholderTextColor={colors.textMuted}
                         keyboardType="number-pad"
                         value={stockText}
-                        onChangeText={setStockText}
+                        onChangeText={(text) => {
+                          setStockText(text);
+                          // Wait a moment for the Expires line to appear, then
+                          // bring it into view above the keyboard
+                          setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150);
+                        }}
                       />
                     </Shake>
                     {badLine("stock")}
@@ -1269,11 +1274,14 @@ export default function ProductForm(props: ProductFormProps) {
               </View>
               <Text style={styles.help}>{t("form.lowAlertHint")}</Text>
               {/* Add Product: the starting stock's expiry date, once there IS
-                  a starting stock. Starts on No date, so it costs no taps. */}
+                  a starting stock. Starts on No date, so it costs no taps.
+                  It's the last thing on the page, and typing the stock scrolls
+                  the page to the end (see onChangeText), so it shows above
+                  the keyboard instead of hiding under it. */}
               {props.showStock && parseCount(stockText) > 0 ? (
                 <View style={styles.expiryBox}>
-                  <Text style={styles.label}>{t("expiry.titleOne")}</Text>
                   <ExpiryChooser value={expiresOn} onChange={setExpiresOn} />
+                  <Text style={styles.help}>{t("expiry.optional")}</Text>
                 </View>
               ) : null}
             </>
@@ -1638,7 +1646,8 @@ function makeStyles({ colors, font }: Theme) {
     },
     // Add Product: the starting stock's expiry, under the stock boxes
     expiryBox: {
-      marginTop: 14,
+      marginTop: 12,
+      gap: 4,
     },
     packToggle: {
       flexDirection: "row",

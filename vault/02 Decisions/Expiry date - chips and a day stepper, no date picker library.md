@@ -16,3 +16,6 @@ Option 3. Starts on "No date", so a restock without a date is as fast as before.
 
 ## Why
 No new library, same pattern as the promise-to-pay chips ([[Customer phone and utang limit]] / `src/promise.ts`) and the same hold − / + as counting. If typing exact far-away dates is slow in real use, option 1 can be added later as a "Pick a date" chip.
+
+## Changed 2026-11-12 (later)
+The − / + day stepper is replaced by a Day | Month | Year scroll wheel in a sheet (still no library): see [[Expiry date - a line and a wheel sheet]].
