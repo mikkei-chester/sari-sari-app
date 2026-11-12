@@ -8,6 +8,7 @@ import Icon from "@/components/Icon";
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import SarrySays from "@/components/SarrySays";
+import ExpiryChooser from "@/components/ExpiryChooser";
 import RepeatPressable from "@/components/RepeatPressable";
 import { getAllProducts, getLastRestockAmounts, getSetting, Product, setSetting } from "@/db";
 import { sarryAlert } from "@/dialog";
@@ -15,8 +16,6 @@ import { packWord, RestockPreset } from "@/packs";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { productMatches } from "@/search";
-import { addDays, promiseDateLabel } from "@/promise";
-import { expiryChoices } from "@/expiry";
 import { useQuickClose } from "@/useQuickClose";
 
 // One chosen product and how many (always in PIECES, also when restocking
@@ -44,6 +43,10 @@ type ProductPickerProps = {
   accent?: "green" | "purple";
   // Restock: show the "Expires" row (only the product screen asks, for now)
   askExpiry?: boolean;
+  // Restock from ONE product's screen: show only the preselected product, no
+  // search and no draft, and the "Expires" box right under it (so the date
+  // clearly belongs to that product)
+  oneProduct?: boolean;
 };
 
 // Restocking a big delivery takes a while. The counts are kept here while
@@ -98,7 +101,8 @@ export default function ProductPicker(props: ProductPickerProps) {
     setQuantities(startQuantities);
     setByPack(startByPack);
     draftReadyRef.current = false;
-    if (props.mode === "restock") {
+    // One product's restock doesn't use the draft (that's for big deliveries)
+    if (props.mode === "restock" && !props.oneProduct) {
       offerDraft(startQuantities, startByPack);
     }
     async function load() {
@@ -171,7 +175,8 @@ export default function ProductPicker(props: ProductPickerProps) {
 
   // Cancel and Confirm are the owner's own choice: the draft goes
   function cancel() {
-    if (props.mode === "restock") {
+    // oneProduct never made a draft, so it must not clear Home's draft either
+    if (props.mode === "restock" && !props.oneProduct) {
       clearDraft();
     }
     props.onCancel();
@@ -271,26 +276,41 @@ export default function ProductPicker(props: ProductPickerProps) {
   }
 
   const searchText = search.trim().toLowerCase();
+  // The products the screen opened this for (Low stock → Restock, a product's screen)
+  const presetIds = (props.preselect ?? []).map((preset) => preset.productId);
   const shown = products.filter((p) => {
     if (isRestock && !p.trackStock) {
       return false; // loose items: nothing to restock
     }
+    if (props.oneProduct) {
+      return presetIds.includes(p.id); // only the product whose screen opened this
+    }
     return productMatches(p, searchText);
   });
   // Preselected products first (the ones the screen opened this for)
-  const presetIds = (props.preselect ?? []).map((preset) => preset.productId);
   if (presetIds.length > 0) {
     shown.sort((a, b) => Number(presetIds.includes(b.id)) - Number(presetIds.includes(a.id)));
   }
   // Restock: the search bar only shows once the list is long (more than 8
   // products you can restock). The other pickers always show it.
   const restockable = products.filter((p) => p.trackStock).length;
-  const showSearch = !isRestock || restockable > 8 || search !== "";
+  const showSearch = !props.oneProduct && (!isRestock || restockable > 8 || search !== "");
   // How many pieces in total (shown instead of pesos when restocking)
   let pieces = 0;
   for (const item of picked) {
     pieces = pieces + item.quantity;
   }
+
+  // Restock from a product's screen: when does this delivery expire?
+  // Starts on "No date", so a restock without a date is as fast as before.
+  // One product: a card right under it. Otherwise: a strip above the total.
+  const expiryBox =
+    isRestock && props.askExpiry ? (
+      <View style={props.oneProduct ? styles.expiryCard : styles.expiryBox}>
+        <Text style={styles.expiryTitle}>{props.oneProduct ? t("expiry.titleOne") : t("expiry.title")}</Text>
+        <ExpiryChooser value={expiresOn} onChange={setExpiresOn} />
+      </View>
+    ) : null;
 
   return (
     <Modal visible={popupShown} animationType="none" onRequestClose={close}>
@@ -298,7 +318,13 @@ export default function ProductPicker(props: ProductPickerProps) {
       <Animated.View entering={FadeIn.duration(120)} style={styles.screen}>
         <Text style={styles.title}>{props.title}</Text>
         {/* Restocking: Sarry carrying a box */}
-        {isRestock ? <SarrySays pose="restocking" size={44} text={t("sarrySays.restockHint")} /> : null}
+        {isRestock ? (
+          <SarrySays
+            pose="restocking"
+            size={44}
+            text={props.oneProduct ? t("sarrySays.restockOneHint") : t("sarrySays.restockHint")}
+          />
+        ) : null}
 
         {/* Restocking with only a few products: no search bar needed.
             It stays if something is typed, so the text can be cleared. */}
@@ -319,6 +345,8 @@ export default function ProductPicker(props: ProductPickerProps) {
           data={shown}
           keyExtractor={(item) => item.id.toString()}
           keyboardShouldPersistTaps="handled"
+          // One product: its Expires card right under it
+          ListFooterComponent={props.oneProduct ? expiryBox : null}
           ListEmptyComponent={<EmptyState icon="search-outline" title={t("empty.noMatchTitle")} message={t("empty.pickerMessage")} />}
           renderItem={({ item }) => {
             const quantity = quantityOf(item);
@@ -442,64 +470,8 @@ export default function ProductPicker(props: ProductPickerProps) {
           }}
         />
 
-        {/* Restock from a product's screen: when does this delivery expire?
-            Starts on "No date", so a restock without a date is as fast as before. */}
-        {isRestock && props.askExpiry ? (
-          <View style={styles.expiryBox}>
-            <Text style={styles.expiryTitle}>{t("expiry.title")}</Text>
-            <View style={styles.unitRow}>
-              <Pressable
-                style={[styles.expiryChip, expiresOn === null ? styles.expiryChipOn : null]}
-                onPress={() => setExpiresOn(null)}
-                hitSlop={4}
-                accessibilityRole="button"
-                accessibilityState={{ selected: expiresOn === null }}
-              >
-                <Text style={[styles.expiryChipText, expiresOn === null ? styles.expiryChipTextOn : null]}>
-                  {t("expiry.noDate")}
-                </Text>
-              </Pressable>
-              {expiryChoices().map((choice) => (
-                <Pressable
-                  key={choice.labelKey}
-                  style={[styles.expiryChip, expiresOn === choice.date ? styles.expiryChipOn : null]}
-                  onPress={() => setExpiresOn(choice.date)}
-                  hitSlop={4}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: expiresOn === choice.date }}
-                >
-                  <Text style={[styles.expiryChipText, expiresOn === choice.date ? styles.expiryChipTextOn : null]}>
-                    {t(choice.labelKey)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            {/* A date is picked: move it one day at a time (hold to keep going)
-                until it matches the date printed on the pack */}
-            {expiresOn !== null ? (
-              <View style={styles.expiryDateRow}>
-                <RepeatPressable
-                  style={styles.stepButton}
-                  onStep={() => setExpiresOn((date) => (date === null ? null : addDays(date, -1)))}
-                  hitSlop={6}
-                  accessibilityLabel={t("expiry.dayEarlier")}
-                >
-                  <Icon name="remove" size={20} color={colors.textSoft} />
-                </RepeatPressable>
-                <Text style={styles.expiryDate}>{t("expiry.on", { date: promiseDateLabel(expiresOn) })}</Text>
-                <RepeatPressable
-                  style={[styles.stepButton, styles.stepPlus]}
-                  onStep={() => setExpiresOn((date) => (date === null ? null : addDays(date, 1)))}
-                  hitSlop={6}
-                  accessibilityLabel={t("expiry.dayLater")}
-                >
-                  <Icon name="add" size={20} color={colors.green} />
-                </RepeatPressable>
-              </View>
-            ) : null}
-            {expiresOn !== null ? <Text style={styles.expiryHint}>{t("expiry.hint")}</Text> : null}
-          </View>
-        ) : null}
+        {/* Many products: the Expires strip sits above the total */}
+        {props.oneProduct ? null : expiryBox}
 
         {/* The total of what's chosen, and the buttons */}
         <View style={styles.footer}>
@@ -516,7 +488,7 @@ export default function ProductPicker(props: ProductPickerProps) {
             disabled={picked.length === 0}
             style={styles.flex1}
             onPress={() => {
-              if (isRestock) {
+              if (isRestock && !props.oneProduct) {
                 clearDraft();
               }
               props.onConfirm(picked, isRestock && props.askExpiry ? expiresOn : null);
@@ -681,47 +653,19 @@ function makeStyles({ colors, font }: Theme) {
       borderTopColor: colors.divider,
       gap: 8,
     },
+    // One product's restock: the Expires box as its own card under the product
+    expiryCard: {
+      marginTop: 2,
+      padding: 12,
+      borderRadius: radius.medium,
+      backgroundColor: colors.card,
+      gap: 8,
+      ...cardShadow,
+    },
     expiryTitle: {
       fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.text,
-    },
-    expiryChip: {
-      paddingVertical: 6,
-      paddingHorizontal: 12,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    expiryChipOn: {
-      backgroundColor: colors.green,
-      borderColor: colors.green,
-    },
-    expiryChipText: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.text,
-    },
-    expiryChipTextOn: {
-      color: colors.white,
-    },
-    expiryDateRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-    },
-    expiryDate: {
-      flex: 1,
-      textAlign: "center",
-      fontSize: font(15),
-      fontFamily: fonts.label,
-      color: colors.text,
-    },
-    expiryHint: {
-      fontSize: font(12),
-      color: colors.textMuted,
-      textAlign: "center",
     },
     footer: {
       flexDirection: "row",

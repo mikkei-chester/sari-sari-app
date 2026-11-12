@@ -17,6 +17,7 @@ import KeyboardSafe from "@/components/KeyboardSafe";
 import Chevron from "@/components/Chevron";
 import StepBar from "@/components/StepBar";
 import Shake from "@/components/Shake";
+import ExpiryChooser from "@/components/ExpiryChooser";
 import {
   DEFAULT_CATEGORIES,
   getActiveProductByBarcode,
@@ -62,7 +63,9 @@ type ProductFormProps = {
   // go back itself: the form does that once saving went well.
   // The form only calls it after every check passes. `snapFiles` = Snap
   // photos taken in Add Product (no id yet), for the screen to save with it.
-  onSave: (product: NewProduct, snapFiles: string[]) => Promise<void>;
+  // `expiresOn` = Add Product's "Expires" date for the starting stock
+  // ("2026-12-20"), or null for No date. Edit can leave it out.
+  onSave: (product: NewProduct, snapFiles: string[], expiresOn: string | null) => Promise<void>;
 };
 
 // Add Product's draft: everything typed and taken so far, kept in `settings`
@@ -78,6 +81,7 @@ type AddDraft = {
   costText: string;
   category: string;
   stockText: string;
+  expiresOn?: string | null; // starting stock's expiry (older drafts don't have it)
   lowStockText: string;
   barcode: string;
   trackStock: boolean;
@@ -214,6 +218,8 @@ export default function ProductForm(props: ProductFormProps) {
   }
 
   const [stockText, setStockText] = useState(props.initial ? String(props.initial.stock) : props.startStock ?? "");
+  // Add Product: when the starting stock expires (null = No date)
+  const [expiresOn, setExpiresOn] = useState<string | null>(null);
   const [lowStockText, setLowStockText] = useState(props.initial ? String(props.initial.lowStockLevel) : "5");
   // Where the barcode box starts: the product's barcode (Edit),
   // or the scanned one (Add from the Scan screen), or empty.
@@ -370,7 +376,7 @@ export default function ProductForm(props: ProductFormProps) {
   // Everything typed or chosen, as one text. Different from when the form
   // opened = there's something to lose. (useRef keeps the first one.)
   const formNow = JSON.stringify([
-    name, otherNames, priceText, priceLater, costText, category, stockText, lowStockText, barcode, trackStock, photo,
+    name, otherNames, priceText, priceLater, costText, category, stockText, expiresOn, lowStockText, barcode, trackStock, photo,
     pendingSnap.length, packOpen, packName, packPriceText, packSellText, packPiecesText,
   ]);
   const formAtStart = useRef(formNow);
@@ -580,6 +586,7 @@ export default function ProductForm(props: ProductFormProps) {
     setCostText(draft.costText);
     setCategory(draft.category);
     setStockText(draft.stockText);
+    setExpiresOn(draft.expiresOn ?? null);
     setLowStockText(draft.lowStockText);
     setBarcode(draft.barcode);
     setBarcodeLocked(draft.barcode !== "");
@@ -602,7 +609,7 @@ export default function ProductForm(props: ProductFormProps) {
     }
     const timer = setTimeout(() => {
       const draft: AddDraft = {
-        step, findMode, name, otherNames, priceText, priceLater, costText, category, stockText, lowStockText, barcode,
+        step, findMode, name, otherNames, priceText, priceLater, costText, category, stockText, expiresOn, lowStockText, barcode,
         trackStock, photo, pendingSnap, packOpen, packName, packPriceText, packSellText, packPiecesText,
       };
       setSetting(db, DRAFT_KEY, JSON.stringify(draft)).catch((error) => console.log("Couldn't keep the draft:", error));
@@ -696,7 +703,7 @@ export default function ProductForm(props: ProductFormProps) {
         packSize: savedPackSize,
         packPrice: savedPackPrice,
         otherNames: cleanOtherNames(otherNames),
-      }, pendingSnap);
+      }, pendingSnap, stock > 0 ? expiresOn : null); // no stock = nothing to expire
       if (steps) {
         await setSetting(db, DRAFT_KEY, null); // saved: no draft to continue
       }
@@ -1261,6 +1268,14 @@ export default function ProductForm(props: ProductFormProps) {
                 </View>
               </View>
               <Text style={styles.help}>{t("form.lowAlertHint")}</Text>
+              {/* Add Product: the starting stock's expiry date, once there IS
+                  a starting stock. Starts on No date, so it costs no taps. */}
+              {props.showStock && parseCount(stockText) > 0 ? (
+                <View style={styles.expiryBox}>
+                  <Text style={styles.label}>{t("expiry.titleOne")}</Text>
+                  <ExpiryChooser value={expiresOn} onChange={setExpiresOn} />
+                </View>
+              ) : null}
             </>
           ) : null}
         </View>
@@ -1620,6 +1635,10 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 2,
+    },
+    // Add Product: the starting stock's expiry, under the stock boxes
+    expiryBox: {
+      marginTop: 14,
     },
     packToggle: {
       flexDirection: "row",

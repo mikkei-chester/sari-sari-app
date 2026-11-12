@@ -524,6 +524,7 @@ export const en = {
   // Expiry dates on a restock (the restock picker from a product's screen)
   expiry: {
     title: "Expires",
+    titleOne: "Expiry date, if the pack shows one",
     noDate: "No date",
     oneWeek: "1 week",
     oneMonth: "1 month",
@@ -712,6 +713,7 @@ export const en = {
     lowCounted_one: "I counted 1 item running low.",
     priceHint: "Scan an item and I'll find its price.",
     restockHint: "Tap + on each one. I'll put it on the shelf.",
+    restockOneHint: "How many came? Then the date from the pack.",
     backupOld: "It's been a while. Let's keep a copy of the store today!",
     backupNever: "No backup yet. One tap keeps the store safe.",
     backupOk: "Your store is safe. I keep a copy.",
@@ -1121,6 +1123,7 @@ export const en = {
     countLabel: "How many on the shelf?",
     save: "Save",
     restock: "Restock",
+    restockOneTitle: "Restock {{name}}",
     countShelf: "Count shelf",
     alertAt: "Low-stock alert at {{count}}",
     snapRow: "Photos for Snap",

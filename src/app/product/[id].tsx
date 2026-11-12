@@ -706,8 +706,9 @@ export default function ProductDetailScreen() {
           visible={restockPreset !== null}
           mode="restock"
           askExpiry
+          oneProduct
           preselect={restockPreset ?? undefined}
-          title={t("home.restockPickerTitle")}
+          title={t("product.restockOneTitle", { name: product.name })}
           confirmLabel={t("home.restockPickerConfirm")}
           onCancel={() => setRestockPreset(null)}
           onConfirm={handleRestockPicked}

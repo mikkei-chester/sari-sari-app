@@ -986,6 +986,24 @@ export async function restock(
   return restockId;
 }
 
+// Add Product with a starting stock AND an expiry date: remember that stock as
+// its first delivery (a restocks row), so "Next to expire" and the bell know
+// its date. The stock itself is already in products.stock (addProduct), so
+// this does NOT add stock again. Without a date nothing is saved here.
+export async function addStartingBatch(
+  db: SQLiteDatabase,
+  productId: number,
+  quantity: number,
+  expiresOn: string
+) {
+  await db.runAsync(
+    "INSERT INTO restocks (product_id, quantity, expires_on) VALUES (?, ?, ?)",
+    productId,
+    quantity,
+    expiresOn
+  );
+}
+
 // How many pieces each product got at its LAST restock: { productId: pieces }
 // (the restock picker's "Same as last time" chip)
 // One delivery of a product: how many pieces came, and when they expire

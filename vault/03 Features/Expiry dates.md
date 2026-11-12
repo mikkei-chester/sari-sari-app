@@ -22,9 +22,12 @@ Stops selling expired goods and losing money on things that went bad.
 3. **The bell** (built 2026-11-12): "2 expiring soon · 3 Yakult (Fri, Nov 20), 2 Tasty bread (Wed, Nov 18)", soonest first, up to 3 names; orange, red when one has already expired; tap → the soonest product's screen. Shows from 7 days before until the batch is sold or pulled out.
 4. **Pull out expired** (built 2026-11-12): a red "Pull out expired" tile on the product screen (only when a batch is expired or within 7 days, new `expired` cartoon icon) → sheet with the batch's count filled in, "Puhunan lost: ₱45" while typing → Take off stock (stock − N, a `pull_outs` row, Undo toast). See [[Expired pieces - own pull_outs table, not a shelf count]].
 
+5. **One product's restock** (built 2026-11-12, after Mikkei's first try: on SkyFlakes' screen the restock still listed every product, so the date at the bottom didn't clearly belong to SkyFlakes): the product screen's Restock shows **only that product** ("Restock SkyFlakes Crackers", Sarry: "How many came? Then the date from the pack."), no search, no draft, and the date as a card right under it ("Expiry date, if the pack shows one"). Home's Restock stays the many-product list without a date. See [[Restock on a product's screen - that product only]].
+6. **Add Item** (built 2026-11-12): step 3 shows the same date chooser once the starting stock is above 0 (starts on No date). Saved as the product's first delivery (`addStartingBatch`: a restocks row, no extra stock). Shared chooser: `src/components/ExpiryChooser.tsx`.
+
 ## Later (not built)
 - The loss on the Report / Monthly report ("Expired: ₱120").
-- Expiry date on the other restocks (Low stock, Home, shopping list).
+- Expiry date on the other restocks (Low stock, Home, shopping list). Note from the first try: the ••• sheet's "Restock" link on Home opens the many-product list with the product picked, which looks like the product screen's restock but has no date. Confusing; fix when dates come to Home's restock.
 - A list of everything expiring (the bell goes to the soonest product only).
 - The pull-out takes pieces off the OLDEST batch in the guess; if the expired batch was a newer one, the line can be a bit off until the next restock.
 
@@ -37,3 +40,7 @@ Stops selling expired goods and losing money on things that went bad.
 - [ ] Step 3 tested on the phone: a restock with "1 week" (− a day or two) → the bell shows it; tap goes to that product; sell the batch → the alert goes away
 - [x] Step 4 built
 - [ ] Step 4 tested on the phone: on an expired / soon product, tap Pull out expired, keep the number, Take off stock: stock goes down, the line and the bell update; Undo puts them back; a too-big number shakes the box
+- [x] Step 5 built
+- [ ] Step 5 tested on the phone: a product screen's Restock shows only that product + the date card under it; Cancel then Home's Restock still offers an unfinished Home draft (not cleared)
+- [x] Step 6 built
+- [ ] Step 6 tested on the phone: Add Item, starting stock 12 + "1 week": the new product's screen shows "Expires soon … 12 from that batch"; stock is 12 (not 24); stock 0 hides the date row

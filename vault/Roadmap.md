@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-12
-last_commit: Snap safer passes, photo trust, faster photo library (2026-11-11), branch feature/1.8
+last_commit: Expiry dates steps 5-6 (one-product restock, Add Item expiry) (2026-11-12), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
@@ -37,6 +37,7 @@ last_commit: Snap safer passes, photo trust, faster photo library (2026-11-11), 
 **2026-11-11: Snap passes reviewed and fixed: time-based hands-free (no double-sell), Undo learns on the live camera, habit bonus only orders, tunable margins, photo data checks, in-memory photo library, photo trust + Snap test Photo check. NOT tested on the phone. See [[Snap passes - time, raw scores, photo trust]].**
 **2026-11-12: 1.8.0 APK build started (versionCode 13). 1.9.0 started on branch `feature/1.9`: [[Monthly report]] built (all 6 steps), NOT tested on the phone. Set prices chain built too ([[Price later for products]] step 2, Catalogue), NOT tested. `feature/1.8` merged into `main`, tag `v1.8.0` (push at /wrap). Next in 1.9.0: [[Expiry dates]], then [[Price change history]].**
 **2026-11-12 later: [[Expiry dates]] all 4 steps built (date with a product-screen restock; "Next to expire" line; the bell's "expiring soon" alert; Pull out expired → `pull_outs`), NOT tested on the phone. Next: phone test of Expiry dates (the feature note's Done when), then [[Price change history]].**
+**2026-11-12 evening: Expiry phone test started; after Mikkei's first try, step 5 (a product screen's Restock = that product only, date card under it) and step 6 (Add Item asks the starting stock's expiry) built, NOT tested. Next: finish the [[Expiry dates]] phone test (Done when, steps 1-6), then [[Price change history]] (spec first).**
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **▶ Current conversation: Test pass 1.7.0**, with four new boxes in [[Release 1.7.0]] (Audit fixes 1 and 2, Small moments, From the screenshots) → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.

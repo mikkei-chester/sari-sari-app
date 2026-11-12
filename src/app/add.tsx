@@ -3,7 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 
 import ProductForm from "@/components/ProductForm";
-import { addProduct, addSnapPhoto, checkBarcodeIsFree, linkShoppingToProduct, NewProduct, runInTransaction } from "@/db";
+import { addProduct, addSnapPhoto, addStartingBatch, checkBarcodeIsFree, linkShoppingToProduct, NewProduct, runInTransaction } from "@/db";
 import { saveInBackground } from "@/pendingSave";
 import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 
@@ -28,8 +28,9 @@ export default function AddProductScreen() {
     stock?: string;
   }>();
 
-  // The form calls this only after all its checks pass
-  async function handleSave(product: NewProduct, snapFiles: string[]) {
+  // The form calls this only after all its checks pass.
+  // expiresOn = the starting stock's expiry date, or null (No date)
+  async function handleSave(product: NewProduct, snapFiles: string[], expiresOn: string | null) {
     // If another product has this barcode, this throws and the form shows the message
     await checkBarcodeIsFree(db, product.barcode, null);
 
@@ -44,6 +45,10 @@ export default function AddProductScreen() {
       // there is never a product saved half-way.
       await runInTransaction(db, async () => {
         const productId = await addProduct(db, product);
+        // A starting stock with an expiry date: saved as its first delivery
+        if (expiresOn !== null && product.trackStock && product.stock > 0) {
+          await addStartingBatch(db, productId, product.stock, expiresOn);
+        }
         // The Snap photos taken in the form: saved now that the product has an id
         for (const file of snapFiles) {
           const photoId = await addSnapPhoto(db, productId, file);
