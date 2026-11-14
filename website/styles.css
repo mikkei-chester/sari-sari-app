@@ -3712,6 +3712,14 @@ a {
   max-width: 31em;
 }
 
+/* A link inside Sarry's green answer bubble: white and underlined, like the text around it */
+.faq.chat .a-text a {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+
 .store-counter p,
 .closing-more {
   max-width: 34em;
