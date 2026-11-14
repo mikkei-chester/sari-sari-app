@@ -19,7 +19,7 @@ Double-click `website/index.html`. Icons: `node website/scripts/make-icons.mjs` 
 - [x] Interactive parts (2026-10-29): [[Website interactive parts]] (try-it demo, Sarry poses, sky, tappable listahan) + Low Stock screenshot
 - [x] Round 2 from Mikkei's references (2026-10-30): [[Website references round 2]] (floating cards, bento grid, drawn sky, tilted phones, closing band, footer)
 - [x] Stitch round (2026-10-30): [[Website ideas from Stitch]] (day cards, real reminder text, promise / step / FAQ cards)
-- [ ] Download link (APK on GitHub Releases or elsewhere) + contact (Facebook / Messenger / email). 2026-11-14: contact will be the Facebook page + an email (waiting for both addresses); download spot says "being tested by a few stores first"
+- [ ] Download link (APK on GitHub Releases or elsewhere) + contact (Facebook / Messenger / email). 2026-11-14: Facebook page added (new question "How do I ask a question or report a problem?", footer link, privacy page): https://www.facebook.com/profile.php?id=61596296861885; email still to come; download spot says "being tested by a few stores first"
 - [ ] Own domain (recommended `sarryapp.com` via Cloudflare, 2026-11-14) or a renamed workers.dev address: the current one shows part of the email
 - [x] Facebook page cover + profile picture (2026-11-14): [[Facebook page look - same as the website]]
 - [ ] Mikkei reads every sentence and fixes anything not true for the shipped version. 2026-11-14: Claude checked every claim against 1.8.0 and fixed 4 (low stock, Snap, Counter Mode, download) + the privacy page; committed on the local `website` branch, not pushed; Mikkei still to read
