@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-13
+updated: 2026-11-14
 last_commit: Expiry dates step 7 (expiry line + scroll wheel sheet) (2026-11-12), branch feature/1.9
 ---
 # Roadmap & Checkpoint
@@ -38,8 +38,11 @@ last_commit: Expiry dates step 7 (expiry line + scroll wheel sheet) (2026-11-12)
 **2026-11-12: 1.8.0 APK build started (versionCode 13). 1.9.0 started on branch `feature/1.9`: [[Monthly report]] built (all 6 steps), NOT tested on the phone. Set prices chain built too ([[Price later for products]] step 2, Catalogue), NOT tested. `feature/1.8` merged into `main`, tag `v1.8.0` (push at /wrap). Next in 1.9.0: [[Expiry dates]], then [[Price change history]].**
 **2026-11-12 later: [[Expiry dates]] all 4 steps built (date with a product-screen restock; "Next to expire" line; the bell's "expiring soon" alert; Pull out expired → `pull_outs`), NOT tested on the phone. Next: phone test of Expiry dates (the feature note's Done when), then [[Price change history]].**
 **2026-11-12 evening: Expiry phone test started; after Mikkei's first try, step 5 (a product screen's Restock = that product only, date card under it) and step 6 (Add Item asks the starting stock's expiry), step 7 (the date = one line → sheet with a scroll wheel) built, NOT tested. Next: finish the [[Expiry dates]] phone test (Done when, steps 1-6), then [[Price change history]] (spec first).**
+**2026-11-13: widgets clean pass built (one header, same sizes, no empty spaces, Close the day useful before 5 PM, redraw 3 s after a sale), NOT tested on the phone. Later the same day: week strip, Sarry streak calendar widget, Sarry's fonts, Sarry's moment line, Low stock photo tiles, Expiring soon widget, all built, NOT tested, NOT committed. Next for widgets: the "Widgets phone test" conversation (9b in [[Conversations]]). See [[Widget clean pass]].**
+**2026-11-14 (Website launch row): website sentences checked against 1.8.0 + privacy page updated (committed on the local `website` branch in the worktree `D:\Projects\sari-sari-website`, NOT pushed or deployed: Mikkei reads them first); Facebook cover + profile picture picked ([[Facebook page look - same as the website]]); domain paused. See [[2026-11-14]].**
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
-**▶ Current conversation: Expiry dates phone test (1.9.0)**: [[Expiry dates]] Done when, steps 1-7, then [[Price change history]] (spec first). The older 1.7.0 test pass row is still open in [[Release 1.7.0]] → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
+**2026-11-13: Mikkei's feedback built: Home's one-item restock = the product screen's sheet with the date (step 8), Snap photos fixed (3, not 2: [[Snap photos All set after 2 of 3]]), "Take it now" nudge. NOT tested on the phone.**
+**▶ Current conversation: Expiry dates phone test (1.9.0)**: [[Expiry dates]] Done when, steps 1-8 + the Snap photos camera, then [[Price change history]] (spec first). The older 1.7.0 test pass row is still open in [[Release 1.7.0]] → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
 **Pushed to GitHub:** `feature/1.8`, pushed 2026-11-07 at /wrap. Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.
 Open bugs: **[[no protocol assets_models_snapembedder]] (Snap in real builds, needs a new build to confirm)**, [[The screen (tabs) was removed natively]] (needs the steps), dev-only: [[Cannot connect to Expo CLI]], [[ngrok tunnel took too long to connect]], [[Can't perform a React state update on a component that hasn't mounted yet]].
