@@ -38,14 +38,15 @@ Tick a box when it works; anything wrong becomes a line under "Found" (screensho
 - [ ] Widgets: [[Home screen widget]] "Widgets phone test"
 
 ## 5. Native feel (6 quick checks) — [[Design References]] 2026-11-17
-- [ ] Swipe back (Android back gesture) from a product, a customer and Settings: goes back one page, never closes the app by surprise
-- [ ] Back gesture with a sheet open: closes the sheet only
-- [ ] Text box: tap one on Add Item and a sheet; the box is above the keyboard (same as part 2)
-- [ ] Tabs: tap each tab fast, back and forth; no lag, the right tab lights up, the bar hides while typing
-- [ ] Sheet: drag one down to close it; tap the dark part above it to close it
-- [ ] Scroll: Home, Catalogue and a long Utang list scroll smoothly, no jumps when photos load
-- [ ] Press: every button shows it was pressed; small icons (✎, ☆, chevrons) are easy to hit with a thumb
-- [ ] Frequency of use: sell 10 items in a row on Home and in Scan to sell. Does any ✓, "−1" or Undo bar slow down the next sale? Write down which one if yes
-- [ ] Hand the phone to someone else for 2 minutes (sell, restock, add utang) and watch where they get stuck
+- [x] Swipe back (Android back gesture) from a product, a customer and Settings: goes back one page, never closes the app by surprise
+- [x] Back gesture with a sheet open: closes the sheet only
+- [x] Text box: tap one on Add Item and a sheet; the box is above the keyboard (same as part 2)
+- [x] Tabs: tap each tab fast, back and forth; no lag, the right tab lights up, the bar hides while typing
+- [x] Sheet: drag one down to close it; tap the dark part above it to close it
+- [x] Scroll: Home, Catalogue and a long Utang list scroll smoothly, no jumps when photos load
+- [x] Press: every button shows it was pressed; small icons (✎, ☆, chevrons) are easy to hit with a thumb
+- [x] Frequency of use: sell 10 items in a row on Home and in Scan to sell. Does any ✓, "−1" or Undo bar slow down the next sale? Write down which one if yes
+- [x] Hand the phone to someone else for 2 minutes (sell, restock, add utang) and watch where they get stuck
 
 ## Found
+- 2026-11-18: nothing found in parts 1, 2, 3 and 5. Left for the next APK: part 4, first run on a fresh install, restore on a second phone.
