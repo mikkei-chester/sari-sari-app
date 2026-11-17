@@ -1,5 +1,5 @@
 ---
-updated: 2026-10-20
+updated: 2026-11-17
 ---
 # Design References
 
@@ -87,3 +87,14 @@ Mikkei used Manus to recreate the compact direction D of the "Sarry wallet cards
 
 ## 2026-11-13: home screen widgets (Hevy, Screen time, a manga cover grid)
 Mikkei sent the clean-pass widget page (dark) + 3 widgets from their own phone. Disliked: too much free space in Sarry's widgets (Today's gap above the buttons, Today small's empty middle). Liked: Hevy's **month calendar with the workout days marked** next to stacked stats (value big, label small under it), the Screen time widget's **circles sized by the amount**, and the cover grid that fills the card edge to edge. Wanted: a **calendar streak** widget, "creative and real nice to use". What they share: content fills the card, the data itself is the picture, a small label under a big value, almost no chrome.
+
+## 2026-11-17: six Instagram posts + "20 motion and UX rules" (screenshots in chat, nothing installed)
+Mikkei asked which of these Sarry already does. Checked against the code. Follows [[Premium motion checklist - what Sarry does and skips]].
+| Post | What it says | In Sarry? |
+|---|---|---|
+| app.launchpad, "6 native tests" | Test on a real phone: swipe back, text box, tab, sheet, scroll, press; wrapped websites feel off | Mostly yes: native stack with slide (`_layout.tsx`), Android back closes sheets (`Sheet` `onRequestClose`), drag-down to close, 48 px taps + many `hitSlop`s. Tab bar is our own (`SarryTabBar`) on purpose. Text box = today's keyboard pass, not phone-tested. The "Guideline 4.2" part is Apple App Store only. Added as part 5 of [[Phone test 2026-11-17]] |
+| ale.uiux, 8 screen transitions | Slide, fade, zoom, shared element, modal sheet, flip, circle reveal, card stack | Have: slide, fade (first visit, sheet backdrop), modal sheet, tab "shift". Skip: zoom, flip, circle reveal, card stack (showy). Shared element (Home photo → product screen) maybe later; Reanimated's support is experimental and opening a product is frequent |
+| sambutlerai, design sites (24fps, Aceternity UI, Design Spells, Cosmos, Motion Index, Mobbin) | Inspiration sites to give AI "taste" | Not used. Website-only and mostly dark glowing tech looks (not Sarry's warm paper). **Mobbin** is the one useful for the app (real app screens) |
+| jenna.herself ×3 (Refero Styles, Manus, UI Watermelon) | Free website tools | Sponsored (`#manuspartner`). Website-only; layout ideas at most, never the look |
+
+**The 20 rules:** Sarry already follows slow in/out (`Easing.out(cubic)`), under-300 ms timing (sheet 250, drag 160), Doherty (`pendingSave`, Speed test), secondary action (CheckDraw, count-up, "−1"), staging (one big Scan), Fitts + hit areas (`minTap` 48, `hitSlop`), Hick (Simple mode), Miller (one Wallets row), Postel (`parsePeso`), Jakob (Android back, normal sheets). Skipped on purpose: squash and stretch, anticipation, exaggeration, follow-through, arcs (no `withSpring` anywhere in `src/`, Mikkei dislikes springy motion), 3D depth (flat look). **To check:** frequency of use (the more often an action, the less it moves): the selling path's ✓ / "−1" / Undo bar runs dozens of times a day → part 5 of [[Phone test 2026-11-17]].
