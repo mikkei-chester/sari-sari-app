@@ -19,15 +19,15 @@ Tick a box when it works; anything wrong becomes a line under "Found" (screensho
 - [x] Backup & restore → Undo last restore (or a restore), then open a product: it shows the restored data, not the old one
 
 ## 2. Keyboard (nothing hidden behind it) — [[Version 1.10 plan]] "Keyboard pass"
-- [ ] Customer → Bayad: tap the last box; it shows above the keyboard, Save reachable
-- [ ] Customer → Pay online, Details (name / phone / limit), Add utang: same
-- [ ] Home → GCash & load sheet: type in every box; scrolls; short sheets look the same as before
-- [ ] Shopping list → Add item; GCash & load screen → a wallet's balance
-- [ ] Payment QR: the test amount box stays visible while typing
-- [ ] Restock / Choose products: type in search; the Confirm button stays above the keyboard
-- [ ] PIN popup → Forgot PIN, and the lock screen → Forgot PIN: the code box and its buttons are visible
-- [ ] Expiry date wheel still spins inside its sheet
-- [ ] Typing feels instant everywhere (if a box lags, write down which screen)
+- [x] Customer → Bayad: tap the last box; it shows above the keyboard, Save reachable
+- [x] Customer → Pay online, Details (name / phone / limit), Add utang: same
+- [x] Home → GCash & load sheet: type in every box; scrolls; short sheets look the same as before
+- [x] Shopping list → Add item; GCash & load screen → a wallet's balance
+- [x] Payment QR: the test amount box stays visible while typing
+- [x] Restock / Choose products: type in search; the Confirm button stays above the keyboard
+- [x] PIN popup → Forgot PIN, and the lock screen → Forgot PIN: the code box and its buttons are visible
+- [x] Expiry date wheel still spins inside its sheet
+- [x] Typing feels instant everywhere (if a box lags, write down which screen)
 
 ## 3. Wording + data safety (built earlier today)
 - [ ] [[Wording pass - not an official receipt]]: its test list

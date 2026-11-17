@@ -12,7 +12,7 @@ Theme: **ready for a store that isn't ours.** 1.10.0 is the first build for othe
 ## In the bundle (Claude's order, most important first)
 | # | What | Why | Size |
 |---|---|---|---|
-| 0 | **Keyboard pass** (built 2026-11-17, not tested; on `feature/1.9`, so it ships in **1.9.0**) | Text boxes hidden behind the keyboard. See "Keyboard pass" below | done in code |
+| 0 | **Keyboard pass** (built 2026-11-17, not tested; on `feature/1.9`, so it ships in **1.9.0**) | Text boxes hidden behind the keyboard. See "Keyboard pass" below | done, phone-tested 2026-11-18 |
 | 1 | **Practice store** (demo, direction B picked: [[Practice store]]) | A new owner tries selling without fear of messing up real data. See below | 2-3 sessions |
 | 2 | **Kuha sa tindahan** (own-use take) | Family takes items: stock goes down, not a sale. Reuse `pull_outs` with a reason; shows in the Monthly report | 1-2 |
 | 3 | **"Did you see it in GCash?"** | Non-cash sale asks Yes / Not yet; a "Not yet" list on Home. Never says GCash confirmed it | 2 |
