@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-17
-last_commit: Wrap 2026-11-17 (going public prep + release size pass) (2026-11-17), branch feature/1.9
+last_commit: Wrap 2026-11-17 (Expiry dates phone test passed) (2026-11-17), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
