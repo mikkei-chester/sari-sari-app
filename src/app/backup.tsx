@@ -478,6 +478,16 @@ export default function BackupScreen() {
         ) : null}
       </Card>
 
+      {/* Changing phones: the 3 steps, and why uninstalling first loses the
+          store (Android keeps no copy of Sarry's data: allowBackup is off) */}
+      <Text style={styles.group}>{t("backupScreen.groupNewPhone")}</Text>
+      <Card>
+        <Text style={styles.explain}>{t("backupScreen.newPhone1")}</Text>
+        <Text style={styles.explain}>{t("backupScreen.newPhone2")}</Text>
+        <Text style={styles.explain}>{t("backupScreen.newPhone3")}</Text>
+        <Text style={styles.warn}>{t("backupScreen.uninstallWarning")}</Text>
+      </Card>
+
       <Text style={styles.group}>{t("backupScreen.groupPhotos")}</Text>
       <Card>
         <Text style={styles.explain}>{t("backupScreen.photosExplain")}</Text>
@@ -625,6 +635,12 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(15),
       color: colors.textSoft,
       marginBottom: 12,
+    },
+    // "Uninstalling deletes the whole store": red so it isn't skimmed past
+    warn: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.red,
     },
     group: {
       fontSize: font(13),

@@ -13,6 +13,8 @@ expo-env.d.ts
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
+credentials.json
 *.p8
 *.p12
 *.key
@@ -70,3 +72,9 @@ website/.impeccable/review/
 sarry_pics/
 # Error logs shared from phones
 error_logs/
+# Sarry animation raw sources (video / zip / unzipped batches, ~66 MB): not used by the app, keep them local
+assets/sarry-animations/*.mp4
+assets/sarry-animations/*.webm
+assets/sarry-animations/*.gif
+assets/sarry-animations/*.zip
+assets/sarry-animations/sarry-batch2/

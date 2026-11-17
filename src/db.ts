@@ -931,7 +931,7 @@ export async function undoSale(db: SQLiteDatabase, sale: RecentSale) {
     sale.id
   );
   if (onUtang !== null && onUtang.count > 0) {
-    throw new Error("This sale is on utang. Void its receipt in Receipts to remove the sale and the utang together.");
+    throw new Error("This sale is on utang. Void it in Sales records to remove the sale and the utang together.");
   }
   await db.withTransactionAsync(async () => {
     await db.runAsync(

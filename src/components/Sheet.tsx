@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -35,6 +35,11 @@ type SheetProps = {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  // A form with 2+ text boxes: `scroll` puts the inside in a ScrollView, so
+  // when the keyboard takes half the screen, the box you type in can still be
+  // scrolled into view (without it, the top or bottom of a tall form is cut off).
+  // The `?` means you can leave it out (= false).
+  scroll?: boolean;
 };
 
 // How far (px) or how fast (px per second) a drag closes the sheet
@@ -179,7 +184,20 @@ export default function Sheet(props: SheetProps) {
                   <Button title={t("common.close")} color="grey" outline size="small" onPress={close} />
                 </View>
               </View>
-              {props.children}
+              {props.scroll ? (
+                // keyboardShouldPersistTaps="handled": a tap on a button
+                // while the keyboard is open presses the button (not just
+                // closes the keyboard)
+                <ScrollView
+                  style={styles.scroll}
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                >
+                  {props.children}
+                </ScrollView>
+              ) : (
+                props.children
+              )}
             </Animated.View>
           </View>
         </Animated.View>
@@ -203,6 +221,11 @@ function makeStyles({ colors, font }: Theme) {
     },
     panelWrap: {
       maxHeight: "90%",
+    },
+    // flexShrink: the scroll area gets smaller (instead of spilling out)
+    // when the panel has less room because the keyboard is open
+    scroll: {
+      flexShrink: 1,
     },
     dragArea: {
       paddingTop: 8,

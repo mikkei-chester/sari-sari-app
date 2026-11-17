@@ -84,3 +84,6 @@ Mikkei pasted a prompt for a home-made animation library (tab bar variants, load
 
 ## 2026-11-06: wallet cards (GCash, Maya, Globe, Smart, DITO)
 Mikkei used Manus to recreate the compact direction D of the "Sarry wallet cards" canvas (`assets/stuff/index.html`) and sent light + dark screenshots. Liked: the compact cards, a color per wallet. Disliked: the repeated "Set balance" button ("sitting menacingly"), and SIM providers that are not set showing at all. Wanted: Sarry's own design to be uniform, own icons in Sarry style, and the whole screen scrollable. Decisions: [[Wallet look - Sarry list rows and own icons, not company logos]], [[Load balance per SIM provider]].
+
+## 2026-11-13: home screen widgets (Hevy, Screen time, a manga cover grid)
+Mikkei sent the clean-pass widget page (dark) + 3 widgets from their own phone. Disliked: too much free space in Sarry's widgets (Today's gap above the buttons, Today small's empty middle). Liked: Hevy's **month calendar with the workout days marked** next to stacked stats (value big, label small under it), the Screen time widget's **circles sized by the amount**, and the cover grid that fills the card edge to edge. Wanted: a **calendar streak** widget, "creative and real nice to use". What they share: content fills the card, the data itself is the picture, a small label under a big value, almost no chrome.

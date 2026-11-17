@@ -98,6 +98,9 @@ export default function BayadReceipt(props: BayadReceiptProps) {
             <Text style={styles.percent}>{t("bayadReceipt.percentPaid", { percent: Math.round(info.percentPaid) })}</Text>
           </View>
 
+          {/* Sarry isn't a BIR-registered POS: this note is a record, not an official receipt */}
+          <Text style={styles.notOfficial}>{t("disclaimer.utangRecord")}</Text>
+
           <View style={styles.buttons}>
             <Button
               title={t("bayadReceipt.share")}
@@ -208,6 +211,14 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.textSoft,
       textAlign: "right",
+    },
+    // The small "not an official receipt" line above the buttons
+    notOfficial: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      textAlign: "center",
+      marginTop: 12,
     },
     buttons: {
       flexDirection: "row",

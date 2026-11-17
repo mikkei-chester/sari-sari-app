@@ -27,9 +27,11 @@ Stops selling expired goods and losing money on things that went bad.
 
 7. **Line + wheel** (built 2026-11-12, Mikkei's pick): the date is one line "Expires  No date ›" right under the count (restock) or the stock (Add Item); tap → a sheet with the chips + a Day | Month | Year wheel (`DateWheel`), No date / Set date. Replaces the − / + day stepper. Typing the stock in Add Item scrolls the page so the line shows above the keyboard. See [[Expiry date - a line and a wheel sheet]].
 
+8. **Same one-item restock on Home** (built 2026-11-13, Mikkei's feedback: Home and the product screen restock felt alike but weren't): Home's hold menu, the ⋯ sheet's "Restock ›" and the sold-out toast's RESTOCK open the one-product sheet with the date. The Restock tile stays the many-product list; its Sarry line says "For an expiry date, restock from the item itself."
+
 ## Later (not built)
 - The loss on the Report / Monthly report ("Expired: ₱120").
-- Expiry date on the other restocks (Low stock, Home, shopping list). Note from the first try: the ••• sheet's "Restock" link on Home opens the many-product list with the product picked, which looks like the product screen's restock but has no date. Confusing; fix when dates come to Home's restock.
+- Expiry date on the other restocks (Low stock, Home's many-product list, shopping list). (Home's one-item restocks got the date in step 8.)
 - A list of everything expiring (the bell goes to the soonest product only).
 - The pull-out takes pieces off the OLDEST batch in the guess; if the expired batch was a newer one, the line can be a bit off until the next restock.
 
@@ -47,4 +49,6 @@ Stops selling expired goods and losing money on things that went bad.
 - [x] Step 7 built
 - [ ] Step 7 tested on the phone: the line shows above the keyboard while typing the stock in Add Item; the wheel spins and snaps (slow drag and fast flick), Feb shortens the days, "1 month" chip moves the wheels; Close keeps the old date; No date clears it; dark mode + Extra large look right
 - [x] Step 6 built
+- [x] Step 8 built
+- [ ] Step 8 tested on the phone: on Home, hold a product → Restock: "Restock <name>" with the Expires line; with a date the product screen shows it; the Restock tile still opens "What arrived?" (no date)
 - [ ] Step 6 tested on the phone: Add Item, starting stock 12 + "1 week": the new product's screen shows "Expires soon … 12 from that batch"; stock is 12 (not 24); stock 0 hides the date row

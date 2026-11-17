@@ -25,6 +25,7 @@ import {
   voidReceipt,
 } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { saleRecordText } from "@/saleRecord";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 import { dayTitle } from "@/dates";
@@ -104,20 +105,16 @@ export default function ReceiptsScreen() {
     if (open === null) {
       return;
     }
-    const text = lines.map((line) => `${line.quantity} × ${line.name}  ${formatPeso(line.quantity * line.priceEach)}`);
-    // Cash and change lines, only if the cash given was entered
-    let cashText = "";
-    if (open.cashGiven !== null && open.cashGiven >= open.total) {
-      const change = Math.round((open.cashGiven - open.total) * 100) / 100;
-      cashText = `${t("receipts.cash")}: ${formatPeso(open.cashGiven)}\n${t("receipts.change")}: ${formatPeso(change)}\n`;
-    }
-    const message =
-      `Sarry · ${t("receipts.receipt")}\n${open.at.slice(0, 16)}\n\n` +
-      `${text.join("\n")}\n\n` +
-      `${t("receipts.total")}: ${formatPeso(open.total)}\n` +
-      `${t("receipts.paidBy")}: ${open.customerName !== null ? t("receipts.utangOf", { name: open.customerName }) : methodLabel(open.method)}\n` +
-      cashText +
-      `Ref. ${receiptNumber(open.id)}\n\nSalamat po!`;
+    // The same text as the sale sheet's Share (src/saleRecord.ts): a sales
+    // record with the "not an official receipt" line at the end
+    const message = saleRecordText({
+      time: open.at.slice(0, 16),
+      lines: lines.map((line) => ({ count: line.quantity, name: line.name, price: line.priceEach })),
+      total: open.total,
+      paidBy: open.customerName !== null ? t("receipts.utangOf", { name: open.customerName }) : methodLabel(open.method),
+      cashGiven: open.cashGiven,
+      number: receiptNumber(open.id),
+    });
     try {
       await Share.share({ message: message });
     } catch (error) {
@@ -299,6 +296,9 @@ export default function ReceiptsScreen() {
               </View>
             )}
 
+            {/* Sarry isn't a BIR-registered POS: say it where the sale is shared */}
+            <Text style={styles.notOfficial}>{t("disclaimer.saleRecord")}</Text>
+
             <View style={styles.sheetButtons}>
               <Button title={t("receipts.share")} mIcon="share" color="blue" outline style={styles.flex1} onPress={shareReceipt} />
               <Button
@@ -448,6 +448,14 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.orange,
+      marginTop: 12,
+    },
+    // The small "not an official receipt" line above Share
+    notOfficial: {
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+      textAlign: "center",
       marginTop: 12,
     },
     methodRow: {

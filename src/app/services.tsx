@@ -377,6 +377,7 @@ export default function ServicesScreen() {
               : t("services.setBalanceTitle", { wallet: nameOf(editing) })
         }
         onClose={() => setEditing(null)}
+        scroll
       >
         {/* Only for a wallet named by the owner: its name (also how to rename it) */}
         {editing !== null && isCustomWallet(editing) ? (

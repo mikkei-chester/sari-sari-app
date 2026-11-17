@@ -9,6 +9,7 @@ import { localDateText } from "@/dates";
 import { getSalesTotals, getSetting, setSetting } from "@/db";
 import { getStreak, STREAK_MILESTONES } from "@/streak";
 import { formatPeso } from "@/theme";
+import { refreshWidgetSoon } from "@/widget/widget";
 
 export type CelebrationKind = "firstSale" | "milestone" | "goal" | "streak";
 
@@ -34,6 +35,8 @@ const MILESTONES = [10, 25, 50, 100];
 
 // Call after a sale (no await needed: it never blocks selling)
 export async function afterSale(db: SQLiteDatabase) {
+  // The home screen widgets show the new total a few seconds later
+  refreshWidgetSoon(db);
   try {
     if (listener === null) {
       return;

@@ -10,6 +10,7 @@ import Button from "@/components/Button";
 import QuickModal from "@/components/QuickModal";
 import Card from "@/components/Card";
 import Input from "@/components/Input";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
 import { deletePhotoFile, photoUri, pickImageFromGallery } from "@/photos";
@@ -161,7 +162,10 @@ export default function PaymentQrScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
+    // KeyboardSafe: the "test amount" box sits low on the screen, so without
+    // it the keyboard covered the box while typing
+    <KeyboardSafe>
+    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       <Text style={styles.intro}>{t("qrScreen.intro")}</Text>
 
       {WALLETS.map((wallet) => {
@@ -252,6 +256,7 @@ export default function PaymentQrScreen() {
         ) : null}
       </QuickModal>
     </ScrollView>
+    </KeyboardSafe>
   );
 }
 

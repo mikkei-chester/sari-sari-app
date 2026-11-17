@@ -51,6 +51,9 @@ type LiveScannerProps = {
   overlay?: ReactNode;
   // The pill's word (default "Snap"; the guided Snap photos say "Take it now")
   pillLabel?: string;
+  // true = the pill turns green: the screen is pointing at it ("Already in
+  // the box? Tap Take it now"). No animation, just the color.
+  pillLit?: boolean;
 };
 
 // The barcode kinds on store products (and QR codes). Outside the component
@@ -392,14 +395,18 @@ export default function LiveScanner(props: LiveScannerProps) {
       {pillBelow ? (
         <View style={styles.pillRow} pointerEvents="box-none">
           <Pressable
-            style={({ pressed }) => [styles.snapPill, pressed ? styles.pressed : null]}
+            style={({ pressed }) => [
+              styles.snapPill,
+              props.pillLit ? styles.snapPillLit : null,
+              pressed ? styles.pressed : null,
+            ]}
             onPress={() => shared.snapWanted.setBlocking(true)}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={props.pillLabel}
           >
             <SarryIcon name="camera" size={font(18)} />
-            <Text style={styles.snapText}>{props.pillLabel}</Text>
+            <Text style={[styles.snapText, props.pillLit ? styles.snapTextLit : null]}>{props.pillLabel}</Text>
           </Pressable>
         </View>
       ) : props.paused ? null : (
@@ -496,6 +503,12 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 12,
       borderRadius: 999,
       backgroundColor: colors.white,
+    },
+    snapPillLit: {
+      backgroundColor: colors.green,
+    },
+    snapTextLit: {
+      color: colors.white,
     },
     // Snap's column on the left, the same height as the controls on the right
     snapColumn: {

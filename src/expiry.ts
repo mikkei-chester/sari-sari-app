@@ -1,9 +1,12 @@
 // Expiry dates on a restock ("this box of Yakult expires Dec 20"): the quick
 // choices in the restock picker. No SQL here (db.ts) and no screen words
 // here (they come as translation keys in en.ts → expiry).
+import { SQLiteDatabase } from "expo-sqlite";
+
 import { localDateText } from "@/dates";
+import { getAllDatedRestockBatches, getAllProducts } from "@/db";
+import type { Product, RestockBatch } from "@/db";
 import { addDays } from "@/promise";
-import type { RestockBatch } from "@/db";
 
 // A date text "2026-12-20" + some months, as date text.
 // Jan 31 + 1 month would roll over to Mar 3 in JavaScript, so the day is
@@ -82,4 +85,35 @@ export function expiryStatus(dateText: string): ExpiryStatus {
     return "soon";
   }
   return "later";
+}
+
+// The products with pieces that expire within 7 days or already expired,
+// soonest first. Used by the bell's alert (src/alerts.ts) and the Expiring
+// soon widget, so both always show the same list. Only reads.
+export type ExpiringItem = {
+  product: Product;
+  date: string; // "2026-11-20"
+  left: number; // pieces from that batch on the shelf
+};
+
+// loadedProducts = the product list if the caller already has it (Home's
+// alerts do), so it isn't read twice
+export async function getExpiringItems(db: SQLiteDatabase, loadedProducts?: Product[]): Promise<ExpiringItem[]> {
+  const products = loadedProducts ?? (await getAllProducts(db));
+  const datedBatches = await getAllDatedRestockBatches(db);
+  const expiring: ExpiringItem[] = [];
+  for (const product of products) {
+    const batches = datedBatches[product.id];
+    // (removed products aren't in the list: getAllProducts leaves them out)
+    if (batches === undefined || !product.trackStock) {
+      continue; // no dates, or a loose item
+    }
+    const next = nextToExpire(product.stock, batches);
+    if (next !== null && expiryStatus(next.date) !== "later") {
+      expiring.push({ product: product, date: next.date, left: next.left });
+    }
+  }
+  // Soonest first ("2026-11-10" before "2026-11-15" as text)
+  expiring.sort((a, b) => (a.date < b.date ? -1 : 1));
+  return expiring;
 }

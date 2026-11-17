@@ -20,3 +20,13 @@ The second (Mikkei: "what could you suggest if not for skeleton loading, go ahea
 A loading screen only helps when there IS a noticeable wait (rule of thumb: show one only after ~0.25 s, so fast loads never see it). If a screen measures slow on Dad's phone, that screen gets a delayed skeleton or faster queries (Insights still reads one by one).
 
 Links: [[Home polish 2026-10-29]] · [[UX audit 2026-10-29]]
+
+## Changed 2026-11-17: no empty slide-ins
+Mikkei kept seeing what looked like skeleton loaders when changing pages. There were none; two look-alikes:
+1. Product / customer screens drew nothing (`return null`) until their read finished, so they slid in empty and popped.
+   Now `src/peek.ts` remembers the last-seen row: Home, Catalogue, Scan and Sell hand the product over at the tap;
+   the customer screen reuses its own last full load (name + history, never a name alone: the balance comes from
+   the history, so a name alone would flash "owes ₱0"). Nothing remembered → the screen fades in once (200 ms).
+2. Photos faded in over their category tile (120 ms; the product screen used Android's 300 ms), so the tiles looked
+   like skeleton boxes. Now `fadeDuration={0}` on Home, Catalogue and the product screen.
+Restore / Start fresh clear the memory (`forgetPeeks`). Test: [[Phone test 2026-11-17]].

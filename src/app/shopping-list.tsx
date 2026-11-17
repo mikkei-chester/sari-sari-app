@@ -774,7 +774,7 @@ export default function ShoppingListScreen() {
       ) : null}
 
       {/* Add item: choose products, or type something new */}
-      <Sheet visible={addOpen} title={t("shopping.addItem")} onClose={() => setAddOpen(false)}>
+      <Sheet visible={addOpen} title={t("shopping.addItem")} onClose={() => setAddOpen(false)} scroll>
         <Button
           title={t("shopping.addProducts")}
           cartoon="catalogue"

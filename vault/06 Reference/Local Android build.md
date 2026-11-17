@@ -23,6 +23,8 @@ npx expo prebuild --platform android --no-install
 cd android
 .\gradlew.bat assembleDebug -PreactNativeArchitectures=arm64-v8a
 ```
+- **Before building:** `.\gradlew.bat --stop` (old daemons hold about 4 GB) and close Chrome. Low memory made AAPT2 time out once: [[AAPT2 Link timed out]]. A build takes about 30 min on this laptop.
+- Use these Gradle steps, not `npx expo run:android`.
 - `APP_VARIANT=development` = the Sarry Dev name and package (`com.mikkei.sarry.dev`, see `app.config.js`), so it never replaces the real app.
 - The APK: `android\app\build\outputs\apk\debug\app-debug.apk` → copy to the phone (USB, Drive, Messenger) and install, or `adb install -r` with USB debugging on.
 - `arm64-v8a` only = quicker (my phones are arm64).

@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { rememberProduct } from "@/peek";
 import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { listFade } from "@/motion";
@@ -66,7 +67,11 @@ const ProductCard = memo(function ProductCard(props: CardProps) {
   return (
     <Animated.View entering={listFade(props.index)} style={styles.card}>
       <Pressable
-        onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id } })}
+        onPress={() => {
+          // The product screen draws this at once (no empty slide-in)
+          rememberProduct(product);
+          router.push({ pathname: "/product/[id]", params: { id: product.id } });
+        }}
         accessibilityRole="button"
         accessibilityLabel={`${product.name}, ${formatPeso(product.price)}`}
       >
@@ -77,7 +82,7 @@ const ProductCard = memo(function ProductCard(props: CardProps) {
               source={{ uri: photoUri(product.photo) }}
               style={styles.photo}
               resizeMode="cover"
-              fadeDuration={120} // Android's own 300 ms made photos arrive slowly while scrolling
+              fadeDuration={0} // shows at once; a fade made the tiles look like skeleton boxes
               onError={() => setBroken(true)}
             />
           ) : (

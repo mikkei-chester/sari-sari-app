@@ -422,6 +422,14 @@ export default function MoreScreen() {
         ) : null}
       </View>
 
+      {/* About Sarry: what it is and isn't (not a BIR POS, no official
+          receipts, data only on this phone, not connected to GCash / Maya) */}
+      <Text style={[styles.sectionCaps, styles.groupGap]}>{t("disclaimer.aboutTitle")}</Text>
+      <View style={[styles.card, styles.aboutCard]}>
+        <Text style={styles.aboutText}>{t("disclaimer.about")}</Text>
+        <Text style={[styles.aboutText, styles.aboutGap]}>{t("disclaimer.aboutData")}</Text>
+      </View>
+
       {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
       <Text style={styles.version}>{t("more.version", { version: Constants.expoConfig?.version ?? "?" })}</Text>
     </ScrollView>
@@ -443,6 +451,19 @@ function makeStyles({ colors, font }: Theme) {
     // Space above a section title that follows a card
     groupGap: {
       marginTop: 18,
+    },
+    // About Sarry card: plain text inside the usual card
+    aboutCard: {
+      paddingVertical: 12,
+    },
+    aboutText: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      lineHeight: font(19),
+    },
+    aboutGap: {
+      marginTop: 8,
     },
     version: {
       marginTop: 16,

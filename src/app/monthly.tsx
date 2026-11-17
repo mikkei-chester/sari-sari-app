@@ -309,7 +309,8 @@ function MonthBody(props: MonthBodyProps) {
         bigValue: noPuhunan ? t("monthly.addPuhunan") : formatPeso(totals.netProfit),
         bigNote: beforeHadAnything && !noPuhunan ? changeText : "",
         sections: sections,
-        footer: t("monthly.pdfMade", { date: dayTitle(localDateText(new Date())) }),
+        // "Made with Sarry on Nov 17, 2026 · For the owner's own use. Not books of accounts..."
+        footer: t("monthly.pdfMade", { date: dayTitle(localDateText(new Date())) }) + " · " + t("disclaimer.monthlyPdf"),
       });
       const file = await Print.printToFileAsync({ html: html });
       await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", dialogTitle: t("monthly.shareTitle") });

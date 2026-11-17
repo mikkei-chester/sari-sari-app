@@ -32,6 +32,7 @@ import { fonts, parsePeso, radius, TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
 import { snapNeedsDevBuild } from "@/snap";
 import { hasWalletAccess, openWalletAccessSettings, walletWatchAvailable } from "@/walletWatch";
+import { updateSarryWidget } from "@/widget/widget";
 
 // The choices, as lists, so the screen can draw one row per choice.
 // The words are translation KEYS (the screen turns them into words with t()).
@@ -172,6 +173,8 @@ export default function SettingsScreen() {
   const [notAllowed, setNotAllowed] = useState(false);
   // When the last automatic backup was made (UTC text, null = never)
   const [autoBackupAt, setAutoBackupAt] = useState<string | null>(null);
+  // The Utang widget shows who owes the most by name (off unless turned on)
+  const [widgetNames, setWidgetNames] = useState(false);
 
   useEffect(() => {
     getSetting(db, "store_name")
@@ -203,6 +206,9 @@ export default function SettingsScreen() {
     getSetting(db, "auto_backup_at")
       .then(setAutoBackupAt)
       .catch((error) => console.log("Couldn't load the backup time:", error));
+    getSetting(db, "widget_show_names")
+      .then((saved) => setWidgetNames(saved === "1"))
+      .catch((error) => console.log("Couldn't load the widget choice:", error));
     getSetting(db, "scan_sound")
       .then((saved) => setSoundOn(saved !== "0"))
       .catch((error) => console.log("Couldn't load the scan sound:", error));
@@ -220,6 +226,17 @@ export default function SettingsScreen() {
     setSetting(db, "scan_sound", on ? "1" : "0").catch((error) =>
       console.log("Couldn't save the scan sound:", error)
     );
+  }
+
+  // Names on the Utang widget: save, then redraw the widgets right away
+  async function toggleWidgetNames(on: boolean) {
+    setWidgetNames(on);
+    try {
+      await setSetting(db, "widget_show_names", on ? "1" : "0");
+      await updateSarryWidget(db);
+    } catch (error) {
+      console.log("Couldn't save the widget choice:", error);
+    }
   }
 
   // Turn one reminder on/off. Turning one ON asks Android for permission
@@ -665,6 +682,23 @@ export default function SettingsScreen() {
             last
           />
         ) : null}
+        {/* Names on the Utang widget (off = only the total shows) */}
+        <View style={[styles.switchRow, styles.widgetNamesRow]}>
+          <View style={styles.soundIcon}>
+            <SarryIcon name="utang" size={font(26)} />
+          </View>
+          <View style={styles.switchText}>
+            <Text style={styles.switchTitle}>{t("settings.widgetNames")}</Text>
+            <Text style={styles.note}>{t("settings.widgetNamesHint")}</Text>
+          </View>
+          <Switch
+            value={widgetNames}
+            onValueChange={toggleWidgetNames}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel={t("settings.widgetNames")}
+          />
+        </View>
       </Card>
 
       <Header title={t("settings.help")} />
@@ -824,6 +858,11 @@ function makeStyles({ colors, font }: Theme) {
     },
     switchRowGap: {
       marginTop: 14,
+    },
+    // The widget-names switch under the Safety rows
+    widgetNamesRow: {
+      marginTop: 14,
+      marginBottom: 12,
     },
     switchRow: {
       flexDirection: "row",

@@ -55,6 +55,13 @@ export default function WelcomeScreen() {
         await setSetting(db, "store_name", clean);
       }
       await setSetting(db, "setup_done", "1");
+      // Later / Skip = no first item yet. Tell Home to offer the tour once,
+      // even though the store is empty (Home clears this after asking).
+      // When Add item / Essentials follow, the tour is offered after the
+      // first product as before.
+      if (next === undefined) {
+        await setSetting(db, "tour_offer_pending", "1");
+      }
     } catch (error) {
       console.log("Couldn't save the setup:", error);
     }
@@ -136,6 +143,8 @@ export default function WelcomeScreen() {
                 <SarryIcon name="backup" size={font(28)} />
                 <Text style={[styles.dataText, styles.flex1]}>{t("welcome.dataText")}</Text>
               </View>
+              {/* One plain line: Sarry is a list, not a BIR receipt machine */}
+              <Text style={styles.note}>{t("disclaimer.firstRun")}</Text>
 
               {/* A new or reset phone: bring the store back from a backup file */}
               <Button

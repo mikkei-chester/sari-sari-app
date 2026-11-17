@@ -7,7 +7,6 @@ import { MIconName } from "@/components/Icon";
 import {
   CustomerWithBalance,
   Product,
-  getAllDatedRestockBatches,
   getAllProducts,
   getCustomersWithBalance,
   getSalesTotals,
@@ -19,7 +18,7 @@ import { daysSince, localDateText } from "@/dates";
 import { formatPeso } from "@/theme";
 import { promiseDateLabel, promiseStatus } from "@/promise";
 import { daysOld, OLD_UTANG_DAYS } from "@/utang";
-import { expiryStatus, nextToExpire } from "@/expiry";
+import { expiryStatus, getExpiringItems } from "@/expiry";
 
 // The exact translation keys (src/i18n/en.ts → alerts), so a typo is an error
 type AlertTitleKey =
@@ -90,28 +89,14 @@ export async function getAlerts(
     });
   }
 
-  // 1b. Expiring within 7 days, or already expired (pieces still on the shelf)
-  const datedBatches = await getAllDatedRestockBatches(db);
-  // One entry per product that needs a look: name, date, how many
-  const expiring: { productId: number; name: string; date: string; left: number }[] = [];
-  for (const product of products) {
-    const batches = datedBatches[product.id];
-    // (removed products aren't in the list: getAllProducts leaves them out)
-    if (batches === undefined || !product.trackStock) {
-      continue; // no dates, or a loose item
-    }
-    const next = nextToExpire(product.stock, batches);
-    if (next !== null && expiryStatus(next.date) !== "later") {
-      expiring.push({ productId: product.id, name: product.name, date: next.date, left: next.left });
-    }
-  }
+  // 1b. Expiring within 7 days, or already expired (pieces still on the
+  // shelf), soonest first: the same list as the Expiring soon widget
+  const expiring = await getExpiringItems(db, products);
   if (expiring.length > 0) {
-    // Soonest first ("2026-11-10" before "2026-11-15" as text)
-    expiring.sort((a, b) => (a.date < b.date ? -1 : 1));
     // "3 Yakult (Fri, Nov 20), 2 Tasty bread (Wed, Nov 18)"
     const names: string[] = [];
     for (const item of expiring.slice(0, 3)) {
-      names.push(`${item.left} ${item.name} (${promiseDateLabel(item.date)})`);
+      names.push(`${item.left} ${item.product.name} (${promiseDateLabel(item.date)})`);
     }
     // Red if anything has already expired, orange if it's only soon
     let anyExpired = false;
@@ -128,7 +113,7 @@ export async function getAlerts(
       messageKey: "alerts.expiringMessage",
       params: { count: expiring.length, names: names.join(", ") },
       // The soonest one's screen (there's no expiry list screen yet)
-      route: `/product/${expiring[0].productId}`,
+      route: `/product/${expiring[0].product.id}`,
     });
   }
 

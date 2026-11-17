@@ -11,6 +11,28 @@ export function widgetAvailable(): boolean {
   return Platform.OS === "android" && TurboModuleRegistry.get("AndroidWidget") !== null;
 }
 
+// Redraw the widgets a few seconds after a sale (afterSale in src/celebrate.ts
+// calls this), so the home screen shows the new total even while Sarry stays
+// open. Selling 5 items in a row restarts the wait each time, so the widgets
+// redraw ONCE after the rush, not 5 times in the middle of it.
+const SALE_WAIT_MS = 3000;
+let saleTimer: ReturnType<typeof setTimeout> | null = null; // the waiting redraw, if any
+
+export function refreshWidgetSoon(db: SQLiteDatabase) {
+  if (!widgetAvailable()) {
+    return;
+  }
+  if (saleTimer !== null) {
+    clearTimeout(saleTimer); // a newer sale: start the wait again
+  }
+  saleTimer = setTimeout(() => {
+    saleTimer = null;
+    // No await here: setTimeout doesn't wait for a Promise, so .catch
+    // handles a failed redraw instead of leaving an unhandled error
+    updateSarryWidget(db).catch((error) => console.log("Couldn't update the widget:", error));
+  }, SALE_WAIT_MS);
+}
+
 // Redraw the widget with fresh numbers (if one is on the home screen).
 // `require` inside the function, not `import` at the top: the library is
 // only loaded when its native part is really there.
@@ -29,8 +51,8 @@ export async function updateSarryWidget(db: SQLiteDatabase) {
     try {
       await requestWidgetUpdate({
         widgetName: name,
-        // info = this widget's size on the home screen
-        renderWidget: (info: { height: number }) => renderWidgetByName(name, data, info.height),
+        // info = this widget's size on the home screen (height and width in dp)
+        renderWidget: (info: { height: number; width: number }) => renderWidgetByName(name, data, info.height, info.width),
       });
     } catch (error) {
       console.log(`Couldn't update the ${name} widget:`, error);

@@ -9,6 +9,7 @@ import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
 import SarrySays from "@/components/SarrySays";
 import ExpiryChooser from "@/components/ExpiryChooser";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import RepeatPressable from "@/components/RepeatPressable";
 import { getAllProducts, getLastRestockAmounts, getSetting, Product, setSetting } from "@/db";
 import { sarryAlert } from "@/dialog";
@@ -315,6 +316,9 @@ export default function ProductPicker(props: ProductPickerProps) {
 
   return (
     <Modal visible={popupShown} animationType="none" onRequestClose={close}>
+      {/* KeyboardSafe: while searching, the list gets shorter so the
+          Confirm button stays above the keyboard (it used to hide behind it) */}
+      <KeyboardSafe>
       {/* Fades in quickly; Cancel closes it at once */}
       <Animated.View entering={FadeIn.duration(120)} style={styles.screen}>
         <Text style={styles.title}>{props.title}</Text>
@@ -497,6 +501,7 @@ export default function ProductPicker(props: ProductPickerProps) {
           />
         </View>
       </Animated.View>
+      </KeyboardSafe>
     </Modal>
   );
 }

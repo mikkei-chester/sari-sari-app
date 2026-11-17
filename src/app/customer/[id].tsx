@@ -5,6 +5,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { peekCustomerScreen, rememberCustomerScreen } from "@/peek";
 import QRCode from "react-native-qrcode-svg";
 
 import {
@@ -95,9 +97,14 @@ export default function CustomerScreen() {
   const [utangError, setUtangError] = useState<string | null>(null);
   const [utangShake, setUtangShake] = useState(0);
 
-  const [customer, setCustomer] = useState<Customer | null>(null);
-  const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  // This screen's last full load of this customer (name + history), or null
+  // on a first visit. `useState(() => ...)`: the function runs only once.
+  const [peeked] = useState(() => peekCustomerScreen(id));
+  // Start from it, so the screen slides in already drawn; the real read
+  // below replaces it a moment later
+  const [customer, setCustomer] = useState<Customer | null>(peeked !== null ? peeked.customer : null);
+  const [history, setHistory] = useState<HistoryItem[]>(peeked !== null ? peeked.history : []);
+  const [loaded, setLoaded] = useState(peeked !== null);
 
   // Which sheet is open: "bayad", "utang" or none (null)
   const [sheet, setSheet] = useState<"bayad" | "utang" | "online" | "details" | "promise" | null>(null);
@@ -143,6 +150,10 @@ export default function CustomerScreen() {
       setCustomer(found);
       const list = await getUtangHistory(db, id);
       setHistory(list);
+      // Next time this screen opens, it can draw at once
+      if (found !== null) {
+        rememberCustomerScreen(found, list);
+      }
     } catch (error) {
       console.log("Couldn't load customer:", error);
     }
@@ -457,7 +468,9 @@ export default function CustomerScreen() {
         ? t("bayadReceipt.shareFullyPaid")
         : t("bayadReceipt.shareLeft", { left: formatPeso(info.after) })) +
       "\n" +
-      t("bayadReceipt.shareThanks");
+      t("bayadReceipt.shareThanks") +
+      "\n" +
+      t("disclaimer.utangRecord");
     try {
       if (customer.phone !== null && customer.phone !== "") {
         await Linking.openURL(smsLink(customer.phone, message));
@@ -652,11 +665,13 @@ export default function CustomerScreen() {
     });
 
     // "\n" = a new line inside the text
+    // Ends with the "not an official receipt" line (Sarry isn't a BIR POS)
     const message =
-      `Hi ${customer.name}! Your utang at the store:\n` +
-      `Still owes: ${formatPeso(balance)}\n\n` +
-      `Recent:\n${recent.join("\n")}\n\n` +
-      `Salamat po!`;
+      `${t("customer.summaryHello", { name: customer.name })}\n` +
+      `${t("customer.summaryOwes", { amount: formatPeso(balance) })}\n\n` +
+      `${t("customer.summaryRecent")}\n${recent.join("\n")}\n\n` +
+      `Salamat po!\n` +
+      t("disclaimer.utangRecord");
 
     try {
       // With a saved number: straight to the SMS app. Without: the share menu.
@@ -750,7 +765,9 @@ export default function CustomerScreen() {
   const qrAmount = paymentText.trim() !== "" && !isNaN(typedAmount) ? typedAmount : balance;
 
   return (
-    <View style={styles.screen}>
+    // First visit (nothing peeked): the whole screen fades in once, instead
+    // of popping in after an empty slide. Later visits draw at once.
+    <Animated.View entering={peeked === null ? FadeIn.duration(200) : undefined} style={styles.screen}>
       <Stack.Screen options={{ title: customer.name }} />
 
       <FlatList
@@ -977,7 +994,7 @@ export default function CustomerScreen() {
       />
 
       {/* Bayad: how much and how */}
-      <Sheet visible={sheet === "bayad"} title={t("customer.bayadButton")} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "bayad"} title={t("customer.bayadButton")} onClose={() => setSheet(null)} scroll>
         <Text style={styles.sheetOwes}>{t("customer.owes", { amount: formatPeso(balance) })}</Text>
         {/* How are they paying? */}
         <View style={styles.methodRow}>
@@ -1053,7 +1070,7 @@ export default function CustomerScreen() {
       </Sheet>
 
       {/* Pay online: my GCash / Maya QR, show it or send it in chat */}
-      <Sheet visible={sheet === "online"} title={t("customer.payOnlineTitle")} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "online"} title={t("customer.payOnlineTitle")} onClose={() => setSheet(null)} scroll>
         {/* Hidden: the QR with the amount, big and with a white border, only
             to be saved as a picture for Send QR in chat */}
         {onlineQrText !== null ? (
@@ -1189,7 +1206,7 @@ export default function CustomerScreen() {
         ) : null}
       </Sheet>
 
-      <Sheet visible={sheet === "details"} title={t("customer.details")} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "details"} title={t("customer.details")} onClose={() => setSheet(null)} scroll>
         <Input label={t("customer.nameLabel")} value={nameText} onChangeText={setNameText} autoCapitalize="words" />
         <Input
           label={t("customer.phone")}
@@ -1211,7 +1228,7 @@ export default function CustomerScreen() {
         <Button title={t("customer.saveDetails")} color="green" size="big" onPress={saveDetails} />
       </Sheet>
 
-      <Sheet visible={sheet === "utang"} title={t("customer.addUtang")} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "utang"} title={t("customer.addUtang")} onClose={() => setSheet(null)} scroll>
         <Button
           title={t("customer.chooseProducts")}
           cartoon="catalogue"
@@ -1283,7 +1300,7 @@ export default function CustomerScreen() {
         onConfirm={handlePicked}
       />
       {pinModal}
-    </View>
+    </Animated.View>
   );
 }
 

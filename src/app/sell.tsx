@@ -3,6 +3,7 @@ import { NavigationAction, usePreventRemove } from "expo-router/react-navigation
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { rememberProduct } from "@/peek";
 import { FlatList, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -1183,7 +1184,10 @@ export default function SellScreen() {
               color="blue"
               outline
               style={styles.flex1}
-              onPress={() => router.push({ pathname: "/product/[id]", params: { id: checked.id } })}
+              onPress={() => {
+                rememberProduct(checked); // the product screen draws it at once
+                router.push({ pathname: "/product/[id]", params: { id: checked.id } });
+              }}
             />
           </View>
         </View>

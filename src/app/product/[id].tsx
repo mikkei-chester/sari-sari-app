@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import {
   archiveProduct,
@@ -53,6 +54,7 @@ import { showUndo } from "@/undo";
 import { waitForSaves } from "@/pendingSave";
 import { expiryStatus, NextExpiry, nextToExpire } from "@/expiry";
 import { promiseDateLabel } from "@/promise";
+import { peekProduct, rememberProduct } from "@/peek";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -68,8 +70,12 @@ export default function ProductDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = parseInt(params.id, 10);
 
-  // `Product | null`: null while loading, or if the product doesn't exist
-  const [product, setProduct] = useState<Product | null>(null);
+  // The product as the last screen saw it (Home, Catalogue, Scan...), or null.
+  // `useState(() => ...)`: the function runs only on the first draw.
+  const [peeked] = useState(() => peekProduct(id));
+  // `Product | null`: null while loading, or if the product doesn't exist.
+  // Starts as the peeked one, so the screen slides in already drawn.
+  const [product, setProduct] = useState<Product | null>(peeked);
   // Snap's progress with this product (null = no Snap photos yet)
   const [snapStatus, setSnapStatus] = useState<{ picks: number } | null>(null);
   // Expiry dates: the batch on the shelf that expires first (null = no date)
@@ -78,7 +84,9 @@ export default function ProductDetailScreen() {
   const [pulling, setPulling] = useState(false);
   const [pullText, setPullText] = useState("");
   const [pullBad, setPullBad] = useState<{ message: string; count: number } | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  // Already "loaded" when we have a peeked product to draw; the real read
+  // below still runs and replaces it
+  const [loaded, setLoaded] = useState(peeked !== null);
   // How many to sell with the big Sell button
   const [quantity, setQuantity] = useState(1);
   // Loose items: the peso amount typed in "Sell by amount"
@@ -102,6 +110,10 @@ export default function ProductDetailScreen() {
       await waitForSaves();
       const found = await getProductById(db, id);
       setProduct(found);
+      // Next time this screen opens, it can draw at once
+      if (found !== null) {
+        rememberProduct(found);
+      }
       const count = await getLastCount(db, id);
       setLastCount(count);
       // Snap: does it have photos, and how many right picks in a row?
@@ -449,6 +461,9 @@ export default function ProductDetailScreen() {
   return (
     // ScrollView: the screen is long, and the boxes need room for the keyboard
     <KeyboardSafe>
+      {/* Nothing peeked (opened from Insights, the bell, a widget): the screen
+          fades in once instead of popping in after an empty slide */}
+      <Animated.View entering={peeked === null ? FadeIn.duration(200) : undefined} style={styles.flex1}>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
         {/* Puts the product's name in the header at the top */}
         {/* The ☆ at the top right: tap to put the product in "Quick sell" on Home */}
@@ -484,7 +499,7 @@ export default function ProductDetailScreen() {
             The less-used parts open in a sheet from their row.) */}
         <View style={styles.top}>
           {product.photo !== null ? (
-            <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} />
+            <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} fadeDuration={0} />
           ) : (
             <View style={styles.photoEmpty}>
               <SarryIcon name={categoryIcon(product.category)} size={60} />
@@ -715,6 +730,7 @@ export default function ProductDetailScreen() {
         />
         {pinModal}
       </ScrollView>
+      </Animated.View>
     </KeyboardSafe>
   );
 }

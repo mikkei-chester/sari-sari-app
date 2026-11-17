@@ -25,6 +25,7 @@ import Gradient from "@/components/Gradient";
 import PaymentQr from "@/components/PaymentQr";
 import { changeReceiptMethod, PAYMENT_METHODS, PaymentMethod, receiptNumber, setReceiptCashGiven } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { saleRecordText } from "@/saleRecord";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -145,22 +146,18 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   const receiptRef = props.receiptId !== null ? receiptNumber(props.receiptId) : "";
   const methodName = PAYMENT_METHODS.find((m) => m.method === method)?.label ?? method;
 
-  // Send the receipt as text (Messenger, SMS...). "\n" = a new line.
+  // Send the sale as text (Messenger, SMS...): a sales record, not an
+  // official receipt. The text itself is made in src/saleRecord.ts.
   async function shareReceipt() {
-    const lines = props.lines.map((line) => `${line.count} × ${line.name}  ${formatPeso(line.count * line.price)}`);
-    // Cash and change lines only when cash was entered and it covers the total
-    let cashLines = "";
-    if (method === "cash" && cashGiven !== null && cashGiven >= props.total) {
-      const change = Math.round((cashGiven - props.total) * 100) / 100;
-      cashLines = `Cash: ${formatPeso(cashGiven)}\nChange: ${formatPeso(change)}\n`;
-    }
-    const message =
-      `Sarry · Receipt\n${props.time}\n\n` +
-      `${lines.join("\n")}\n\n` +
-      `TOTAL: ${formatPeso(props.total)}\n` +
-      `Paid by: ${methodName}\n` +
-      cashLines +
-      `Ref. ${receiptRef}\n\nSalamat po!`;
+    const message = saleRecordText({
+      time: props.time,
+      lines: props.lines,
+      total: props.total,
+      paidBy: methodName,
+      // Cash and change lines only for a cash sale
+      cashGiven: method === "cash" ? cashGiven : null,
+      number: receiptRef,
+    });
     try {
       await Share.share({ message: message });
     } catch (error) {
@@ -251,7 +248,8 @@ export default function ReceiptModal(props: ReceiptModalProps) {
                 <Text style={styles.receiptQrHint}>{t("receipt.scanToPay", { amount: formatPeso(props.total) })}</Text>
               </View>
             ) : null}
-            <Text style={styles.receiptRef}>Ref. {receiptRef}</Text>
+            <Text style={styles.receiptRef}>{t("receipt.recordNo", { number: receiptRef })}</Text>
+            <Text style={styles.receiptRef}>{t("disclaimer.saleRecord")}</Text>
             {props.note !== undefined ? <Text style={styles.receiptQrHint}>{props.note}</Text> : null}
           </View>
 

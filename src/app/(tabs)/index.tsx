@@ -2,6 +2,7 @@ import { router, useFocusEffect, useScrollToTop } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { rememberProduct } from "@/peek";
 import { BackHandler, FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -400,13 +401,14 @@ function Thumb(props: { photo: string | null; name: string; category: string | n
     return (
       // The category's soft color sits UNDER the photo, so while the file is
       // being read the card shows a calm colored tile, never an empty box.
-      // fadeDuration 120: Android's own is 300 ms per picture, which made
-      // photos "arrive" slowly on every card while scrolling.
+      // fadeDuration 0: the photo shows the moment it's read. Android's own
+      // fade is 300 ms (120 before 2026-11-17); while fading, the tiles
+      // looked like skeleton boxes when changing pages.
       <View style={[styles.thumb, box, { backgroundColor: tone.background, overflow: "hidden" }]}>
         <Image
           source={{ uri: photoUri(props.photo) }}
           style={box}
-          fadeDuration={120}
+          fadeDuration={0}
           onError={() => setBroken(true)}
         />
       </View>
@@ -788,10 +790,12 @@ export default function Index() {
   const cardsFadedIn = useRef(false);
   // Today's sales goal from Settings (null = no goal, the bar is hidden)
   const [dailyGoal, setDailyGoal] = useState<number | null>(null);
-  // The Restock tile: pick several products and how many arrived
+  // The Restock tile: pick several products and how many arrived (no date)
   const [restockPickerOpen, setRestockPickerOpen] = useState(false);
-  // Opened for one product (sold-out card, ⋯ sheet): that product, already picked
-  const [restockPreset, setRestockPreset] = useState<RestockPreset[] | undefined>(undefined);
+  // Restock ONE product (hold menu, ⋯ sheet, the sold-out toast): the same
+  // "Restock SkyFlakes" sheet as the product screen, with the expiry date.
+  // null = closed.
+  const [oneRestock, setOneRestock] = useState<RestockPreset[] | null>(null);
   // The sold-out product the red toast's RESTOCK button is for
   const [toastRestock, setToastRestock] = useState<Product | null>(null);
   // The "More" tile: a sheet with all 12 fast operations
@@ -1074,11 +1078,18 @@ export default function Index() {
         }
         // A new store: wait until there's a product to point at (a tour of
         // ₱0 and no products teaches nothing), then ASK instead of starting
-        // by itself (Mikkei, 2026-11-03: it popped up out of nowhere)
-        if (tourAskedRef.current || (await getAllProducts(db)).length === 0) {
+        // by itself (Mikkei, 2026-11-03: it popped up out of nowhere).
+        // One exception: the setup's Later / Skip leaves "tour_offer_pending"
+        // = "1", so Sarry is offered once right away, even with no products
+        // (the tour has an empty-store version of that stop).
+        const offerPending = (await getSetting(db, "tour_offer_pending")) === "1";
+        if (tourAskedRef.current || (!offerPending && (await getAllProducts(db)).length === 0)) {
           return;
         }
         tourAskedRef.current = true;
+        if (offerPending) {
+          setSetting(db, "tour_offer_pending", "0").catch((error) => console.log("Couldn't clear the tour offer:", error));
+        }
         timer = setTimeout(() => {
           sarryAlert(
             t("tour.offerTitle"),
@@ -1557,22 +1568,25 @@ export default function Index() {
     }
   }
 
-  // Restock ONE product: the picker opens with it already picked
+  // Restock ONE product: only that product, with the expiry date under it
+  // (the same sheet as on the product's own screen, so the two never differ)
   function openRestockFor(product: Product) {
     setToast(null);
     setToastRestock(null);
-    setRestockPreset([suggestRestock(product)]);
-    setRestockPickerOpen(true);
+    setOneRestock([suggestRestock(product)]);
   }
 
-  async function handleRestockPicked(items: PickedItem[]) {
+  // Both restock sheets end here. expiresOn = the date from the one-product
+  // sheet ("2026-12-20"), or null (no date, or the many-product list).
+  async function handleRestockPicked(items: PickedItem[], expiresOn: string | null) {
     setRestockPickerOpen(false);
+    setOneRestock(null);
     try {
       // One restock() per product (each is its own transaction in db.ts)
       let pieces = 0;
       const restockIds: number[] = [];
       for (const item of items) {
-        restockIds.push(await restock(db, item.product.id, item.quantity));
+        restockIds.push(await restock(db, item.product.id, item.quantity, undefined, expiresOn));
         pieces = pieces + item.quantity;
       }
       await loadAll();
@@ -1611,6 +1625,12 @@ export default function Index() {
   const noBarcodeProducts = products.filter(
     (product) => product.barcode === null || product.barcode === "" || isStoreCode(product.barcode)
   );
+  // The one-product restock sheet's title needs the product's name
+  let oneRestockName = "";
+  if (oneRestock !== null) {
+    const found = products.find((p) => p.id === oneRestock[0].productId);
+    oneRestockName = found !== undefined ? found.name : "";
+  }
   // ★ products for the 1-tap staples row
   const favorites = products.filter((product) => product.favorite);
 
@@ -1704,10 +1724,7 @@ export default function Index() {
       title: t("home.tileRestock"),
       subtitle: t("home.restockSub"),
       tone: "yellow",
-      onPress: () => {
-        setRestockPreset(undefined); // nothing picked yet
-        setRestockPickerOpen(true);
-      },
+      onPress: () => setRestockPickerOpen(true),
     },
     {
       icon: "checklist",
@@ -2687,6 +2704,8 @@ export default function Index() {
               style={styles.openProduct}
               onPress={() => {
                 const id = qtyProduct.id;
+                // The product screen draws this at once (no empty slide-in)
+                rememberProduct(qtyProduct);
                 setQtyProduct(null);
                 router.push({ pathname: "/product/[id]", params: { id: id } });
               }}
@@ -2736,14 +2755,26 @@ export default function Index() {
         }
       />
 
-      {/* Restock tile: choose what arrived from the supplier */}
+      {/* Restock tile: a delivery of MANY products (no dates) */}
       <ProductPicker
         visible={restockPickerOpen}
         mode="restock"
-        preselect={restockPreset}
         title={t("home.restockPickerTitle")}
         confirmLabel={t("home.restockPickerConfirm")}
         onCancel={() => setRestockPickerOpen(false)}
+        onConfirm={handleRestockPicked}
+      />
+
+      {/* Restock ONE product: the same sheet as its product screen */}
+      <ProductPicker
+        visible={oneRestock !== null}
+        mode="restock"
+        askExpiry
+        oneProduct
+        preselect={oneRestock ?? undefined}
+        title={t("product.restockOneTitle", { name: oneRestockName })}
+        confirmLabel={t("home.restockPickerConfirm")}
+        onCancel={() => setOneRestock(null)}
         onConfirm={handleRestockPicked}
       />
 
