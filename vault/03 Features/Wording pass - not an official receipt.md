@@ -19,10 +19,10 @@ Step 0 of [[Sarry Going Public Plan 2026-11-17]] (section 4). Decision: [[Sales 
 
 ## Done when
 - [x] Built, `npx tsc` clean
-- [ ] Phone: sell → Done → sheet shows "Record no." + the line; Share → text ends with the line
-- [ ] Phone: More → Sales records → open one → line above Share; Share → same text
-- [ ] Phone: customer → Bayad → sheet line; Share → SMS ends with the utang line; "Share utang summary" too
-- [ ] Phone: Monthly report → Share the month → PDF footer has the line
-- [ ] Phone: More → bottom → About Sarry card reads well in light and dark mode
+- [x] Phone: sell → Done → sheet shows "Record no." + the line; Share → text ends with the line
+- [x] Phone: More → Sales records → open one → line above Share; Share → same text
+- [x] Phone: customer → Bayad → sheet line; Share → SMS ends with the utang line; "Share utang summary" too
+- [x] Phone: Monthly report → Share the month → PDF footer has the line
+- [x] Phone: More → bottom → About Sarry card reads well in light and dark mode
 - [ ] Phone: fresh install → first run step 1 shows the line, nothing cut off
 - [ ] A native speaker checks the Tagalog / Bisaya lines before they go in the app or the listing

@@ -30,8 +30,8 @@ Tick a box when it works; anything wrong becomes a line under "Found" (screensho
 - [x] Typing feels instant everywhere (if a box lags, write down which screen)
 
 ## 3. Wording + data safety (built earlier today)
-- [ ] [[Wording pass - not an official receipt]]: its test list
-- [ ] [[Data safety before going public]]: its test list (the Utang widget part needs part 4)
+- [ ] [[Wording pass - not an official receipt]]: its test list (2026-11-18: all OK except the fresh-install first run, left for the APK)
+- [ ] [[Data safety before going public]]: its test list (the Utang widget part needs part 4) (2026-11-18: "Changing phones?" card OK; restore on a second phone left for the APK)
 
 ## 4. Needs a new build (with the next APK)
 - [ ] Utang widget shows no names until Settings → "Names on the Utang widget"

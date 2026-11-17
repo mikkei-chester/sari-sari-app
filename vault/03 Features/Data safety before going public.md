@@ -25,7 +25,7 @@ already existed ([[Phase 0 - Backup and Restore]], [[Automatic backup]]).
 - [x] Built, `npx tsc` clean
 - [ ] Phone (a build with widgets): Utang widget shows the total and count, **no name**; turn the switch
       on → the top name appears; off → gone again
-- [ ] Phone: Backup & restore → the "Changing phones?" card reads well, light and dark mode
+- [x] Phone: Backup & restore → the "Changing phones?" card reads well, light and dark mode
 - [ ] **Restore on a second phone:** back up on phone A, install the same APK on phone B, restore,
       check products, utang, photos and the GCash/Maya QR are all there
 - [ ] Mikkei: the to-do list in [[Signing key and updates]]
