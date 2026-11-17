@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 version: 1.9.0
 group: Stock
 ---
@@ -37,18 +37,18 @@ Stops selling expired goods and losing money on things that went bad.
 
 ## Done when
 - [x] Step 1 built
-- [ ] Step 1 tested on the phone: restock with "1 month" (+ a few days with +), then restock again with "No date": both save, stock goes up, Undo still works
+- [x] Step 1 tested on the phone: restock with "1 month" (+ a few days with +), then restock again with "No date": both save, stock goes up, Undo still works
 - [x] Step 2 built
-- [ ] Step 2 tested on the phone: after step 1's test, the product screen shows the date + count; a restock with "1 week" turns it orange; sell down past a batch and the line moves to the next date (or goes away)
+- [x] Step 2 tested on the phone: after step 1's test, the product screen shows the date + count; a restock with "1 week" turns it orange; sell down past a batch and the line moves to the next date (or goes away)
 - [x] Step 3 built
-- [ ] Step 3 tested on the phone: a restock with "1 week" (− a day or two) → the bell shows it; tap goes to that product; sell the batch → the alert goes away
+- [x] Step 3 tested on the phone: a restock with "1 week" (− a day or two) → the bell shows it; tap goes to that product; sell the batch → the alert goes away
 - [x] Step 4 built
-- [ ] Step 4 tested on the phone: on an expired / soon product, tap Pull out expired, keep the number, Take off stock: stock goes down, the line and the bell update; Undo puts them back; a too-big number shakes the box
+- [x] Step 4 tested on the phone: on an expired / soon product, tap Pull out expired, keep the number, Take off stock: stock goes down, the line and the bell update; Undo puts them back; a too-big number shakes the box
 - [x] Step 5 built
-- [ ] Step 5 tested on the phone: a product screen's Restock shows only that product + the date card under it; Cancel then Home's Restock still offers an unfinished Home draft (not cleared)
+- [x] Step 5 tested on the phone: a product screen's Restock shows only that product + the date card under it; Cancel then Home's Restock still offers an unfinished Home draft (not cleared)
 - [x] Step 7 built
-- [ ] Step 7 tested on the phone: the line shows above the keyboard while typing the stock in Add Item; the wheel spins and snaps (slow drag and fast flick), Feb shortens the days, "1 month" chip moves the wheels; Close keeps the old date; No date clears it; dark mode + Extra large look right
+- [x] Step 7 tested on the phone: the line shows above the keyboard while typing the stock in Add Item; the wheel spins and snaps (slow drag and fast flick), Feb shortens the days, "1 month" chip moves the wheels; Close keeps the old date; No date clears it; dark mode + Extra large look right
 - [x] Step 6 built
 - [x] Step 8 built
-- [ ] Step 8 tested on the phone: on Home, hold a product → Restock: "Restock <name>" with the Expires line; with a date the product screen shows it; the Restock tile still opens "What arrived?" (no date)
-- [ ] Step 6 tested on the phone: Add Item, starting stock 12 + "1 week": the new product's screen shows "Expires soon … 12 from that batch"; stock is 12 (not 24); stock 0 hides the date row
+- [x] Step 8 tested on the phone: on Home, hold a product → Restock: "Restock <name>" with the Expires line; with a date the product screen shows it; the Restock tile still opens "What arrived?" (no date)
+- [x] Step 6 tested on the phone: Add Item, starting stock 12 + "1 week": the new product's screen shows "Expires soon … 12 from that batch"; stock is 12 (not 24); stock 0 hides the date row

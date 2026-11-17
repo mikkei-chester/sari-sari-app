@@ -19,7 +19,7 @@ updated: 2026-11-17
 | 7 | **Monthly report** | [ ] Step 1 of the agreed spec built and tested | [[Monthly report]] |
 | 8 | **Tagalog / Bisaya** | [ ] `tl.ts` / `ceb.ts` filled, the language switch works | [[Phase 5 - Translations and Accessibility]] |
 | 9b | **Widgets phone test** | [ ] New Sarry Dev build; every step of "Widgets phone test" in [[Home screen widget]] passes or becomes a fix; screenshots critiqued; committed | [[Home screen widget]], [[Widget clean pass]], preview https://claude.ai/artifact/9LCVsugT3EyVvsi2hFdLmP |
-| ▶ 9 | **Expiry dates test (1.9.0)** | [ ] Every [[Expiry dates]] "Done when" box (steps 1-7) ticked or turned into a fix; then [[Price change history]] spec agreed | [[Expiry dates]], [[Expiry date - a line and a wheel sheet]] |
+| ▶ 9 | **Expiry dates test (1.9.0)** | [x] Every [[Expiry dates]] "Done when" box (steps 1-8) ticked (2026-11-17, no issues); [ ] then [[Price change history]] spec agreed | [[Expiry dates]], [[Expiry date - a line and a wheel sheet]] |
 
 ## Parked (not a conversation yet)
 - Snap: mark doubtful own photos on the Snap photos card (`doubtfulOwnPhotos` is ready, 2026-11-11)
