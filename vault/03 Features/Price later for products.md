@@ -26,7 +26,7 @@ Do it in its own session, AFTER the test pass on 1.7.0 ([[Release 1.7.0]]): it t
 
 ## Done when
 - [x] Add Item: "Price later" works, product saved with price 0 (2026-11-07, NOT TESTED)
-- [x] "Set price" tag instead of ₱0.00: Home cards, hold menu, picker, catalogue, product screen (2026-11-07, NOT TESTED). Not checked: labels, removed list
+- [x] "Set price" tag instead of ₱0.00: Home cards, hold menu, picker, catalogue, product screen (2026-11-07, NOT TESTED); labels screen + removed list (2026-11-18, NOT TESTED). Printed labels leave the price line blank to write by hand
 - [x] Selling a no-price product asks for the price first: Home, product screen, Scan to sell (+ Pick), customer utang, Counter Mode; `sell()` throws on 0 (2026-11-07, NOT TESTED). Loose "by amount" and "Sell 1 pack" skip it (they have their own price)
 - [x] Reports and tubo: nothing to change, sales keep the price paid and a no-price product can't be sold (2026-11-07)
 - [x] Edit still blocks wrong prices (a typed bad price still shakes; only the link skips it)

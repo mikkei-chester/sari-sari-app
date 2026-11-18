@@ -143,6 +143,8 @@ const RUNNING_MS = 45000;
 // and pushed everything under them out of reach.
 const HOME_PRODUCT_LIMIT = 12;
 const HOME_TILES = 5;
+// Under this many products, a store is new: Add Item is the first tile on Home
+const NEW_STORE_PRODUCTS = 30;
 
 // The bell button and its red dot. The dot's place is worked out from these
 // two sizes (see bellDot in the styles), so changing a size moves the dot too.
@@ -1717,17 +1719,28 @@ export default function Index() {
     sarryMood = { pose: "investigating", kind: "think", line: t("sarrySays.homeSales", { count: today.items }) };
   }
 
-  // All the fast operations in ONE list. Home shows the first HOME_TILES of
-  // them + a "More" tile; More opens a sheet with all of them. To change
-  // what's on Home, change the order here.
-  const fastOps: FastOp[] = [
+  // All the fast operations. Home shows the first HOME_TILES of them + a
+  // "More" tile; More opens a sheet with all of them. To change what's on
+  // Home, change the order of the lists below.
+  //
+  // dailyOps: what a store uses every day, so these sit on Home.
+  const dailyOps: FastOp[] = [
     {
-      icon: "add-circle",
-      cartoon: "add-product",
-      title: t("home.addItem"),
-      subtitle: t("home.addItemSub"),
+      // GCash / Maya cash-in, cash-out and e-load: the quick sheet
+      icon: "phone-android",
+      cartoon: "phone",
+      title: t("services.tile"),
+      subtitle: t("services.tileSub"),
       tone: "blue",
-      onPress: () => router.push("/add"),
+      onPress: () => openServicesRef.current?.(),
+    },
+    {
+      icon: "inventory-2",
+      cartoon: "restock",
+      title: t("home.tileRestock"),
+      subtitle: t("home.restockSub"),
+      tone: "yellow",
+      onPress: () => setRestockPickerOpen(true),
     },
     {
       icon: "warning",
@@ -1739,12 +1752,13 @@ export default function Index() {
       onPress: () => router.push("/low-stock"),
     },
     {
-      icon: "inventory-2",
-      cartoon: "restock",
-      title: t("home.tileRestock"),
-      subtitle: t("home.restockSub"),
-      tone: "yellow",
-      onPress: () => setRestockPickerOpen(true),
+      icon: "receipt-long",
+      cartoon: "expenses",
+      title: t("home.tileExpenses"),
+      subtitle: t("home.expensesSub"),
+      tone: "red",
+      advanced: true,
+      onPress: () => router.push("/expenses"),
     },
     {
       icon: "checklist",
@@ -1754,15 +1768,9 @@ export default function Index() {
       tone: "yellow",
       onPress: () => router.push("/shopping-list"),
     },
-    {
-      icon: "receipt-long",
-      cartoon: "expenses",
-      title: t("home.tileExpenses"),
-      subtitle: t("home.expensesSub"),
-      tone: "red",
-      advanced: true,
-      onPress: () => router.push("/expenses"),
-    },
+  ];
+  // The rest: one tap away in More
+  const otherOps: FastOp[] = [
     {
       icon: "barcode-reader",
       cartoon: "scan",
@@ -1779,15 +1787,6 @@ export default function Index() {
       subtitle: t("home.utangSub"),
       tone: "purple",
       onPress: () => router.push("/customers"),
-    },
-    {
-      // GCash / Maya cash-in, cash-out and e-load: the quick sheet
-      icon: "phone-android",
-      cartoon: "phone",
-      title: t("services.tile"),
-      subtitle: t("services.tileSub"),
-      tone: "blue",
-      onPress: () => openServicesRef.current?.(),
     },
     {
       // Next to GCash & load: what GCash / Maya / the load SIM have now
@@ -1852,6 +1851,25 @@ export default function Index() {
       onPress: () => router.push({ pathname: "/sell", params: { mode: "price" } }),
     },
   ];
+  // Add Item: a NEW store (under NEW_STORE_PRODUCTS products) is still putting
+  // its stock in, so Add Item comes first. After that it's rare, so it goes
+  // first in More (just after the daily ones). `loaded`: wait for the real
+  // count, so a store's tiles don't swap places while Home opens.
+  const addItemOp: FastOp = {
+    icon: "add-circle",
+    cartoon: "add-product",
+    title: t("home.addItem"),
+    subtitle: t("home.addItemSub"),
+    tone: "blue",
+    onPress: () => router.push("/add"),
+  };
+  const newStore = loaded && products.length < NEW_STORE_PRODUCTS;
+  let fastOps: FastOp[];
+  if (newStore) {
+    fastOps = [addItemOp, ...dailyOps, ...otherOps];
+  } else {
+    fastOps = [...dailyOps, addItemOp, ...otherOps];
+  }
 
   // Simple mode: leave out the money/report tools
   const shownOps = simpleMode ? fastOps.filter((op) => op.advanced !== true) : fastOps;

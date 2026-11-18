@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-18
-last_commit: Insights reads at once + stack in pages + More cleanup (2026-11-18), branch feature/1.9
+last_commit: Hold menu fix + Set price on Labels/Removed + Home tools reordered (2026-11-18), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
@@ -51,6 +51,7 @@ last_commit: Insights reads at once + stack in pages + More cleanup (2026-11-18)
 **2026-11-18: [[Phone test 2026-11-17]] parts 1, 2, 3 and 5 all OK in Expo Go (no issues). Left for the next APK: part 4 (widgets, Utang widget names), fresh-install first run, restore on a second phone.**
 **2026-11-18: [[Price change history]] spec agreed: direction B (a `price_changes` table + a nudge when a restock's puhunan goes up), 4 steps.**
 **2026-11-18 later: More cleaned up (Settings + Lock & PIN in the store card, [[More - Settings up top, Help and fixes page]]); pages stack in with no empty flash ([[Stack in - remember the last load, rise in blocks]]); tabs made early; Insights reads at once. NOT tested on the phone yet.**
+**2026-11-18 later: hold menu first-hold fix ([[Hold menu invisible on the first hold]]), "Set price" instead of ₱0.00 on Labels / Removed, Home tools reordered ([[Home tools - daily ones up front, Add Item first only for a new store]]). NOT tested on the phone yet.**
 **▶ Current conversation: Price change history step 1**: `price_changes` table, written by Edit, restock (new puhunan) and Price later; in backup / restore. The older 1.7.0 test pass row is still open in [[Release 1.7.0]] → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
 **Pushed to GitHub:** `feature/1.8`, pushed 2026-11-07 at /wrap. Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.

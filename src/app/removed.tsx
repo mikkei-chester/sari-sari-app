@@ -65,7 +65,7 @@ export default function RemovedProductsScreen() {
             <View style={styles.details}>
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.info}>
-                {formatPeso(item.price)} · {item.trackStock ? `${item.stock} left` : "loose"}
+                {item.price > 0 ? formatPeso(item.price) : t("priceAsk.setPrice")} · {item.trackStock ? `${item.stock} left` : "loose"}
               </Text>
             </View>
             <Button

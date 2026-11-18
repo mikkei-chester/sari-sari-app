@@ -96,12 +96,15 @@ export type LabelItem = { name: string; price: number; code: string };
 
 // HTML for A4 sheets of 24 labels (3 × 8, the common 70 × 37 mm stickers).
 // expo-print turns it into a PDF / sends it to a printer.
+// A product saved with "Price later" (price 0) gets an EMPTY price line, never
+// ₱0.00: the owner can write the price on the sticker by hand. (&nbsp; keeps
+// the line's height, so the barcode sits in the same place on every label.)
 export function labelSheetHtml(items: LabelItem[], storeName: string | null): string {
   const cells = items
     .map(
       (item) => `<div class="label">
   <div class="name">${escapeHtml(item.name)}</div>
-  <div class="price">${escapeHtml(formatPeso(item.price))}</div>
+  <div class="price">${item.price > 0 ? escapeHtml(formatPeso(item.price)) : "&nbsp;"}</div>
   ${ean13Svg(item.code, 46, 11)}
   <div class="digits">${item.code[0]} ${item.code.slice(1, 7)} ${item.code.slice(7)}</div>
   <div class="store">${escapeHtml(storeName ?? "Sarry")}</div>

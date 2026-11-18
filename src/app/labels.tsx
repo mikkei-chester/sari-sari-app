@@ -157,7 +157,7 @@ export default function LabelsScreen() {
                   {item.name}
                 </Text>
                 <Text style={styles.sub}>
-                  {formatPeso(item.price)} · {item.barcode !== null && item.barcode !== "" ? item.barcode : t("labels.newCode")}
+                  {item.price > 0 ? formatPeso(item.price) : t("priceAsk.setPrice")} · {item.barcode !== null && item.barcode !== "" ? item.barcode : t("labels.newCode")}
                 </Text>
               </View>
               <View style={styles.stepper}>
