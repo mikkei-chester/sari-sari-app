@@ -6,3 +6,4 @@ scripts
 wrangler.jsonc
 .assetsignore
 screens/CREDITS.md
+.wrangler
