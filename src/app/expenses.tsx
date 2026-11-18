@@ -191,7 +191,7 @@ export default function ExpensesScreen() {
     <View>
       <View style={styles.hero}>
         <Text style={styles.heroLabel}>{t("expensesScreen.spentToday")}</Text>
-        <Money value={totals.today} size={32} color={colors.darkRed} countUp smallCents />
+        <Money value={totals.today} size={32} color={colors.darkRed} countUp smallCents rememberAs="expenses-today" />
         <Text style={styles.heroSub}>{t("expensesScreen.thisWeek", { amount: formatPeso(totals.week) })}</Text>
       </View>
 

@@ -1028,6 +1028,26 @@ export default function Index() {
     }, [])
   );
 
+  // Once Home is on screen: make the other tabs in the background, so the
+  // first tap on Utang / Report / More shows a full page instead of a blank
+  // moment. Waits 0.8 s so it never slows Home's own first draw. Only once
+  // per app start (a ref keeps "done" without causing a redraw).
+  const tabsPrefetched = useRef(false);
+  useEffect(() => {
+    if (!loaded || tabsPrefetched.current) {
+      return;
+    }
+    tabsPrefetched.current = true;
+    const timer = setTimeout(() => {
+      router.prefetch("/customers");
+      if (!simpleMode) {
+        router.prefetch("/today"); // Simple mode hides the Report tab
+      }
+      router.prefetch("/more");
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [loaded]);
+
   // After a chip: scroll to where pickChip said.
   // requestAnimationFrame = wait one frame, so the new list has its rows.
   // No [] list: runs after every draw, but only does something once per chip.

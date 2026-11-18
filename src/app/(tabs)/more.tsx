@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
 import { Href, router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -88,6 +88,14 @@ export default function MoreScreen() {
       setLoaded(true); // show the screen anyway (the tools still work)
     }
   }
+
+  // Also read once when the tab is first made. Home makes this tab early, in
+  // the background (router.prefetch), before anyone taps it; a tab made
+  // that way isn't "in view", so useFocusEffect waits. With this, the tab is
+  // already full when it's opened, instead of drawing blank first.
+  useEffect(() => {
+    load();
+  }, []);
 
   // Fresh numbers every time the screen shows
   useFocusEffect(

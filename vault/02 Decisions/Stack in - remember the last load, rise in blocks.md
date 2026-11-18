@@ -22,4 +22,6 @@ Stack in (Mikkei picked it). Pilot: Transactions. Tools: `rememberScreen` / `pee
 - `useRemembered(name)` (`src/peek.ts`) on screens with one list: Transactions, Receipts, Closings, Expenses, Utang tab, Removed, Shopping trips, Alerts.
 - Screens with several pieces of state only got a `loaded` flag (the empty message waits): Low stock, Labels, Shopping list, Catalogue, Services.
 - Not changed: Essentials (a fixed list), Insights / Monthly / Streak (no empty flash seen), product + customer screens (already use `peekProduct` / `peekCustomerScreen`).
+- Tabs: Home prefetches Utang / Report / More after its first draw (the first tap was blank for a moment); they load on mount too.
+- Money count-ups on pages that open fresh use `rememberAs`, so reopening a page doesn't roll ₱0 → amount again.
 - Rule for new screens: never show an EmptyState before the first read is done; rows use `listFade(index + 1)` under a `stackIn(0)` top block.

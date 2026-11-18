@@ -334,7 +334,7 @@ function MonthBody(props: MonthBodyProps) {
           {noPuhunan ? (
             <Text style={styles.noTubo}>{t("monthly.addPuhunan")}</Text>
           ) : (
-            <Money value={totals.netProfit} size={32} color={colors.white} countUp smallCents />
+            <Money value={totals.netProfit} size={32} color={colors.white} countUp smallCents rememberAs="monthly" />
           )}
           {/* Only compare when the month before had something to compare with.
               An icon AND words (not color alone): green-on-green can't show red. */}

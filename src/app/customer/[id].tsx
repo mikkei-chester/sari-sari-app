@@ -784,7 +784,7 @@ export default function CustomerScreen() {
               <Text style={styles.balanceLabel}>
                 {balance > 0 ? t("customer.stillOwes") : balance < 0 ? t("utang.credit") : t("customer.allPaid")}
               </Text>
-              <Money value={Math.abs(balance)} size={30} color={colors.white} countUp smallCents />
+              <Money value={Math.abs(balance)} size={30} color={colors.white} countUp smallCents rememberAs={"customer-" + id} />
               {balance < 0 ? <Text style={styles.balanceSub}>{t("utang.creditHint")}</Text> : null}
               {/* Nothing taken yet: "took ₱0 · paid ₱0" says nothing, so it's left out */}
               {totalTaken > 0 ? (

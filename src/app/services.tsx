@@ -100,7 +100,7 @@ export default function ServicesScreen() {
           right={
             <View style={styles.rowRight}>
               {!loaded ? null : now !== undefined ? (
-                <Money value={now.balance} size={18} color={low ? colors.orange : colors.text} countUp />
+                <Money value={now.balance} size={18} color={low ? colors.orange : colors.text} countUp rememberAs={"wallet-" + id} />
               ) : (
                 <Text style={styles.notSet}>{t("services.walletNotSet")}</Text>
               )}

@@ -179,6 +179,14 @@ export default function TodayScreen() {
     }
   }
 
+  // Also read once when the tab is first made. Home makes this tab early, in
+  // the background (router.prefetch), before anyone taps it; a tab made
+  // that way isn't "in view", so useFocusEffect waits. With this, the tab is
+  // already full when it's opened, instead of drawing blank first.
+  useEffect(() => {
+    loadReport();
+  }, []);
+
   // [days] = also reload when the Today / 7 days switch changes
   useFocusEffect(
     useCallback(() => {

@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useScrollToTop } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -99,6 +99,14 @@ export default function CustomersScreen() {
   // Reload every time this screen comes into view
   // Pull the list down = load it again (Sarry sweeps meanwhile)
   const pull = usePullRefresh(loadCustomers);
+
+  // Also read once when the tab is first made. Home makes this tab early, in
+  // the background (router.prefetch), before anyone taps it; a tab made
+  // that way isn't "in view", so useFocusEffect waits. With this, the tab is
+  // already full when it's opened, instead of drawing blank first.
+  useEffect(() => {
+    loadCustomers();
+  }, []);
 
   useFocusEffect(
     useCallback(() => {

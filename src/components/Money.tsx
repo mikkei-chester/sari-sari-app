@@ -18,12 +18,20 @@ type MoneyProps = {
   // balance counting DOWN from what they owed to what's left)
   from?: number;
   delayMs?: number; // with countUp: wait this long first (e.g. until a sheet has slid up)
+  // With countUp: a name for this amount (e.g. "customer-12"). The next time
+  // a screen with the same name opens, it counts from the amount shown last
+  // time instead of from ₱0, and stays still if nothing changed.
+  rememberAs?: string;
   hidden?: boolean; // show "₱ ••••" instead (the 👁 hide-money setting)
   smallCents?: boolean; // ".50" smaller and lighter, like "₱1,250.50" in the Stitch design
   style?: StyleProp<TextStyle>;
 };
 
 const DURATION_MS = 300;
+
+// The last amount each named Money showed (only while the app is open).
+// Map = name → amount; `.get(name)` is undefined for a name never shown.
+const lastAmounts = new Map<string, number>();
 
 export default function Money(props: MoneyProps) {
   const { colors, font } = useTheme();
@@ -34,12 +42,19 @@ export default function Money(props: MoneyProps) {
   const countUp = props.countUp === true && !reduceMotion;
 
   // The number on screen right now (it moves toward props.value)
-  const start = props.from ?? 0;
+  // Where to count from: `from` if given, else the amount this name showed
+  // last time, else ₱0 (?? = "if this is null/undefined, use the next one")
+  const remembered = props.rememberAs !== undefined ? lastAmounts.get(props.rememberAs) : undefined;
+  const start = props.from ?? remembered ?? 0;
   const [shown, setShown] = useState(countUp ? start : props.value);
   // useRef keeps the last shown number between redraws without causing one
   const shownRef = useRef(countUp ? start : props.value);
 
   useEffect(() => {
+    // Keep the amount we're heading to, for the next time this name shows
+    if (props.rememberAs !== undefined) {
+      lastAmounts.set(props.rememberAs, props.value);
+    }
     if (!countUp) {
       shownRef.current = props.value;
       setShown(props.value);
