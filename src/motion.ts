@@ -25,6 +25,19 @@ export const popIn = new Keyframe({
   100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.out(Easing.cubic) },
 }).duration(160);
 
+// "Stack in": a screen's blocks (top card, then each group) rise in one
+// after another when the page opens, so it arrives as one movement instead
+// of drawing empty and then filling. Use on a wrapper Animated.View:
+//   <Animated.View entering={stackIn(0)}>  top card
+//   <Animated.View entering={stackIn(1)}>  next block ...
+// Only the first 8 blocks move; the rest are just there.
+export function stackIn(index: number) {
+  if (index >= 8) {
+    return undefined;
+  }
+  return FadeInDown.delay(index * 30).duration(200).easing(easeOut);
+}
+
 // A list row's fade: only the first screen (12 rows), never while scrolling.
 // undefined = no animation.
 export function listFade(index: number) {

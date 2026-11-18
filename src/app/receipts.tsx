@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
@@ -29,6 +30,8 @@ import { saleRecordText } from "@/saleRecord";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 import { dayTitle } from "@/dates";
+import { listFade, stackIn } from "@/motion";
+import { useRemembered } from "@/peek";
 
 // Badge color for each way of paying
 const METHOD_TONE: Record<PaymentMethod, "green" | "blue" | "purple"> = {
@@ -54,17 +57,22 @@ export default function ReceiptsScreen() {
   // Voiding needs the owner PIN (if one is set)
   const { askPin, pinModal } = usePinGate();
 
-  const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [days, setDays] = useState(1); // 1 = today, 7, 30
+  // The receipts as last seen, so the page never slides in empty (null =
+  // first open since the app started, still reading)
+  const memory = useRemembered<Receipt[]>("receipts-" + days);
+  const receipts = memory.data ?? []; // ?? = "if null, use this instead"
+  const loaded = memory.data !== null;
   // The open receipt (null = sheet closed) and its lines
   const [open, setOpen] = useState<Receipt | null>(null);
   const [lines, setLines] = useState<ReceiptLine[]>([]);
 
   async function load() {
     try {
-      setReceipts(await getReceipts(db, days));
+      memory.remember(await getReceipts(db, days));
     } catch (error) {
       console.log("Couldn't load receipts:", error);
+      memory.remember([]); // show the screen anyway
     }
   }
 
@@ -199,16 +207,20 @@ export default function ReceiptsScreen() {
         data={receipts}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.content}
-        ListHeaderComponent={header}
+        // Nothing until the first read is done (a moment, first open only),
+        // then the top block rises in and the rows follow (stack in)
+        ListHeaderComponent={loaded ? <Animated.View entering={stackIn(0)}>{header}</Animated.View> : null}
         ListEmptyComponent={
-          <EmptyState mascot="receipt" icon="receipt-outline" title={t("receipts.empty")} message={t("receipts.emptyMessage")} />
+          loaded ? (
+            <EmptyState mascot="receipt" icon="receipt-outline" title={t("receipts.empty")} message={t("receipts.emptyMessage")} />
+          ) : null
         }
         renderItem={({ item, index }) => {
           // A date title when the day changes from the row above
           const day = item.at.slice(0, 10);
           const newDay = index === 0 || receipts[index - 1].at.slice(0, 10) !== day;
           return (
-            <View>
+            <Animated.View entering={listFade(index + 1)}>
               {newDay ? <Text style={styles.dayHeader}>{dayTitle(day)}</Text> : null}
               <PressableScale
                 style={styles.row}
@@ -235,7 +247,7 @@ export default function ReceiptsScreen() {
                   )}
                 </View>
               </PressableScale>
-            </View>
+            </Animated.View>
           );
         }}
       />

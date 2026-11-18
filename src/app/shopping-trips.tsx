@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -14,6 +15,8 @@ import { copyTripToList, getShoppingTripItems, getShoppingTrips, ShoppingTrip, S
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
+import { listFade, stackIn } from "@/motion";
+import { useRemembered } from "@/peek";
 
 // This file is the route "/shopping-trips" (Shopping list → Past trips):
 // every finished trip to the supplier, newest first. Tap one to see what
@@ -24,16 +27,21 @@ export default function ShoppingTripsScreen() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
 
-  const [trips, setTrips] = useState<ShoppingTrip[]>([]);
+  // The trips as last seen (null = first open since the app started, still
+  // reading), so the page never slides in empty
+  const memory = useRemembered<ShoppingTrip[]>("shopping-trips");
+  const trips = memory.data ?? []; // ?? = "if null, use this instead"
+  const loaded = memory.data !== null;
   // The open trip (null = sheet closed) and what was bought on it
   const [open, setOpen] = useState<ShoppingTrip | null>(null);
   const [items, setItems] = useState<ShoppingTripItem[]>([]);
 
   async function load() {
     try {
-      setTrips(await getShoppingTrips(db));
+      memory.remember(await getShoppingTrips(db));
     } catch (error) {
       console.log("Couldn't load shopping trips:", error);
+      memory.remember([]); // show the screen anyway
     }
   }
 
@@ -99,12 +107,21 @@ export default function ShoppingTripsScreen() {
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
-          trips.length > 0 ? <Text style={styles.summary}>{t("trips.count", { count: trips.length })}</Text> : null
+          trips.length > 0 ? (
+            <Animated.View entering={stackIn(0)}>
+              <Text style={styles.summary}>{t("trips.count", { count: trips.length })}</Text>
+            </Animated.View>
+          ) : null
         }
+        // "No trips yet" only once we know (never during the first read)
         ListEmptyComponent={
-          <EmptyState mascot="shopping" icon="cart-outline" title={t("trips.empty")} message={t("trips.emptyMessage")} />
+          loaded ? (
+            <EmptyState mascot="shopping" icon="cart-outline" title={t("trips.empty")} message={t("trips.emptyMessage")} />
+          ) : null
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
+          // Stack in: the rows follow the count line
+          <Animated.View entering={listFade(index + 1)}>
           <PressableScale
             style={styles.row}
             onPress={() => openTrip(item)}
@@ -122,6 +139,7 @@ export default function ShoppingTripsScreen() {
             </View>
             <Text style={styles.amount}>{formatPeso(item.total)}</Text>
           </PressableScale>
+          </Animated.View>
         )}
       />
 

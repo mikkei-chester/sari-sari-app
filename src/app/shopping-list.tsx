@@ -87,6 +87,9 @@ export default function ShoppingListScreen() {
   const insets = useSafeAreaInsets(); // room for the phone's bottom buttons
 
   const [items, setItems] = useState<ShoppingItem[]>([]);
+  // false until the first read is done: the "empty" message must never show
+  // for a moment before the real list (that looked like a redraw)
+  const [loaded, setLoaded] = useState(false);
   // How many products are running low and NOT on the list yet
   const [lowNotListed, setLowNotListed] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -135,6 +138,7 @@ export default function ShoppingListScreen() {
     } catch (error) {
       console.log("Couldn't load the shopping list:", error);
     }
+    setLoaded(true); // after a failure too: show the screen anyway
   }
 
   useFocusEffect(
@@ -636,7 +640,9 @@ export default function ShoppingListScreen() {
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         ListEmptyComponent={
-          <EmptyState mascot="shopping" icon="cart-outline" title={t("shopping.empty")} message={t("shopping.emptyMessage")} />
+          loaded ? (
+            <EmptyState mascot="shopping" icon="cart-outline" title={t("shopping.empty")} message={t("shopping.emptyMessage")} />
+          ) : null
         }
         renderItem={({ item, index }) => (
           // (No `layout` slide any more: inside a FlatList it left rows on

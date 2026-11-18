@@ -20,8 +20,8 @@ import {
   getWalletBalances,
   WalletBalance,
 } from "@/db";
-import Animated, { FadeInDown } from "react-native-reanimated";
-import { listFade } from "@/motion";
+import Animated from "react-native-reanimated";
+import { listFade, stackIn } from "@/motion";
 
 import EmptyState from "@/components/EmptyState";
 import BarChart, { Bar } from "@/components/BarChart";
@@ -427,7 +427,7 @@ export default function TodayScreen() {
         />
       ) : null}
       {/* The hero card: net tubo + margin, then sales and cash */}
-      <Animated.View entering={FadeInDown.duration(260)}>
+      <Animated.View entering={stackIn(0)}>
         <Gradient tone="green" style={styles.hero}>
           <View style={styles.heroCircle} pointerEvents="none" />
           <View style={styles.heroTop}>
@@ -481,7 +481,7 @@ export default function TodayScreen() {
 
       {/* How customers paid: one bar split by method */}
       {totals.pesos > 0 ? (
-        <Animated.View entering={FadeInDown.delay(60).duration(260)} style={styles.card}>
+        <Animated.View entering={stackIn(1)} style={styles.card}>
           <Text style={styles.cardTitle}>{t("report.paymentFlow")}</Text>
           {(() => {
             const cash = Math.max(0, totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya);
@@ -521,7 +521,7 @@ export default function TodayScreen() {
       ) : null}
 
       {/* Sales per day, last 7 days */}
-      <Animated.View entering={FadeInDown.delay(120).duration(260)} style={styles.card}>
+      <Animated.View entering={stackIn(2)} style={styles.card}>
         <Text style={styles.cardTitle}>{t("report.salesChart")}</Text>
         {week.some((bar) => bar.value > 0) ? (
           <Text style={styles.chartLine}>

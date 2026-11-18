@@ -306,8 +306,11 @@ export default function ServicesScreen() {
         keyExtractor={(row) => String(row.id)}
         contentContainerStyle={styles.list}
         ListHeaderComponent={header}
+        // "No history yet" only once we know (never during the first read)
         ListEmptyComponent={
-          <EmptyState icon="receipt-outline" mascot="cash" title={t("services.historyEmpty")} message={t("services.historyEmptyText")} />
+          loaded ? (
+            <EmptyState icon="receipt-outline" mascot="cash" title={t("services.historyEmpty")} message={t("services.historyEmptyText")} />
+          ) : null
         }
         renderItem={({ item, index }) => (
           <Card style={styles.rowCard}>

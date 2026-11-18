@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { Customer, HistoryItem, Product } from "@/db";
 
 // A small memory of what was last seen, so a screen that opens can draw
@@ -35,8 +37,53 @@ export function peekCustomerScreen(id: number): CustomerScreen | null {
   return customers.get(id) ?? null;
 }
 
+// Any screen's last load, by a name the screen picks (e.g. "transactions-7").
+// The screen draws this at once, then reads the database and replaces it.
+//
+// <T> is a "type parameter": a blank the caller fills in. With
+//   peekScreen<Transaction[]>("transactions-1")
+// TypeScript knows the answer is a Transaction[] (or null). `unknown` = "some
+// value, we don't know what"; `as T` tells TypeScript "trust me, it's a T"
+// (safe here because each name is only ever saved by one screen).
+const screens = new Map<string, unknown>();
+
+export function rememberScreen<T>(name: string, data: T) {
+  screens.set(name, data);
+}
+
+export function peekScreen<T>(name: string): T | null {
+  const data = screens.get(name);
+  if (data === undefined) {
+    return null;
+  }
+  return data as T;
+}
+
+// The hook most list screens use: a piece of state that starts with the
+// screen's last load (or null the first time since the app started), and
+// remembers every new load for next time.
+//
+//   const memory = useRemembered<Receipt[]>("receipts-" + days);
+//   memory.data            → the list, or null while the first read runs
+//   memory.remember(fresh) → show it now AND keep it for next time
+//
+// The name is only read when the screen opens; later loads save under the
+// name of that moment (e.g. after tapping the "7 days" chip).
+export function useRemembered<T>(name: string) {
+  // () => ... = only worked out on the first draw, not on every redraw
+  const [data, setData] = useState<T | null>(() => peekScreen<T>(name));
+
+  function remember(fresh: T) {
+    rememberScreen(name, fresh);
+    setData(fresh);
+  }
+
+  return { data: data, remember: remember };
+}
+
 // Start fresh / restore replaces the whole database: forget everything
 export function forgetPeeks() {
   products.clear();
   customers.clear();
+  screens.clear();
 }

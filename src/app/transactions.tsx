@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import EmptyState from "@/components/EmptyState";
 import SarryIcon from "@/components/SarryIcon";
@@ -20,6 +21,8 @@ import {
 import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { listFade, stackIn } from "@/motion";
+import { useRemembered } from "@/peek";
 
 type KindFilter = "all" | "sale" | "payment";
 
@@ -43,15 +46,20 @@ export default function TransactionsScreen() {
   const db = useSQLiteContext();
   // Owner PIN: voiding and deleting need it (if one is set)
   const { askPin, pinModal } = usePinGate();
-  const [list, setList] = useState<Transaction[]>([]);
+  // The list as last seen (null = this screen hasn't been opened yet since
+  // the app started). With it, the page draws at once instead of sliding in
+  // empty and then filling: that swap looked like a redraw.
   const [days, setDays] = useState(1); // 1 = today, 7, 30
+  const memory = useRemembered<Transaction[]>("transactions-" + days);
+  const list = memory.data;
   const [kind, setKind] = useState<KindFilter>("all");
 
   async function load() {
     try {
-      setList(await getTransactions(db, days));
+      memory.remember(await getTransactions(db, days));
     } catch (error) {
       console.log("Couldn't load transactions:", error);
+      memory.remember([]); // show the screen anyway (empty)
     }
   }
 
@@ -168,6 +176,12 @@ export default function TransactionsScreen() {
     );
   }
 
+  // First time ever and still reading: a plain background for a moment
+  // (~0.05 s). Never "No sales yet" before we know there are none.
+  if (list === null) {
+    return <View style={styles.screen} />;
+  }
+
   // The chips: sales only, payments only, or both
   const shown = list.filter((item) => kind === "all" || item.kind === kind);
 
@@ -184,7 +198,8 @@ export default function TransactionsScreen() {
         keyExtractor={(item) => `${item.kind}-${item.id}`}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
-          <View>
+          // The top block rises in first, then the rows follow (stack in)
+          <Animated.View entering={stackIn(0)}>
             <View style={styles.chipRow}>
               {[1, 7, 30].map((d) => (
                 <Chip
@@ -213,7 +228,7 @@ export default function TransactionsScreen() {
               ))}
             </View>
             <Text style={styles.hint}>{t("transactionsScreen.hint")}</Text>
-          </View>
+          </Animated.View>
         }
         ListEmptyComponent={<EmptyState mascot="cash" icon="time-outline" title={t("empty.transactionsTitle")} message={t("empty.transactionsMessage")} />}
         renderItem={({ item, index }) => {
@@ -223,8 +238,9 @@ export default function TransactionsScreen() {
           const style = METHOD_STYLE[item.method];
           const isSale = item.kind === "sale";
 
+          // listFade(index + 1): row 0 starts just after the top block
           return (
-            <View>
+            <Animated.View entering={listFade(index + 1)}>
               {newDay ? <Text style={styles.dayHeader}>{day}</Text> : null}
               {/* Swipe left = void the sale / delete the payment (asks the PIN, then "sure?") */}
               <SwipeRow
@@ -268,7 +284,7 @@ export default function TransactionsScreen() {
                   </View>
                 </Pressable>
               </SwipeRow>
-            </View>
+            </Animated.View>
           );
         }}
       />

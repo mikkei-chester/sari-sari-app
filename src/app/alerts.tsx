@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { listFade } from "@/motion";
+import { useRemembered } from "@/peek";
 
 import { AppAlert, getAlerts } from "@/alerts";
 import Icon, { MIconName } from "@/components/Icon";
@@ -32,18 +33,21 @@ export default function AlertsScreen() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
-  const [alerts, setAlerts] = useState<AppAlert[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  // The alerts as last seen (null = first open since the app started, still
+  // reading), so the page never slides in empty
+  const memory = useRemembered<AppAlert[]>("alerts");
+  const alerts = memory.data ?? []; // ?? = "if null, use this instead"
+  const loaded = memory.data !== null;
 
   useFocusEffect(
     useCallback(() => {
       async function load() {
         try {
-          setAlerts(await getAlerts(db));
+          memory.remember(await getAlerts(db));
         } catch (error) {
           console.log("Couldn't load the alerts:", error);
+          memory.remember([]); // show the screen anyway
         }
-        setLoaded(true);
       }
       load();
     }, [])

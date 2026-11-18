@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -17,6 +18,7 @@ import { showUndo } from "@/undo";
 import { cardShadow, fonts, radius } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { listFade, stackIn } from "@/motion";
 
 // This file is the route "/low-stock": what's running low, with Restock
 // right here (one product, or all of them at once).
@@ -25,6 +27,9 @@ export default function LowStockScreen() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const [products, setProducts] = useState<Product[]>([]);
+  // false until the first read is done: "All good" must never show for a
+  // moment before the real low-stock list
+  const [loaded, setLoaded] = useState(false);
   // Pieces sold in the last 14 days: { productId: pieces }
   const [sold14, setSold14] = useState<Record<number, number>>({});
   // Over how many days those sales happened (a new store has fewer than 14)
@@ -53,6 +58,7 @@ export default function LowStockScreen() {
     } catch (error) {
       console.log("Couldn't load low-stock products:", error);
     }
+    setLoaded(true); // after a failure too: show the screen anyway
   }
 
   // Reload every time this screen comes into view (see vault: useFocusEffect)
@@ -184,19 +190,21 @@ export default function LowStockScreen() {
         // Sarry's tip (first time only) and her line, inside the list so
         // they scroll away (above the list they stayed put and covered it)
         ListHeaderComponent={
-          <View>
+          // Stack in: Sarry's line rises in first, then the rows
+          <Animated.View entering={stackIn(0)}>
             <ScreenTip id="lowStock" />
             {/* One Sarry at a time: her line waits until the first-time tip is closed */}
             {products.length > 0 && tipShowing === false ? (
               <SarrySays pose="counting" size={52} text={t("sarrySays.lowCounted", { count: products.length })} />
             ) : null}
             {products.length > 0 ? <Text style={styles.hint}>{t("lowStock.quickHint")}</Text> : null}
-          </View>
+          </Animated.View>
         }
-        // Shown instead of the list when there are no items
-        ListEmptyComponent={<EmptyState icon="checkmark-circle-outline" title={t("lowStock.allGood")} />}
-        renderItem={({ item }) => (
+        // Shown instead of the list when there are no items (once we know)
+        ListEmptyComponent={loaded ? <EmptyState icon="checkmark-circle-outline" title={t("lowStock.allGood")} /> : null}
+        renderItem={({ item, index }) => (
           // Tap the item = the picker (another amount); the button = +1 at once
+          <Animated.View entering={listFade(index + 1)}>
           <Pressable
             style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
             onPress={() => restockOne(item)}
@@ -226,6 +234,7 @@ export default function LowStockScreen() {
               })}
             />
           </Pressable>
+          </Animated.View>
         )}
       />
 

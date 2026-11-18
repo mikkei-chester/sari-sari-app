@@ -16,7 +16,9 @@ import { Theme, useStyles } from "@/useTheme";
 export default function ErrorLogScreen() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
-  const [list, setList] = useState<LoggedError[]>([]);
+  // Read at the first draw (it's a quick in-memory read), so "No problems"
+  // never shows for a moment before the real list
+  const [list, setList] = useState<LoggedError[]>(() => getErrorLog());
 
   useFocusEffect(
     useCallback(() => {

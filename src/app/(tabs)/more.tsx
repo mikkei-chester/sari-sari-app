@@ -4,7 +4,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 
 import { useAskStartCounter } from "@/components/AppLock";
 import MoreRow from "@/components/MoreRow";
@@ -16,6 +16,7 @@ import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting, se
 import { getSetupSteps, SetupStep } from "@/setupChecklist";
 import { daysSince, localDateText } from "@/dates";
 import { hasPin, isLockEnabled } from "@/lock";
+import { stackIn } from "@/motion";
 import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -120,14 +121,17 @@ export default function MoreScreen() {
     setSetting(db, "setup_card_hidden", "0").catch((error) => console.log("Couldn't show:", error));
   }
 
-  // Not loaded yet: an empty screen for a moment, then it all fades in at once
+  // Not loaded yet: an empty screen for a moment (first open only: the tab
+  // stays alive after that), then the blocks stack in
   if (!loaded) {
     return <View style={styles.flex1} />;
   }
 
   return (
-    <Animated.View entering={FadeIn.duration(200)} style={styles.flex1}>
+    // Stack in: the store card rises in first, then each group after it
+    <View style={styles.flex1}>
     <ScrollView contentContainerStyle={styles.screen}>
+      <Animated.View entering={stackIn(0)}>
       {/* The store card: who we are + today's numbers */}
       <View style={styles.storeCard}>
         <View style={styles.storeTop}>
@@ -185,7 +189,9 @@ export default function MoreScreen() {
           </PressableScale>
         </View>
       </View>
+      </Animated.View>
 
+      <Animated.View entering={stackIn(1)}>
       {/* Finish setting up Sarry: only the steps still to do, until all are done (or hidden) */}
       {showSetup ? (
         <>
@@ -220,7 +226,9 @@ export default function MoreScreen() {
           </Text>
         </Pressable>
       ) : null}
+      </Animated.View>
 
+      <Animated.View entering={stackIn(2)}>
       {/* Money. Simple mode hides what's about reports and tubo */}
       <Text style={styles.sectionCaps}>{t("more.groupMoney")}</Text>
       <View style={styles.card}>
@@ -283,7 +291,9 @@ export default function MoreScreen() {
           </>
         )}
       </View>
+      </Animated.View>
 
+      <Animated.View entering={stackIn(3)}>
       {/* Products */}
       <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.groupProducts")}</Text>
       <View style={styles.card}>
@@ -313,7 +323,9 @@ export default function MoreScreen() {
           onPress={() => router.push("/removed")}
         />
       </View>
+      </Animated.View>
 
+      <Animated.View entering={stackIn(4)}>
       {/* Safety and helpers */}
       <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.groupSafety")}</Text>
       <View style={styles.card}>
@@ -340,7 +352,9 @@ export default function MoreScreen() {
           onPress={askStartCounter}
         />
       </View>
+      </Animated.View>
 
+      <Animated.View entering={stackIn(5)}>
       {/* Help & fixes: learning Sarry and the troubleshooting tools, on their
           own page (app/help.tsx) so More stays about running the store */}
       <View style={[styles.card, styles.groupGap]}>
@@ -352,12 +366,13 @@ export default function MoreScreen() {
           onPress={() => router.push("/help")}
         />
       </View>
+      </Animated.View>
 
       {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
       <Text style={styles.version}>{t("more.version", { version: Constants.expoConfig?.version ?? "?" })}</Text>
     </ScrollView>
     {pinModal}
-    </Animated.View>
+    </View>
   );
 }
 

@@ -146,6 +146,9 @@ export default function CatalogueScreen() {
   const db = useSQLiteContext();
 
   const [products, setProducts] = useState<Product[]>([]);
+  // false until the first read is done: the "empty" message must never show
+  // for a moment before the real list (that looked like a redraw)
+  const [loaded, setLoaded] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   // null = All, "__low" / "__loose" / "__nobarcode", or a category name.
@@ -162,6 +165,7 @@ export default function CatalogueScreen() {
     } catch (error) {
       console.log("Couldn't load the catalogue:", error);
     }
+    setLoaded(true); // after a failure too: show the screen anyway
   }
 
   useFocusEffect(
@@ -314,7 +318,7 @@ export default function CatalogueScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <EmptyState icon="grid-outline" title={t("catalogue.empty")} message={t("catalogue.emptyMessage")} />
+          loaded ? <EmptyState icon="grid-outline" title={t("catalogue.empty")} message={t("catalogue.emptyMessage")} /> : null
         }
         renderItem={({ item, index }) => <ProductCard product={item} index={index} onTakePhoto={onTakePhoto} />}
         // A few at first, small batches, and enough drawn ahead that a fast

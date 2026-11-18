@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
@@ -10,20 +11,26 @@ import { getArchivedProducts, Product, unarchiveProduct } from "@/db";
 import { cardShadow, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { listFade } from "@/motion";
+import { useRemembered } from "@/peek";
 
 // This file is the route "/removed": products that were removed (archived).
 export default function RemovedProductsScreen() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
-  const [products, setProducts] = useState<Product[]>([]);
+  // The removed products as last seen (null = first open since the app
+  // started, still reading), so the page never slides in empty
+  const memory = useRemembered<Product[]>("removed");
+  const products = memory.data ?? []; // ?? = "if null, use this instead"
+  const loaded = memory.data !== null;
 
   async function loadProducts() {
     try {
-      const loaded = await getArchivedProducts(db);
-      setProducts(loaded);
+      memory.remember(await getArchivedProducts(db));
     } catch (error) {
       console.log("Couldn't load removed products:", error);
+      memory.remember([]); // show the screen anyway
     }
   }
 
@@ -47,8 +54,13 @@ export default function RemovedProductsScreen() {
       <FlatList
         data={products}
         keyExtractor={(item) => item.id.toString()}
-        ListEmptyComponent={<EmptyState icon="archive-outline" title={t("empty.removedTitle")} message={t("empty.removedMessage")} />}
-        renderItem={({ item }) => (
+        // "Nothing removed" only once we know (never during the first read)
+        ListEmptyComponent={
+          loaded ? <EmptyState icon="archive-outline" title={t("empty.removedTitle")} message={t("empty.removedMessage")} /> : null
+        }
+        renderItem={({ item, index }) => (
+          // Stack in: the rows rise in one after another
+          <Animated.View entering={listFade(index)}>
           <View style={styles.row}>
             <View style={styles.details}>
               <Text style={styles.name}>{item.name}</Text>
@@ -65,6 +77,7 @@ export default function RemovedProductsScreen() {
               onPress={() => handleBringBack(item.id)}
             />
           </View>
+          </Animated.View>
         )}
       />
     </View>

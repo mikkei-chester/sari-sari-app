@@ -29,6 +29,9 @@ export default function LabelsScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ id?: string }>();
   const [products, setProducts] = useState<Product[]>([]);
+  // false until the first read is done: the "empty" message must never show
+  // for a moment before the real list (that looked like a redraw)
+  const [loaded, setLoaded] = useState(false);
   // How many labels of each product (by id); 0 = none
   const [copies, setCopies] = useState<Record<number, number>>({});
   // Which button is working right now (null = none). The pressed button says
@@ -53,6 +56,7 @@ export default function LabelsScreen() {
     } catch (error) {
       console.log("Couldn't load the products:", error);
     }
+    setLoaded(true); // after a failure too: show the screen anyway
   }
 
   useFocusEffect(
@@ -122,6 +126,11 @@ export default function LabelsScreen() {
     } finally {
       setBusy(null);
     }
+  }
+
+  // Still reading (first moment only): a plain background
+  if (!loaded) {
+    return <View style={styles.screen} />;
   }
 
   if (products.length === 0) {
