@@ -2996,6 +2996,19 @@ a {
     transform: rotate(-3deg);
   }
 
+  /* 5 PM: the words on the left, the GCash slip and Sarry on the right */
+  .moment-wallet {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 48px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .moment-wallet .day-slip {
+    transform: rotate(1.5deg);
+  }
+
   .closing-table .moment-sarry {
     width: 216px;
     height: 216px;

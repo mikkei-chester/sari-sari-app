@@ -582,7 +582,7 @@ if (day && canObserve) {
         cloud.element.style.transform = "translateX(" + drift * cloud.speed + "px)";
       });
 
-      // The clock: each moment has its time (6 AM, 10 AM, 2 PM, 9 PM); between two moments
+      // The clock: each moment has its time (6 AM, 10 AM, 2 PM, 5 PM, 9 PM); between two moments
       // the time moves along with the scroll, shown to the nearest 15 minutes
       if (clockTime.textContent !== clockText) {
         clockTime.textContent = clockText;
@@ -590,7 +590,7 @@ if (day && canObserve) {
     }
 
     const clockTime = day.querySelector(".sky-clock-time");
-    const momentHours = [6, 10, 14, 21];
+    const momentHours = [6, 10, 14, 17, 21];
     const moments = Array.from(day.querySelectorAll(".moment"));
 
     function clockAt(screenY) {
