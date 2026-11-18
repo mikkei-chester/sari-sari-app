@@ -24,4 +24,6 @@ Double-click `website/index.html`. Icons: `node website/scripts/make-icons.mjs` 
 - [x] Facebook page cover + profile picture (2026-11-14): [[Facebook page look - same as the website]]
 - [ ] Mikkei reads every sentence and fixes anything not true for the shipped version. 2026-11-14: Claude checked every claim against 1.8.0 and fixed 4 (low stock, Snap, Counter Mode, download) + the privacy page; committed on the local `website` branch, not pushed; Mikkei still to read
 - [x] Hosted (2026-11-10): Cloudflare Workers, `https://sari-sari-app.mikeechester06.workers.dev`, from the `website` branch. [[Host the website on Cloudflare Workers]]. Redeploy by hand: `npx wrangler deploy` in a copy of the `website` branch
+- [x] GCash, load and expenses on the page (2026-11-18): a 5 PM moment "Load and GCash" (sheet, wallet + load SIM balances, expenses, sample cash-in slip), clock 6 / 10 / 2 / 5 / 9. Local `website` branch, not deployed. Widgets, Monthly report, Expiry dates wait until 1.9 ships
+- [ ] Visit counts: Cloudflare Web Analytics (no cookies). Needs the site token from the Cloudflare dashboard (Web Analytics → Add a site → the workers.dev address); then the script on every page + a "This website" part on the privacy page
 - [ ] Tagalog version (later)
