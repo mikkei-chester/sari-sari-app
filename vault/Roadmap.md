@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-18
-last_commit: Wrap 2026-11-18 (Phone test 2026-11-17 parts 1-3, 5 passed) (2026-11-18), branch feature/1.9
+last_commit: Wrap 2026-11-18 (Price change history spec agreed, direction B) (2026-11-18), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
@@ -49,7 +49,8 @@ last_commit: Wrap 2026-11-18 (Phone test 2026-11-17 parts 1-3, 5 passed) (2026-1
 **2026-11-17 later: release size pass: `arm64-v8a` only + `SYSTEM_ALERT_WINDOW` blocked in `app.json`, raw animation files git-ignored ([[64-bit only and no draw-over permission]]). Needs the next EAS build: write the sizes into [[Phase 6 - APK Size Trim]]. Committed at /wrap with everything since 11-13 (NOT tested on the phone).**
 **2026-11-17: [[Expiry dates]] phone-tested in Expo Go, steps 1-8 all OK, no issues (feature done).**
 **2026-11-18: [[Phone test 2026-11-17]] parts 1, 2, 3 and 5 all OK in Expo Go (no issues). Left for the next APK: part 4 (widgets, Utang widget names), fresh-install first run, restore on a second phone.**
-**▶ Current conversation: Expiry dates test (1.9.0), second half**: agree the [[Price change history]] spec (spec only, no code). The older 1.7.0 test pass row is still open in [[Release 1.7.0]] → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
+**2026-11-18: [[Price change history]] spec agreed: direction B (a `price_changes` table + a nudge when a restock's puhunan goes up), 3 steps.**
+**▶ Current conversation: Price change history step 1**: `price_changes` table, written by Edit, restock (new puhunan) and Price later; in backup / restore. The older 1.7.0 test pass row is still open in [[Release 1.7.0]] → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
 **Pushed to GitHub:** `feature/1.8`, pushed 2026-11-07 at /wrap. Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.
 Open bugs: **[[New widgets missing from the widget picker in Sarry Dev]] (2026-11-15, APK is fine, check the phone: old build kept or launcher cache)**, **[[no protocol assets_models_snapembedder]] (Snap in real builds, needs a new build to confirm)**, [[The screen (tabs) was removed natively]] (needs the steps), dev-only: [[Cannot connect to Expo CLI]], [[ngrok tunnel took too long to connect]], [[Can't perform a React state update on a component that hasn't mounted yet]].
