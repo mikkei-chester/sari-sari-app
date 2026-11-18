@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-18
-last_commit: Wrap 2026-11-18 (Price change history spec agreed, direction B) (2026-11-18), branch feature/1.9
+last_commit: Wrap 2026-11-18 (website 5 PM part live, rows 11-13 parked) (2026-11-18), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 

@@ -73,7 +73,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 
 **Other**
 - `scripts/`: Python that draws icons, logos, website art and screens, and makes the shutter sounds
-- `website/`: the plain-HTML website (paused)
+- `website/`: the plain-HTML website (live on Cloudflare Workers, deployed from the `website` worktree)
 - `eas.json`, `app.config.js`: real builds (APK) and the Sarry Dev build
 
 ## Details
