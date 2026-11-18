@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
+import Animated from "react-native-reanimated";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,6 +26,7 @@ import {
 } from "@/db";
 import { busiestRange, busyHourBars } from "@/busyHours";
 import { logSpeed } from "@/speedLog";
+import { stackIn } from "@/motion";
 import { fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -87,13 +89,22 @@ export default function InsightsScreen() {
   async function loadInsights() {
     const started = Date.now(); // load time → the Expo terminal
     try {
-      // How much history there is (forecasts need about a week)
-      const first = await getFirstSaleDate(db);
+      // Ask for everything at once (Promise.all), then wait for all of it.
+      // Before, each read waited for the one before it to finish (8 in a
+      // row), so the page took about 8 times one read to appear.
+      const [first, perDay, movement, shoppingList, byWeekday, byHour, byCategory, tubo] = await Promise.all([
+        getFirstSaleDate(db), // how much history there is (forecasts need about a week)
+        getSalesPerDay(db, 14),
+        getProductMovement(db),
+        getShoppingList(db),
+        getSalesByWeekday(db),
+        getSalesByHour(db),
+        getSalesByCategory(db),
+        getTopTubo(db, 30, 5), // what actually makes money, not just what sells
+      ]);
       const history = first !== null ? daysSince(first) : 0;
-      setHistoryDays(history);
 
       // ── This week vs last week ──
-      const perDay = await getSalesPerDay(db, 14);
       let week = 0;
       let weekBefore = 0;
       for (const day of perDay) {
@@ -104,27 +115,16 @@ export default function InsightsScreen() {
           weekBefore = weekBefore + day.pesos;
         }
       }
-      setThisWeek(week);
-      setLastWeek(weekBefore);
 
-      // ── Running out soon / slow movers ──
-      const movement = await getProductMovement(db);
-      // The selling speed uses the last 14 days, or fewer if the app is newer
-      const speedDays = speedDaysOf(history);
-      setRunningOut(findRunningOut(movement, speedDays));
-      // What's already on the shopping list (still to buy)
+      // ── What's already on the shopping list (still to buy) ──
       const listed: Record<number, number> = {};
-      for (const entry of await getShoppingList(db)) {
+      for (const entry of shoppingList) {
         if (entry.productId !== null && !entry.checked) {
           listed[entry.productId] = entry.quantity;
         }
       }
-      setOnList(listed);
-      // "Hasn't sold in 14 days" only means something after a week of history
-      setSlowMovers(history >= 7 ? findSlowMovers(movement) : []);
 
       // ── Best days of the week (average per day) ──
-      const byWeekday = await getSalesByWeekday(db);
       const dayBars: Bar[] = [];
       let bestDay = -1;
       let bestAverage = 0;
@@ -140,17 +140,21 @@ export default function InsightsScreen() {
       if (bestDay >= 0) {
         dayBars[bestDay].highlight = true; // the best day in dark green
       }
+
+      // Now show it all together: one redraw
+      setHistoryDays(history);
+      setThisWeek(week);
+      setLastWeek(weekBefore);
+      // Running out soon: the selling speed uses the last 14 days, or fewer if the app is newer
+      setRunningOut(findRunningOut(movement, speedDaysOf(history)));
+      setOnList(listed);
+      // "Hasn't sold in 14 days" only means something after a week of history
+      setSlowMovers(history >= 7 ? findSlowMovers(movement) : []);
       setWeekdayBars(dayBars);
       setBestWeekday(bestDay);
-
-      // ── Busy hours: the same 2-hour blocks as the Report ──
-      setHourBars(busyHourBars(await getSalesByHour(db)));
-
-      // ── Sales by category ──
-      setCategories(await getSalesByCategory(db));
-
-      // ── Most tubo: what actually makes money, not just what sells ──
-      setTopTubo(await getTopTubo(db, 30, 5));
+      setHourBars(busyHourBars(byHour)); // the same 2-hour blocks as the Report
+      setCategories(byCategory);
+      setTopTubo(tubo);
       logSpeed("insights", Date.now() - started);
     } catch (error) {
       console.log("Couldn't load insights:", error);
@@ -164,6 +168,7 @@ export default function InsightsScreen() {
     }, [])
   );
 
+  // Still reading (a moment): nothing yet, then the cards stack in
   if (!loaded) {
     return null;
   }
@@ -193,6 +198,7 @@ export default function InsightsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
+      <Animated.View entering={stackIn(0)}>
       {/* Sarry with her magnifying glass: what she found */}
       <SarrySays
         pose="investigating"
@@ -207,6 +213,8 @@ export default function InsightsScreen() {
         }
         text={bestWeekday >= 0 ? t("sarrySays.insightsBestDay", { day: WEEKDAYS[bestWeekday] }) : t("sarrySays.insightsSame")}
       />
+      </Animated.View>
+      <Animated.View entering={stackIn(1)}>
       {/* ── Running out soon (first: it's the one card you can act on) ── */}
       <Card>
         <Text style={styles.cardTitle}>{t("insightsScreen.runningOut")}</Text>
@@ -271,7 +279,9 @@ export default function InsightsScreen() {
           ))
         )}
       </Card>
+      </Animated.View>
 
+      <Animated.View entering={stackIn(2)}>
       {/* ── Forecast: quiet gray while it's still a guess, blue after a week of sales ── */}
       <View style={[styles.forecastCard, thin ? styles.forecastCardThin : null]}>
         <View style={styles.forecastTop}>
@@ -298,7 +308,9 @@ export default function InsightsScreen() {
           <Text style={[styles.forecastSub, { color: forecastText }]}>{t("insightsScreen.moreAccurate")}</Text>
         ) : null}
       </View>
+      </Animated.View>
 
+      <Animated.View entering={stackIn(3)}>
       {/* ── Best days of the week ── */}
       <Card>
         <Text style={styles.cardTitle}>{t("report.bestDaysTitle")}</Text>
@@ -317,7 +329,9 @@ export default function InsightsScreen() {
           <Text style={styles.empty}>{t("insightsScreen.thinChart")}</Text>
         )}
       </Card>
+      </Animated.View>
 
+      <Animated.View entering={stackIn(4)}>
       {/* ── Busy hours ── */}
       <Card>
         <Text style={styles.cardTitle}>{t("report.busyHours")}</Text>
@@ -333,7 +347,9 @@ export default function InsightsScreen() {
           <Text style={styles.empty}>{t("insightsScreen.thinChart")}</Text>
         )}
       </Card>
+      </Animated.View>
 
+      <Animated.View entering={stackIn(5)}>
       {/* ── Sales by category ── */}
       <Card>
         <Text style={styles.cardTitle}>{t("insightsScreen.byCategory")}</Text>
@@ -363,7 +379,9 @@ export default function InsightsScreen() {
           <Text style={styles.nudge}>{t("insightsScreen.sortCategories")}</Text>
         ) : null}
       </Card>
+      </Animated.View>
 
+      <Animated.View entering={stackIn(6)}>
       {/* ── Most tubo ── */}
       <Card>
         <Text style={styles.cardTitle}>{t("insightsScreen.mostTubo")}</Text>
@@ -390,7 +408,9 @@ export default function InsightsScreen() {
         {/* One product alone looks lonely: tell how to fill the list */}
         {topTubo.length === 1 ? <Text style={styles.nudge}>{t("insightsScreen.tuboMore")}</Text> : null}
       </Card>
+      </Animated.View>
 
+      <Animated.View entering={stackIn(7)}>
       {/* ── Slow movers: "no sales in 2 weeks" means nothing in the first week, so the card waits ── */}
       {historyDays >= 7 ? (
       <Card>
@@ -417,6 +437,7 @@ export default function InsightsScreen() {
         )}
       </Card>
       ) : null}
+      </Animated.View>
     </ScrollView>
   );
 }

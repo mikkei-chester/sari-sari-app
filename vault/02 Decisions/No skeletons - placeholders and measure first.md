@@ -29,4 +29,7 @@ Mikkei kept seeing what looked like skeleton loaders when changing pages. There 
    the history, so a name alone would flash "owes ₱0"). Nothing remembered → the screen fades in once (200 ms).
 2. Photos faded in over their category tile (120 ms; the product screen used Android's 300 ms), so the tiles looked
    like skeleton boxes. Now `fadeDuration={0}` on Home, Catalogue and the product screen.
-Restore / Start fresh clear the memory (`forgetPeeks`). Test: [[Phone test 2026-11-17]].
+Restore / Start fresh clear the memory (`forgetPeeks`).
+
+## Changed 2026-11-18: Insights reads all at once
+Insights read its 8 queries one by one (noted above as the slow one). Now `Promise.all` + one set of state, like Home / More / Report; its cards stack in ([[Stack in - remember the last load, rise in blocks]]). Test: [[Phone test 2026-11-17]].
