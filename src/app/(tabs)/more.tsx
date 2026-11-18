@@ -7,10 +7,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { useAskStartCounter } from "@/components/AppLock";
-import Icon from "@/components/Icon";
+import MoreRow from "@/components/MoreRow";
 import { usePinGate } from "@/components/PinGate";
 import SarryIcon from "@/components/SarryIcon";
-import { CartoonIconName } from "@/icons/cartoonIcons";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
 import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting, setSetting } from "@/db";
@@ -20,55 +19,12 @@ import { hasPin, isLockEnabled } from "@/lock";
 import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { snapNeedsDevBuild } from "@/snap";
-
-// One row: its cartoon, its name, one line about it, and maybe a warning line
-// or a small on / off on the right
-type RowProps = {
-  cartoon: CartoonIconName;
-  title: string;
-  description: string;
-  status?: string; // a dot and a short line, e.g. "Never backed up"
-  statusTone?: "red" | "green";
-  right?: string; // e.g. "On"
-  last?: boolean; // the last row in a card has no line under it
-  onPress: () => void;
-};
-
-function Row(props: RowProps) {
-  const { colors, font } = useTheme();
-  const styles = useStyles(makeStyles);
-  const statusColor = props.statusTone === "green" ? colors.green : colors.red;
-  return (
-    <PressableScale
-      style={[styles.row, props.last ? null : styles.rowLine]}
-      onPress={props.onPress}
-      accessibilityLabel={`${props.title}. ${props.description}${props.status !== undefined ? ". " + props.status : ""}`}
-    >
-      <View style={styles.rowIcon}>
-        <SarryIcon name={props.cartoon} size={font(24)} />
-      </View>
-      <View style={styles.flex1}>
-        <Text style={styles.rowTitle}>{props.title}</Text>
-        <Text style={styles.rowDescription}>{props.description}</Text>
-        {props.status !== undefined ? (
-          <View style={styles.statusRow}>
-            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-            <Text style={[styles.statusText, { color: statusColor }]}>{props.status}</Text>
-          </View>
-        ) : null}
-      </View>
-      {props.right !== undefined ? <Text style={styles.rowRight}>{props.right}</Text> : null}
-      <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
-    </PressableScale>
-  );
-}
 
 // This file is the route "/more" ("Iba Pa"), laid out like the Stitch design
 // (design/stitch/v2/more.png): a store card with today's numbers, then rows
 // grouped by job, so a tool is found by what it's for.
 export default function MoreScreen() {
-  const { colors, simpleMode } = useTheme();
+  const { colors, font, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
@@ -84,7 +40,6 @@ export default function MoreScreen() {
   const [pinSet, setPinSet] = useState(false);
   const [lockOn, setLockOn] = useState(false);
   const [storeName, setStoreName] = useState<string | null>(null);
-  const [snapDetails, setSnapDetails] = useState(false); // Sarry Dev: show Snap test
   // "Finish setting up Sarry": the steps (it used to be a card on Home)
   const [setupSteps, setSetupSteps] = useState<SetupStep[]>([]);
   const [setupHidden, setSetupHidden] = useState(true); // true until loaded (no flash)
@@ -97,7 +52,7 @@ export default function MoreScreen() {
   async function load() {
     const started = Date.now(); // load time → the Expo terminal
     try {
-      const [today, customers, products, backupAt, pin, lock, store, snap, setupHiddenText] = await Promise.all([
+      const [today, customers, products, backupAt, pin, lock, store, setupHiddenText] = await Promise.all([
         getSalesTotals(db, 1),
         getCustomersWithBalance(db),
         getAllProducts(db),
@@ -105,7 +60,6 @@ export default function MoreScreen() {
         hasPin(),
         isLockEnabled(),
         getSetting(db, "store_name"),
-        getSetting(db, "snap_details"),
         getSetting(db, "setup_card_hidden"),
       ]);
       // The checklist needs the product list, so it runs after it was read
@@ -124,7 +78,6 @@ export default function MoreScreen() {
       setPinSet(pin);
       setLockOn(lock);
       setStoreName(store);
-      setSnapDetails(snap === "1");
       setSetupSteps(steps);
       setSetupHidden(setupHiddenText === "1");
       setLoaded(true);
@@ -150,11 +103,6 @@ export default function MoreScreen() {
     backupStatus = days <= 0 ? t("more.backupToday") : t("more.backupDays", { count: days });
     backupOld = days > 7;
   }
-
-  // Snap test: only in the Sarry Dev build (__DEV__ is false in the real APK;
-  // Expo Go can't run Snap), and only when Settings → Scanning → Show Snap
-  // details is on
-  const showSnapTest = __DEV__ && !snapNeedsDevBuild() && snapDetails;
 
   // Setup: how many steps are done, and the ones still to do
   const setupDone = setupSteps.filter((step) => step.done).length;
@@ -209,6 +157,33 @@ export default function MoreScreen() {
             <Text style={styles.statValue}>{formatPeso(drawerCash)}</Text>
           </View>
         </View>
+        {/* Settings and the lock live up here, so they're found first (they
+            used to be near the bottom, under 15 other rows) */}
+        <View style={styles.storeButtons}>
+          <PressableScale
+            style={styles.storeButton}
+            onPress={() => router.push("/settings")}
+            accessibilityRole="button"
+            accessibilityLabel={`${t("more.settings")}. ${t("more.settingsHint")}`}
+          >
+            <SarryIcon name="settings" size={font(20)} />
+            <Text style={styles.storeButtonText} numberOfLines={1}>
+              {t("more.settings")}
+            </Text>
+          </PressableScale>
+          <PressableScale
+            style={styles.storeButton}
+            onPress={() => router.push("/security")}
+            accessibilityRole="button"
+            accessibilityLabel={`${t("more.pin")}: ${lockOn ? t("more.on") : t("more.off")}`}
+          >
+            <SarryIcon name="pin-lock" size={font(20)} />
+            <Text style={styles.storeButtonText} numberOfLines={1}>
+              {t("more.pin")}
+            </Text>
+            <Text style={lockOn ? styles.onPill : styles.offPill}>{lockOn ? t("more.on") : t("more.off")}</Text>
+          </PressableScale>
+        </View>
       </View>
 
       {/* Finish setting up Sarry: only the steps still to do, until all are done (or hidden) */}
@@ -223,7 +198,7 @@ export default function MoreScreen() {
           </View>
           <View style={styles.card}>
             {setupTodo.map((step, index) => (
-              <Row
+              <MoreRow
                 key={step.key}
                 cartoon={step.icon}
                 title={t(`setup.${step.key}Title`)}
@@ -249,14 +224,14 @@ export default function MoreScreen() {
       {/* Money. Simple mode hides what's about reports and tubo */}
       <Text style={styles.sectionCaps}>{t("more.groupMoney")}</Text>
       <View style={styles.card}>
-        <Row
+        <MoreRow
           cartoon="streak"
           title={t("more.streak")}
           description={t("more.streakDesc")}
           onPress={() => router.push("/streak")}
         />
         {simpleMode ? null : (
-          <Row
+          <MoreRow
             cartoon="history"
             title={t("more.transactions")}
             description={t("more.transactionsDesc")}
@@ -264,13 +239,13 @@ export default function MoreScreen() {
           />
         )}
         {/* GCash / Maya / Load SIM: what each has, tap a card to correct it */}
-        <Row
+        <MoreRow
           cartoon="phone"
           title={t("services.walletsTitle")}
           description={t("more.walletsDesc")}
           onPress={() => router.push("/services")}
         />
-        <Row
+        <MoreRow
           cartoon="receipts"
           title={t("more.receipts")}
           description={t("more.receiptsDesc")}
@@ -279,25 +254,25 @@ export default function MoreScreen() {
         />
         {simpleMode ? null : (
           <>
-            <Row
+            <MoreRow
               cartoon="expenses"
               title={t("home.tileExpenses")}
               description={t("more.expensesDesc")}
               onPress={() => router.push("/expenses")}
             />
-            <Row
+            <MoreRow
               cartoon="calendar"
               title={t("more.monthly")}
               description={t("more.monthlyDesc")}
               onPress={() => router.push("/monthly")}
             />
-            <Row
+            <MoreRow
               cartoon="close-day"
               title={t("more.closings")}
               description={t("more.closingsDesc")}
               onPress={() => router.push("/closings")}
             />
-            <Row
+            <MoreRow
               cartoon="insights"
               title={t("more.insights")}
               description={t("more.insightsDesc")}
@@ -312,25 +287,25 @@ export default function MoreScreen() {
       {/* Products */}
       <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.groupProducts")}</Text>
       <View style={styles.card}>
-        <Row
+        <MoreRow
           cartoon="shopping-list"
           title={t("more.shopping")}
           description={t("more.shoppingDesc")}
           onPress={() => router.push("/shopping-list")}
         />
-        <Row
+        <MoreRow
           cartoon="essentials"
           title={t("more.essentials")}
           description={t("more.essentialsDesc")}
           onPress={() => router.push("/essentials")}
         />
-        <Row
+        <MoreRow
           cartoon="price-check"
           title={t("more.labels")}
           description={t("more.labelsHint")}
           onPress={() => router.push("/labels")}
         />
-        <Row
+        <MoreRow
           cartoon="archive"
           title={t("more.removed")}
           description={t("more.removedDesc")}
@@ -342,7 +317,7 @@ export default function MoreScreen() {
       {/* Safety and helpers */}
       <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.groupSafety")}</Text>
       <View style={styles.card}>
-        <Row
+        <MoreRow
           cartoon="backup"
           title={t("more.backup")}
           description={t("more.backupDesc")}
@@ -350,13 +325,13 @@ export default function MoreScreen() {
           statusTone={backupOld ? "red" : "green"}
           onPress={() => router.push("/backup")}
         />
-        <Row
+        <MoreRow
           cartoon="qr"
           title={t("more.qr")}
           description={t("more.qrDesc")}
           onPress={() => router.push("/payment-qr")}
         />
-        <Row
+        <MoreRow
           cartoon="counter"
           title={t("more.counter")}
           description={t("more.counterDesc")}
@@ -366,68 +341,16 @@ export default function MoreScreen() {
         />
       </View>
 
-      {/* Settings */}
-      <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.settingsGroup")}</Text>
-      <View style={styles.card}>
-        {/* The how-tos, the tour again and common questions */}
-        <Row
+      {/* Help & fixes: learning Sarry and the troubleshooting tools, on their
+          own page (app/help.tsx) so More stays about running the store */}
+      <View style={[styles.card, styles.groupGap]}>
+        <MoreRow
           cartoon="tour"
-          title={t("more.learn")}
-          description={t("more.learnDesc")}
-          onPress={() => router.push("/learn")}
-        />
-        <Row
-          cartoon="settings"
-          title={t("more.settings")}
-          description={t("more.settingsHint")}
-          onPress={() => router.push("/settings")}
-        />
-        <Row
-          cartoon="pin-lock"
-          title={t("more.pin")}
-          description={t("more.pinHint")}
-          right={lockOn ? t("more.on") : t("more.off")}
+          title={t("more.help")}
+          description={t("more.helpDesc")}
           last
-          onPress={() => router.push("/security")}
+          onPress={() => router.push("/help")}
         />
-      </View>
-
-      {/* For troubleshooting: tools to find problems, not for running the
-          store, so they sit at the bottom instead of among the store tools */}
-      <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.troubleshootGroup")}</Text>
-      <View style={styles.card}>
-        {/* For testing in the store: problems the app wrote down */}
-        <Row
-          cartoon="bug"
-          title={t("more.errorLog")}
-          description={t("more.errorLogDesc")}
-          onPress={() => router.push("/error-log")}
-        />
-        {/* How fast it is on this phone (also in the real app) */}
-        <Row
-          cartoon="speed"
-          title={t("more.speedTest")}
-          description={t("more.speedTestDesc")}
-          last={!showSnapTest}
-          onPress={() => router.push("/speed-test")}
-        />
-        {showSnapTest ? (
-          <Row
-            cartoon="camera"
-            title={t("more.snapTest")}
-            description={t("more.snapTestDesc")}
-            last
-            onPress={() => router.push("/snap-test")}
-          />
-        ) : null}
-      </View>
-
-      {/* About Sarry: what it is and isn't (not a BIR POS, no official
-          receipts, data only on this phone, not connected to GCash / Maya) */}
-      <Text style={[styles.sectionCaps, styles.groupGap]}>{t("disclaimer.aboutTitle")}</Text>
-      <View style={[styles.card, styles.aboutCard]}>
-        <Text style={styles.aboutText}>{t("disclaimer.about")}</Text>
-        <Text style={[styles.aboutText, styles.aboutGap]}>{t("disclaimer.aboutData")}</Text>
       </View>
 
       {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
@@ -451,19 +374,6 @@ function makeStyles({ colors, font }: Theme) {
     // Space above a section title that follows a card
     groupGap: {
       marginTop: 18,
-    },
-    // About Sarry card: plain text inside the usual card
-    aboutCard: {
-      paddingVertical: 12,
-    },
-    aboutText: {
-      fontSize: font(13),
-      fontFamily: fonts.body,
-      color: colors.textSoft,
-      lineHeight: font(19),
-    },
-    aboutGap: {
-      marginTop: 8,
     },
     version: {
       marginTop: 16,
@@ -526,6 +436,50 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 2,
     },
 
+    // Settings and Lock buttons at the bottom of the store card
+    storeButtons: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    storeButton: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      minHeight: 48,
+      paddingHorizontal: 10,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
+    },
+    storeButtonText: {
+      flexShrink: 1,
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    onPill: {
+      marginLeft: "auto",
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.green,
+      backgroundColor: colors.greenBg,
+      paddingHorizontal: 7,
+      paddingVertical: 1,
+      borderRadius: 999,
+      overflow: "hidden",
+    },
+    offPill: {
+      marginLeft: "auto",
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+      backgroundColor: colors.card,
+      paddingHorizontal: 7,
+      paddingVertical: 1,
+      borderRadius: 999,
+      overflow: "hidden",
+    },
+
     // Finish setting up Sarry
     setupHead: {
       flexDirection: "row",
@@ -569,69 +523,12 @@ function makeStyles({ colors, font }: Theme) {
       marginBottom: 8,
       marginLeft: 2,
     },
-    statusRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 5,
-      marginTop: 3,
-    },
-    statusDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-    },
-    statusText: {
-      flex: 1,
-      fontSize: font(11),
-      fontFamily: fonts.label,
-    },
-
     // A group's card and its rows
     card: {
       paddingHorizontal: 12,
       borderRadius: radius.medium,
       backgroundColor: colors.card,
       ...cardShadow, // a soft shadow instead of a border
-    },
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      minHeight: 60,
-      paddingVertical: 10,
-    },
-    rowLine: {
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
-    },
-    rowIcon: {
-      width: 34,
-      height: 34,
-      borderRadius: 10,
-      backgroundColor: colors.greyBg,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    rowTitle: {
-      fontSize: font(14),
-      fontFamily: fonts.label,
-      color: colors.text,
-    },
-    rowDescription: {
-      fontSize: font(12),
-      fontFamily: fonts.body,
-      color: colors.textMuted,
-      marginTop: 1,
-    },
-    rowRight: {
-      fontSize: font(12),
-      fontFamily: fonts.label,
-      color: colors.green,
-      backgroundColor: colors.greenBg,
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 999,
-      overflow: "hidden",
     },
   });
 }

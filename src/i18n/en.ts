@@ -69,7 +69,7 @@ export const en = {
 
   common: {
     somethingWrong: "Something went wrong",
-    somethingWrongMessage: "That didn't finish. Please check and try again. If it keeps happening, look in More → Error log.",
+    somethingWrongMessage: "That didn't finish. Please check and try again. If it keeps happening, look in More → Help & fixes → Error log.",
     cancel: "Cancel",
     delete: "Delete",
     done: "Done",
@@ -100,6 +100,7 @@ export const en = {
 
   // Screen titles at the top (header)
   titles: {
+    help: "Help & fixes",
     snapSettings: "Snap",
     services: "GCash & load",
     streak: "Your streak",
@@ -1594,6 +1595,9 @@ export const en = {
     needsPin: "Needs a PIN first",
     settingsGroup: "Settings",
     troubleshootGroup: "For troubleshooting",
+    help: "Help & fixes",
+    helpDesc: "Learn Sarry, error log, speed test",
+    learnGroup: "Learn",
     on: "On",
     off: "Off",
     counter: "Counter Mode",

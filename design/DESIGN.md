@@ -237,4 +237,4 @@ Reanimated only.
 - Don't link out of Counter Mode (it's locked to one screen).
 
 - **Camera layout (2026-10-31, Mikkei picked it):** the box stays centered; Snap is round in a left column, zoom / flashlight / flip in a right column, both vertically centered; the hint sits under the box when there is room. A long label (Take it now) is a pill under the box.
-- **More (2026-10-31, Mikkei picked it):** one-line rows grouped by job with neutral icon tiles, not a card grid.
+- **More (2026-10-31, Mikkei picked it):** one-line rows grouped by job with neutral icon tiles, not a card grid. 2026-11-18: Settings and Lock & PIN are buttons inside the store card (found first); only Money, Products, Safety groups below; Learn + troubleshooting tools sit on one "Help & fixes" page; About Sarry + version live at the bottom of Settings.

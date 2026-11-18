@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
@@ -724,6 +725,17 @@ export default function SettingsScreen() {
           last
         />
       </Card>
+
+      {/* About Sarry: what it is and isn't (not a BIR POS, no official
+          receipts, data only on this phone, not connected to GCash / Maya).
+          It moved here from the bottom of More. */}
+      <Header title={t("disclaimer.aboutTitle")} />
+      <Card>
+        <Text style={styles.aboutText}>{t("disclaimer.about")}</Text>
+        <Text style={[styles.aboutText, styles.aboutGap]}>{t("disclaimer.aboutData")}</Text>
+      </Card>
+      {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
+      <Text style={styles.version}>{t("more.version", { version: Constants.expoConfig?.version ?? "?" })}</Text>
       {pinModal}
     </ScrollView>
   );
@@ -731,6 +743,23 @@ export default function SettingsScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    aboutText: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      lineHeight: font(19),
+    },
+    aboutGap: {
+      marginTop: 8,
+    },
+    version: {
+      marginTop: 16,
+      marginBottom: 8,
+      textAlign: "center",
+      fontSize: font(12),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
     reminderRow: {
       marginTop: 10,
     },
