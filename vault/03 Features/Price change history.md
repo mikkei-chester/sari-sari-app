@@ -49,14 +49,30 @@ nudge **at the moment** the puhunan goes up.
 The point of the idea is catching the puhunan going up **when the delivery comes**, and only B knows that
 moment. A could show the old history once as a bonus later, but it isn't needed.
 
+## Gaps to handle (added 2026-11-18, after the pick)
+1. **Many products restocked at once** (Home's Restock tile): no nudge per product. If any puhunan went up,
+   one summary after Done: "3 puhunan went up › review" → a list with the same lines as the single nudge.
+2. **Shopping list:** the supplier's new price is first typed there. On "Done shopping", if a row's typed
+   price differs from that product's puhunan: "Puhunan changed on 2 items. Update?" → Yes writes the new
+   puhunan (and a `price_changes` row, source 'shopping'). Nothing changes without the Yes.
+3. **Undo:** if a restock that changed the puhunan can be undone (check Home's Undo bar / `src/stockMoves.ts`
+   first; don't assume), the undo also deletes its `price_changes` row and puts the old puhunan back.
+4. **Whole-pack price (`pack_price`):** left out for now; only the piece price and puhunan are recorded.
+   Add it later if Mikkei asks.
+5. **Puhunan going down:** recorded like any change, but no nudge (nothing to fix).
+
 ## Done when (direction B; each step is one session, testable on the phone)
 - [ ] Step 1: `price_changes` table + migration; `updateProduct`, `restock`, `askPrice` write a row when
-  the price or puhunan changed; backup / restore and delete lists include it. Phone: edit a price → no crash,
-  restock with a new puhunan → no crash (check rows with a temporary count on the product screen, removed after).
+  the price or puhunan changed (down too, gap 5); undo removes the row (gap 3); backup / restore and delete
+  lists include it. Phone: edit a price → no crash, restock with a new puhunan → no crash (check rows with a
+  temporary count on the product screen, removed after).
 - [ ] Step 2: "Price changes ›" sheet on the product screen (hidden when there are none). Phone: the two
   changes from step 1 show, newest first, with dates.
 - [ ] Step 3: the nudge after a restock with a higher puhunan (+ the red "you'd lose" line), "Change the
-  price ›" opens the price sheet. Phone: restock ₱14 → ₱15 on a ₱18 item → nudge; ₱18 → ₱19 → red line.
+  price ›" opens the price sheet. Phone: restock ₱14 → ₱15 on a ₱18 item → nudge; ₱18 → ₱19 → red line;
+  ₱15 → ₱14 → no nudge. Home's many-product restock with 2 rises → one summary, not 2 nudges (gap 1).
+- [ ] Step 4: Done shopping offers to update changed puhunan (gap 2). Phone: type a higher price on a list
+  row → Done shopping → "Update?" → Yes → the product's puhunan and its Price changes sheet show it.
 - [x] Decided: B (2026-11-18)
 
 ## Not in this feature
