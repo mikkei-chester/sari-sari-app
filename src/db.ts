@@ -432,6 +432,26 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     );
   `);
 
+  // v20 (1.9.0): price change history. One row each time a product's selling
+  // price or puhunan really changed (down too), so the product screen can
+  // show "puhunan ₱14 → ₱15 on Oct 3". old_ / new_ cost may be NULL (= no
+  // puhunan saved). source = where it changed: 'edit' (Edit screen),
+  // 'restock' (Done shopping with a typed price), 'price_later' ("What's
+  // the price?"). A new table, so old phones get it too.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS price_changes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      old_price REAL NOT NULL,
+      new_price REAL NOT NULL,
+      old_cost REAL,
+      new_cost REAL,
+      source TEXT NOT NULL,
+      changed_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_price_changes_product ON price_changes (product_id);
+  `);
+
   // Indexes: like the index at the back of a book, SQLite finds rows by
   // these columns without reading the whole table (Home totals, reports,
   // utang balances and Snap read them all the time). IF NOT EXISTS = only
@@ -617,25 +637,87 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promi
   return result.lastInsertRowId;
 }
 
+// ─── Price change history (v20) ───────────────────────────────────────
+
+// Where a price change came from. A "union type": `source` may only be one of
+// these three words, so a typo like "restok" is a red error in the editor.
+export type PriceChangeSource = "edit" | "restock" | "price_later";
+
+// Two money amounts are "the same" when they differ by less than half a
+// centavo (decimals like 12.5 can come back as 12.4999999 from math).
+// null (no puhunan) is only the same as null.
+function sameMoney(a: number | null, b: number | null): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  return Math.abs(a - b) < 0.005;
+}
+
+// Call this INSIDE a transaction, BEFORE the UPDATE that changes the product:
+// it reads the price and puhunan as they are now, compares them with the new
+// ones, and saves one price_changes row only if something really changed.
+// (Reading first matters: after the UPDATE, the old numbers are gone.)
+async function recordPriceChange(
+  db: SQLiteDatabase,
+  productId: number,
+  newPrice: number,
+  newCost: number | null,
+  source: PriceChangeSource
+) {
+  const now = await db.getFirstAsync<{ price: number; cost: number | null }>(
+    "SELECT price, cost FROM products WHERE id = ?",
+    productId
+  );
+  if (now === null) {
+    return; // no such product: nothing to compare
+  }
+  if (sameMoney(now.price, newPrice) && sameMoney(now.cost, newCost)) {
+    return; // nothing changed (e.g. Edit only renamed it)
+  }
+  await db.runAsync(
+    "INSERT INTO price_changes (product_id, old_price, new_price, old_cost, new_cost, source) VALUES (?, ?, ?, ?, ?, ?)",
+    productId,
+    now.price,
+    newPrice,
+    now.cost,
+    newCost,
+    source
+  );
+}
+
+// How many price changes a product has (used by the product screen)
+export async function countPriceChanges(db: SQLiteDatabase, productId: number): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM price_changes WHERE product_id = ?",
+    productId
+  );
+  return row !== null ? row.n : 0;
+}
+
 // Change a product's name, price, low-stock level and barcode.
 // Stock is left alone on purpose: it only changes through sell and restock.
+// A changed price or puhunan is written to price_changes in the SAME
+// transaction: both happen, or neither.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
-  await db.runAsync(
-    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ?, pack_price = ?, other_names = ? WHERE id = ?",
-    product.name,
-    product.price,
-    product.lowStockLevel,
-    product.barcode,
-    product.trackStock ? 1 : 0,
-    product.photo,
-    product.cost,
-    product.category,
-    product.packName,
-    product.packSize,
-    product.packPrice,
-    product.otherNames,
-    id
-  );
+  await runInTransaction(db, async () => {
+    await recordPriceChange(db, id, product.price, product.cost, "edit");
+    await db.runAsync(
+      "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ?, pack_price = ?, other_names = ? WHERE id = ?",
+      product.name,
+      product.price,
+      product.lowStockLevel,
+      product.barcode,
+      product.trackStock ? 1 : 0,
+      product.photo,
+      product.cost,
+      product.category,
+      product.packName,
+      product.packSize,
+      product.packPrice,
+      product.otherNames,
+      id
+    );
+  });
 }
 
 // Every product photo's file name, removed products too (Shrink old photos)
@@ -673,6 +755,7 @@ export async function deleteAllProducts(db: SQLiteDatabase) {
       "shopping_trips",
       "snap_photos",
       "snap_trust",
+      "price_changes",
       "products",
     ]) {
       await db.runAsync(`DELETE FROM ${table}`);
@@ -973,6 +1056,15 @@ export async function restock(
     restockId = result.lastInsertRowId;
 
     if (newCost !== undefined) {
+      // The price stays the same, only the puhunan may change. We read the
+      // price first so recordPriceChange gets "new price = old price".
+      const current = await db.getFirstAsync<{ price: number }>(
+        "SELECT price FROM products WHERE id = ?",
+        productId
+      );
+      if (current !== null) {
+        await recordPriceChange(db, productId, current.price, newCost, "restock");
+      }
       await db.runAsync("UPDATE products SET cost = ? WHERE id = ?", newCost, productId);
     }
 
@@ -2714,7 +2806,17 @@ export async function setShoppingPrice(db: SQLiteDatabase, id: number, price: nu
 
 // Save a price on a product that had none (or change it)
 export async function setProductPrice(db: SQLiteDatabase, id: number, price: number) {
-  await db.runAsync("UPDATE products SET price = ? WHERE id = ?", price, id);
+  await runInTransaction(db, async () => {
+    // The puhunan stays the same, only the price changes
+    const current = await db.getFirstAsync<{ cost: number | null }>(
+      "SELECT cost FROM products WHERE id = ?",
+      id
+    );
+    if (current !== null) {
+      await recordPriceChange(db, id, price, current.cost, "price_later");
+    }
+    await db.runAsync("UPDATE products SET price = ? WHERE id = ?", price, id);
+  });
 }
 
 // The store's usual markup, in percent: for each product that has both a
@@ -3550,6 +3652,7 @@ export async function removeTestProducts(db: SQLiteDatabase) {
       "shopping_trip_items",
       "snap_photos",
       "snap_trust",
+      "price_changes",
     ]) {
       await db.runAsync(`DELETE FROM ${table} WHERE product_id IN (${ids})`, TEST_PRODUCT_MARK);
     }

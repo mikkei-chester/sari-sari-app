@@ -1,9 +1,9 @@
 ---
-status: todo
+status: doing
 spec: agreed
 version: later
 group: Later
-updated: 2026-11-18
+updated: 2026-11-19
 ---
 # Price change history
 
@@ -60,6 +60,19 @@ moment. A could show the old history once as a bonus later, but it isn't needed.
 4. **Whole-pack price (`pack_price`):** left out for now; only the piece price and puhunan are recorded.
    Add it later if Mikkei asks.
 5. **Puhunan going down:** recorded like any change, but no nudge (nothing to fix).
+
+## Found while building step 1 (2026-11-19)
+- **No restock screen asks for a new puhunan.** Home, Low stock and the product screen all call
+  `restock(...)` without one. The ONLY place a restock changes the puhunan is **Done shopping**
+  (`restockBoughtShopping` uses the price typed on the list, without asking). So rows with
+  source `restock` come from Done shopping for now.
+  - Step 3's nudge ("Puhunan went up after a delivery") therefore only fires after Done shopping, unless a
+    restock screen gets a puhunan box. Decide this at the start of step 3.
+  - Gap 2's "nothing changes without the Yes" is not how it works today: Done shopping already overwrites
+    the puhunan silently. Step 4 would ADD the question (or the nudge from step 3 covers it).
+- **Gap 3 (undo): nothing to do.** Every Undo (`undoRestock`, Home / Low stock / product screen) undoes a
+  restock that never changed the puhunan, and Done shopping has no Undo.
+- Restore from an old backup: `restoreDatabase` runs `setUpDatabase` afterwards, so the table is added.
 
 ## Done when (direction B; each step is one session, testable on the phone)
 - [ ] Step 1: `price_changes` table + migration; `updateProduct`, `restock`, `askPrice` write a row when

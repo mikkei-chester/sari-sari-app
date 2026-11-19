@@ -50,6 +50,23 @@ CREATE TABLE stock_counts (
 ```
 counted − expected < 0 = pieces gone without a recorded sale.
 
+### price_changes (v20, 1.9.0, 2026-11-19)
+```sql
+CREATE TABLE price_changes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  old_price REAL NOT NULL,
+  new_price REAL NOT NULL,
+  old_cost REAL,               -- NULL = no puhunan saved
+  new_cost REAL,
+  source TEXT NOT NULL,        -- 'edit' | 'restock' | 'price_later'
+  changed_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+-- index: idx_price_changes_product (product_id)
+```
+One row only when the price or puhunan really changed (down too). Written by `recordPriceChange` in db.ts,
+inside the same transaction as the UPDATE. See [[Price change history]].
+
 ### drawer_counts (v4)
 ```sql
 CREATE TABLE drawer_counts (
