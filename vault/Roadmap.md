@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-19
-last_commit: Wrap 2026-11-19 later: widgets more life (Both) steps 1-4 (NOT phone-tested), branch feature/1.9
+last_commit: Widgets goal ring on the Today widgets (NOT phone-tested), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
@@ -55,7 +55,7 @@ last_commit: Wrap 2026-11-19 later: widgets more life (Both) steps 1-4 (NOT phon
 **2026-11-18 later: status check of Mikkei's list (animations, transitions, APK size, lock screen, hierarchy, quick tools, reset settings, BIR, spacing, cards): [[Status check 2026-11-18]]. Lock screen directions as an artifact (row 12, waiting for the pick). Suggested order = [[Conversations]] rows 14 (data safety, first), 12, 15, 16, 17, 18, 19. No code changed.**
 **2026-11-19: [[Price change history]] step 1 built (`price_changes` table, written by Edit, Done shopping, "What's the price?"; TEMP count line on the product screen). NOT tested on the phone, NOT committed. Found: only Done shopping changes a puhunan at restock time. Test list in [[2026-11-19]].**
 **2026-11-19 later: row 14 data safety built (all db.ts transactions on the queue, Bayad + promise together, Add expense once). NOT tested, NOT committed. Double-tap screens: `pushOnce` proposed. Test list in [[2026-11-19]].**
-**2026-11-19 later: widgets "more life" picked = Both ([[Widgets - the store's day plus the awning]]); steps 1-4 built (bug fixes; big Today tint + pose + green goal card; awning on Today small / Utang / Close the day / Expiring; SARADO sign), NOT tested, NOT committed. Next: a new Sarry Dev build + the "More life phone test" in [[Home screen widget]].**
+**2026-11-19 later: widgets "more life" picked = Both ([[Widgets - the store's day plus the awning]]); steps 1-4 built (bug fixes; big Today tint + pose + green goal card; awning on Today small / Utang / Close the day / Expiring; SARADO sign with Scan + Utang) + the goal ring on both Today widgets ([[Widgets - goal ring on the Today widgets]]), NOT tested. Next: a new Sarry Dev build + the "More life phone test" in [[Home screen widget]].**
 **2026-11-19 later: Price change history step 1 and row 14 data safety phone-tested in Expo Go (all OK); TEMP line removed, version 1.9.0 / versionCode 14 (in commit `6b18fa0`).**
 **▶ Next: the 1.9.0 APK (EAS `preview`, never a local build: [[Signing key and updates]]), then the APK-only checks: part 4 of [[Phone test 2026-11-17]], widgets ([[Widgets - the store's day plus the awning]]), fresh-install first run, second-phone restore, sizes into [[Phase 6 - APK Size Trim]]. After that: Price change history step 2.** The older 1.7.0 test pass row is still open in [[Release 1.7.0]] → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.

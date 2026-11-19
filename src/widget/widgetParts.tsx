@@ -4,7 +4,15 @@
 
 import * as Linking from "expo-linking";
 import type { ReactNode } from "react";
-import { FlexWidget, HexColor, ImageWidget, SvgWidget, TextWidget, TextWidgetProps } from "react-native-android-widget";
+import {
+  FlexWidget,
+  HexColor,
+  ImageWidget,
+  OverlapWidget,
+  SvgWidget,
+  TextWidget,
+  TextWidgetProps,
+} from "react-native-android-widget";
 
 import i18n from "@/i18n";
 import { CARTOON_ICONS, CartoonIconName, ICON_COLORS } from "@/icons/cartoonIcons";
@@ -117,6 +125,7 @@ export function WidgetHeader(props: {
   tint?: string; // the disc behind a cartoon icon (e.g. colors.yellowBg)
   label: string;
   right?: string;
+  rightPiece?: ReactNode; // a small piece at the right end instead (the small Today widget's goal ring)
   colors: Colors;
   dark: boolean;
 }) {
@@ -140,6 +149,7 @@ export function WidgetHeader(props: {
       {props.right !== undefined ? (
         <WText text={props.right} style={{ fontSize: 11, color: hex(colors.textSoft), marginLeft: 8 }} maxLines={1} />
       ) : null}
+      {props.rightPiece !== undefined ? <FlexWidget style={{ marginLeft: 8 }}>{props.rightPiece}</FlexWidget> : null}
     </FlexWidget>
   );
 }
@@ -603,5 +613,86 @@ export function SaradoCard(props: { size: "big" | "small" | "line"; colors: Colo
       )}
       {line ? null : sub}
     </FlexWidget>
+  );
+}
+
+// ─── The goal ring (2026-11-19, Mikkei picked "the current look + the ring") ──
+
+// How far today's sales are toward the daily goal, 0 to 1 (1 = reached).
+// 0 when no goal is set (the widgets then show no ring at all).
+export function goalShare(data: WidgetData): number {
+  if (data.goal <= 0) {
+    return 0;
+  }
+  return Math.min(1, data.sales / data.goal);
+}
+
+// The ring's color follows the store's moment: green while selling, gold
+// at the goal, orange after 5 PM, slate once the day is closed
+export function ringColor(moment: Moment, dark: boolean): string {
+  if (moment === "goal") {
+    return "#f6b93b";
+  }
+  if (moment === "evening") {
+    return dark ? "#f39243" : "#e8710a";
+  }
+  if (moment === "night" || moment === "closed") {
+    return dark ? "#8d9bc4" : "#5b6b9a";
+  }
+  return dark ? "#2fa067" : "#1b7f4b";
+}
+
+// The ring as SVG text: a faint full circle (the track), then the filled
+// part from the top, clockwise. stroke-dasharray = "draw this much of the
+// line, then a gap": the drawn part is share × the circle's length.
+export function ringSvg(share: number, size: number, stroke: number, color: string, track: string, trackOpacity: number): string {
+  const r = (size - stroke) / 2;
+  const center = size / 2;
+  const length = 2 * Math.PI * r;
+  const drawn = Math.max(0, Math.min(1, share)) * length;
+  let filled = "";
+  if (drawn > 0) {
+    filled =
+      `<circle cx="${center}" cy="${center}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" ` +
+      `stroke-linecap="round" stroke-dasharray="${drawn.toFixed(2)} ${length.toFixed(2)}" transform="rotate(-90 ${center} ${center})"/>`;
+  }
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
+    `<circle cx="${center}" cy="${center}" r="${r}" fill="none" stroke="${track}" stroke-opacity="${trackOpacity}" stroke-width="${stroke}"/>` +
+    filled +
+    `</svg>`
+  );
+}
+
+// The ring with a picture in its middle (Sarry's pose on the big Today
+// widget). OverlapWidget = pieces stacked on top of each other: the ring
+// first, then a box of the same size that centers the picture.
+// onGreen = on the green goal card (a white track, so it shows on green).
+export function GoalRing(props: {
+  share: number;
+  size: number;
+  stroke: number;
+  color: string;
+  dark: boolean;
+  onGreen: boolean;
+  image?: number; // require() of a picture; none = an empty ring
+  imageSize?: number;
+}) {
+  let track = props.dark ? "#ffffff" : "#1b7f4b";
+  let opacity = 0.14; // a faint track in both themes
+  if (props.onGreen) {
+    track = "#ffffff";
+    opacity = 0.28;
+  }
+  const svg = ringSvg(props.share, props.size, props.stroke, props.color, track, opacity);
+  return (
+    <OverlapWidget style={{ width: props.size, height: props.size }}>
+      <SvgWidget svg={svg} style={{ width: props.size, height: props.size }} />
+      {props.image !== undefined ? (
+        <FlexWidget style={{ width: props.size, height: props.size, justifyContent: "center", alignItems: "center" }}>
+          <ImageWidget image={props.image} imageWidth={props.imageSize ?? 40} imageHeight={props.imageSize ?? 40} />
+        </FlexWidget>
+      ) : null}
+    </OverlapWidget>
   );
 }

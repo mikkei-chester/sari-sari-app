@@ -364,6 +364,8 @@ export const en = {
     topTimes: "×{{count}}",
     sold: "{{count}} sold",
     sold_one: "1 sold",
+    soldGoal: "{{count}} sold · {{percent}}%", // with a daily goal: how far toward it (the goal ring)
+    soldGoal_one: "1 sold · {{percent}}%",
     noSales: "No sales yet",
     lastSale: "Last sale {{time}}", // today's last sale (stays true even when Android is slow to redraw)
     low: "{{count}} low on stock",

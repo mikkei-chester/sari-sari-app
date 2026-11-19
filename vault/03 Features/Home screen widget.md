@@ -33,7 +33,8 @@ Built 2026-11-03: [[Android widget with react-native-android-widget]]. `src/widg
 - [ ] Step 2 (built 2026-11-19, NOT tested): big Today = the moment's tint (`backgroundGradient`) + Sarry's pose 64 dp top right (as tall as the two rows next to it, so the week strip still fits); goal = green card with white words, a white Scan button, light bars; the low stock pill moved next to Sarry's line; a normal selling day's line = "Last sale 12:13 PM".
 - [ ] Step 3 (built, NOT tested): the awning (`AwningCard`) on Today small, Utang, Close the day, Expiring, over the moment's tint, only when the widget has room for it (numbers first). Close the day lost its yellow outline (the evening tint + orange awning say it now).
 - [ ] Step 4 (built, NOT tested): wooden SARADO sign (`SaradoCard`, Sarry asleep) on big Today, Today small and Close the day when the store is marked closed; Utang and Expiring keep their info with a wood awning; Quick scan, Low stock and Streak stay as they were.
-- [ ] Phone check for steps 1-4 (new Sarry Dev build): see "More life phone test" below.
+- [ ] Goal ring (built 2026-11-19, NOT tested): [[Widgets - goal ring on the Today widgets]]. Big Today: ring around Sarry + "43 sold · 64%"; small Today: small ring in the title row; only with a daily goal. SARADO sign has Scan to sell + Utang under it.
+- [ ] Phone check for steps 1-4 + the ring (new Sarry Dev build): see "More life phone test" below.
 
 ## Widgets phone test (after a new Sarry Dev build)
 Step 0 (2026-11-15): the new widgets did NOT show in the picker on the installed Sarry Dev, although the 11-14 APK has all 8. Sort this first: [[New widgets missing from the widget picker in Sarry Dev]].
@@ -57,7 +58,9 @@ Drawn preview of all 8 to compare with: https://claude.ai/artifact/QEtsacJhPHrzy
 6. Mark the store closed on Home: big Today, Today small, Close the day show the wooden SARADO sign; tap opens Sarry.
 7. Awning corners are round (nothing square poking out at the top corners), the stripes reach both edges.
 8. Nothing overlaps: the week strip never sits on the buttons; calendar 29 / 30 under S / M; "November" in full.
-9. Dark mode: every word readable; Hide money: ₱••• everywhere.
+9. Dark mode: every word readable; Hide money: ₱••• everywhere (and no "64%").
+10. Goal ring: set a daily goal (e.g. ₱2,000). Big Today: ring around Sarry, filled about as far as the % says, starting at the top; small Today: small ring by "Today". At the goal: a full gold ring on the green card. No goal: no ring.
+11. Store closed: the SARADO sign has Scan to sell + Utang under it, and both open their screens.
 
 ## Preview pictures in the widget picker (later, from real screenshots)
 The library supports it: each widget in app.json's `react-native-android-widget` list can have `"previewImage": "./assets/widget-previews/sarry-today.png"` (a path that starts with `./`). The plugin copies the file into the Android build as a drawable and sets `android:previewImage`, so the picker shows it instead of Sarry's app icon. Steps, once the widgets look right on the phone: 1. screenshot each widget on the home screen (light mode), 2. crop to just the card (PNG, about 2x the dp size, e.g. 500×220 px for 4x2), 3. save under `assets/widget-previews/`, 4. add the `previewImage` line per widget, 5. new APK (native change). Never a drawn / fake picture: the picker must show what the widget really looks like.

@@ -17,9 +17,12 @@ import {
   cartoonSvg,
   Colors,
   FIT_SPARE,
+  GoalRing,
+  goalShare,
   HEADER_HEIGHT,
   hex,
   IconDisc,
+  ringColor,
   LINKS,
   lowStockColor,
   MOMENT_POSE,
@@ -59,6 +62,9 @@ function weekLetters(): string[] {
 
 const BUTTON_HEIGHT = 48; // our smallest tap size
 const POSE_SIZE = 64; // Sarry's pose on the big Today widget (24 dp was too small to read)
+const RING_SIZE = 70; // the goal ring around her (only with a daily goal)
+const RING_POSE = 50; // Sarry inside the ring
+const SMALL_RING = 22; // the small Today widget's ring, at the end of its title row
 
 // The filled main button: a cartoon icon on a white disc, then its words.
 // onGreen = on the green goal card: a white button with green words, so it
@@ -129,6 +135,17 @@ function soldText(items: number): string {
     return t("widget.sold", { count: items });
   }
   return t("widget.noSales");
+}
+
+// "43 sold · 64%" when a daily goal is set, so the ring's progress is in
+// words too (not color alone). Hide money on: just "43 sold", since a
+// percent of a known goal would give the amount away.
+function soldWithGoal(data: WidgetData): string {
+  if (data.goal <= 0 || data.items === 0 || data.hideMoney) {
+    return soldText(data.items);
+  }
+  const percent = Math.round(goalShare(data) * 100);
+  return t("widget.soldGoal", { count: data.items, percent: percent });
 }
 
 // The "Open Sarry" card: no data (the app was never opened, or the database couldn't be read)
@@ -330,13 +347,28 @@ function TodayWidget(props: { data: WidgetData | null; colors: Colors; dark: boo
               maxLines={1}
             />
             <WText
-              text={"  " + soldText(data.items)}
+              text={"  " + soldWithGoal(data)}
               style={{ fontSize: 13, color: hex(colors.textSoft), marginBottom: 5 }}
               maxLines={1}
             />
           </FlexWidget>
         </FlexWidget>
-        <ImageWidget image={MOMENT_POSE[moment]} imageWidth={POSE_SIZE} imageHeight={POSE_SIZE} />
+        {/* With a daily goal: Sarry inside a ring that fills toward it.
+            Without one: Sarry alone, as before. */}
+        {data.goal > 0 ? (
+          <GoalRing
+            share={goalShare(data)}
+            size={RING_SIZE}
+            stroke={6}
+            color={ringColor(moment, props.dark)}
+            dark={props.dark}
+            onGreen={goalCard}
+            image={MOMENT_POSE[moment]}
+            imageSize={RING_POSE}
+          />
+        ) : (
+          <ImageWidget image={MOMENT_POSE[moment]} imageWidth={POSE_SIZE} imageHeight={POSE_SIZE} />
+        )}
       </FlexWidget>
 
       {/* The last 7 days, today at the right end */}
@@ -420,7 +452,24 @@ function TodaySmallWidget(props: { data: WidgetData | null; colors: Colors; dark
       dark={props.dark}
       bodyStyle={{ flexDirection: "column", justifyContent: "space-between" }}
     >
-      <WidgetHeader icon="face" label={t("widget.titleSmall")} colors={colors} dark={props.dark} />
+      <WidgetHeader
+        icon="face"
+        label={t("widget.titleSmall")}
+        colors={colors}
+        dark={props.dark}
+        rightPiece={
+          data.goal > 0 ? (
+            <GoalRing
+              share={goalShare(data)}
+              size={SMALL_RING}
+              stroke={4}
+              color={ringColor(moment, props.dark)}
+              dark={props.dark}
+              onGreen={false}
+            />
+          ) : undefined
+        }
+      />
 
       {/* The money, then "5 sold" under it (a 2x2 is too narrow for one row) */}
       <FlexWidget style={{ flexDirection: "column", width: "match_parent" }}>
