@@ -264,7 +264,15 @@ function TodayWidget(props: { data: WidgetData | null; colors: Colors; dark: boo
   // The store's moment sets the card's tint and Sarry's pose
   const moment = widgetMoment(data);
   if (moment === "closed") {
-    return <SaradoCard size="big" colors={props.colors} />;
+    // The sign, with the same two buttons under it: selling on a closed
+    // day still happens (a neighbor knocks)
+    return (
+      <SaradoCard
+        size="big"
+        colors={props.colors}
+        footer={<TodayButtons colors={props.colors} dark={props.dark} onGreen={false} />}
+      />
+    );
   }
   // Goal reached: the whole card turns green (like Home's money card), so
   // the words switch to white
@@ -282,11 +290,6 @@ function TodayWidget(props: { data: WidgetData | null; colors: Colors; dark: boo
     sellerRows = 0;
   }
   const sellers = data.topSellers.slice(0, sellerRows);
-
-  // Utang's words: purple in light (5.9 : 1 on its soft tint), but purple
-  // is too dim in dark mode for small words, so dark mode uses the normal
-  // text color. The purple tint and the notebook icon still say "utang".
-  const utangText = accentText(props.colors.purple, props.colors, props.dark);
 
   return (
     <FlexWidget
@@ -348,17 +351,28 @@ function TodayWidget(props: { data: WidgetData | null; colors: Colors; dark: boo
       {sellers.length > 0 ? <TopSellers sellers={sellers} colors={colors} /> : null}
 
       {/* The two buttons at the bottom: each opens its screen */}
-      <FlexWidget style={{ flexDirection: "row", width: "match_parent", flexGap: 8 }}>
-        <FilledButton icon="scan" label={t("widget.scan")} link={LINKS.sell} colors={props.colors} onGreen={goalCard} />
-        <SoftButton
-          icon="utang"
-          label={t("widget.utang")}
-          link={LINKS.customers}
-          background={props.colors.purpleBg}
-          textColor={utangText}
-          dark={props.dark}
-        />
-      </FlexWidget>
+      <TodayButtons colors={props.colors} dark={props.dark} onGreen={goalCard} />
+    </FlexWidget>
+  );
+}
+
+// Scan to sell + Utang, side by side (the big Today widget and its SARADO sign)
+function TodayButtons(props: { colors: Colors; dark: boolean; onGreen: boolean }) {
+  // Utang's words: purple in light (5.9 : 1 on its soft tint), but purple
+  // is too dim in dark mode for small words, so dark mode uses the normal
+  // text color. The purple tint and the notebook icon still say "utang".
+  const utangText = accentText(props.colors.purple, props.colors, props.dark);
+  return (
+    <FlexWidget style={{ flexDirection: "row", width: "match_parent", flexGap: 8 }}>
+      <FilledButton icon="scan" label={t("widget.scan")} link={LINKS.sell} colors={props.colors} onGreen={props.onGreen} />
+      <SoftButton
+        icon="utang"
+        label={t("widget.utang")}
+        link={LINKS.customers}
+        background={props.colors.purpleBg}
+        textColor={utangText}
+        dark={props.dark}
+      />
     </FlexWidget>
   );
 }

@@ -511,7 +511,8 @@ export function AwningCard(props: {
 // Sarry asleep, a cardboard SARADO plate (like the app's Day closed sign),
 // and how to open again. Tap = open Sarry.
 //   size "big" = 4x2, "small" = 2x2, "line" = a one-line widget
-export function SaradoCard(props: { size: "big" | "small" | "line"; colors: Colors }) {
+// footer = something to show under the sign (the big Today widget's buttons)
+export function SaradoCard(props: { size: "big" | "small" | "line"; colors: Colors; footer?: ReactNode }) {
   const colors = props.colors;
   const line = props.size === "line";
   let pose = 48;
@@ -545,6 +546,37 @@ export function SaradoCard(props: { size: "big" | "small" | "line"; colors: Colo
       truncate="END"
     />
   );
+  const wood = { from: hex(colors.woodDark), to: hex(colors.wood), orientation: "TOP_BOTTOM" as const };
+
+  // With buttons under it (the big Today widget, Mikkei 2026-11-19: "put
+  // the scan and utang buttons on the sarado sign"): Sarry, the plate and
+  // the words in one short row, the buttons at the bottom
+  if (props.footer !== undefined) {
+    return (
+      <FlexWidget
+        clickAction="OPEN_APP"
+        style={{
+          height: "match_parent",
+          width: "match_parent",
+          padding: CARD_PADDING,
+          borderRadius: CARD_RADIUS,
+          backgroundGradient: wood,
+          flexDirection: "column",
+          justifyContent: "space-between",
+        }}
+      >
+        <FlexWidget style={{ flex: 1, flexDirection: "row", alignItems: "center", width: "match_parent", flexGap: 12 }}>
+          <ImageWidget image={MOMENT_POSE.closed} imageWidth={56} imageHeight={56} />
+          <FlexWidget style={{ flex: 1, flexDirection: "column", flexGap: 4 }}>
+            {plate}
+            {sub}
+          </FlexWidget>
+        </FlexWidget>
+        {props.footer}
+      </FlexWidget>
+    );
+  }
+
   return (
     <FlexWidget
       clickAction="OPEN_APP"
@@ -553,7 +585,7 @@ export function SaradoCard(props: { size: "big" | "small" | "line"; colors: Colo
         width: "match_parent",
         padding: CARD_PADDING,
         borderRadius: CARD_RADIUS,
-        backgroundGradient: { from: hex(colors.woodDark), to: hex(colors.wood), orientation: "TOP_BOTTOM" },
+        backgroundGradient: wood,
         flexDirection: line ? "row" : "column",
         justifyContent: "center",
         alignItems: "center",
