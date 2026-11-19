@@ -462,7 +462,9 @@ export function AwningCard(props: {
   children: ReactNode;
 }) {
   const tint = momentTint(props.moment, props.colors, props.dark, false);
-  const fits = props.height >= props.contentHeight + AWNING_HEIGHT + FIT_SPARE;
+  // With the awning, the content's top padding shrinks from 14 to 6, so the
+  // awning really costs 20 - 8 = 12 dp (plus the usual spare)
+  const fits = props.height >= props.contentHeight - CARD_PADDING + 6 + AWNING_HEIGHT + FIT_SPARE;
   const width = Math.max(40, Math.round(props.width));
   // The same tap on both versions below
   const clickAction = props.link !== undefined ? "OPEN_URI" : "OPEN_APP";

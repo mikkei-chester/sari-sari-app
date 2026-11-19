@@ -48,6 +48,7 @@ Step 0 (2026-11-15): the new widgets did NOT show in the picker on the installed
 - [ ] Widget picker preview pictures from REAL screenshots (see below), after the test pass.
 
 ## More life phone test (after a new Sarry Dev build)
+Drawn preview of all 8 to compare with: https://claude.ai/artifact/QEtsacJhPHrzypjsJmpRWS
 1. Morning, nothing sold: big Today has a mint corner, Sarry waving, "Good morning"-style line. Today small: green awning.
 2. Sell 1 item, wait 3 s: big Today says "Last sale" + the time, Sarry busy.
 3. Set a daily goal below today's sales: big Today turns green, white words, white Scan button; Today small gets a gold awning.
