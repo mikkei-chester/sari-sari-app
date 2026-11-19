@@ -3,7 +3,7 @@
 // for this file. The widget library calls the widget as a plain function
 // (not inside React), and compiled code crashes there: a blank widget.
 
-import { FlexWidget, SvgWidget, WidgetRepresentation } from "react-native-android-widget";
+import { FlexWidget, ImageWidget, SvgWidget, WidgetRepresentation } from "react-native-android-widget";
 
 import i18n from "@/i18n";
 import { CartoonIconName } from "@/icons/cartoonIcons";
@@ -11,17 +11,26 @@ import { darkColors, lightColors } from "@/theme";
 import { WidgetData } from "@/widget/widgetData";
 import {
   accentText,
+  AwningCard,
   BUTTON_RADIUS,
   CARD_PADDING,
-  cardStyle,
   cartoonSvg,
   Colors,
+  FIT_SPARE,
+  HEADER_HEIGHT,
   hex,
   IconDisc,
   LINKS,
   lowStockColor,
+  MOMENT_POSE,
+  momentTint,
+  onGreenColors,
+  SaradoCard,
+  tintedCardStyle,
   WEEK_STRIP_HEIGHT,
+  WEEK_STRIP_THIN,
   WeekStrip,
+  widgetMoment,
   widgetMoney,
   WText,
   WidgetHeader,
@@ -49,10 +58,16 @@ function weekLetters(): string[] {
 }
 
 const BUTTON_HEIGHT = 48; // our smallest tap size
+const POSE_SIZE = 64; // Sarry's pose on the big Today widget (24 dp was too small to read)
 
-// The filled main button: a cartoon icon on a white disc, then its words
-function FilledButton(props: { icon: CartoonIconName; label: string; link: string; colors: Colors }) {
+// The filled main button: a cartoon icon on a white disc, then its words.
+// onGreen = on the green goal card: a white button with green words, so it
+// doesn't disappear into the card.
+function FilledButton(props: { icon: CartoonIconName; label: string; link: string; colors: Colors; onGreen?: boolean }) {
   const colors = props.colors;
+  const background = props.onGreen ? "#ffffff" : colors.green;
+  const textColor = props.onGreen ? "#145a37" : colors.white;
+  const disc = props.onGreen ? "#e8f5ee" : "#ffffff";
   return (
     <FlexWidget
       clickAction="OPEN_URI"
@@ -64,27 +79,27 @@ function FilledButton(props: { icon: CartoonIconName; label: string; link: strin
         justifyContent: "center",
         alignItems: "center",
         flexGap: 8,
-        backgroundColor: hex(colors.green),
+        backgroundColor: hex(background),
         borderRadius: BUTTON_RADIUS,
       }}
     >
-      {/* The icon always sits on a white disc, so it uses the light colors */}
-      <IconDisc icon={props.icon} size={28} background="#ffffff" dark={false} />
-      <WText text={props.label} style={{ fontSize: 14, color: hex(colors.white), fontWeight: "700" }} />
+      {/* The icon always sits on a light disc, so it uses the light colors */}
+      <IconDisc icon={props.icon} size={28} background={disc} dark={false} />
+      <WText text={props.label} style={{ fontSize: 14, color: hex(textColor), fontWeight: "700" }} />
     </FlexWidget>
   );
 }
 
-// The outline second button, like the app's outline Button: card-colored
-// inside, a colored border, the cartoon alone (no disc). Lighter than the
-// green one, so Scan to sell is clearly THE main action.
-function OutlineButton(props: {
+// The second button: the same shape and size as Scan to sell, filled with
+// a soft tint instead of a colored outline (Mikkei, 2026-11-18: the purple
+// outline didn't match the green button next to it). Softer than the green
+// one, so Scan to sell stays THE main action.
+function SoftButton(props: {
   icon: CartoonIconName;
   label: string;
   link: string;
-  color: string; // the border (purple for Utang)
+  background: string; // the soft tint (purpleBg for Utang)
   textColor: string;
-  colors: Colors;
   dark: boolean;
 }) {
   return (
@@ -98,9 +113,7 @@ function OutlineButton(props: {
         justifyContent: "center",
         alignItems: "center",
         flexGap: 8,
-        backgroundColor: hex(props.colors.card),
-        borderWidth: 1.5,
-        borderColor: hex(props.color),
+        backgroundColor: hex(props.background),
         borderRadius: BUTTON_RADIUS,
       }}
     >
@@ -194,14 +207,23 @@ function momentLine(data: WidgetData): string {
   if (data.lowItems.length > 0 && data.lowItems[0].stock <= 0) {
     return t("widget.momentSoldOut", { name: data.lowItems[0].name });
   }
-  return t("widget.title"); // a normal selling day: "Sarry · Today"
+  // A normal selling day: when the last sale was ("Last sale 12:13 PM").
+  // This time stays true even if Android doesn't redraw for hours.
+  if (data.lastSaleAt !== null) {
+    return t("widget.lastSale", { time: data.lastSaleAt });
+  }
+  return t("widget.title"); // "Sarry · Today"
 }
 
 // Heights in dp, to know what fits. The card without the week strip and the
 // sellers: padding, title row, money row (with the stock pill), button row
 // and the gaps.
-const TODAY_BASE = CARD_PADDING * 2 + 24 + 4 + 38 + 8 + BUTTON_HEIGHT; // 150
-const TODAY_WITH_STRIP = TODAY_BASE + WEEK_STRIP_HEIGHT + 4; // 192
+// Each "WITH" height also keeps FIT_SPARE free (home screens often draw the
+// widget shorter than Android says). The money row is 42: 32 sp text is
+// about 40 dp tall in Plus Jakarta.
+const TODAY_BASE = CARD_PADDING * 2 + 24 + 4 + 42 + 8 + BUTTON_HEIGHT; // 154
+const TODAY_WITH_STRIP = TODAY_BASE + WEEK_STRIP_HEIGHT + 8 + FIT_SPARE; // 216
+const TODAY_WITH_THIN = TODAY_BASE + WEEK_STRIP_THIN + 8 + FIT_SPARE; // 192
 const SELLERS_TITLE = 18 + 8; // "Top today" plus the gap above it
 const SELLER_ROW = 22; // one name + count row
 
@@ -233,15 +255,27 @@ function TopSellers(props: { sellers: { name: string; count: number }[]; colors:
 }
 
 function TodayWidget(props: { data: WidgetData | null; colors: Colors; dark: boolean; height: number }) {
-  const colors = props.colors;
   const data = props.data;
 
   if (data === null) {
-    return <OpenSarryCard colors={colors} />;
+    return <OpenSarryCard colors={props.colors} />;
   }
 
-  // The week strip shows when it fits (most phones: yes at 4x2)
+  // The store's moment sets the card's tint and Sarry's pose
+  const moment = widgetMoment(data);
+  if (moment === "closed") {
+    return <SaradoCard size="big" colors={props.colors} />;
+  }
+  // Goal reached: the whole card turns green (like Home's money card), so
+  // the words switch to white
+  const goalCard = moment === "goal";
+  const colors = goalCard ? onGreenColors(props.colors) : props.colors;
+  const tint = momentTint(moment, props.colors, props.dark, true);
+
+  // The week strip with its letters when there's room, only the bars when
+  // it's tighter, nothing when it doesn't fit
   const showStrip = props.height >= TODAY_WITH_STRIP;
+  const showThin = !showStrip && props.height >= TODAY_WITH_THIN;
   // How many top sellers fit in the height left after that (0 = don't show the block)
   let sellerRows = Math.floor((props.height - TODAY_WITH_STRIP - SELLERS_TITLE) / SELLER_ROW);
   if (sellerRows < 0) {
@@ -249,68 +283,79 @@ function TodayWidget(props: { data: WidgetData | null; colors: Colors; dark: boo
   }
   const sellers = data.topSellers.slice(0, sellerRows);
 
-  // Utang's words: purple in light (6.5 : 1), but purple is too dim on the
-  // dark card for small words (4.1 : 1), so dark mode uses the normal text
-  // color. The purple border and the notebook icon still say "utang".
-  const utangText = accentText(colors.purple, colors, props.dark);
+  // Utang's words: purple in light (5.9 : 1 on its soft tint), but purple
+  // is too dim in dark mode for small words, so dark mode uses the normal
+  // text color. The purple tint and the notebook icon still say "utang".
+  const utangText = accentText(props.colors.purple, props.colors, props.dark);
 
   return (
     <FlexWidget
       clickAction="OPEN_APP"
       style={{
-        ...cardStyle(colors),
+        ...tintedCardStyle(tint),
         flexDirection: "column",
         // The numbers at the top, the buttons at the bottom. When the widget
         // is taller than everything needs, the top sellers fill the middle.
         justifyContent: "space-between",
       }}
     >
-      {/* The numbers, kept together at the top */}
-      <FlexWidget style={{ flexDirection: "column", width: "match_parent", flexGap: 4 }}>
-        <WidgetHeader
-          icon="face"
-          label={momentLine(data)}
-          right={t("widget.updated", { time: data.updatedAt })}
-          colors={colors}
-          dark={props.dark}
-        />
+      {/* The top: the words and numbers on the left, Sarry's pose on the
+          right. The pose is as tall as the two rows next to it, so it
+          costs no height (the week strip still fits). */}
+      <FlexWidget style={{ flexDirection: "row", alignItems: "center", width: "match_parent" }}>
+        <FlexWidget style={{ flex: 1, flexDirection: "column", flexGap: 4 }}>
+          {/* Sarry's line by the moment, and the low stock pill */}
+          <FlexWidget style={{ flexDirection: "row", alignItems: "center", width: "match_parent", height: HEADER_HEIGHT }}>
+            <FlexWidget style={{ flex: 1 }}>
+              <WText
+                text={momentLine(data)}
+                style={{ fontSize: 13, color: hex(colors.textSoft), fontWeight: "600" }}
+                maxLines={1}
+                truncate="END"
+              />
+            </FlexWidget>
+            <FlexWidget style={{ marginLeft: 8 }}>
+              <LowStockLine lowCount={data.lowCount} colors={colors} dark={props.dark} />
+            </FlexWidget>
+          </FlexWidget>
 
-        {/* Today's sales (the big number), how many were sold, and the low
-            stock pill at the right end of the same row (saves a whole row) */}
-        <FlexWidget style={{ flexDirection: "row", alignItems: "flex-end", width: "match_parent" }}>
-          <WText
-            text={widgetMoney(data.sales, data.hideMoney)}
-            style={{ fontSize: 32, color: hex(colors.text), fontWeight: "700" }}
-            maxLines={1}
-          />
-          <WText
-            text={"  " + soldText(data.items)}
-            style={{ fontSize: 13, color: hex(colors.textSoft), marginBottom: 5 }}
-            maxLines={1}
-          />
-          <FlexWidget style={{ flex: 1 }} />
-          <FlexWidget style={{ marginBottom: 6 }}>
-            <LowStockLine lowCount={data.lowCount} colors={colors} dark={props.dark} />
+          {/* Today's sales (the big number) and how many were sold */}
+          <FlexWidget style={{ flexDirection: "row", alignItems: "flex-end", width: "match_parent" }}>
+            <WText
+              text={widgetMoney(data.sales, data.hideMoney)}
+              style={{ fontSize: 32, color: hex(colors.text), fontWeight: "700" }}
+              maxLines={1}
+            />
+            <WText
+              text={"  " + soldText(data.items)}
+              style={{ fontSize: 13, color: hex(colors.textSoft), marginBottom: 5 }}
+              maxLines={1}
+            />
           </FlexWidget>
         </FlexWidget>
+        <ImageWidget image={MOMENT_POSE[moment]} imageWidth={POSE_SIZE} imageHeight={POSE_SIZE} />
       </FlexWidget>
 
       {/* The last 7 days, today at the right end */}
-      {showStrip ? <WeekStrip week={data.week} letters={weekLetters()} colors={colors} dark={props.dark} /> : null}
+      {showStrip ? (
+        <WeekStrip week={data.week} letters={weekLetters()} colors={colors} dark={props.dark} onGreen={goalCard} />
+      ) : null}
+      {showThin ? (
+        <WeekStrip week={data.week} letters={weekLetters()} colors={colors} dark={props.dark} onGreen={goalCard} thin />
+      ) : null}
 
       {/* Only when the widget is tall enough AND something was sold today */}
       {sellers.length > 0 ? <TopSellers sellers={sellers} colors={colors} /> : null}
 
       {/* The two buttons at the bottom: each opens its screen */}
       <FlexWidget style={{ flexDirection: "row", width: "match_parent", flexGap: 8 }}>
-        <FilledButton icon="scan" label={t("widget.scan")} link={LINKS.sell} colors={colors} />
-        <OutlineButton
+        <FilledButton icon="scan" label={t("widget.scan")} link={LINKS.sell} colors={props.colors} onGreen={goalCard} />
+        <SoftButton
           icon="utang"
           label={t("widget.utang")}
           link={LINKS.customers}
-          color={colors.purple}
+          background={props.colors.purpleBg}
           textColor={utangText}
-          colors={colors}
           dark={props.dark}
         />
       </FlexWidget>
@@ -320,24 +365,46 @@ function TodayWidget(props: { data: WidgetData | null; colors: Colors; dark: boo
 
 // ─── Sarry today small (2x2) ───────────────────────────────────────────
 
-// The 2x2 without the strip: padding, title, money, "5 sold", stock pill, gaps
-const SMALL_WITH_STRIP = CARD_PADDING * 2 + 24 + 34 + 17 + 22 + WEEK_STRIP_HEIGHT + 12; // 175
+// Heights in dp: padding, title, money, "5 sold", stock pill and the gaps,
+// without the week strip. The strip's own height is added when it shows.
+const SMALL_CONTENT = CARD_PADDING * 2 + 24 + 36 + 17 + 22 + 12; // 139
+const SMALL_WITH_STRIP = SMALL_CONTENT + WEEK_STRIP_HEIGHT + FIT_SPARE; // 193
+const SMALL_WITH_THIN = SMALL_CONTENT + WEEK_STRIP_THIN + FIT_SPARE; // 169
 
-function TodaySmallWidget(props: { data: WidgetData | null; colors: Colors; dark: boolean; height: number }) {
+function TodaySmallWidget(props: { data: WidgetData | null; colors: Colors; dark: boolean; height: number; width: number }) {
   const colors = props.colors;
   const data = props.data;
 
   if (data === null) {
     return <OpenSarryCard colors={colors} />;
   }
+  const moment = widgetMoment(data);
+  if (moment === "closed") {
+    return <SaradoCard size="small" colors={colors} />;
+  }
+
+  // The numbers come first: the week strip (or its thin version) when it
+  // fits, THEN the awning only if there's still room above it
+  const showStrip = props.height >= SMALL_WITH_STRIP;
+  const showThin = !showStrip && props.height >= SMALL_WITH_THIN;
+  let contentHeight = SMALL_CONTENT;
+  if (showStrip) {
+    contentHeight = contentHeight + WEEK_STRIP_HEIGHT;
+  } else if (showThin) {
+    contentHeight = contentHeight + WEEK_STRIP_THIN;
+  }
 
   // Rows spread over the card (title, money, the week, stock), so the
-  // middle is never an empty hole. The week strip only when it fits.
-  const showStrip = props.height >= SMALL_WITH_STRIP;
+  // middle is never an empty hole
   return (
-    <FlexWidget
-      clickAction="OPEN_APP"
-      style={{ ...cardStyle(colors), flexDirection: "column", justifyContent: "space-between" }}
+    <AwningCard
+      moment={moment}
+      width={props.width}
+      height={props.height}
+      contentHeight={contentHeight}
+      colors={colors}
+      dark={props.dark}
+      bodyStyle={{ flexDirection: "column", justifyContent: "space-between" }}
     >
       <WidgetHeader icon="face" label={t("widget.titleSmall")} colors={colors} dark={props.dark} />
 
@@ -352,9 +419,10 @@ function TodaySmallWidget(props: { data: WidgetData | null; colors: Colors; dark
       </FlexWidget>
 
       {showStrip ? <WeekStrip week={data.week} letters={weekLetters()} colors={colors} dark={props.dark} /> : null}
+      {showThin ? <WeekStrip week={data.week} letters={weekLetters()} colors={colors} dark={props.dark} thin /> : null}
 
       <LowStockLine lowCount={data.lowCount} colors={colors} dark={props.dark} />
-    </FlexWidget>
+    </AwningCard>
   );
 }
 
@@ -368,9 +436,10 @@ export function renderSarryWidget(data: WidgetData | null, height: number): Widg
   };
 }
 
-export function renderSarryWidgetSmall(data: WidgetData | null, height: number): WidgetRepresentation {
+// width too: the awning is drawn exactly as wide as the widget
+export function renderSarryWidgetSmall(data: WidgetData | null, height: number, width: number): WidgetRepresentation {
   return {
-    light: <TodaySmallWidget data={data} colors={lightColors} dark={false} height={height} />,
-    dark: <TodaySmallWidget data={data} colors={darkColors} dark={true} height={height} />,
+    light: <TodaySmallWidget data={data} colors={lightColors} dark={false} height={height} width={width} />,
+    dark: <TodaySmallWidget data={data} colors={darkColors} dark={true} height={height} width={width} />,
   };
 }

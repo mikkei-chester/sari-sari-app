@@ -78,3 +78,7 @@ assets/sarry-animations/*.webm
 assets/sarry-animations/*.gif
 assets/sarry-animations/*.zip
 assets/sarry-animations/sarry-batch2/
+# Newer batches (2026-11-19): 256 px versions, SVGator project files, loose webp moves. Not used by the app.
+assets/sarry-animations/256/
+assets/sarry-animations/svgator-project-json/
+assets/sarry-animations/*.webp

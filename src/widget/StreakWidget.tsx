@@ -139,17 +139,27 @@ function StreakWidget(props: { data: WidgetData | null; colors: Colors; dark: bo
       <FlexWidget style={{ flex: 3, flexDirection: "column", height: "match_parent" }}>
         <FlexWidget style={{ flexDirection: "row", alignItems: "center", height: TITLE_HEIGHT, width: "match_parent" }}>
           <ImageWidget image={SARRY_FACE} imageWidth={20} imageHeight={20} />
-          <WText
-            text={monthName}
-            style={{ fontSize: 15, color: hex(colors.text), fontWeight: "700", marginLeft: 6 }}
-            maxLines={1}
-          />
+          {/* The name sits in a box that takes the rest of the row: on its
+              own, the text was measured too narrow and "November" lost its
+              last letter (2026-11-18 screenshot) */}
+          <FlexWidget style={{ flex: 1, marginLeft: 6 }}>
+            <WText
+              text={monthName}
+              style={{ fontSize: 15, color: hex(colors.text), fontWeight: "700" }}
+              maxLines={1}
+              truncate="END"
+            />
+          </FlexWidget>
         </FlexWidget>
 
         <FlexWidget style={{ flexDirection: "row", alignItems: "center", height: LETTERS_HEIGHT, width: "match_parent" }}>
           {letters.map((letter, index) => (
             <FlexWidget key={index} style={{ flex: 1, alignItems: "center" }}>
-              <WText text={letter} style={{ fontSize: 11, color: hex(colors.textSoft) }} />
+              {/* A fixed-width box, the same as a day's circle, so every
+                  column starts out the same width (see the empty cells below) */}
+              <FlexWidget style={{ width: circle, alignItems: "center" }}>
+                <WText text={letter} style={{ fontSize: 11, color: hex(colors.textSoft) }} />
+              </FlexWidget>
             </FlexWidget>
           ))}
         </FlexWidget>
@@ -158,7 +168,15 @@ function StreakWidget(props: { data: WidgetData | null; colors: Colors; dark: bo
           <FlexWidget key={weekIndex} style={{ flexDirection: "row", alignItems: "center", height: rowHeight, width: "match_parent" }}>
             {week.map((dayNumber, index) => {
               if (dayNumber === null) {
-                return <FlexWidget key={index} style={{ flex: 1 }} />;
+                // An empty cell still holds an invisible box as wide as a
+                // circle. Android shares the row's space out AFTER each cell's
+                // own width, so an empty cell (width 0) came out narrower and
+                // pushed the 29 and 30 off their S and M columns.
+                return (
+                  <FlexWidget key={index} style={{ flex: 1, alignItems: "center" }}>
+                    <FlexWidget style={{ width: circle, height: circle }} />
+                  </FlexWidget>
+                );
               }
               const day = dayPrefix + String(dayNumber).padStart(2, "0"); // "2026-11-05"
               const look = dayLook(day, sold, closed, biggest, data, colors, props.dark);

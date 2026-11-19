@@ -7,6 +7,7 @@ import { monthOf } from "@/dateBounds";
 import { localDateText } from "@/dates";
 import {
   getCustomersWithBalance,
+  getLastSaleToday,
   getLowStockProducts,
   getMonthDays,
   getSalesByProduct,
@@ -40,7 +41,7 @@ export type WidgetData = {
   storeClosed: boolean; // the store is marked closed (Home's "Closed" card)
   afterCloseHour: boolean; // 5 PM or later: time to close the day
   hideMoney: boolean; // Home's Hide is on: no amounts on the home screen
-  updatedAt: string; // when these numbers were read, e.g. "6:05 PM"
+  lastSaleAt: string | null; // today's last sale, e.g. "12:13 PM" (null = nothing sold today)
   today: string; // today's date, e.g. "2026-11-13"
   week: { day: string; pesos: number }[]; // the last 7 days, oldest first, today last (0 = no sales)
   month: string; // this month, e.g. "2026-11"
@@ -76,17 +77,30 @@ const LOW_ITEMS_KEPT = 6;
 // How many of today's best sellers to keep (the Today widget shows them when it's tall enough)
 const TOP_SELLERS_KEPT = 3;
 
-// The phone's time now → "6:05 PM"
-function timeNow(): string {
-  const now = new Date();
-  let hours = now.getHours();
+// A time as the phone shows it → "6:05 PM"
+function clockText(time: Date): string {
+  let hours = time.getHours();
   const amPm = hours < 12 ? "AM" : "PM";
   hours = hours % 12; // 13 → 1
   if (hours === 0) {
     hours = 12; // midnight and noon are "12", not "0"
   }
-  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const minutes = String(time.getMinutes()).padStart(2, "0");
   return `${hours}:${minutes} ${amPm}`;
+}
+
+// A saved sale time ("2026-11-19 04:13:00", in UTC like every saved time)
+// → the phone's own clock ("12:13 PM"). The "Z" at the end tells Date
+// "this is UTC", so it moves it to the phone's time zone by itself.
+function saleClock(saved: string | null): string | null {
+  if (saved === null) {
+    return null;
+  }
+  const time = new Date(saved.replace(" ", "T") + "Z");
+  if (isNaN(time.getTime())) {
+    return null; // an odd value: show no time rather than "NaN:NaN"
+  }
+  return clockText(time);
 }
 
 export async function getWidgetData(db: SQLiteDatabase): Promise<WidgetData> {
@@ -110,6 +124,7 @@ export async function getWidgetData(db: SQLiteDatabase): Promise<WidgetData> {
   const streak = await getStreak(db); // only READS (getStreakDetails would save)
   const goalText = await getSetting(db, "daily_goal");
   const expiringAll = await getExpiringItems(db); // the same list as the bell's alert
+  const lastSale = await getLastSaleToday(db);
 
   // The soonest 3: only what the widget shows
   const expiring: { id: number; name: string; date: string; left: number }[] = [];
@@ -196,7 +211,7 @@ export async function getWidgetData(db: SQLiteDatabase): Promise<WidgetData> {
     storeClosed: storeClosed,
     afterCloseHour: new Date().getHours() >= CLOSE_HOUR,
     hideMoney: hide === "1",
-    updatedAt: timeNow(),
+    lastSaleAt: saleClock(lastSale),
     today: localDateText(new Date()),
     week: week,
     month: month,

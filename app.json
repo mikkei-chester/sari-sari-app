@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sarry",
     "slug": "sari-sari-app",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "sarisariapp",
@@ -26,7 +26,7 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 13
+      "versionCode": 14
     },
     "web": {
       "output": "static",

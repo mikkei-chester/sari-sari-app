@@ -3,10 +3,13 @@
 // library calls these as plain functions, and compiled code breaks there.
 
 import * as Linking from "expo-linking";
+import type { ReactNode } from "react";
 import { FlexWidget, HexColor, ImageWidget, SvgWidget, TextWidget, TextWidgetProps } from "react-native-android-widget";
 
+import i18n from "@/i18n";
 import { CARTOON_ICONS, CartoonIconName, ICON_COLORS } from "@/icons/cartoonIcons";
 import { formatPeso, lightColors } from "@/theme";
+import type { WidgetData } from "@/widget/widgetData";
 
 // Small pieces every Sarry widget uses (SarryWidget.tsx, MoreWidgets.tsx).
 
@@ -213,53 +216,358 @@ export function shadeLevel(pesos: number, biggest: number): 1 | 2 | 3 {
 // day's letter under each, today at the right end in full green.
 // Fills the Today widgets' middle with something worth reading.
 export const WEEK_STRIP_HEIGHT = 38; // bars 20 + gap 4 + letters 14
+export const WEEK_STRIP_THIN = 14; // the thin strip: bars only, no letters
 const BAR_MAX = 20;
+
+// Android tells the widget its TALLEST possible size, but many home screens
+// draw it shorter. Each "does it fit?" check leaves this much room spare, so
+// a part shows only when it really fits (the 2026-11-18 bug: the week's
+// letters squeezed onto the buttons, the bars squashed to dashes).
+export const FIT_SPARE = 16;
 
 export function WeekStrip(props: {
   week: { day: string; pesos: number }[];
   letters: string[]; // "S,M,T,W,T,F,S" split, Sunday first (like the streak page)
   colors: Colors;
   dark: boolean;
+  thin?: boolean; // true = bars only, for a widget with little height
+  onGreen?: boolean; // true = on the green goal card: light bars, white letters
 }) {
   const colors = props.colors;
+  const barMax = props.thin ? WEEK_STRIP_THIN : BAR_MAX;
   let biggest = 0;
   for (const day of props.week) {
     biggest = Math.max(biggest, day.pesos);
   }
   return (
-    <FlexWidget style={{ flexDirection: "row", width: "match_parent", height: WEEK_STRIP_HEIGHT }}>
+    <FlexWidget
+      style={{ flexDirection: "row", width: "match_parent", height: props.thin ? WEEK_STRIP_THIN : WEEK_STRIP_HEIGHT }}
+    >
       {props.week.map((day, index) => {
         const isToday = index === props.week.length - 1;
         // No sales = a 3 dp stub, so the day still shows as "nothing"
         let barHeight = 3;
         if (day.pesos > 0 && biggest > 0) {
-          barHeight = Math.max(5, Math.round((day.pesos / biggest) * BAR_MAX));
+          barHeight = Math.max(5, Math.round((day.pesos / biggest) * barMax));
         }
         let barColor = day.pesos > 0 ? salesShade(2, props.dark).fill : colors.greyBg;
         if (isToday && day.pesos > 0) {
           barColor = colors.green;
+        }
+        if (props.onGreen) {
+          // Green bars would vanish on the green card: today white, other
+          // sold days light green, no-sale stubs a deeper green
+          if (day.pesos <= 0) {
+            barColor = "#3d8f63";
+          } else if (isToday) {
+            barColor = "#ffffff";
+          } else {
+            barColor = "#8fd0ab";
+          }
         }
         // "2026-11-13" → its weekday (0 = Sunday), read at local noon so the
         // time zone can never push it to the day before
         const weekday = new Date(day.day + "T12:00:00").getDay();
         return (
           <FlexWidget key={index} style={{ flex: 1, flexDirection: "column", alignItems: "center" }}>
-            {/* The bar sits at the bottom of a 20 dp box, so short bars line up */}
-            <FlexWidget style={{ height: BAR_MAX, width: 12, justifyContent: "flex-end" }}>
+            {/* The bar sits at the bottom of its box, so short bars line up */}
+            <FlexWidget style={{ height: barMax, width: 12, justifyContent: "flex-end" }}>
               <FlexWidget style={{ height: barHeight, width: 12, backgroundColor: hex(barColor), borderRadius: 3 }} />
             </FlexWidget>
-            <WText
-              text={props.letters[weekday] ?? ""}
-              style={{
-                fontSize: 11,
-                marginTop: 4,
-                color: hex(isToday ? colors.text : colors.textSoft),
-                fontWeight: isToday ? "700" : "400",
-              }}
-            />
+            {props.thin ? null : (
+              <WText
+                text={props.letters[weekday] ?? ""}
+                style={{
+                  fontSize: 11,
+                  marginTop: 4,
+                  color: hex(isToday ? colors.text : colors.textSoft),
+                  fontWeight: isToday ? "700" : "400",
+                }}
+              />
+            )}
           </FlexWidget>
         );
       })}
+    </FlexWidget>
+  );
+}
+
+// ─── The store's day: tints, Sarry's poses, the awning, the SARADO sign ──
+// (vault: "Widgets - the store's day plus the awning", 2026-11-19)
+// A widget can't move (Android draws a still picture), so the widgets come
+// alive by CHANGING with the store's day instead.
+
+// The store's moment. The first that matches wins (the same order as
+// momentLine in SarryWidget.tsx):
+//   closed   the store is marked closed (Home's "Closed" card) → SARADO sign
+//   night    the day is closed (the drawer was counted)
+//   goal     today's sales goal is reached
+//   evening  5 PM or later
+//   morning  nothing sold yet today
+//   selling  a normal selling day
+export type Moment = "closed" | "night" | "goal" | "evening" | "morning" | "selling";
+
+export function widgetMoment(data: WidgetData): Moment {
+  if (data.storeClosed) {
+    return "closed";
+  }
+  if (data.closedToday) {
+    return "night";
+  }
+  if (data.goal > 0 && data.sales >= data.goal) {
+    return "goal";
+  }
+  if (data.afterCloseHour) {
+    return "evening";
+  }
+  if (data.items === 0) {
+    return "morning";
+  }
+  return "selling";
+}
+
+// Sarry's pose for each moment (the same pictures the app uses).
+// Record<Moment, number> = "an object with one entry per Moment, each a
+// number" (require() of a picture gives a number).
+export const MOMENT_POSE: Record<Moment, number> = {
+  morning: require("../../assets/mascot/sarry-hello.png"),
+  selling: require("../../assets/mascot/sarry-busy.png"),
+  goal: require("../../assets/mascot/sarry-celebrate.png"),
+  evening: require("../../assets/mascot/sarry-pointing.png"),
+  night: require("../../assets/mascot/sarry-sleeping.png"),
+  closed: require("../../assets/mascot/sarry-sleeping.png"),
+};
+
+// The card's background for a moment: a soft tint in the top-left corner
+// that fades into the card color. Every tint keeps the normal text colors
+// readable (textSoft stays 4.5 : 1 or more). goalCard = the big Today
+// widget's full green card (white words on it); without it, a reached goal
+// gets a soft gold tint (the widgets with the gold awning).
+export type Tint = { from: string; to: string };
+export function momentTint(moment: Moment, colors: Colors, dark: boolean, goalCard: boolean): Tint {
+  if (moment === "goal" && goalCard) {
+    // Darker than the app's money card on purpose: small white words need 4.5 : 1
+    return { from: "#1b7f4b", to: "#0f5c35" };
+  }
+  if (dark) {
+    if (moment === "morning") {
+      return { from: "#25513b", to: colors.card };
+    }
+    if (moment === "selling") {
+      return { from: "#22412f", to: colors.card };
+    }
+    if (moment === "goal") {
+      return { from: "#3d3320", to: colors.card };
+    }
+    if (moment === "evening") {
+      return { from: "#4a3420", to: colors.card };
+    }
+    return { from: "#1f2633", to: colors.card }; // night / closed
+  }
+  if (moment === "morning") {
+    return { from: "#c6e7d3", to: colors.card };
+  }
+  if (moment === "selling") {
+    return { from: "#e8f5ee", to: colors.card };
+  }
+  if (moment === "goal") {
+    return { from: "#fdf0cf", to: colors.card };
+  }
+  if (moment === "evening") {
+    return { from: "#fde3c4", to: "#fffaf2" };
+  }
+  return { from: "#dfe3ea", to: "#f7f6f2" }; // night / closed
+}
+
+// The card every widget sits on, with a moment's tint instead of one flat color
+export function tintedCardStyle(tint: Tint) {
+  return {
+    height: "match_parent" as const,
+    width: "match_parent" as const,
+    padding: CARD_PADDING,
+    borderRadius: CARD_RADIUS,
+    backgroundGradient: { from: hex(tint.from), to: hex(tint.to), orientation: "TL_BR" as const },
+  };
+}
+
+// The words' colors on the big Today widget's green goal card.
+// { ...colors, text: ... } = a copy of colors with these two changed.
+export function onGreenColors(colors: Colors): Colors {
+  return { ...colors, text: "#ffffff", textSoft: "#e8f5ee" };
+}
+
+// ─── The awning ───
+
+// The striped sari-sari awning across a widget's top: a 13 dp band of
+// stripes, then 7 dp of scallops hanging down
+export const AWNING_HEIGHT = 20;
+const AWNING_BAND = 13;
+
+// The colored stripe for each moment (the other stripe is cream)
+function awningColor(moment: Moment, dark: boolean): string {
+  if (moment === "goal") {
+    return dark ? "#f8c863" : "#f6b93b"; // gold
+  }
+  if (moment === "evening") {
+    return dark ? "#f39243" : "#e8710a"; // sunset orange
+  }
+  if (moment === "night" || moment === "closed") {
+    return dark ? "#77543a" : "#9b6a3c"; // wood
+  }
+  return dark ? "#2fa067" : "#1b7f4b"; // Sarry green
+}
+
+// The awning as SVG text, exactly `width` dp wide. The card's round corners
+// don't trim what's drawn inside it, so the awning rounds its own top
+// corners the same way (a clipPath = "only draw inside this shape").
+export function awningSvg(moment: Moment, width: number, dark: boolean): string {
+  const w = Math.max(40, Math.round(width));
+  const h = AWNING_HEIGHT;
+  const r = CARD_RADIUS;
+  const color = awningColor(moment, dark);
+  const cream = dark ? "#d9d2c0" : "#fffdf7";
+  // About 24 dp per stripe, a whole number of them
+  const count = Math.max(4, Math.round(w / 24));
+  const stripe = w / count;
+  let shapes = "";
+  for (let i = 0; i < count; i++) {
+    const x = (i * stripe).toFixed(2);
+    const fill = i % 2 === 0 ? color : cream;
+    // The stripe, then its scallop: from the stripe's bottom-right corner,
+    // an arc back to its bottom-left corner that bulges down
+    shapes += `<rect x="${x}" y="0" width="${(stripe + 0.5).toFixed(2)}" height="${AWNING_BAND}" fill="${fill}"/>`;
+    shapes += `<path d="M${x} ${AWNING_BAND - 0.5} h${stripe.toFixed(2)} a${(stripe / 2).toFixed(2)} 7 0 0 1 -${stripe.toFixed(2)} 0 z" fill="${fill}"/>`;
+  }
+  // The card's shape with its rounded top corners
+  const clip = `M0 ${r} A${r} ${r} 0 0 1 ${r} 0 H${w - r} A${r} ${r} 0 0 1 ${w} ${r} V${h} H0 Z`;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
+    `<defs><clipPath id="card"><path d="${clip}"/></clipPath></defs>` +
+    `<g clip-path="url(#card)">${shapes}</g></svg>`
+  );
+}
+
+// A card with the awning on top (when it fits) over a moment's tint.
+// contentHeight = the height the content below needs (dp), to know if the
+// awning fits. link = a screen to open (undefined = just open Sarry).
+export function AwningCard(props: {
+  moment: Moment;
+  width: number;
+  height: number;
+  contentHeight: number;
+  colors: Colors;
+  dark: boolean;
+  link?: string;
+  bodyStyle: object; // how the content is laid out (row, column...)
+  children: ReactNode;
+}) {
+  const tint = momentTint(props.moment, props.colors, props.dark, false);
+  const fits = props.height >= props.contentHeight + AWNING_HEIGHT + FIT_SPARE;
+  const width = Math.max(40, Math.round(props.width));
+  // The same tap on both versions below
+  const clickAction = props.link !== undefined ? "OPEN_URI" : "OPEN_APP";
+  const clickActionData = props.link !== undefined ? { uri: props.link } : undefined;
+
+  if (!fits) {
+    // Too short for the awning: the content alone, still on the tint
+    return (
+      <FlexWidget
+        clickAction={clickAction}
+        clickActionData={clickActionData}
+        style={{ ...tintedCardStyle(tint), ...props.bodyStyle }}
+      >
+        {props.children}
+      </FlexWidget>
+    );
+  }
+  return (
+    <FlexWidget
+      clickAction={clickAction}
+      clickActionData={clickActionData}
+      style={{ ...tintedCardStyle(tint), padding: 0, flexDirection: "column" }}
+    >
+      <SvgWidget svg={awningSvg(props.moment, width, props.dark)} style={{ width: width, height: AWNING_HEIGHT }} />
+      <FlexWidget
+        style={{
+          flex: 1,
+          width: "match_parent",
+          paddingHorizontal: CARD_PADDING,
+          paddingTop: 6,
+          paddingBottom: CARD_PADDING,
+          ...props.bodyStyle,
+        }}
+      >
+        {props.children}
+      </FlexWidget>
+    </FlexWidget>
+  );
+}
+
+// ─── The SARADO sign (the store is marked closed) ───
+
+// What the selling widgets show when the store is closed: a wooden card,
+// Sarry asleep, a cardboard SARADO plate (like the app's Day closed sign),
+// and how to open again. Tap = open Sarry.
+//   size "big" = 4x2, "small" = 2x2, "line" = a one-line widget
+export function SaradoCard(props: { size: "big" | "small" | "line"; colors: Colors }) {
+  const colors = props.colors;
+  const line = props.size === "line";
+  let pose = 48;
+  if (props.size === "big") {
+    pose = 64;
+  } else if (line) {
+    pose = 40;
+  }
+  const plate = (
+    <FlexWidget
+      style={{
+        paddingHorizontal: line ? 12 : 16,
+        paddingVertical: 4,
+        backgroundColor: hex(colors.cardboard),
+        borderRadius: 8,
+      }}
+    >
+      <WText
+        text={i18n.t("widget.sarado")}
+        style={{ fontSize: props.size === "big" ? 20 : 16, color: hex(colors.marker), fontWeight: "700" }}
+        maxLines={1}
+      />
+    </FlexWidget>
+  );
+  // White on the wood: 4.6 : 1 at its lightest (the bottom)
+  const sub = (
+    <WText
+      text={i18n.t("widget.storeClosedSub")}
+      style={{ fontSize: 12, color: hex(colors.white) }}
+      maxLines={line ? 1 : 2}
+      truncate="END"
+    />
+  );
+  return (
+    <FlexWidget
+      clickAction="OPEN_APP"
+      style={{
+        height: "match_parent",
+        width: "match_parent",
+        padding: CARD_PADDING,
+        borderRadius: CARD_RADIUS,
+        backgroundGradient: { from: hex(colors.woodDark), to: hex(colors.wood), orientation: "TOP_BOTTOM" },
+        flexDirection: line ? "row" : "column",
+        justifyContent: "center",
+        alignItems: "center",
+        flexGap: line ? 12 : 6,
+      }}
+    >
+      <ImageWidget image={MOMENT_POSE.closed} imageWidth={pose} imageHeight={pose} />
+      {line ? (
+        <FlexWidget style={{ flex: 1, flexDirection: "column", flexGap: 4 }}>
+          {plate}
+          {sub}
+        </FlexWidget>
+      ) : (
+        plate
+      )}
+      {line ? null : sub}
     </FlexWidget>
   );
 }

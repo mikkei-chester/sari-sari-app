@@ -1538,6 +1538,21 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
   return getTotalsBetween(db, periodStartUtc(days), NO_END);
 }
 
+// When today's last sale happened, as the saved UTC text ("2026-11-19 04:13:00"),
+// or null when nothing was sold today. The widget shows it as "Last sale 12:13 PM":
+// unlike "Updated", that time stays true even when Android doesn't redraw
+// the widget for hours (every sale redraws it, see src/widget/widget.ts).
+export async function getLastSaleToday(db: SQLiteDatabase): Promise<string | null> {
+  const row = await db.getFirstAsync<{ last: string | null }>(
+    `SELECT MAX(sold_at) AS last FROM sales WHERE sold_at >= ?`,
+    periodStartUtc(1)
+  );
+  if (row === null) {
+    return null;
+  }
+  return row.last;
+}
+
 // "No end date": later than any saved time ("9999..." sorts after "2026...")
 const NO_END = "9999-12-31 23:59:59";
 

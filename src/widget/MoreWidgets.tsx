@@ -10,6 +10,7 @@ import { darkColors, lightColors } from "@/theme";
 import { LowItem, WidgetData } from "@/widget/widgetData";
 import {
   accentText,
+  AwningCard,
   CARD_PADDING,
   CARD_RADIUS,
   cardStyle,
@@ -21,7 +22,10 @@ import {
   IconDisc,
   LINKS,
   lowStockColor,
+  Moment,
   productLink,
+  SaradoCard,
+  widgetMoment,
   widgetMoney,
   WText,
   WidgetHeader,
@@ -201,9 +205,20 @@ function LowStock(props: { data: WidgetData; colors: Colors; dark: boolean; heig
   );
 }
 
+// ─── The one-line widgets (Utang, Close the day, Expiring soon) ────────
+
+// What their content needs: the padding and one 40 dp row (the disc, two
+// lines of words, the Close pill). Taller than that, the sari-sari awning
+// fills the top instead of empty space (AwningCard in widgetParts.tsx).
+const LINE_CONTENT = CARD_PADDING * 2 + 40; // 68
+const LINE_BODY = { flexDirection: "row", alignItems: "center", flexGap: 10 };
+
+// The size and moment every one-line widget gets
+type LineProps = { data: WidgetData; colors: Colors; dark: boolean; height: number; width: number; moment: Moment };
+
 // ─── Utang ─────────────────────────────────────────────────────────────
 
-function Utang(props: { data: WidgetData; colors: Colors; dark: boolean }) {
+function Utang(props: LineProps) {
   const colors = props.colors;
   const data = props.data;
   // Purple is too dim on dark cards for small text: dark mode uses normal text
@@ -212,24 +227,34 @@ function Utang(props: { data: WidgetData; colors: Colors; dark: boolean }) {
   // Nobody owes: a calm card
   if (data.utangCount === 0) {
     return (
-      <FlexWidget
-        clickAction="OPEN_URI"
-        clickActionData={{ uri: LINKS.customers }}
-        style={{ ...cardStyle(colors), flexDirection: "row", alignItems: "center", flexGap: 10 }}
+      <AwningCard
+        moment={props.moment}
+        width={props.width}
+        height={props.height}
+        contentHeight={LINE_CONTENT}
+        colors={colors}
+        dark={props.dark}
+        link={LINKS.customers}
+        bodyStyle={LINE_BODY}
       >
         <IconDisc icon="utang" size={36} background={colors.purpleBg} dark={props.dark} />
         <WText text={t("widget.utangNone")} style={{ fontSize: 14, color: hex(colors.textSoft), fontWeight: "600" }} />
-      </FlexWidget>
+      </AwningCard>
     );
   }
 
   const totalText = widgetMoney(data.utangTotal, data.hideMoney);
 
   return (
-    <FlexWidget
-      clickAction="OPEN_URI"
-      clickActionData={{ uri: LINKS.customers }}
-      style={{ ...cardStyle(colors), flexDirection: "row", alignItems: "center", flexGap: 10 }}
+    <AwningCard
+      moment={props.moment}
+      width={props.width}
+      height={props.height}
+      contentHeight={LINE_CONTENT}
+      colors={colors}
+      dark={props.dark}
+      link={LINKS.customers}
+      bodyStyle={LINE_BODY}
     >
       <IconDisc icon="utang" size={36} background={colors.purpleBg} dark={props.dark} />
 
@@ -264,15 +289,20 @@ function Utang(props: { data: WidgetData; colors: Colors; dark: boolean }) {
           />
         </FlexWidget>
       ) : null}
-    </FlexWidget>
+    </AwningCard>
   );
 }
 
 // ─── Close the day ─────────────────────────────────────────────────────
 
-function CloseDay(props: { data: WidgetData; colors: Colors; dark: boolean }) {
+function CloseDay(props: LineProps) {
   const colors = props.colors;
   const data = props.data;
+
+  // The store is marked closed: the wooden SARADO sign, like the Today widgets
+  if (props.moment === "closed") {
+    return <SaradoCard size="line" colors={colors} />;
+  }
 
   // Which of the 4 moments it is. Like Utang: a small label on top, the
   // thing that matters under it in bold.
@@ -301,19 +331,18 @@ function CloseDay(props: { data: WidgetData; colors: Colors; dark: boolean }) {
     timeToClose = true;
   }
 
+  // Time to close: the evening tint and the orange awning say it now (the
+  // yellow outline it had would be cut off by the awning)
   return (
-    <FlexWidget
-      clickAction="OPEN_URI"
-      clickActionData={{ uri: link }}
-      style={{
-        ...cardStyle(colors),
-        flexDirection: "row",
-        alignItems: "center",
-        flexGap: 10,
-        // Time to close: the same yellow outline as Home's evening card
-        borderWidth: timeToClose ? 1.5 : 0,
-        borderColor: hex(colors.yellow),
-      }}
+    <AwningCard
+      moment={props.moment}
+      width={props.width}
+      height={props.height}
+      contentHeight={LINE_CONTENT}
+      colors={colors}
+      dark={props.dark}
+      link={link}
+      bodyStyle={LINE_BODY}
     >
       <IconDisc icon="close-day" size={36} background={colors.yellowBg} dark={props.dark} />
       <FlexWidget style={{ flexDirection: "column", flex: 1 }}>
@@ -334,7 +363,7 @@ function CloseDay(props: { data: WidgetData; colors: Colors; dark: boolean }) {
           <WText text={t("widget.closeButton")} style={{ fontSize: 14, color: hex(colors.white), fontWeight: "700" }} />
         </FlexWidget>
       ) : null}
-    </FlexWidget>
+    </AwningCard>
   );
 }
 
@@ -351,17 +380,25 @@ function expiryWhen(date: string, today: string): string {
   return promiseDateLabel(date);
 }
 
-function Expiring(props: { data: WidgetData; colors: Colors; dark: boolean }) {
+function Expiring(props: LineProps) {
   const colors = props.colors;
   const data = props.data;
 
   // Nothing to worry about this week: a calm card
   if (data.expiringCount === 0) {
     return (
-      <FlexWidget clickAction="OPEN_APP" style={{ ...cardStyle(colors), flexDirection: "row", alignItems: "center", flexGap: 10 }}>
+      <AwningCard
+        moment={props.moment}
+        width={props.width}
+        height={props.height}
+        contentHeight={LINE_CONTENT}
+        colors={colors}
+        dark={props.dark}
+        bodyStyle={LINE_BODY}
+      >
         <IconDisc icon="expired" size={36} background={colors.greenBg} dark={props.dark} />
         <WText text={t("widget.expNone")} style={{ fontSize: 14, color: hex(colors.textSoft), fontWeight: "600" }} maxLines={1} />
-      </FlexWidget>
+      </AwningCard>
     );
   }
 
@@ -372,10 +409,15 @@ function Expiring(props: { data: WidgetData; colors: Colors; dark: boolean }) {
   const more = data.expiringCount - 1;
 
   return (
-    <FlexWidget
-      clickAction="OPEN_URI"
-      clickActionData={{ uri: productLink(first.id) }}
-      style={{ ...cardStyle(colors), flexDirection: "row", alignItems: "center", flexGap: 10 }}
+    <AwningCard
+      moment={props.moment}
+      width={props.width}
+      height={props.height}
+      contentHeight={LINE_CONTENT}
+      colors={colors}
+      dark={props.dark}
+      link={productLink(first.id)}
+      bodyStyle={LINE_BODY}
     >
       <IconDisc icon="expired" size={36} background={expired ? colors.redBg : colors.yellowBg} dark={props.dark} />
 
@@ -401,7 +443,7 @@ function Expiring(props: { data: WidgetData; colors: Colors; dark: boolean }) {
           <WText text={t("widget.lowMore", { count: more })} style={{ fontSize: 12, color: hex(colors.textSoft) }} maxLines={1} />
         ) : null}
       </FlexWidget>
-    </FlexWidget>
+    </AwningCard>
   );
 }
 
@@ -423,13 +465,22 @@ function OneWidget(props: {
   if (props.kind === "lowStock") {
     return <LowStock data={props.data} colors={props.colors} dark={props.dark} height={props.height} width={props.width} />;
   }
+  // The one-line widgets: the same size and store moment for each
+  const line: LineProps = {
+    data: props.data,
+    colors: props.colors,
+    dark: props.dark,
+    height: props.height,
+    width: props.width,
+    moment: widgetMoment(props.data),
+  };
   if (props.kind === "utang") {
-    return <Utang data={props.data} colors={props.colors} dark={props.dark} />;
+    return <Utang {...line} />;
   }
   if (props.kind === "expiring") {
-    return <Expiring data={props.data} colors={props.colors} dark={props.dark} />;
+    return <Expiring {...line} />;
   }
-  return <CloseDay data={props.data} colors={props.colors} dark={props.dark} />;
+  return <CloseDay {...line} />;
 }
 
 // height / width = the widget's size on the home screen (dp)

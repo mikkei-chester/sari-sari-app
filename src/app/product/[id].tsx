@@ -7,7 +7,6 @@ import Animated, { FadeIn } from "react-native-reanimated";
 
 import {
   archiveProduct,
-  countPriceChanges,
   countStock,
   getAllSnapTrust,
   getLastCount,
@@ -104,9 +103,6 @@ export default function ProductDetailScreen() {
   const [countBad, setCountBad] = useState<{ message: string; count: number } | null>(null);
   // Restock: the picker, with this product already picked
   const [restockPreset, setRestockPreset] = useState<RestockPreset[] | null>(null);
-  // TEMP (price change history step 1 phone check, remove after): how many
-  // price_changes rows this product has
-  const [priceChangeCount, setPriceChangeCount] = useState(0);
 
   async function loadProduct() {
     try {
@@ -131,7 +127,6 @@ export default function ProductDetailScreen() {
       } else {
         setNextExpiry(null);
       }
-      setPriceChangeCount(await countPriceChanges(db, id)); // TEMP
     } catch (error) {
       console.log("Couldn't load product:", error);
     }
@@ -533,8 +528,6 @@ export default function ProductDetailScreen() {
             </Text>
           )}
           {detailsText !== undefined ? <Text style={styles.infoLine}>{detailsText}</Text> : null}
-          {/* TEMP: price change history step 1 phone check, remove after */}
-          <Text style={styles.infoLine}>{`TEMP price changes: ${priceChangeCount}`}</Text>
           {snapText !== null ? (
             <Text style={[styles.infoLine, snapStatus !== null && snapStatus.picks >= EARN_PICKS ? { color: colors.green } : null]}>
               {snapText}

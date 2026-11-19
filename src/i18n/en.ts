@@ -365,7 +365,7 @@ export const en = {
     sold: "{{count}} sold",
     sold_one: "1 sold",
     noSales: "No sales yet",
-    updated: "Updated {{time}}",
+    lastSale: "Last sale {{time}}", // today's last sale (stays true even when Android is slow to redraw)
     low: "{{count}} low on stock",
     low_one: "1 low on stock",
     lowNone: "Stock is fine",
@@ -394,6 +394,7 @@ export const en = {
     closedDone: "Day closed ✓",
     storeClosed: "Store closed",
     storeClosedSub: "Open Sarry to open it",
+    sarado: "SARADO", // the wooden sign on the widgets when the store is closed (a store word, like utang)
     closeButton: "Close",
     // Sarry today 4x2: Sarry's line by the moment (next to her face)
     momentClosed: "Closed today. Pahinga muna!",

@@ -18,7 +18,7 @@ export function renderWidgetByName(
   width: number
 ): WidgetRepresentation {
   if (name === WIDGET_NAMES.todaySmall) {
-    return renderSarryWidgetSmall(data, height);
+    return renderSarryWidgetSmall(data, height, width);
   }
   if (name === WIDGET_NAMES.streak) {
     return renderStreakWidget(data, height);
