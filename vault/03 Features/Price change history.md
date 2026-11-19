@@ -75,7 +75,7 @@ moment. A could show the old history once as a bonus later, but it isn't needed.
 - Restore from an old backup: `restoreDatabase` runs `setUpDatabase` afterwards, so the table is added.
 
 ## Done when (direction B; each step is one session, testable on the phone)
-- [ ] Step 1: `price_changes` table + migration; `updateProduct`, `restock`, `askPrice` write a row when
+- [x] Step 1 (phone-tested in Expo Go 2026-11-19, all 7 checks OK; TEMP line removed): `price_changes` table + migration; `updateProduct`, `restock`, `askPrice` write a row when
   the price or puhunan changed (down too, gap 5); undo removes the row (gap 3); backup / restore and delete
   lists include it. Phone: edit a price → no crash, restock with a new puhunan → no crash (check rows with a
   temporary count on the product screen, removed after).
