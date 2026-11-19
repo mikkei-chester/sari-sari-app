@@ -1,6 +1,6 @@
 ---
 updated: 2026-11-19
-last_commit: Widgets goal ring on the Today widgets (NOT phone-tested), branch feature/1.9
+last_commit: Wrap 2026-11-19 widgets (goal ring, SARADO buttons; NOT phone-tested), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
