@@ -742,7 +742,7 @@ export async function countForDeleteAll(db: SQLiteDatabase): Promise<{ products:
 // settings and "Not an item" photos stay too.
 // (Call through deleteAllProductsSafely in backup.ts: that saves a copy first.)
 export async function deleteAllProducts(db: SQLiteDatabase) {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync("UPDATE utang_entries SET from_sale = 0, receipt_id = NULL");
     for (const table of [
       "sales",
@@ -899,7 +899,7 @@ export async function countStock(
 ): Promise<number> {
   let difference = 0;
 
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     // What the app thinks is on the shelf right now
     const row = await db.getFirstAsync<{ stock: number }>(
       "SELECT stock FROM products WHERE id = ?",
@@ -1016,7 +1016,7 @@ export async function undoSale(db: SQLiteDatabase, sale: RecentSale) {
   if (onUtang !== null && onUtang.count > 0) {
     throw new Error("This sale is on utang. Void it in Sales records to remove the sale and the utang together.");
   }
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(
       // Only products that track stock get pieces back
       "UPDATE products SET stock = stock + ? WHERE id = ? AND track_stock = 1",
@@ -1040,7 +1040,7 @@ export async function restock(
   expiresOn?: string | null
 ): Promise<number> {
   let restockId = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(
       "UPDATE products SET stock = stock + ? WHERE id = ?",
       quantity,
@@ -1124,7 +1124,7 @@ export async function getRestockBatches(db: SQLiteDatabase, productId: number): 
 // (for Undo). Throws if there aren't that many in stock.
 export async function pullOut(db: SQLiteDatabase, productId: number, quantity: number): Promise<number> {
   let pullOutId = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const row = await db.getFirstAsync<{ stock: number; cost: number | null }>(
       "SELECT stock, cost FROM products WHERE id = ?",
       productId
@@ -1149,7 +1149,7 @@ export async function pullOut(db: SQLiteDatabase, productId: number, quantity: n
 
 // Undo a pull-out: the pieces go back into stock and the row is gone
 export async function undoPullOut(db: SQLiteDatabase, pullOutId: number) {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const row = await db.getFirstAsync<{ product_id: number; quantity: number }>(
       "SELECT product_id, quantity FROM pull_outs WHERE id = ?",
       pullOutId
@@ -1198,7 +1198,7 @@ export async function getLastRestockAmounts(db: SQLiteDatabase): Promise<Record<
 // Undo a restock (the quick +1 case on Low stock): stock back down and the
 // restocks row gone. The puhunan isn't touched (a quick restock never changes it).
 export async function undoRestock(db: SQLiteDatabase, restockId: number) {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const row = await db.getFirstAsync<{ product_id: number; quantity: number }>(
       "SELECT product_id, quantity FROM restocks WHERE id = ?",
       restockId
@@ -1475,20 +1475,28 @@ export async function addUtangEntry(
 
 // Write down a payment (part or all of what they owe)
 // `method: PaymentMethod = "cash"` is a DEFAULT value: leave it out and it's "cash".
+// clearPromise = true when this payment pays everything: the promise-to-pay
+// date is cleared in the SAME transaction (both saved, or neither).
 export async function addPayment(
   db: SQLiteDatabase,
   customerId: number,
   amount: number,
   method: PaymentMethod = "cash",
-  reference: string | null = null
+  reference: string | null = null,
+  clearPromise: boolean = false
 ) {
-  await db.runAsync(
-    "INSERT INTO utang_payments (customer_id, amount, method, reference) VALUES (?, ?, ?, ?)",
-    customerId,
-    amount,
-    method,
-    reference
-  );
+  await runInTransaction(db, async () => {
+    await db.runAsync(
+      "INSERT INTO utang_payments (customer_id, amount, method, reference) VALUES (?, ?, ?, ?)",
+      customerId,
+      amount,
+      method,
+      reference
+    );
+    if (clearPromise) {
+      await db.runAsync("UPDATE customers SET promise_date = NULL, promise_note = NULL WHERE id = ?", customerId);
+    }
+  });
 }
 
 // ─── v3: reports ──────────────────────────────────────────────────────
@@ -2888,7 +2896,7 @@ export type ShoppingTripItem = {
 // them off the list. Gives back the trip's id, or null if nothing was bought.
 export async function saveShoppingTrip(db: SQLiteDatabase): Promise<number | null> {
   let tripId: number | null = null;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     // The price we count with: typed on the list, else the product's puhunan
     const bought = await db.getAllAsync<{
       product_id: number | null;
@@ -2969,7 +2977,7 @@ export async function copyTripToList(
 ): Promise<{ added: number; skipped: number }> {
   let added = 0;
   let skipped = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     // LEFT JOIN: also the items without a product (typed by hand).
     // products.archived is NULL for those (no product row joined).
     const rows = await db.getAllAsync<{
@@ -3184,7 +3192,7 @@ export async function saveReceipt(
   customerId: number | null = null
 ): Promise<number> {
   let receiptId = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const result = await db.runAsync(
       "INSERT INTO receipts (method, customer_id) VALUES (?, ?)",
       method,
@@ -3206,7 +3214,7 @@ export async function saveReceipt(
 
 // Change how a receipt was paid (on the receipt AND on its sales)
 export async function changeReceiptMethod(db: SQLiteDatabase, receiptId: number, method: PaymentMethod) {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync("UPDATE receipts SET method = ? WHERE id = ?", method, receiptId);
     await db.runAsync("UPDATE sales SET method = ? WHERE receipt_id = ?", method, receiptId);
     // Cash given only makes sense for cash
@@ -3339,7 +3347,7 @@ export async function getReceiptLines(db: SQLiteDatabase, receiptId: number): Pr
 // that count stock) and is deleted, then the receipt. An utang written for
 // it stays; delete that in the customer's history if needed.
 export async function voidReceipt(db: SQLiteDatabase, receiptId: number) {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const sales = await db.getAllAsync<{ product_id: number; quantity: number }>(
       "SELECT product_id, quantity FROM sales WHERE receipt_id = ?",
       receiptId
@@ -3600,7 +3608,7 @@ export const TEST_PRODUCT_MARK = "speed-test-item";
 // each with a few sales spread over the last 30 days (never today, so
 // today's money stays real). One transaction: all or nothing, and fast.
 export async function addTestProducts(db: SQLiteDatabase, count: number) {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     for (let i = 1; i <= count; i++) {
       const price = 5 + (i % 40) * 2.5; // ₱5 to ₱102.50
       const result = await db.runAsync(
@@ -3642,7 +3650,7 @@ export async function countTestProducts(db: SQLiteDatabase): Promise<number> {
 // sales, restocks, counts, list rows, Snap photos and trust)
 export async function removeTestProducts(db: SQLiteDatabase) {
   const ids = "SELECT id FROM products WHERE other_names = ?";
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     for (const table of [
       "sales",
       "restocks",

@@ -383,15 +383,13 @@ export default function CustomerScreen() {
     savingRef.current = true;
     try {
       const reference = referenceText.trim() === "" ? null : referenceText.trim();
-      await addPayment(db, id, amount, payMethod, reference);
-      setSheet(null);
       // The receipt, worked out from the numbers BEFORE this payment
       // (balance / totalTaken / totalPaid are from the last redraw)
       const after = Math.max(0, Math.round((balance - amount) * 100) / 100);
-      // All paid: the promise is kept, so it's cleared
-      if (after < 0.005 && customer !== null && customer.promiseDate !== null) {
-        await setCustomerPromise(db, id, null, null);
-      }
+      // All paid: the promise is kept, so it's cleared (in the same save)
+      const clearPromise = after < 0.005 && customer !== null && customer.promiseDate !== null;
+      await addPayment(db, id, amount, payMethod, reference, clearPromise);
+      setSheet(null);
       setBayadInfo({
         paymentId: null, // brand new: delete it from the history if needed
         time: whenText(new Date()),

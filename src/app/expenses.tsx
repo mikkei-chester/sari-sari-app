@@ -1,7 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -140,7 +140,15 @@ export default function ExpensesScreen() {
     return result;
   }, [expenses, t]);
 
+  // true while a save is running. A ref (not state): it changes AT ONCE,
+  // so a fast second tap already sees it. State would only change on the
+  // next redraw, and both taps would save the same expense.
+  const savingRef = useRef(false);
+
   async function handleAdd() {
+    if (savingRef.current) {
+      return; // the first tap is still saving
+    }
     const cleanDescription = description.trim();
     const amount = parsePeso(amountText);
 
@@ -153,6 +161,7 @@ export default function ExpensesScreen() {
       return;
     }
 
+    savingRef.current = true;
     try {
       await addExpense(db, cleanDescription, amount, fromDrawer);
       setDescription("");
@@ -162,6 +171,7 @@ export default function ExpensesScreen() {
     } catch (error) {
       sarryAlert(t("common.couldntSave"), String(error));
     }
+    savingRef.current = false;
   }
 
   // Tap a row → (PIN) → deleted at once (for typos); the toast's UNDO puts it back
