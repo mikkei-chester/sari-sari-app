@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-08
-last_commit: Wrap 2026-11-19 widgets (goal ring, SARADO buttons; NOT phone-tested), branch feature/1.9
+last_commit: Wrap 2026-12-08 Snap check-up list (calibration step 7 part 1, NOT phone-tested), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
