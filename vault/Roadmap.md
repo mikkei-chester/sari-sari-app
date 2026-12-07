@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-08
-last_commit: Wrap 2026-12-08 Snap check-up list (calibration step 7 part 1, NOT phone-tested), branch feature/1.9
+last_commit: Snap "No item seen" instead of guesses (NOT phone-tested), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
@@ -58,7 +58,7 @@ last_commit: Wrap 2026-12-08 Snap check-up list (calibration step 7 part 1, NOT 
 **2026-11-19 later: widgets "more life" picked = Both ([[Widgets - the store's day plus the awning]]); steps 1-4 built (bug fixes; big Today tint + pose + green goal card; awning on Today small / Utang / Close the day / Expiring; SARADO sign with Scan + Utang) + the goal ring on both Today widgets ([[Widgets - goal ring on the Today widgets]]), NOT tested. Next: a new Sarry Dev build + the "More life phone test" in [[Home screen widget]].**
 **2026-11-19 later: Price change history step 1 and row 14 data safety phone-tested in Expo Go (all OK); TEMP line removed, version 1.9.0 / versionCode 14 (in commit `6b18fa0`).**
 **2026-11-19: 1.9.0 APK (EAS) installed over the old app, all data there.**
-**2026-12-08: Snap check-up list built (calibration step 7 part 1, `SnapCheckupCard` in Settings → Snap, advice only, NOT tested: needs Sarry Dev / APK), see [[2026-12-08]].**
+**2026-12-08: Snap check-up list built (calibration step 7 part 1, `SnapCheckupCard` in Settings → Snap, advice only) + "No item seen" instead of guesses for a person / chair ([[Snap suggests a product for a person or a chair]]); both NOT tested: need Sarry Dev / APK, see [[2026-12-08]].**
 **▶ Next: the APK-only checks on the installed 1.9.0 (future builds: EAS only, [[Signing key and updates]]): part 4 of [[Phone test 2026-11-17]], widgets ([[Widgets - the store's day plus the awning]]), fresh-install first run, second-phone restore, sizes into [[Phase 6 - APK Size Trim]]. After that: Price change history step 2.** The older 1.7.0 test pass row is still open in [[Release 1.7.0]] → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
 **Pushed to GitHub:** `feature/1.8`, pushed 2026-11-07 at /wrap. Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.

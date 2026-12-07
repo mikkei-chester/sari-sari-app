@@ -26,6 +26,7 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
 5. Later: learn the numbers from real taps / Undos.
 
 6. **No self-selling without "Not an item" photos** (built 2026-11-05, ⚠ not tested): [[Snap sells things it shouldn't without Not an item photos]].
+6c. **"No item seen" instead of guesses** (built 2026-12-08, ⚠ not tested): [[Snap suggests a product for a person or a chair]].
 6b. **Snap status where you are** (built 2026-11-05, ⚠ not tested): [[Snap status where you are]].
 7. **Snap check-up** (part 1 built 2026-12-08, ⚠ not tested: `SnapCheckupCard` in Settings → Snap runs the photo coach `adviseSnapPhotos` on every item with Snap photos, one at a time with "Checking N of M", lists problems first (counter/hand, mixes up with X, too few photos, good), tap a row → that product. Advice only, never changes selling. Next part: the guided camera flow below.) Planned, Mikkei picked 2026-11-05: a guided 1-minute flow in Settings: the empty counter and a hand (saved as "Not an item"), then each item once → ✓ knows it / "mixes it up with X: add a side photo"; gives real numbers for 8 and 9.
 8. **Lighting correction** (planned, picked): even out color (night bulb vs daylight) before comparing; every saved Snap photo re-processed the same way; measured before/after with the check-up.

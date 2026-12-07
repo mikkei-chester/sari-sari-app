@@ -47,6 +47,29 @@ export default function SnapChoices(props: SnapChoicesProps) {
     return () => clearTimeout(timer);
   }, [props.result]);
 
+  // Snap saw no item (a person, a chair, the empty counter: it looks more like
+  // the "Not an item" photos). Show that instead of guessing a product.
+  // This early return comes AFTER the useState / useEffect above on purpose:
+  // React needs the same hooks in the same order on every draw.
+  if (props.result.nothing) {
+    return (
+      <View style={styles.box}>
+        <View style={styles.titleRow}>
+          {seenUri !== null ? (
+            <Image source={{ uri: seenUri }} style={styles.seen} accessibilityLabel={t("snapResults.whatSnapSaw")} />
+          ) : null}
+          <Text style={styles.title} numberOfLines={1}>
+            {t("snapResults.nothingTitle")}
+          </Text>
+          <Pressable onPress={props.onNone} hitSlop={10} accessibilityRole="button" style={styles.noneButton}>
+            <Text style={styles.none}>{t("snapResults.tryAgain")}</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.hint}>{t("snapResults.nothingHint")}</Text>
+      </View>
+    );
+  }
+
   const best = props.result.choices[0];
   const others = props.result.choices.slice(1);
   const bestSoldOut = best.product.trackStock && best.product.stock === 0;

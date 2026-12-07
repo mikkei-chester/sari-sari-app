@@ -19,6 +19,7 @@ function MonthBody(props) {
 ```
 
 ## Where I used it
+- `src/components/SnapChoices.tsx` (2026-12-08): the "No item seen" early return sits after its `useState` / `useEffect`
 `src/app/monthly.tsx`, `MonthBody`: the `sharing` state (for Share the month) sits above the early return that shows "Nothing sold this month yet".
 
 ## Gotchas
