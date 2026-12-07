@@ -27,7 +27,7 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
 
 6. **No self-selling without "Not an item" photos** (built 2026-11-05, ⚠ not tested): [[Snap sells things it shouldn't without Not an item photos]].
 6b. **Snap status where you are** (built 2026-11-05, ⚠ not tested): [[Snap status where you are]].
-7. **Snap check-up** (planned, Mikkei picked 2026-11-05): a guided 1-minute flow in Settings: the empty counter and a hand (saved as "Not an item"), then each item once → ✓ knows it / "mixes it up with X: add a side photo"; gives real numbers for 8 and 9.
+7. **Snap check-up** (part 1 built 2026-12-08, ⚠ not tested: `SnapCheckupCard` in Settings → Snap runs the photo coach `adviseSnapPhotos` on every item with Snap photos, one at a time with "Checking N of M", lists problems first (counter/hand, mixes up with X, too few photos, good), tap a row → that product. Advice only, never changes selling. Next part: the guided camera flow below.) Planned, Mikkei picked 2026-11-05: a guided 1-minute flow in Settings: the empty counter and a hand (saved as "Not an item"), then each item once → ✓ knows it / "mixes it up with X: add a side photo"; gives real numbers for 8 and 9.
 8. **Lighting correction** (planned, picked): even out color (night bulb vs daylight) before comparing; every saved Snap photo re-processed the same way; measured before/after with the check-up.
 9. **Each item's own sure line** (planned, Claude's call): from the check-up's numbers, stricter only, capped (replaces the old "auto-calibrate").
 10. Later, if 7–9 aren't enough: a small decision layer learned on the phone from the store's own photos and confirmed sales.
@@ -38,6 +38,8 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
 - [x] Step 1 tested: face, hand, empty counter are never sold (2026-10-29)
 - [x] Step 2 built (⚠ not tested)
 - [x] Step 3 photo coach built (⚠ not tested)
+- [x] Step 7 part 1: check-up list for every item built (2026-12-08, ⚠ not tested, needs Sarry Dev / APK)
+- [ ] Step 7 part 1 tested on the phone
 - [ ] Auto-calibrate (after 1.8), step 4 rest
 
 Links: [[Snap to identify]], [[Version 1.8 plan]], [[Polish and launch plan]]

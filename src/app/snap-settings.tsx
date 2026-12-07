@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import Card from "@/components/Card";
 import NothingPhotosCard from "@/components/NothingPhotosCard";
+import SnapCheckupCard from "@/components/SnapCheckupCard";
 import { getSetting, setSetting } from "@/db";
 import { MIN_NOTHING_PHOTOS, snapNeedsDevBuild } from "@/snap";
 import { fonts } from "@/theme";
@@ -102,6 +103,9 @@ export default function SnapSettingsScreen() {
 
       {/* What Snap should ignore (empty counter, hand, face) */}
       {snapNeedsDevBuild() ? null : <NothingPhotosCard style={styles.nothingCard} onCount={setNothingCount} />}
+
+      {/* Snap check-up: the photo coach for every item at once (step 7, part 1) */}
+      {snapNeedsDevBuild() ? null : <SnapCheckupCard style={styles.nothingCard} />}
     </ScrollView>
   );
 }

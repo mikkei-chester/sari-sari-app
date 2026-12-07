@@ -20,6 +20,7 @@ useEffect(() => {
 
 ## Where I used it in the app
 - `src/app/sell.tsx`: camera rests 2 seconds after each scan so one item isn't sold twice
+- `src/components/SnapCheckupCard.tsx` (2026-12-08): `await new Promise((resolve) => setTimeout(resolve, 0))` inside a loop = "let the screen redraw, then carry on", so "Checking 3 of 20" really counts up
 
 ## Gotchas
 - The function returned from `useEffect` is the **cleanup**. Always clear timers there, or they fire after the screen is gone.
