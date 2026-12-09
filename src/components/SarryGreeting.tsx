@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import Mascot, { MascotPose } from "@/components/Mascot";
@@ -14,6 +14,10 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // One thing Sarry can do + say when you tap her
 export type SarryReaction = { pose: MascotPose; line: string; kind?: BubbleKind };
+
+// Tiny sky badge next to the greeting: sun in the day, moon at night
+const SKY_SUN = require("../../assets/imgs/sarry-cartoon-assets/sky/sun-face.png");
+const SKY_MOON = require("../../assets/imgs/sarry-cartoon-assets/sky/moon.png");
 
 // Sarry greets you at the top of Home: Sarry + a speech bubble with
 // "Magandang hapon!" and a line. Home picks what she's DOING and saying from
@@ -69,6 +73,8 @@ export default function SarryGreeting(props: SarryGreetingProps) {
   const pose = shown !== null ? shown.pose : props.pose ?? "hello";
   const kind = shown !== null ? shown.kind : props.kind;
   const line = shown !== null ? shown.line : props.line ?? t(greetingLineKey());
+  const greeting = greetingKey();
+  const skyIcon = greeting === "sarry.evening" ? SKY_MOON : SKY_SUN;
 
   return (
     <PressableScale style={styles.row} onPress={react} accessibilityLabel={t("sarry.greetingLabel")}>
@@ -78,11 +84,13 @@ export default function SarryGreeting(props: SarryGreetingProps) {
       {/* The speech bubble, with a little tail pointing at her */}
       <View style={styles.bubbleWrap} onLayout={onBubbleLayout}>
         <SpeechBubble tail="left" kind={kind} style={styles.bubble}>
+          {/* A small static sun/moon in the top-right corner for time-of-day warmth */}
+          <Image source={skyIcon} style={styles.skyBadge} resizeMode="contain" accessibilityElementsHidden />
           {/* Greeting + line in ONE text, so they share lines: "Magandang
               hapon! 3 items are running low." Her usual line stops at 2 lines
               (Home stays compact); a line you tapped for (a tip) shows whole. */}
           <Text style={styles.line} numberOfLines={shown === null ? 2 : undefined}>
-            <Text style={styles.title}>{t(greetingKey())} </Text>
+            <Text style={styles.title}>{t(greeting)} </Text>
             {line}
           </Text>
         </SpeechBubble>
@@ -122,6 +130,15 @@ function makeStyles({ colors, font }: Theme) {
       lineHeight: font(18),
       fontFamily: fonts.body,
       color: colors.textSoft,
+      paddingRight: 20, // leave room for the tiny sun/moon badge
+    },
+    skyBadge: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      width: 20,
+      height: 20,
+      opacity: 0.9,
     },
   });
 }

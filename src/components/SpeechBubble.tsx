@@ -30,7 +30,7 @@ type SpeechBubbleProps = {
 
 const EDGE = 8; // room inside the box on the plain sides (spikes reach ~6)
 const TAIL = 16; // room on the tail's side (the tail reaches ~12)
-const LINE = 1.8; // the outline: a little bold, like Sarry's drawing
+const LINE = 1.5; // soft, warm outline that matches Sarry's rounded cards
 
 // Walks around a rounded rectangle and gives back points on it, each with the
 // direction pointing OUT of the shape (nx, ny). The wobbly, spiky and cloud
@@ -111,11 +111,24 @@ function tailPath(tail: "left" | "top", x0: number, y0: number, w: number): stri
   return `M${mid - 8} ${y0 + 3} L${mid} ${y0 - 11} L${mid + 8} ${y0 + 3}`;
 }
 
+// Pick a warm outline color that matches the bubble's feeling
+// (soft border for normal talk, golden for excited, amber for worried)
+function outlineColor(kind: BubbleKind, colors: ReturnType<typeof useTheme>["colors"]): string {
+  if (kind === "excited") {
+    return colors.yellow;
+  }
+  if (kind === "worried") {
+    return colors.orange;
+  }
+  return colors.border;
+}
+
 export default function SpeechBubble(props: SpeechBubbleProps) {
-  const { colors } = useTheme();
+  const { colors, mode } = useTheme();
   const kind = props.kind ?? "talk";
   const fill = props.color ?? colors.card;
-  const outline = colors.text;
+  const outline = outlineColor(kind, colors);
+  const shadowOpacity = mode === "dark" ? 0.18 : 0.06;
   // The whole box's size, known after it's drawn once
   const [size, setSize] = useState({ w: 0, h: 0 });
 
@@ -146,6 +159,8 @@ export default function SpeechBubble(props: SpeechBubbleProps) {
       {bodyW > 0 && bodyH > 0 ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <Svg width={size.w} height={size.h}>
+            {/* A soft shadow shaped just like the bubble, so it lifts off the cream page */}
+            <Path d={bodyPath(kind, x0, y0 + 2, bodyW, bodyH)} fill={colors.black} fillOpacity={shadowOpacity} />
             <Path d={bodyPath(kind, x0, y0, bodyW, bodyH)} fill={fill} stroke={outline} strokeWidth={LINE} strokeLinejoin="round" strokeDasharray={dash} />
             {kind === "think" ? (
               // Thought-dots instead of a tail

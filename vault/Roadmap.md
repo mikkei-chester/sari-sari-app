@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-10
-last_commit: Price change history step 2 (Expo Go OK), branch feature/1.9
+last_commit: Wrap 2026-12-10 (12-08 visual polish committed), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
@@ -61,6 +61,7 @@ last_commit: Price change history step 2 (Expo Go OK), branch feature/1.9
 **2026-12-08: Snap check-up list built (calibration step 7 part 1, `SnapCheckupCard` in Settings → Snap, advice only) + "No item seen" instead of guesses for a person / chair ([[Snap suggests a product for a person or a chair]]); both NOT tested: need Sarry Dev / APK, see [[2026-12-08]].**
 **2026-12-10: Snap check-up part 2 built: guided check-up `/snap-checkup` with a score + too dark / busy warnings (calibration step 7 part 2). NOT tested: needs Sarry Dev, see [[2026-12-10]].**
 **2026-12-10: Price change history step 2 ("Price changes ›" sheet on the product screen) phone-tested in Expo Go, all good. See [[Price change history]].**
+**2026-12-10: Snap guided check-up (needs Sarry Dev), row 17 BIR wording + [[Price change history]] step 2 (both Expo Go OK); 12-08 visual polish (receipt torn edge, BAYAD stamp, sky badge) committed, NOT phone-tested.**
 **▶ Next: Price change history step 3 (the nudge; decide first whether a restock screen gets a puhunan box). The APK-only checks on the installed 1.9.0 (future builds: EAS only, [[Signing key and updates]]): part 4 of [[Phone test 2026-11-17]], widgets ([[Widgets - the store's day plus the awning]]), fresh-install first run, second-phone restore, sizes into [[Phase 6 - APK Size Trim]] are still waiting for Mikkei.** The older 1.7.0 test pass row is still open in [[Release 1.7.0]] → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
 **Pushed to GitHub:** `feature/1.8`, pushed 2026-11-07 at /wrap. Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.

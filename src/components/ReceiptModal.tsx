@@ -18,7 +18,9 @@ import { popIn } from "@/motion";
 import { useQuickClose } from "@/useQuickClose";
 
 import CheckDraw from "@/components/CheckDraw";
+import ReceiptEdge from "@/components/ReceiptEdge";
 import RippleRing from "@/components/RippleRing";
+import Stamp from "@/components/Stamp";
 import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
 import Gradient from "@/components/Gradient";
@@ -185,6 +187,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
             { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 20 },
           ]}
         >
+          <View style={styles.receiptWrap}>
           <View style={styles.receiptCard}>
             {/* Sale done, the one peak moment per customer: two white rings
                 ripple out from the ✓ over the green, the ✓ circle pops in and
@@ -194,6 +197,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
             <Animated.View entering={popIn} style={styles.checkCircle}>
               <CheckDraw size={44} color={colors.green} ring={false} />
             </Animated.View>
+            <Stamp label="BAYAD" tone="green" style={styles.stamp} />
             <Text style={styles.receiptTitle}>{t("receipt.sold")}</Text>
             <Text style={styles.receiptTime}>{props.time}</Text>
 
@@ -252,6 +256,9 @@ export default function ReceiptModal(props: ReceiptModalProps) {
             <Text style={styles.receiptRef}>{t("disclaimer.saleRecord")}</Text>
             {props.note !== undefined ? <Text style={styles.receiptQrHint}>{props.note}</Text> : null}
           </View>
+          {/* Perforated zig-zag tear edge along the bottom of the paper receipt */}
+          <ReceiptEdge />
+          </View>
 
           <View style={styles.buttons}>
             <Button
@@ -293,13 +300,23 @@ function makeStyles({ colors, font }: Theme) {
       justifyContent: "center",
       padding: 20,
     },
+    receiptWrap: {
+      marginBottom: 16,
+    },
     receiptCard: {
       paddingTop: 44, // room for the ✓ circle
       paddingHorizontal: 18,
       paddingBottom: 18,
-      borderRadius: radius.large,
+      borderTopLeftRadius: radius.large,
+      borderTopRightRadius: radius.large,
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0,
       backgroundColor: colors.card,
-      marginBottom: 16,
+    },
+    stamp: {
+      position: "absolute",
+      top: 14,
+      right: 14,
     },
     checkRipple: {
       position: "absolute",
