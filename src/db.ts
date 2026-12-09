@@ -1228,7 +1228,12 @@ export async function getLastRestockAmounts(db: SQLiteDatabase): Promise<Record<
 
 // Undo a restock (the quick +1 case on Low stock): stock back down and the
 // restocks row gone. The puhunan isn't touched (a quick restock never changes it).
-export async function undoRestock(db: SQLiteDatabase, restockId: number) {
+// `oldCost?` is optional: pass it only when that restock ALSO changed the
+// puhunan (the product screen's "Puhunan per piece" box). Then the undo puts
+// the old puhunan back and removes the price_changes row the restock wrote.
+// Left out (undefined) = the restock didn't touch the puhunan.
+// `number | null` because a product can have no puhunan at all (null).
+export async function undoRestock(db: SQLiteDatabase, restockId: number, oldCost?: number | null) {
   await runInTransaction(db, async () => {
     const row = await db.getFirstAsync<{ product_id: number; quantity: number }>(
       "SELECT product_id, quantity FROM restocks WHERE id = ?",
@@ -1241,6 +1246,15 @@ export async function undoRestock(db: SQLiteDatabase, restockId: number) {
     // go below 0 (+1 restock, sell it, then Undo would have made it -1)
     await db.runAsync("UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?", row.quantity, row.product_id);
     await db.runAsync("DELETE FROM restocks WHERE id = ?", restockId);
+    if (oldCost !== undefined) {
+      // The newest "restock" price change of this product is the one this
+      // restock wrote (restock() only writes one when the puhunan changed)
+      await db.runAsync(
+        "DELETE FROM price_changes WHERE id = (SELECT id FROM price_changes WHERE product_id = ? AND source = 'restock' ORDER BY id DESC LIMIT 1)",
+        row.product_id
+      );
+      await db.runAsync("UPDATE products SET cost = ? WHERE id = ?", oldCost, row.product_id);
+    }
   });
 }
 

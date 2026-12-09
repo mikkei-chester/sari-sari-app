@@ -80,6 +80,14 @@ moment. A could show the old history once as a bonus later, but it isn't needed.
   and Simple mode is off (same rule as the puhunan line). The sheet: one row per change, "Dec 10, 2026 · Edit",
   then "Price ₱18 → ₱20" and/or "Puhunan ₱14 → ₱15" (a missing puhunan says "none").
 
+## Built in step 3 (2026-12-10, option A picked by Mikkei; phone-tested in Expo Go, all good)
+- Decision at the start: the **product screen's** Restock sheet gets an optional "Puhunan per piece" box (filled
+  with today's puhunan). Home's many-product restock and Low stock stay without one, so gap 1 (one summary) is
+  not needed yet; it comes back if they ever get a puhunan box.
+- `ProductPicker` `askCost`; product screen passes the new puhunan to `restock(...)`; `costNudgeFor` picks the words.
+- Gap 3 is real now: Undo of that restock puts the old puhunan back and deletes its `price_changes` row
+  (`undoRestock(db, id, oldCost)`).
+
 ## Done when (direction B; each step is one session, testable on the phone)
 - [x] Step 1 (phone-tested in Expo Go 2026-11-19, all 7 checks OK; TEMP line removed): `price_changes` table + migration; `updateProduct`, `restock`, `askPrice` write a row when
   the price or puhunan changed (down too, gap 5); undo removes the row (gap 3); backup / restore and delete
@@ -87,7 +95,7 @@ moment. A could show the old history once as a bonus later, but it isn't needed.
   temporary count on the product screen, removed after).
 - [x] Step 2 (phone-tested in Expo Go 2026-12-10, all good): "Price changes ›" sheet on the product screen (hidden when there are none). Phone: the two
   changes from step 1 show, newest first, with dates.
-- [ ] Step 3: the nudge after a restock with a higher puhunan (+ the red "you'd lose" line), "Change the
+- [x] Step 3 (phone-tested in Expo Go 2026-12-10, all good; Home's many-product summary not needed, see above): the nudge after a restock with a higher puhunan (+ the red "you'd lose" line), "Change the
   price ›" opens the price sheet. Phone: restock ₱14 → ₱15 on a ₱18 item → nudge; ₱18 → ₱19 → red line;
   ₱15 → ₱14 → no nudge. Home's many-product restock with 2 rises → one summary, not 2 nudges (gap 1).
 - [ ] Step 4: Done shopping offers to update changed puhunan (gap 2). Phone: type a higher price on a list

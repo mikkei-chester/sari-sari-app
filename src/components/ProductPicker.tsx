@@ -7,6 +7,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import Icon from "@/components/Icon";
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
+import Input from "@/components/Input";
 import SarrySays from "@/components/SarrySays";
 import ExpiryChooser from "@/components/ExpiryChooser";
 import KeyboardSafe from "@/components/KeyboardSafe";
@@ -14,7 +15,7 @@ import RepeatPressable from "@/components/RepeatPressable";
 import { getAllProducts, getLastRestockAmounts, getSetting, Product, setSetting } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { packWord, RestockPreset } from "@/packs";
-import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { productMatches } from "@/search";
 import { useQuickClose } from "@/useQuickClose";
@@ -33,7 +34,11 @@ type ProductPickerProps = {
   onCancel: () => void;
   // expiresOn = the expiry date picked for this delivery ("2026-12-20"), or
   // null for "No date". Screens that don't ask for it can leave it out.
-  onConfirm: (items: PickedItem[], expiresOn: string | null) => void;
+  // newCost = the new puhunan per piece typed in the "Puhunan per piece" box
+  // (askCost only). The "?" makes it optional: it is undefined when the box
+  // wasn't shown or the puhunan stayed the same. Screens that don't need it
+  // can leave the third parameter out of their function.
+  onConfirm: (items: PickedItem[], expiresOn: string | null, newCost?: number) => void;
   // "sell" (default): can't pick more than the stock, sold-out items can't be picked.
   // "restock": no limit, loose items are hidden (they have no stock to add to).
   mode?: "sell" | "restock";
@@ -48,6 +53,9 @@ type ProductPickerProps = {
   // search and no draft, and the "Expires" box right under it (so the date
   // clearly belongs to that product)
   oneProduct?: boolean;
+  // With oneProduct: a "Puhunan per piece" box, filled in with today's puhunan,
+  // for when the supplier's price changed with this delivery
+  askCost?: boolean;
 };
 
 // Restocking a big delivery takes a while. The counts are kept here while
@@ -81,6 +89,9 @@ export default function ProductPicker(props: ProductPickerProps) {
   const [lastAmounts, setLastAmounts] = useState<Record<number, number>>({});
   // Restock with askExpiry: the delivery's expiry date, null = No date
   const [expiresOn, setExpiresOn] = useState<string | null>(null);
+  // askCost: what's typed in the puhunan box, and a wrong value's message
+  const [costText, setCostText] = useState("");
+  const [costBad, setCostBad] = useState<{ message: string; count: number } | null>(null);
   // Restocking: false until an old draft was checked, so the fresh (empty)
   // counts aren't written over it first
   const draftReadyRef = useRef(false);
@@ -92,6 +103,8 @@ export default function ProductPicker(props: ProductPickerProps) {
     }
     setSearch("");
     setExpiresOn(null); // every restock starts on "No date"
+    setCostText("");
+    setCostBad(null);
     // Start with the preselected products (or nothing)
     const startQuantities: Record<number, number> = {};
     const startByPack: Record<number, boolean> = {};
@@ -108,7 +121,17 @@ export default function ProductPicker(props: ProductPickerProps) {
     }
     async function load() {
       try {
-        setProducts(await getAllProducts(db));
+        const loaded = await getAllProducts(db);
+        setProducts(loaded);
+        // The puhunan box starts with the product's puhunan today
+        // (empty when it has none yet)
+        if (props.askCost && props.oneProduct) {
+          const presetIds = (props.preselect ?? []).map((preset) => preset.productId);
+          const product = loaded.find((p) => presetIds.includes(p.id));
+          if (product !== undefined && product.cost !== null) {
+            setCostText(String(product.cost));
+          }
+        }
         if (props.mode === "restock") {
           setLastAmounts(await getLastRestockAmounts(db));
         }
@@ -314,6 +337,49 @@ export default function ProductPicker(props: ProductPickerProps) {
       </View>
     ) : null;
 
+  // One product with askCost: the puhunan per piece for this delivery
+  const costBox =
+    isRestock && props.oneProduct && props.askCost ? (
+      <View style={styles.costUnder}>
+        <Input
+          label={t("product.restockCostLabel")}
+          prefix="₱"
+          placeholder="0.00"
+          keyboardType="decimal-pad"
+          value={costText}
+          onChangeText={(text) => {
+            setCostText(text);
+            setCostBad(null);
+          }}
+          shake={costBad !== null ? costBad.count : 0}
+          error={costBad !== null ? costBad.message : null}
+        />
+        <Text style={styles.expiryNote}>{t("product.restockCostNote")}</Text>
+      </View>
+    ) : null;
+
+  // The new puhunan to save: a number, undefined (keep it), or null when
+  // the typed text isn't a price (the box shakes and nothing is saved)
+  function readNewCost(): number | undefined | null {
+    if (!props.askCost || picked.length !== 1) {
+      return undefined;
+    }
+    const text = costText.trim();
+    if (text === "") {
+      return undefined; // empty box: keep the puhunan as it is
+    }
+    const typed = parsePeso(text);
+    if (Number.isNaN(typed) || typed <= 0) {
+      setCostBad((before) => ({ message: t("product.restockCostBad"), count: before === null ? 1 : before.count + 1 }));
+      return null;
+    }
+    const before = picked[0].product.cost;
+    if (before !== null && Math.abs(before - typed) < 0.005) {
+      return undefined; // the same as before: nothing changed
+    }
+    return typed;
+  }
+
   return (
     <Modal visible={popupShown} animationType="none" onRequestClose={close}>
       {/* KeyboardSafe: while searching, the list gets shorter so the
@@ -351,7 +417,15 @@ export default function ProductPicker(props: ProductPickerProps) {
           keyExtractor={(item) => item.id.toString()}
           keyboardShouldPersistTaps="handled"
           // One product: its Expires card right under it
-          ListFooterComponent={props.oneProduct ? expiryBox : null}
+          // One product: its Expires card and the puhunan box right under it
+          ListFooterComponent={
+            props.oneProduct ? (
+              <>
+                {expiryBox}
+                {costBox}
+              </>
+            ) : null
+          }
           ListEmptyComponent={<EmptyState icon="search-outline" title={t("empty.noMatchTitle")} message={t("empty.pickerMessage")} />}
           renderItem={({ item }) => {
             const quantity = quantityOf(item);
@@ -493,10 +567,14 @@ export default function ProductPicker(props: ProductPickerProps) {
             disabled={picked.length === 0}
             style={styles.flex1}
             onPress={() => {
+              const newCost = readNewCost();
+              if (newCost === null) {
+                return; // a wrong puhunan: the box shakes, the picker stays open
+              }
               if (isRestock && !props.oneProduct) {
                 clearDraft();
               }
-              props.onConfirm(picked, isRestock && props.askExpiry ? expiresOn : null);
+              props.onConfirm(picked, isRestock && props.askExpiry ? expiresOn : null, newCost);
             }}
           />
         </View>
@@ -662,6 +740,10 @@ function makeStyles({ colors, font }: Theme) {
     // One product's restock: the Expires line right under the product
     expiryUnder: {
       marginTop: 2,
+      gap: 4,
+    },
+    costUnder: {
+      marginTop: 12,
       gap: 4,
     },
     expiryNote: {

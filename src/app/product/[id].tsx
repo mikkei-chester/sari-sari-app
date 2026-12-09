@@ -42,6 +42,7 @@ import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import RepeatPressable from "@/components/RepeatPressable";
+import SarrySays from "@/components/SarrySays";
 import { categoryIcon } from "@/categoryIcon";
 import { keyTap } from "@/feedback";
 import { packBreakdown, packWord, RestockPreset, suggestRestock } from "@/packs";
@@ -111,6 +112,9 @@ export default function ProductDetailScreen() {
   const [countBad, setCountBad] = useState<{ message: string; count: number } | null>(null);
   // Restock: the picker, with this product already picked
   const [restockPreset, setRestockPreset] = useState<RestockPreset[] | null>(null);
+  // After a restock that raised the puhunan: Sarry's nudge (null = hidden).
+  // loss = true when the puhunan is at or above the selling price (red words)
+  const [costNudge, setCostNudge] = useState<{ text: string; loss: boolean } | null>(null);
 
   async function loadProduct() {
     try {
@@ -350,27 +354,67 @@ export default function ProductDetailScreen() {
 
   // Restock this product: the picker opens with it picked (suggested amount)
   // expiresOn = the date from the picker's "Expires" row, or null (No date)
-  async function handleRestockPicked(items: PickedItem[], expiresOn: string | null) {
+  // newCost = the new puhunan per piece, or undefined when it stayed the same
+  async function handleRestockPicked(items: PickedItem[], expiresOn: string | null, newCost?: number) {
     setRestockPreset(null);
+    if (product === null) {
+      return;
+    }
+    // Remember the puhunan BEFORE the restock: Undo puts it back, and the
+    // nudge compares the new one with it
+    const oldCost = product.cost;
     try {
       const restockIds: number[] = [];
       let pieces = 0;
       for (const item of items) {
-        // quantity is in pieces; undefined = the puhunan stays the same
-        restockIds.push(await restock(db, item.product.id, item.quantity, undefined, expiresOn));
+        // quantity is in pieces; the new puhunan only for this product
+        const itemCost = item.product.id === id ? newCost : undefined;
+        restockIds.push(await restock(db, item.product.id, item.quantity, itemCost, expiresOn));
         pieces = pieces + item.quantity;
       }
       await loadProduct();
       // Say it worked, with UNDO (before, only the number changed)
       showUndo(t("home.addedToStockMessage", { pieces: pieces, count: items.length }), async () => {
         for (const restockId of restockIds) {
-          await undoRestock(db, restockId);
+          // Only when the puhunan changed: also put the old one back
+          await undoRestock(db, restockId, newCost !== undefined ? oldCost : undefined);
         }
+        setCostNudge(null);
         await loadProduct();
       });
+      if (newCost !== undefined) {
+        setCostNudge(costNudgeFor(oldCost, newCost, product.price));
+      }
     } catch (error) {
       sarryAlert(t("home.couldntRestock"), String(error));
     }
+  }
+
+  // Sarry's words after the puhunan changed at a restock, or null when
+  // there's nothing to say (it went down, and the tubo is still fine)
+  function costNudgeFor(oldCost: number | null, newCost: number, price: number): { text: string; loss: boolean } | null {
+    const hasPrice = price > 0; // price 0 = "Price later", nothing to compare
+    // At or above the selling price: every sale loses money (red)
+    if (hasPrice && newCost > price + 0.005) {
+      return {
+        text: t("product.costUpLoss", { cost: formatPeso(newCost), price: formatPeso(price), loss: formatPeso(newCost - price) }),
+        loss: true,
+      };
+    }
+    if (hasPrice && Math.abs(newCost - price) < 0.005) {
+      return { text: t("product.costUpEven", { cost: formatPeso(newCost) }), loss: true };
+    }
+    // Went up (from a known puhunan): say by how much, and the tubo left
+    if (oldCost !== null && newCost > oldCost) {
+      if (!hasPrice) {
+        return { text: t("product.costUpNoPrice", { from: formatPeso(oldCost), to: formatPeso(newCost) }), loss: false };
+      }
+      return {
+        text: t("product.costUpText", { from: formatPeso(oldCost), to: formatPeso(newCost), tubo: formatPeso(price - newCost) }),
+        loss: false,
+      };
+    }
+    return null; // went down, or the first puhunan: nothing to fix
   }
 
   // Remove = hide it (past sales are kept). No "sure?": the toast's UNDO
@@ -771,10 +815,35 @@ export default function ProductDetailScreen() {
           ))}
         </Sheet>
 
+        {/* After a restock that raised the puhunan: change the price now? */}
+        <Sheet visible={costNudge !== null} title={t("product.costUpTitle")} onClose={() => setCostNudge(null)}>
+          {costNudge !== null ? (
+            <View style={styles.nudgeBody}>
+              <SarrySays
+                pose={costNudge.loss ? "worried" : "thinking"}
+                kind={costNudge.loss ? "worried" : "talk"}
+                size={52}
+                text={costNudge.text}
+              />
+              <Button
+                title={t("product.changePrice")}
+                color={costNudge.loss ? "red" : "green"}
+                onPress={() => {
+                  setCostNudge(null);
+                  // The Edit screen has the price box (PIN first, like the pencil)
+                  askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }));
+                }}
+              />
+              <Button title={t("product.keepPrice")} color="grey" outline onPress={() => setCostNudge(null)} />
+            </View>
+          ) : null}
+        </Sheet>
+
         <ProductPicker
           visible={restockPreset !== null}
           mode="restock"
           askExpiry
+          askCost
           oneProduct
           preselect={restockPreset ?? undefined}
           title={t("product.restockOneTitle", { name: product.name })}
@@ -872,6 +941,10 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.green,
       textAlign: "center",
+    },
+    nudgeBody: {
+      gap: 10,
+      paddingBottom: 4,
     },
     changeRow: {
       paddingVertical: 10,
