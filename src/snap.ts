@@ -18,6 +18,7 @@ import { decode, encode } from "jpeg-js";
 import type { TfliteModel } from "react-native-fast-tflite";
 
 import {
+  addNothingPhoto,
   addSnapPhoto,
   deleteSnapPhoto,
   getAllSnapTrust,
@@ -477,9 +478,27 @@ const REARM_MS = 1000;
 // spread = how different the pixels are (about 0 = a blank, one-color frame).
 // Both should change when the camera points somewhere else.
 export function frameInfo(look: CameraLook): string {
+  const numbers = frameLight(look);
+  if (numbers === null) {
+    return "photo";
+  }
+  return "light " + Math.round(numbers.light) + " · spread " + Math.round(numbers.spread);
+}
+
+// How bright the box is (light: 0 = black, 255 = white) and how much it
+// changes from spot to spot (spread: low = a plain counter, high = lots of
+// things or strong patterns). null = this look has no pixels.
+export type FrameLight = { light: number; spread: number };
+
+// First guesses for the Snap check-up's warnings (tune them with real
+// readouts: Settings → Snap → Show Snap details shows "light · spread")
+export const DARK_LIGHT = 60; // below this the box is too dark
+export const BUSY_SPREAD = 70; // above this an "empty" counter is busy
+
+export function frameLight(look: CameraLook): FrameLight | null {
   const pixels = look.main.pixels;
   if (pixels === undefined) {
-    return "photo";
+    return null;
   }
   let sum = 0;
   let sumOfSquares = 0;
@@ -493,7 +512,7 @@ export function frameInfo(look: CameraLook): string {
   }
   const mean = sum / count;
   const spread = Math.sqrt(Math.max(0, sumOfSquares / count - mean * mean));
-  return "light " + Math.round(mean) + " · spread " + Math.round(spread);
+  return { light: mean, spread: spread };
 }
 
 // The Snap pill on the live camera: the 3 choices for one frame
@@ -1385,6 +1404,9 @@ const NOTHING_ID = 0;
 // usually sits in front of the camera. The screens use it too, to say how
 // many are still needed.
 export const MIN_NOTHING_PHOTOS = 2;
+// At most this many "Not an item" photos (more = slower Snap, little gain).
+// NothingPhotosCard and the Snap check-up both stop adding there.
+export const NOTHING_MAX = 8;
 
 // The Snap choices: the best 3 products, and how sure Sarry is.
 // The choices are in order of score + bonus (the usual item at this hour
@@ -2073,6 +2095,16 @@ export class SnapPhotoGuide {
   private previous: Float32Array | null = null; // the frame before this one
   private stillSince = 0; // when the item started being held still (0 = not still)
   private taken: Float32Array[] = []; // the photos taken in this session
+  // true = wait for the view to change first (an item has to come in).
+  // false = the view as it is now is what we want (the check-up's empty
+  // counter), so a sharp, still view is enough.
+  private waitForChange: boolean;
+
+  // `waitForChange = true` is a default value: `new SnapPhotoGuide()` works
+  // like before, `new SnapPhotoGuide(false)` skips the wait
+  constructor(waitForChange = true) {
+    this.waitForChange = waitForChange;
+  }
 
   // One frame → what to do. `look` is kept, so the screen can save it.
   async check(frame: LiveFrame): Promise<{ status: CaptureStatus; look: CameraLook }> {
@@ -2094,7 +2126,7 @@ export class SnapPhotoGuide {
       return { status: "blurry", look: look };
     }
     // Before the first photo: wait until the view changed (the item came)
-    if (this.taken.length === 0 && similarity(now, this.start) >= CHANGED) {
+    if (this.waitForChange && this.taken.length === 0 && similarity(now, this.start) >= CHANGED) {
       this.stillSince = 0;
       return { status: "empty", look: look };
     }
@@ -2166,6 +2198,41 @@ export async function addCapturedPhoto(db: SQLiteDatabase, productId: number, ph
   await setSnapEmbedding(db, photoId, embeddingToBytes(photo.embedding));
   embeddingCache.set(photoId, photo.embedding);
   snapLibraryChanged();
+}
+
+// The Snap check-up: save a live frame as a "Not an item" photo (the empty
+// counter, a hand), with its numbers at once, like addCapturedPhoto above
+export async function addCapturedNothingPhoto(db: SQLiteDatabase, photo: CapturedPhoto) {
+  const photoId = await addNothingPhoto(db, photo.file);
+  await setNothingEmbedding(db, photoId, embeddingToBytes(photo.embedding));
+  nothingCache.set(photoId, photo.embedding);
+  snapLibraryChanged();
+}
+
+// The guided check-up's score, kept in settings ("snap_checkup_last") so
+// the next check-up can say "Last time: 7 of 10". It's the baseline for
+// later changes (lighting correction, each item's own sure line).
+export type SnapCheckupScore = {
+  date: string; // "2026-12-10" (local day)
+  right: number; // items Snap named right and sure
+  total: number; // items checked (skipped ones don't count)
+  ignored: boolean | null; // the "something you don't sell" test: null = skipped
+};
+
+export async function loadCheckupScore(db: SQLiteDatabase): Promise<SnapCheckupScore | null> {
+  const saved = await getSetting(db, "snap_checkup_last");
+  if (saved === null) {
+    return null;
+  }
+  try {
+    return JSON.parse(saved) as SnapCheckupScore;
+  } catch {
+    return null; // unreadable: as if there was none
+  }
+}
+
+export async function saveCheckupScore(db: SQLiteDatabase, score: SnapCheckupScore) {
+  await setSetting(db, "snap_checkup_last", JSON.stringify(score));
 }
 
 // ─── Photo coach (Snap step 3) ───────────────────────────────────────

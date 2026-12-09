@@ -1,15 +1,16 @@
 import { useSQLiteContext } from "expo-sqlite";
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import { getAllProducts, getSnapPhotoCounts } from "@/db";
-import { adviseSnapPhotos } from "@/snap";
+import { adviseSnapPhotos, loadCheckupScore, SnapCheckupScore } from "@/snap";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { shortDate } from "@/utang";
 
 // What the check-up found for one item.
 // The `|` means "one of these": a row is good, OR mixed up with another
@@ -44,6 +45,17 @@ export default function SnapCheckupCard(props: { style?: StyleProp<ViewStyle> })
   const [checking, setChecking] = useState(false);
   const [done, setDone] = useState(0);
   const [total, setTotal] = useState(0);
+  // The last guided check-up's score (null = never run)
+  const [lastScore, setLastScore] = useState<SnapCheckupScore | null>(null);
+
+  // Read it each time Settings → Snap shows, so it's fresh after a check-up
+  useFocusEffect(
+    useCallback(() => {
+      loadCheckupScore(db)
+        .then(setLastScore)
+        .catch((error) => console.log("Couldn't load the Snap check-up score:", error));
+    }, [])
+  );
 
   async function runCheckup() {
     setChecking(true);
@@ -115,6 +127,35 @@ export default function SnapCheckupCard(props: { style?: StyleProp<ViewStyle> })
       <Text style={styles.title}>{t("snapCheckup.title")}</Text>
       <Text style={styles.small}>{t("snapCheckup.hint")}</Text>
 
+      {/* Part 2: the guided check-up at the counter, with a score */}
+      <View style={styles.guided}>
+        <Text style={styles.small}>{t("snapCheckup.guidedHint")}</Text>
+        {lastScore !== null ? (
+          <>
+            <Text style={styles.lastScore}>
+              {t("snapCheckup.lastTime", {
+                date: shortDate(lastScore.date),
+                right: lastScore.right,
+                total: lastScore.total,
+              })}
+            </Text>
+            {lastScore.ignored === null ? null : (
+              <Text style={[styles.small, { color: lastScore.ignored ? colors.green : colors.red }]}>
+                {lastScore.ignored ? t("snapCheckup.lastIgnored") : t("snapCheckup.lastNotIgnored")}
+              </Text>
+            )}
+          </>
+        ) : null}
+        <View style={styles.buttonRow}>
+          <Button
+            title={t("snapCheckup.guided")}
+            color="green"
+            size="small"
+            onPress={() => router.push("/snap-checkup")}
+          />
+        </View>
+      </View>
+
       {checking ? (
         <Text style={styles.progress}>{t("snapCheckup.checking", { done: done, total: total })}</Text>
       ) : (
@@ -122,7 +163,7 @@ export default function SnapCheckupCard(props: { style?: StyleProp<ViewStyle> })
           <Button
             title={rows === null ? t("snapCheckup.run") : t("snapCheckup.runAgain")}
             color="green"
-            outline={rows !== null}
+            outline={true}
             size="small"
             onPress={runCheckup}
           />
@@ -178,6 +219,18 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.bodySemibold,
       color: colors.text,
       marginTop: 12,
+    },
+    guided: {
+      marginTop: 12,
+      paddingTop: 12,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    lastScore: {
+      fontSize: font(14),
+      fontFamily: fonts.bodySemibold,
+      color: colors.text,
+      marginTop: 6,
     },
     buttonRow: {
       flexDirection: "row",
