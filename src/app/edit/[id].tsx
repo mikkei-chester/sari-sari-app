@@ -67,7 +67,7 @@ export default function EditProductScreen() {
   if (product === null) {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="alert-circle-outline" title="Product not found." />
+        <EmptyState icon="alert-circle-outline" title={t("product.notFound")} />
       </View>
     );
   }

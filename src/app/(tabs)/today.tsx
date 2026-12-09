@@ -606,10 +606,10 @@ export default function TodayScreen() {
             <Text style={closing === null ? styles.closeHint : closing.difference < 0 ? styles.closeShort : styles.closeOk}>
               {closing !== null ? closingText : t("report.notClosed")}
             </Text>
-            <Text style={styles.link}>History ›</Text>
+            <Text style={styles.link}>{t("report.history")} ›</Text>
           </Pressable>
           <Button
-            title={closing !== null ? "Close again" : "Close the day"}
+            title={closing !== null ? t("report.closeAgain") : t("report.closeDay")}
             cartoon="close-day"
             color="orange"
             outline={closing !== null} // already closed: a calm outline, not a loud button
@@ -633,7 +633,7 @@ export default function TodayScreen() {
       {/* A short warning, only when profit is missing some sales */}
       {totals.pesosWithoutCost > 0 ? (
         <Text style={styles.warning}>
-          {formatPeso(totals.pesosWithoutCost)} of sales have no puhunan, so they're not in the tubo.
+          {t("report.noPuhunanWarning", { amount: formatPeso(totals.pesosWithoutCost) })}
         </Text>
       ) : null}
 
@@ -644,7 +644,7 @@ export default function TodayScreen() {
         accessibilityRole="button"
         accessibilityState={{ expanded: showDetails }}
       >
-        <Text style={styles.detailsToggleText}>{showDetails ? "Hide details" : "Show details"}</Text>
+        <Text style={styles.detailsToggleText}>{showDetails ? t("report.hideDetails") : t("report.showDetails")}</Text>
         <Chevron open={showDetails} size={18} color={colors.green} />
       </Pressable>
       {showDetails ? (
@@ -665,7 +665,7 @@ export default function TodayScreen() {
               sign={totals.serviceDrawer >= 0 ? "+" : "−"}
             />
           ) : null}
-          <Line label={isToday ? "In the drawer" : "Cash in"} amount={totals.cashExpected} total />
+          <Line label={isToday ? t("report.inDrawer") : t("report.cashIn")} amount={totals.cashExpected} total />
           <SukliNotes summary={sukli} />
 
           <Text style={[styles.detailsTitle, styles.gapTop]}>{t("reportDetails.tubo")}</Text>
@@ -674,10 +674,10 @@ export default function TodayScreen() {
           <Line label={t("reportDetails.expensesAll")} amount={totals.expenses} sign="−" />
           <Line label={t("reportDetails.netTubo")} amount={totals.netProfit} total />
           <Pressable onPress={() => router.push("/expenses")} accessibilityRole="link">
-            <Text style={[styles.link, styles.gapTop]}>Expenses ›</Text>
+            <Text style={[styles.link, styles.gapTop]}>{t("report.expenses")} ›</Text>
           </Pressable>
           <Pressable onPress={() => router.push("/transactions")} accessibilityRole="link">
-            <Text style={[styles.link, styles.gapTop]}>All transactions ›</Text>
+            <Text style={[styles.link, styles.gapTop]}>{t("report.transactions")} ›</Text>
           </Pressable>
         </View>
       ) : null}

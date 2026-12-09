@@ -501,7 +501,7 @@ export const en = {
     monthlyPdf: "For the owner's own use. Not books of accounts or a tax record.",
     aboutTitle: "About Sarry",
     about:
-      "Sarry is a list and stock tool for your store. It is not a BIR-registered POS and it does not issue official receipts or invoices. If your store is registered with the BIR, you still issue your own BIR invoices and keep your own books of accounts. Sarry does not give tax advice.",
+      "Sarry is a list and stock tool for your store. It is not a BIR-accredited POS or CAS (computerized accounting system), and it does not issue official receipts or invoices. If your store is registered with the BIR, you still issue your own BIR invoices and keep your own books of accounts. Sarry does not give tax advice.",
     aboutData:
       "All your data stays on this phone: back it up often. Sarry is not connected to GCash, Maya or any bank or telco. It only records what you type.",
   },
@@ -1299,6 +1299,13 @@ export const en = {
     closedOver: "{{amount}} over",
     closedLine: "Closed {{time}} · {{result}}",
     notClosed: "Not closed yet",
+    history: "History",
+    closeDay: "Close the day",
+    closeAgain: "Close again",
+    showDetails: "Show details",
+    hideDetails: "Hide details",
+    inDrawer: "In the drawer",
+    noPuhunanWarning: "{{amount}} of sales have no puhunan, so they're not in the tubo.",
     addPuhunan: "Add puhunan to see tubo",
     today: "Today",
     week: "7 days",
@@ -1344,7 +1351,7 @@ export const en = {
 
   receipts: {
     receipt: "Sales record",
-    total: "TOTAL",
+    total: "Total",
     paidBy: "Paid by",
     utangOf: "On {{name}}'s utang",
     cash: "Cash",
@@ -1377,7 +1384,7 @@ export const en = {
     items: "{{count}} items",
     items_one: "1 item",
     noPrice: "{{count}} without a price",
-    total: "TOTAL",
+    total: "Total",
     share: "Share",
     shareTitle: "Bought on {{date}}",
     empty: "No trips yet",
@@ -1885,7 +1892,7 @@ export const en = {
     amount: "Amount",
     saveUtang: "Save utang",
     scanToPay: "Scan to pay · {{wallet}}",
-    qrHint: "After they pay, type the reference number from their receipt.",
+    qrHint: "After they pay, type the reference number from their GCash or Maya screen.",
     whatDidTake: "What did {{name}} take?",
     putOnUtang: "Put on utang",
     notFound: "Customer not found",
@@ -2262,6 +2269,8 @@ export const en = {
     slow: "Slow movers",
     afterWeek: "Shows up after a week of sales.",
     allSell: "Everything sells.",
+    soldCount: "{{count}} sold",
+    leftCount: "{{count}} left",
   },
   transactionsScreen: {
     all: "All",

@@ -17,6 +17,12 @@ Step 0 of [[Sarry Going Public Plan 2026-11-17]] (section 4). Decision: [[Sales 
 - `en.ts`: Receipts → Sales records everywhere, "Bayad received" → "Bayad noted", "Share statement" → "Share utang summary", tour texts, GCash helper "marked as paid", store name hint; new group `disclaimer`. One error message in `db.ts` too.
 - Tagalog / Bisaya versions of the lines: only in the plan note (the app's `tl.ts` / `ceb.ts` are still empty).
 
+## Leftovers (2026-12-10, checked in Expo Go)
+- About text: "not a BIR-accredited POS or CAS (computerized accounting system)".
+- "TOTAL" → "Total" on Sales records and shopping trips.
+- GCash QR hint no longer says "receipt".
+- Insights, Report and Edit hardcoded words moved into `en.ts` (row 17 in [[Conversations]]).
+
 ## Done when
 - [x] Built, `npx tsc` clean
 - [x] Phone: sell → Done → sheet shows "Record no." + the line; Share → text ends with the line

@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-10
-last_commit: Snap guided check-up with a score (NOT phone-tested), branch feature/1.9
+last_commit: Row 17 BIR wording leftovers (Expo Go OK), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 

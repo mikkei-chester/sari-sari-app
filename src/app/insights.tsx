@@ -399,7 +399,7 @@ export default function InsightsScreen() {
               <Text style={styles.rowName} numberOfLines={1}>
                 {item.name}
               </Text>
-              <Text style={styles.small}>{item.pieces} sold</Text>
+              <Text style={styles.small}>{t("insightsScreen.soldCount", { count: item.pieces })}</Text>
               <Text style={styles.order}>{formatPeso(item.tubo)}</Text>
               <Icon name="chevron-right" size={18} color={colors.textMuted} />
             </Pressable>
@@ -429,7 +429,7 @@ export default function InsightsScreen() {
               <Text style={styles.rowName} numberOfLines={1}>
                 {item.name}
               </Text>
-              <Text style={styles.small}>{item.stock} left</Text>
+              <Text style={styles.small}>{t("insightsScreen.leftCount", { count: item.stock })}</Text>
               <Text style={styles.order}>{formatPeso(item.tiedUp)}</Text>
               <Icon name="chevron-right" size={18} color={colors.textMuted} />
             </Pressable>
