@@ -1,5 +1,5 @@
 ---
-status: doing
+status: done
 spec: agreed
 version: later
 group: Later
@@ -88,6 +88,14 @@ moment. A could show the old history once as a bonus later, but it isn't needed.
 - Gap 3 is real now: Undo of that restock puts the old puhunan back and deletes its `price_changes` row
   (`undoRestock(db, id, oldCost)`).
 
+## Built in step 4 (2026-12-10; phone-tested in Expo Go, all good)
+- Correction: the puhunan was overwritten at **"Stock what I bought"** (`handleStockBought` → `restockBoughtShopping`),
+  not at "Done shopping" (that one only saves the trip).
+- `getShoppingCostChanges(db)` (reads only) → if any bought product's typed price ≠ its puhunan, Sarry asks
+  "Puhunan changed on N items" with up to 5 lines ("Kape: ₱14.00 → ₱15.00 (tubo ₱3.00)", or "you'd lose")
+  → **Keep old puhunan** (stock only) / **Update** (`restockBoughtShopping(db, true)`). No change = no question.
+- These Price changes rows say "Restock" (written by `restock()`); a separate "Shopping" word was skipped.
+
 ## Done when (direction B; each step is one session, testable on the phone)
 - [x] Step 1 (phone-tested in Expo Go 2026-11-19, all 7 checks OK; TEMP line removed): `price_changes` table + migration; `updateProduct`, `restock`, `askPrice` write a row when
   the price or puhunan changed (down too, gap 5); undo removes the row (gap 3); backup / restore and delete
@@ -98,7 +106,7 @@ moment. A could show the old history once as a bonus later, but it isn't needed.
 - [x] Step 3 (phone-tested in Expo Go 2026-12-10, all good; Home's many-product summary not needed, see above): the nudge after a restock with a higher puhunan (+ the red "you'd lose" line), "Change the
   price ›" opens the price sheet. Phone: restock ₱14 → ₱15 on a ₱18 item → nudge; ₱18 → ₱19 → red line;
   ₱15 → ₱14 → no nudge. Home's many-product restock with 2 rises → one summary, not 2 nudges (gap 1).
-- [ ] Step 4: Done shopping offers to update changed puhunan (gap 2). Phone: type a higher price on a list
+- [x] Step 4 (phone-tested in Expo Go 2026-12-10, all good; it's "Stock what I bought", see above): Done shopping offers to update changed puhunan (gap 2). Phone: type a higher price on a list
   row → Done shopping → "Update?" → Yes → the product's puhunan and its Price changes sheet show it.
 - [x] Decided: B (2026-11-18)
 

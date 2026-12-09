@@ -3200,13 +3200,42 @@ export async function getWalletBalances(db: SQLiteDatabase): Promise<Record<stri
   return result;
 }
 
-export async function restockBoughtShopping(db: SQLiteDatabase): Promise<number> {
+// One bought item whose price on the list is not its puhunan now
+export type ShoppingCostChange = {
+  name: string;
+  oldCost: number | null; // the product's puhunan now (null = none yet)
+  newCost: number; // the price each typed on the list
+  price: number; // the selling price (0 = no price yet)
+};
+
+// Before "Stock what I bought": which bought products have a typed price
+// that differs from their puhunan? Only reads, saves nothing, so the screen
+// can ask first.
+export async function getShoppingCostChanges(db: SQLiteDatabase): Promise<ShoppingCostChange[]> {
+  const rows = await db.getAllAsync<{ name: string; cost: number | null; typed: number; price: number }>(
+    `SELECT products.name AS name, products.cost AS cost, shopping_list.price AS typed, products.price AS price
+     FROM shopping_list JOIN products ON products.id = shopping_list.product_id
+     WHERE shopping_list.checked = 1 AND shopping_list.stocked = 0 AND shopping_list.price IS NOT NULL`
+  );
+  const changes: ShoppingCostChange[] = [];
+  for (const row of rows) {
+    if (!sameMoney(row.cost, row.typed)) {
+      changes.push({ name: row.name, oldCost: row.cost, newCost: row.typed, price: row.price });
+    }
+  }
+  return changes;
+}
+
+// Add the bought products to stock. `updateCost`: true = a price typed on
+// the list becomes the new puhunan (the owner said Update); false = only
+// the stock goes up, the puhunan stays as it was.
+export async function restockBoughtShopping(db: SQLiteDatabase, updateCost: boolean): Promise<number> {
   const rows = await db.getAllAsync<{ product_id: number; quantity: number; price: number | null }>(
     `SELECT product_id, quantity, price FROM shopping_list
      WHERE checked = 1 AND stocked = 0 AND product_id IS NOT NULL`
   );
   for (const row of rows) {
-    if (row.price !== null) {
+    if (updateCost && row.price !== null) {
       // A price typed on the list = what we really paid → the new puhunan
       await restock(db, row.product_id, row.quantity, row.price);
     } else {

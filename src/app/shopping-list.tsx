@@ -28,6 +28,8 @@ import {
   getShoppingList,
   setSetting,
   restockBoughtShopping,
+  getShoppingCostChanges,
+  ShoppingCostChange,
   saveShoppingTrip,
   setShoppingByPack,
   setShoppingChecked,
@@ -395,9 +397,56 @@ export default function ShoppingListScreen() {
     });
   }
 
+  // "Stock what I bought": first check whether a typed price would change a
+  // puhunan. If so, ask; nothing is saved until the owner taps a button.
   async function handleStockBought() {
     try {
-      const count = await restockBoughtShopping(db);
+      const changes = await getShoppingCostChanges(db);
+      if (changes.length === 0) {
+        await stockBought(false); // no puhunan changes: stock it at once
+        return;
+      }
+      sarryAlert(
+        t("shopping.costChangedTitle", { count: changes.length }),
+        t("shopping.costChangedMessage", { lines: costChangeLines(changes) }),
+        [
+          // Each button's onPress runs later, when it is tapped
+          { text: t("shopping.costKeep"), style: "cancel", onPress: () => stockBought(false) },
+          { text: t("shopping.costUpdate"), onPress: () => stockBought(true) },
+        ],
+        { cancelable: false }
+      );
+    } catch (error) {
+      sarryError(error);
+    }
+  }
+
+  // One line per changed puhunan (at most 5): "Kape: ₱14.00 → ₱15.00 (tubo ₱3.00)"
+  function costChangeLines(changes: ShoppingCostChange[]): string {
+    const lines: string[] = [];
+    for (const change of changes.slice(0, 5)) {
+      const from = change.oldCost !== null ? formatPeso(change.oldCost) : t("product.costNone");
+      let line = t("shopping.costChangedLine", { name: change.name, from: from, to: formatPeso(change.newCost) });
+      if (change.price > 0) {
+        const tubo = change.price - change.newCost;
+        line =
+          tubo < 0
+            ? t("shopping.costChangedLoss", { line: line, loss: formatPeso(-tubo) })
+            : t("shopping.costChangedTubo", { line: line, tubo: formatPeso(tubo) });
+      }
+      lines.push(line);
+    }
+    if (changes.length > 5) {
+      lines.push(t("shopping.costChangedMore", { count: changes.length - 5 }));
+    }
+    return lines.join("\n");
+  }
+
+  // Add the bought products to stock; updateCost = use the list's prices
+  // as the new puhunan (the owner tapped Update)
+  async function stockBought(updateCost: boolean) {
+    try {
+      const count = await restockBoughtShopping(db, updateCost);
       await load();
       if (newBought.length > 0) {
         // Products are done; now the new things, one at a time

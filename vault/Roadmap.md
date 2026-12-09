@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-10
-last_commit: Price change history step 3 (Expo Go OK), branch feature/1.9
+last_commit: Price change history step 4 (Expo Go OK, feature done), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
@@ -63,7 +63,8 @@ last_commit: Price change history step 3 (Expo Go OK), branch feature/1.9
 **2026-12-10: Price change history step 2 ("Price changes ›" sheet on the product screen) phone-tested in Expo Go, all good. See [[Price change history]].**
 **2026-12-10: Snap guided check-up (needs Sarry Dev), row 17 BIR wording + [[Price change history]] step 2 (both Expo Go OK); 12-08 visual polish (receipt torn edge, BAYAD stamp, sky badge) committed, NOT phone-tested.**
 **2026-12-10 later: [[Price change history]] step 3 built (product screen Restock gets a "Puhunan per piece" box, "Puhunan went up" nudge, Undo restores the puhunan). Phone-tested in Expo Go, all good.**
-**▶ Next: Price change history step 4 (Done shopping asks before changing puhunan). The APK-only checks on the installed 1.9.0 (future builds: EAS only, [[Signing key and updates]]): part 4 of [[Phone test 2026-11-17]], widgets ([[Widgets - the store's day plus the awning]]), fresh-install first run, second-phone restore, sizes into [[Phase 6 - APK Size Trim]] are still waiting for Mikkei.** The older 1.7.0 test pass row is still open in [[Release 1.7.0]] → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
+**2026-12-10 later: [[Price change history]] step 4 built ("Stock what I bought" asks before changing a puhunan). Phone-tested in Expo Go, all good: the feature is done.**
+**▶ Next: [[Conversations]] row 15 Insights cards (rows 12 lock screen and 14 `pushOnce` wait for Mikkei's pick). The APK-only checks on the installed 1.9.0 (future builds: EAS only, [[Signing key and updates]]): part 4 of [[Phone test 2026-11-17]], widgets ([[Widgets - the store's day plus the awning]]), fresh-install first run, second-phone restore, sizes into [[Phase 6 - APK Size Trim]] are still waiting for Mikkei.** The older 1.7.0 test pass row is still open in [[Release 1.7.0]] → see [[Conversations]] (one end goal per conversation, start with `/next <name>`).
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.
 **Pushed to GitHub:** `feature/1.8`, pushed 2026-11-07 at /wrap. Rotate the Stitch API key (pasted in a chat 2026-10-30). `sarry_pics/` is git-ignored (QR, store data): never commit it.
 Open bugs: **[[New widgets missing from the widget picker in Sarry Dev]] (2026-11-15, APK is fine, check the phone: old build kept or launcher cache)**, **[[no protocol assets_models_snapembedder]] (Snap in real builds, needs a new build to confirm)**, [[The screen (tabs) was removed natively]] (needs the steps), dev-only: [[Cannot connect to Expo CLI]], [[ngrok tunnel took too long to connect]], [[Can't perform a React state update on a component that hasn't mounted yet]].
