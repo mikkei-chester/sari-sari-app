@@ -10,10 +10,13 @@ import {
   countStock,
   getAllSnapTrust,
   getLastCount,
+  getPriceChanges,
   getProductById,
   getRestockBatches,
   getSnapPhotos,
   LastCount,
+  PriceChange,
+  PriceChangeSource,
   Product,
   pullOut,
   restock,
@@ -55,6 +58,7 @@ import { waitForSaves } from "@/pendingSave";
 import { expiryStatus, NextExpiry, nextToExpire } from "@/expiry";
 import { promiseDateLabel } from "@/promise";
 import { peekProduct, rememberProduct } from "@/peek";
+import { dayTitle } from "@/dates";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -97,6 +101,10 @@ export default function ProductDetailScreen() {
   const [counting, setCounting] = useState(false);
   // Is the Photos for Snap sheet open?
   const [snapOpen, setSnapOpen] = useState(false);
+  // Price changes, newest first (empty = the "Price changes ›" link is hidden)
+  const [priceChanges, setPriceChanges] = useState<PriceChange[]>([]);
+  // Is the Price changes sheet open?
+  const [changesOpen, setChangesOpen] = useState(false);
   const [countText, setCountText] = useState("");
   // A wrong amount / count: the box shakes and says why (no popup)
   const [amountBad, setAmountBad] = useState<{ message: string; count: number } | null>(null);
@@ -116,6 +124,8 @@ export default function ProductDetailScreen() {
       }
       const count = await getLastCount(db, id);
       setLastCount(count);
+      const changes = await getPriceChanges(db, id);
+      setPriceChanges(changes);
       // Snap: does it have photos, and how many right picks in a row?
       const snapPhotos = await getSnapPhotos(db, id);
       const trust = await getAllSnapTrust(db);
@@ -379,6 +389,22 @@ export default function ProductDetailScreen() {
     }
   }
 
+  // Price changes sheet: where the change came from, in words
+  function sourceWord(source: PriceChangeSource): string {
+    if (source === "edit") {
+      return t("product.changeFromEdit");
+    }
+    if (source === "restock") {
+      return t("product.changeFromRestock");
+    }
+    return t("product.changeFromPriceLater");
+  }
+
+  // A puhunan for the Price changes sheet: null means none was saved
+  function costText(cost: number | null): string {
+    return cost !== null ? formatPeso(cost) : t("product.costNone");
+  }
+
   // Still loading: show nothing yet
   if (!loaded) {
     return null;
@@ -527,6 +553,12 @@ export default function ProductDetailScreen() {
                   : t("product.noCost")}
             </Text>
           )}
+          {/* Price changes: only when there is at least one (hidden in Simple mode, like puhunan) */}
+          {!simpleMode && priceChanges.length > 0 ? (
+            <Pressable onPress={() => setChangesOpen(true)} hitSlop={8} accessibilityRole="button">
+              <Text style={styles.changesLink}>{t("product.priceChanges")}</Text>
+            </Pressable>
+          ) : null}
           {detailsText !== undefined ? <Text style={styles.infoLine}>{detailsText}</Text> : null}
           {snapText !== null ? (
             <Text style={[styles.infoLine, snapStatus !== null && snapStatus.picks >= EARN_PICKS ? { color: colors.green } : null]}>
@@ -717,6 +749,28 @@ export default function ProductDetailScreen() {
           <SnapPhotosCard productId={product.id} />
         </Sheet>
 
+        {/* Price changes: one row per change, newest first */}
+        <Sheet visible={changesOpen} title={t("product.priceChangesTitle")} onClose={() => setChangesOpen(false)}>
+          {priceChanges.map((change) => (
+            <View key={change.id} style={styles.changeRow}>
+              <Text style={styles.changeDate}>
+                {dayTitle(change.changedAt)} · {sourceWord(change.source)}
+              </Text>
+              {/* Only the parts that really changed get a line */}
+              {Math.abs(change.oldPrice - change.newPrice) >= 0.005 ? (
+                <Text style={styles.changeText}>
+                  {t("product.priceChangeLine", { from: formatPeso(change.oldPrice), to: formatPeso(change.newPrice) })}
+                </Text>
+              ) : null}
+              {change.oldCost !== change.newCost ? (
+                <Text style={styles.changeText}>
+                  {t("product.costChangeLine", { from: costText(change.oldCost), to: costText(change.newCost) })}
+                </Text>
+              ) : null}
+            </View>
+          ))}
+        </Sheet>
+
         <ProductPicker
           visible={restockPreset !== null}
           mode="restock"
@@ -811,6 +865,29 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.textSoft,
       textAlign: "center",
+    },
+    changesLink: {
+      marginTop: 4,
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.green,
+      textAlign: "center",
+    },
+    changeRow: {
+      paddingVertical: 10,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    changeDate: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
+    },
+    changeText: {
+      marginTop: 2,
+      fontSize: font(16),
+      fontFamily: fonts.label,
+      color: colors.text,
     },
     infoLine: {
       marginTop: 2,

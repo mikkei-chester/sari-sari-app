@@ -694,6 +694,37 @@ export async function countPriceChanges(db: SQLiteDatabase, productId: number): 
   return row !== null ? row.n : 0;
 }
 
+// One row of the product screen's "Price changes" sheet.
+// `number | null`: the puhunan may be missing (null = no puhunan saved).
+export type PriceChange = {
+  id: number;
+  oldPrice: number;
+  newPrice: number;
+  oldCost: number | null;
+  newCost: number | null;
+  source: PriceChangeSource;
+  changedAt: string; // "2026-12-10 14:05:00" in the phone's own time
+};
+
+// A product's price changes, newest first. changed_at is saved in UTC
+// (CURRENT_TIMESTAMP), so 'localtime' turns it into the phone's time: a
+// change made at 7 am in Manila doesn't show as the day before.
+export async function getPriceChanges(db: SQLiteDatabase, productId: number): Promise<PriceChange[]> {
+  return await db.getAllAsync<PriceChange>(
+    `SELECT id,
+            old_price AS oldPrice,
+            new_price AS newPrice,
+            old_cost AS oldCost,
+            new_cost AS newCost,
+            source,
+            datetime(changed_at, 'localtime') AS changedAt
+     FROM price_changes
+     WHERE product_id = ?
+     ORDER BY changed_at DESC, id DESC`,
+    productId
+  );
+}
+
 // Change a product's name, price, low-stock level and barcode.
 // Stock is left alone on purpose: it only changes through sell and restock.
 // A changed price or puhunan is written to price_changes in the SAME

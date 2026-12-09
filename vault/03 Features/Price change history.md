@@ -3,7 +3,7 @@ status: doing
 spec: agreed
 version: later
 group: Later
-updated: 2026-11-19
+updated: 2026-12-10
 ---
 # Price change history
 
@@ -74,12 +74,18 @@ moment. A could show the old history once as a bonus later, but it isn't needed.
   restock that never changed the puhunan, and Done shopping has no Undo.
 - Restore from an old backup: `restoreDatabase` runs `setUpDatabase` afterwards, so the table is added.
 
+## Built in step 2 (2026-12-10)
+- `getPriceChanges(db, id)` in `src/db.ts` (newest first, dates turned into phone time with `'localtime'`).
+- Product screen: green "Price changes ›" under the puhunan · tubo line, only when the product has a change
+  and Simple mode is off (same rule as the puhunan line). The sheet: one row per change, "Dec 10, 2026 · Edit",
+  then "Price ₱18 → ₱20" and/or "Puhunan ₱14 → ₱15" (a missing puhunan says "none").
+
 ## Done when (direction B; each step is one session, testable on the phone)
 - [x] Step 1 (phone-tested in Expo Go 2026-11-19, all 7 checks OK; TEMP line removed): `price_changes` table + migration; `updateProduct`, `restock`, `askPrice` write a row when
   the price or puhunan changed (down too, gap 5); undo removes the row (gap 3); backup / restore and delete
   lists include it. Phone: edit a price → no crash, restock with a new puhunan → no crash (check rows with a
   temporary count on the product screen, removed after).
-- [ ] Step 2: "Price changes ›" sheet on the product screen (hidden when there are none). Phone: the two
+- [x] Step 2 (phone-tested in Expo Go 2026-12-10, all good): "Price changes ›" sheet on the product screen (hidden when there are none). Phone: the two
   changes from step 1 show, newest first, with dates.
 - [ ] Step 3: the nudge after a restock with a higher puhunan (+ the red "you'd lose" line), "Change the
   price ›" opens the price sheet. Phone: restock ₱14 → ₱15 on a ₱18 item → nudge; ₱18 → ₱19 → red line;
