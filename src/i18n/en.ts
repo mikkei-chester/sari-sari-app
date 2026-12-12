@@ -1229,6 +1229,8 @@ export const en = {
     restock: "Restock",
     restockOneTitle: "Restock {{name}}",
     countShelf: "Count shelf",
+    groupStock: "Stock", // the product screen's daily actions (Restock, Count shelf...)
+    groupSetup: "Scan & label", // its one-time setup (Snap photos, Print label)
     alertAt: "Low-stock alert at {{count}}",
     snapRow: "Photos for Snap",
     snapRowSub: "So Snap can find it without a barcode",

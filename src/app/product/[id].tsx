@@ -528,6 +528,73 @@ export default function ProductDetailScreen() {
   // Under Edit: the barcode, so it's still easy to find
   const detailsText = product.barcode !== null ? t("product.barcodeLine", { code: product.barcode }) : undefined;
 
+  // What you can do with it, in two groups (Mikkei's pick A, 2026-12-13):
+  // "Stock" = the daily actions first, "Scan & label" = one-time setup, quieter.
+  // Lists (not JSX with lots of ? :) so each card knows its first row
+  // (no line above it). Which rows show depends on the product.
+  const stockActions: ActionRowProps[] = [];
+  if (pack !== null) {
+    // A whole pack at its pack price (cigarettes, a tray of eggs)
+    stockActions.push({
+      cartoon: "sell",
+      tint: colors.greenBg,
+      title: t("product.sellPackTile", { pack: packWord(pack.name, 1) }),
+      subtitle: t("product.sellPackSub", { price: formatPeso(pack.price), count: pack.size }),
+      disabled: product.trackStock && product.stock < pack.size,
+      onPress: handleSellPack,
+    });
+  }
+  if (product.trackStock) {
+    stockActions.push({
+      cartoon: "restock",
+      tint: colors.greenBg,
+      title: t("product.restock"),
+      subtitle: packText !== null ? packText : t("product.alertAt", { count: product.lowStockLevel }),
+      onPress: () => setRestockPreset([suggestRestock(product)]),
+    });
+    stockActions.push({
+      cartoon: "checklist",
+      tint: colors.blueBg,
+      title: t("product.countShelf"),
+      subtitle: t("product.lastCount", { text: lastCountText }),
+      onPress: () => setCounting(true),
+    });
+    // Only when a batch is expired or expires within 7 days
+    if (nextExpiry !== null && expiryStatus(nextExpiry.date) !== "later") {
+      stockActions.push({
+        cartoon: "expired",
+        tint: colors.redBg,
+        title: t("expiry.pullTile"),
+        subtitle: t("expiry.pullTileSub", { count: nextExpiry.left, date: promiseDateLabel(nextExpiry.date) }),
+        onPress: openPullOut,
+      });
+    }
+  }
+  // No factory barcode: reference photos for Snap, and a label
+  const setupActions: ActionRowProps[] = [];
+  if (needsSnap) {
+    setupActions.push({
+      cartoon: "camera",
+      tint: colors.purpleBg,
+      title: t("product.snapTile"),
+      subtitle: snapText !== null ? snapText : t("product.snapRowSub"),
+      onPress: () => setSnapOpen(true),
+    });
+    setupActions.push({
+      cartoon: "qr",
+      tint: colors.yellowBg,
+      title: t("product.labelTile"),
+      // What the sticker does: a loose item's scan always sells 1 at
+      // its price (so it fits fixed-price ones like ₱10 ice)
+      subtitle: !product.trackStock
+        ? t("product.labelSubLoose", { price: formatPeso(product.price) })
+        : product.barcode !== null && isStoreCode(product.barcode)
+          ? t("product.labelSubAgain")
+          : t("product.labelSub"),
+      onPress: () => router.push({ pathname: "/labels", params: { id: product.id } }),
+    });
+  }
+
   return (
     // ScrollView: the screen is long, and the boxes need room for the keyboard
     <KeyboardSafe>
@@ -664,76 +731,9 @@ export default function ProductDetailScreen() {
           ) : null}
         </Card>
 
-        {/* ── What you can do with it: tiles with Sarry's cartoon icons (like
-            Home's), 2 per row. Which ones show depends on the product. ── */}
-        <View style={styles.tiles}>
-          {/* A whole pack at its pack price (cigarettes, a tray of eggs) */}
-          {pack !== null ? (
-            <ActionTile
-              cartoon="sell"
-              tint={colors.greenBg}
-              title={t("product.sellPackTile", { pack: packWord(pack.name, 1) })}
-              subtitle={t("product.sellPackSub", { price: formatPeso(pack.price), count: pack.size })}
-              disabled={product.trackStock && product.stock < pack.size}
-              onPress={handleSellPack}
-            />
-          ) : null}
-          {product.trackStock ? (
-            <>
-              <ActionTile
-                cartoon="restock"
-                tint={colors.greenBg}
-                title={t("product.restock")}
-                subtitle={packText !== null ? packText : t("product.alertAt", { count: product.lowStockLevel })}
-                onPress={() => setRestockPreset([suggestRestock(product)])}
-              />
-              <ActionTile
-                cartoon="checklist"
-                tint={colors.blueBg}
-                title={t("product.countShelf")}
-                subtitle={t("product.lastCount", { text: lastCountText })}
-                onPress={() => setCounting(true)}
-              />
-              {/* Only when a batch is expired or expires within 7 days */}
-              {nextExpiry !== null && expiryStatus(nextExpiry.date) !== "later" ? (
-                <ActionTile
-                  cartoon="expired"
-                  tint={colors.redBg}
-                  title={t("expiry.pullTile")}
-                  subtitle={t("expiry.pullTileSub", { count: nextExpiry.left, date: promiseDateLabel(nextExpiry.date) })}
-                  onPress={openPullOut}
-                />
-              ) : null}
-            </>
-          ) : null}
-          {/* No factory barcode: reference photos for Snap, and a label */}
-          {needsSnap ? (
-            <>
-              <ActionTile
-                cartoon="camera"
-                tint={colors.purpleBg}
-                title={t("product.snapTile")}
-                subtitle={snapText !== null ? snapText : t("product.snapRowSub")}
-                onPress={() => setSnapOpen(true)}
-              />
-              <ActionTile
-                cartoon="qr"
-                tint={colors.yellowBg}
-                title={t("product.labelTile")}
-                // What the sticker does: a loose item's scan always sells 1 at
-                // its price (so it fits fixed-price ones like ₱10 ice)
-                subtitle={
-                  !product.trackStock
-                    ? t("product.labelSubLoose", { price: formatPeso(product.price) })
-                    : product.barcode !== null && isStoreCode(product.barcode)
-                      ? t("product.labelSubAgain")
-                      : t("product.labelSub")
-                }
-                onPress={() => router.push({ pathname: "/labels", params: { id: product.id } })}
-              />
-            </>
-          ) : null}
-        </View>
+        {/* ── What you can do with it: two calm cards of rows ── */}
+        <ActionGroup title={t("product.groupStock")} actions={stockActions} />
+        <ActionGroup title={t("product.groupSetup")} actions={setupActions} quiet />
 
         {/* Remove: a quiet red link at the bottom, away from everything else
             (needs the owner PIN if one is set; removed products can come back) */}
@@ -859,9 +859,8 @@ export default function ProductDetailScreen() {
 }
 
 // One action on the product screen: Sarry's cartoon icon on a soft tinted
-// square, the action, and one short line under it. Half the width, so two
-// sit side by side (an odd last one takes the whole row).
-type ActionTileProps = {
+// square, the action and one short line under it, a › on the right.
+type ActionRowProps = {
   cartoon: CartoonIconName;
   tint: string;
   title: string;
@@ -870,27 +869,48 @@ type ActionTileProps = {
   onPress: () => void;
 };
 
-function ActionTile(props: ActionTileProps) {
-  const { font } = useTheme();
+// A small label and a card with the rows, a thin line between them.
+// quiet = the setup group: smaller icons, so the daily actions lead.
+// Nothing to show (e.g. a product with a factory barcode has no setup) = nothing drawn.
+function ActionGroup(props: { title: string; actions: ActionRowProps[]; quiet?: boolean }) {
   const styles = useStyles(makeStyles);
+  if (props.actions.length === 0) {
+    return null;
+  }
+  return (
+    <View>
+      <Text style={styles.groupLabel}>{props.title}</Text>
+      <View style={styles.groupCard}>
+        {props.actions.map((action, index) => (
+          <ActionRow key={action.title} {...action} first={index === 0} quiet={props.quiet === true} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// {...action} = "spread": passes every field of `action` as its own prop
+// (cartoon={action.cartoon} title={action.title} ...), so we don't list them all.
+function ActionRow(props: ActionRowProps & { first: boolean; quiet: boolean }) {
+  const { colors, font } = useTheme();
+  const styles = useStyles(makeStyles);
+  const iconBox = props.quiet ? 30 : 38;
   return (
     <PressableScale
-      style={[styles.tile, props.disabled ? styles.tileDisabled : null]}
+      style={[styles.actionRow, props.first ? null : styles.actionRowLine, props.disabled ? styles.actionDisabled : null]}
       onPress={props.onPress}
       disabled={props.disabled}
+      accessibilityRole="button"
       accessibilityLabel={props.subtitle !== undefined ? props.title + ", " + props.subtitle : props.title}
     >
-      <View style={[styles.tileIcon, { backgroundColor: props.tint }]}>
-        <SarryIcon name={props.cartoon} size={font(28)} />
+      <View style={[styles.actionIcon, { width: iconBox, height: iconBox, backgroundColor: props.tint }]}>
+        <SarryIcon name={props.cartoon} size={font(props.quiet ? 20 : 24)} />
       </View>
-      <Text style={styles.tileTitle} numberOfLines={2}>
-        {props.title}
-      </Text>
-      {props.subtitle !== undefined ? (
-        <Text style={styles.tileSub} numberOfLines={2}>
-          {props.subtitle}
-        </Text>
-      ) : null}
+      <View style={styles.flex1}>
+        <Text style={props.quiet ? styles.actionTitleQuiet : styles.actionTitle}>{props.title}</Text>
+        {props.subtitle !== undefined ? <Text style={styles.actionSub}>{props.subtitle}</Text> : null}
+      </View>
+      <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
     </PressableScale>
   );
 }
@@ -974,38 +994,53 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 18,
     },
-    tiles: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 10,
+    // "STOCK" / "SCAN & LABEL" over each card (like More's group titles)
+    groupLabel: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      color: colors.textSoft,
+      marginBottom: 8,
+      marginLeft: 2,
     },
-    tile: {
-      flexBasis: "45%",
-      flexGrow: 1,
-      minHeight: 116,
-      padding: 12,
-      borderRadius: radius.medium,
+    groupCard: {
+      paddingHorizontal: 14,
+      borderRadius: radius.large,
       backgroundColor: colors.card,
       ...cardShadow,
     },
-    tileDisabled: {
+    actionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      minHeight: 60, // grows with Large / Extra large text
+      paddingVertical: 10,
+    },
+    actionRowLine: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.divider,
+    },
+    actionDisabled: {
       opacity: 0.5,
     },
-    tileIcon: {
-      width: 46,
-      height: 46,
-      borderRadius: 14, // the same soft rounded square as Home's tiles
+    actionIcon: {
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 8,
     },
-    tileTitle: {
+    actionTitle: {
       fontSize: font(15),
       fontFamily: fonts.label,
       color: colors.text,
     },
-    tileSub: {
-      marginTop: 2,
+    actionTitleQuiet: {
+      fontSize: font(14),
+      fontFamily: fonts.bodyMedium,
+      color: colors.text,
+    },
+    actionSub: {
+      marginTop: 1,
       fontSize: font(12),
       fontFamily: fonts.body,
       color: colors.textMuted,
