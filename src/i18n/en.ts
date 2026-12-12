@@ -1346,9 +1346,11 @@ export const en = {
     salesChart: "Sales · last 7 days",
     busiestLine: "Busiest around {{range}}",
     busyHint: "Sales per 2 hours, last 30 days. Tap a bar for its number.",
+    busyHintNoBars: "Sales per 2 hours, last 30 days.", // before the chart can be drawn (nothing to tap)
     bestDaysTitle: "Best days",
     bestDayLine: "{{day}} is your best day: about {{amount}}",
     bestDaysHint: "Average sales per weekday, last 8 weeks. Tap a bar for its number.",
+    bestDaysHintNoBars: "Average sales per weekday, last 8 weeks.", // before the chart can be drawn
     busyHours: "Busy hours · last 30 days",
     paymentFlow: "How customers paid",
     cash: "Cash",
@@ -1831,8 +1833,11 @@ export const en = {
     restockCaps: "RESTOCK",
     restockThis: "Restock",
     addedToStock: "Added to stock",
-    addedToStockMessage: "{{pieces}} pcs for {{count}} products.",
-    addedToStockMessage_one: "{{pieces}} pcs for 1 product.",
+    // {{pieces}} is already "1 pc" / "12 pcs" (home.piecesCount), so 1 piece isn't "1 pcs"
+    addedToStockMessage: "{{pieces}} for {{count}} products.",
+    addedToStockMessage_one: "{{pieces}} for 1 product.",
+    piecesCount: "{{count}} pcs",
+    piecesCount_one: "1 pc",
     couldntRestock: "Couldn't restock",
     couldntSell: "Couldn't sell",
     couldntUndo: "Couldn't undo",
@@ -2105,6 +2110,7 @@ export const en = {
     cancel: "Cancel",
   },
   sukli: {
+    toPay: "To pay",
     gave: "Customer gave",
     exact: "Sakto",
     other: "Other",

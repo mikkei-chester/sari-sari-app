@@ -1,6 +1,6 @@
 ---
-updated: 2026-12-12
-last_commit: Last sale strip is the only sale message on Home, option B (Sarry Dev OK), branch feature/1.9
+updated: 2026-12-13
+last_commit: QA round 2 fixes (Monthly cards, Puhunan bubble, 1 pc, Sukli total, Insights hint; Sarry Dev OK), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 

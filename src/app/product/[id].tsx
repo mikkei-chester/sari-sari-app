@@ -374,7 +374,7 @@ export default function ProductDetailScreen() {
       }
       await loadProduct();
       // Say it worked, with UNDO (before, only the number changed)
-      showUndo(t("home.addedToStockMessage", { pieces: pieces, count: items.length }), async () => {
+      showUndo(t("home.addedToStockMessage", { pieces: t("home.piecesCount", { count: pieces }), count: items.length }), async () => {
         for (const restockId of restockIds) {
           // Only when the puhunan changed: also put the old one back
           await undoRestock(db, restockId, newCost !== undefined ? oldCost : undefined);

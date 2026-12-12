@@ -130,7 +130,7 @@ export default function LowStockScreen() {
       }
       await loadProducts(); // restocked products leave the list
       // A toast with UNDO, like the +1 button (was a popup you had to tap OK on)
-      showUndo(t("home.addedToStockMessage", { pieces: pieces, count: items.length }), async () => {
+      showUndo(t("home.addedToStockMessage", { pieces: t("home.piecesCount", { count: pieces }), count: items.length }), async () => {
         for (const restockId of restockIds) {
           await undoRestock(db, restockId);
         }

@@ -1603,7 +1603,7 @@ export default function Index() {
         announceStockMove(item.product.id, { kind: "restocked", amount: item.quantity });
       }
       // A toast with UNDO, like Low stock (was a popup you had to tap OK on)
-      showUndo(t("home.addedToStockMessage", { pieces: pieces, count: items.length }), async () => {
+      showUndo(t("home.addedToStockMessage", { pieces: t("home.piecesCount", { count: pieces }), count: items.length }), async () => {
         for (const restockId of restockIds) {
           await undoRestock(db, restockId);
         }
@@ -2634,7 +2634,7 @@ export default function Index() {
 
       {/* Sukli for the whole customer (opened from the Last sale bar) */}
       <Sheet visible={sukliOpen} title={t("counter.sukliTitle")} onClose={() => setSukliOpen(false)}>
-        <ChangeCalculator total={sukliTotal} onGivenChange={setSukliGiven} />
+        <ChangeCalculator total={sukliTotal} onGivenChange={setSukliGiven} showTotal />
         <Button
           title={t("common.done")}
           mIcon="done-all"

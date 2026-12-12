@@ -319,7 +319,10 @@ export default function InsightsScreen() {
             {t("report.bestDayLine", { day: WEEKDAYS[bestWeekday], amount: formatPeso(weekdayBars[bestWeekday].value) })}
           </Text>
         ) : null}
-        <Text style={styles.hint}>{t("report.bestDaysHint")}</Text>
+        {/* "Tap a bar" only once there are bars to tap */}
+        <Text style={styles.hint}>
+          {filledBars(weekdayBars) >= 3 ? t("report.bestDaysHint") : t("report.bestDaysHintNoBars")}
+        </Text>
         {/* One lonely bar says nothing: draw the chart once 3 days have sales */}
         {filledBars(weekdayBars) >= 3 ? (
           <View style={styles.chart}>
@@ -338,7 +341,9 @@ export default function InsightsScreen() {
         {busiestRange(hourBars) !== null ? (
           <Text style={styles.chartLine}>{t("report.busiestLine", { range: busiestRange(hourBars) ?? "" })}</Text>
         ) : null}
-        <Text style={styles.hint}>{t("report.busyHint")}</Text>
+        <Text style={styles.hint}>
+          {filledBars(hourBars) >= 3 ? t("report.busyHint") : t("report.busyHintNoBars")}
+        </Text>
         {filledBars(hourBars) >= 3 ? (
           <View style={styles.chart}>
             <BarChart bars={hourBars} height={80} money={false} />

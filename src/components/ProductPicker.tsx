@@ -280,7 +280,8 @@ export default function ProductPicker(props: ProductPickerProps) {
       const count = pieces / size;
       return t("lowStock.lastAmount", { count: count, unit: packWord(product.packName, count) });
     }
-    return t("lowStock.lastAmount", { count: pieces, unit: "pcs" });
+    // "1 pc", not "1 pcs"
+    return t("lowStock.lastAmount", { count: pieces, unit: pieces === 1 ? "pc" : "pcs" });
   }
 
   // Back to 0 in one tap (the − only takes off 1)

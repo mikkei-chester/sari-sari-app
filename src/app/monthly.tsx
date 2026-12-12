@@ -5,7 +5,6 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
 
 import BarChart, { Bar } from "@/components/BarChart";
 import Button from "@/components/Button";
@@ -323,8 +322,11 @@ function MonthBody(props: MonthBodyProps) {
 
   return (
     <>
+      {/* No slide-in on this screen's cards (2026-12-13): a FadeInDown that
+          stopped partway left the tiles and chart half see-through with grey
+          shadow rings. See vault/05 Bugs/Monthly cards stuck faded.md */}
       {/* The hero: net tubo, the change vs the month before, sales under it */}
-      <Animated.View entering={FadeInDown.duration(260)}>
+      <View>
         <Gradient tone="green" style={styles.hero}>
           <View style={styles.heroCircle} pointerEvents="none" />
           <View style={styles.heroTop}>
@@ -346,15 +348,15 @@ function MonthBody(props: MonthBodyProps) {
           ) : null}
           <Text style={styles.heroSales}>{t("monthly.sales", { amount: formatPeso(totals.pesos) })}</Text>
         </Gradient>
-      </Animated.View>
+      </View>
 
       {/* 4 tiles, 2 per row */}
-      <Animated.View entering={FadeInDown.delay(60).duration(260)} style={styles.tiles}>
+      <View style={styles.tiles}>
         <Tile label={t("monthly.tileSales")} value={formatPeso(totals.pesos)} color={colors.green} />
         <Tile label={t("monthly.tileTubo")} value={noPuhunan ? "—" : formatPeso(tubo)} color={colors.text} />
         <Tile label={t("monthly.tileExpenses")} value={formatPeso(totals.expenses)} color={colors.darkRed} />
         <Tile label={t("monthly.tilePieces")} value={totals.items.toLocaleString("en-US")} color={colors.text} />
-      </Animated.View>
+      </View>
 
       <DayByDay
         days={props.data.days}
@@ -478,7 +480,7 @@ function HowPaid(props: { totals: SalesTotals }) {
     .sort((a, b) => b.amount - a.amount);
 
   return (
-    <Animated.View entering={FadeInDown.delay(180).duration(260)} style={styles.card}>
+    <View style={styles.card}>
       <Text style={styles.cardTitle}>{t("monthly.paidTitle")}</Text>
       {/* Each color takes room in proportion to its amount (flex: amount) */}
       <View style={styles.flowBar}>
@@ -501,7 +503,7 @@ function HowPaid(props: { totals: SalesTotals }) {
           </View>
         ))}
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -518,7 +520,7 @@ function UtangCard(props: { utang: MonthUtang; isThisMonth: boolean; monthName: 
   }
 
   return (
-    <Animated.View entering={FadeInDown.delay(240).duration(260)} style={styles.card}>
+    <View style={styles.card}>
       <Text style={styles.cardTitle}>{t("monthly.utangTitle")}</Text>
       <View style={styles.utangRow}>
         <View style={styles.flex1}>
@@ -540,7 +542,7 @@ function UtangCard(props: { utang: MonthUtang; isThisMonth: boolean; monthName: 
         </Text>
         <Text style={styles.owedValue}>{formatPeso(utang.owedAtEnd)}</Text>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -597,7 +599,7 @@ function DayByDay(props: DayByDayProps) {
   const average = daysOpen > 0 ? total / daysOpen : 0;
 
   return (
-    <Animated.View entering={FadeInDown.delay(120).duration(260)} style={styles.card}>
+    <View style={styles.card}>
       <Text style={styles.cardTitle}>{t("monthly.chartTitle")}</Text>
       <View style={styles.chartGap}>
         <BarChart bars={bars} many />
@@ -611,7 +613,7 @@ function DayByDay(props: DayByDayProps) {
           <Text style={styles.statLine}>{t("monthly.noSaleDays", { count: daysPassed - daysOpen })}</Text>
         </View>
       ) : null}
-    </Animated.View>
+    </View>
   );
 }
 
