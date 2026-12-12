@@ -76,8 +76,10 @@ function QuickScan(props: { colors: Colors }) {
 // ─── Low stock ─────────────────────────────────────────────────────────
 
 // Heights in dp, to know how many tile rows fit: padding, the header, the
-// footer ("See all"), and the gaps between them
-const LOW_FIXED = CARD_PADDING * 2 + HEADER_HEIGHT + 8 + 18 + 8; // 90
+// gap under it, the gap above the footer, and the footer ("See all").
+// (Before, an empty spacer box added one more 8 dp gap that this didn't
+// count, so "See all ›" was pushed off the bottom, 2026-12-13.)
+const LOW_FIXED = CARD_PADDING * 2 + HEADER_HEIGHT + 8 + 8 + 18; // 86
 const TILE_GAP = 8;
 const TILE_TEXT = 34; // the name + "2 left" under the picture
 
@@ -149,10 +151,16 @@ function LowStock(props: { data: WidgetData; colors: Colors; dark: boolean; heig
   if (perRow < 1) {
     perRow = 1;
   }
-  const tile = Math.min(72, Math.floor((inner - TILE_GAP * (perRow - 1)) / perRow));
+  let tile = Math.min(72, Math.floor((inner - TILE_GAP * (perRow - 1)) / perRow));
   let rowsFit = Math.floor((props.height - LOW_FIXED + TILE_GAP) / (tile + TILE_TEXT + TILE_GAP));
   if (rowsFit < 1) {
     rowsFit = 1;
+  }
+  // A short widget: even one row of full-size tiles doesn't fit, so the
+  // tiles get smaller (never below 40 dp) instead of pushing the footer out
+  const roomForOneRow = props.height - LOW_FIXED - TILE_TEXT;
+  if (tile > roomForOneRow) {
+    tile = Math.max(40, roomForOneRow);
   }
   const shown = Math.min(data.lowItems.length, perRow * rowsFit);
   const more = data.lowCount - shown;
@@ -167,30 +175,30 @@ function LowStock(props: { data: WidgetData; colors: Colors; dark: boolean; heig
     <FlexWidget
       clickAction="OPEN_URI"
       clickActionData={{ uri: LINKS.lowStock }}
-      style={{ ...cardStyle(colors), flexDirection: "column", flexGap: 8 }}
+      style={{ ...cardStyle(colors), flexDirection: "column", justifyContent: "space-between" }}
     >
-      <WidgetHeader
-        icon="low-stock"
-        tint={colors.yellowBg}
-        label={t("widget.lowTitle", { count: data.lowCount })}
-        colors={colors}
-        dark={props.dark}
-      />
+      {/* Top: the header and the tiles. space-between on the card puts the
+          footer at the bottom edge (no extra spacer box, no extra gap). */}
+      <FlexWidget style={{ flexDirection: "column", flexGap: 8, width: "match_parent" }}>
+        <WidgetHeader
+          icon="low-stock"
+          tint={colors.yellowBg}
+          label={t("widget.lowTitle", { count: data.lowCount })}
+          colors={colors}
+          dark={props.dark}
+        />
 
-      {rows.map((row, rowIndex) => (
-        <FlexWidget key={rowIndex} style={{ flexDirection: "row", flexGap: TILE_GAP }}>
-          {row.map((item, index) => (
-            <LowTile key={index} item={item} size={tile} colors={colors} dark={props.dark} />
-          ))}
-        </FlexWidget>
-      ))}
-
-      {/* An empty box takes the leftover height, so the footer sits at the
-          bottom edge and the space above it reads as on purpose */}
-      <FlexWidget style={{ flex: 1 }} />
+        {rows.map((row, rowIndex) => (
+          <FlexWidget key={rowIndex} style={{ flexDirection: "row", flexGap: TILE_GAP }}>
+            {row.map((item, index) => (
+              <LowTile key={index} item={item} size={tile} colors={colors} dark={props.dark} />
+            ))}
+          </FlexWidget>
+        ))}
+      </FlexWidget>
 
       {/* The footer: "+3 more" on the left (if any), "See all ›" on the right */}
-      <FlexWidget style={{ flexDirection: "row", alignItems: "center", width: "match_parent", height: 18 }}>
+      <FlexWidget style={{ flexDirection: "row", alignItems: "center", width: "match_parent", height: 18, marginTop: 8 }}>
         <FlexWidget style={{ flex: 1 }}>
           {more > 0 ? (
             <WText text={t("widget.lowMore", { count: more })} style={{ fontSize: 12, color: hex(colors.textSoft) }} />

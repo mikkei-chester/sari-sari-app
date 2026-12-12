@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-13
-last_commit: QA round 2 fixes (Monthly cards, Puhunan bubble, 1 pc, Sukli total, Insights hint; Sarry Dev OK), branch feature/1.9
+last_commit: Utang badge + widget layout fixes + widget previews (widgets NOT phone-tested), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 

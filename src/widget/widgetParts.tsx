@@ -255,12 +255,15 @@ export function WeekStrip(props: {
     >
       {props.week.map((day, index) => {
         const isToday = index === props.week.length - 1;
-        // No sales = a 3 dp stub, so the day still shows as "nothing"
-        let barHeight = 3;
+        // No sales = a 4 dp stub, so the day still shows as "nothing".
+        // On the dark card greyBg almost vanished (faint floating dashes,
+        // 2026-12-13), so dark mode uses the muted text color.
+        let barHeight = 4;
         if (day.pesos > 0 && biggest > 0) {
-          barHeight = Math.max(5, Math.round((day.pesos / biggest) * barMax));
+          barHeight = Math.max(6, Math.round((day.pesos / biggest) * barMax));
         }
-        let barColor = day.pesos > 0 ? salesShade(2, props.dark).fill : colors.greyBg;
+        const stubColor = props.dark ? colors.textMuted : colors.greyBg;
+        let barColor = day.pesos > 0 ? salesShade(2, props.dark).fill : stubColor;
         if (isToday && day.pesos > 0) {
           barColor = colors.green;
         }

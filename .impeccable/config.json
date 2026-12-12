@@ -1,0 +1,53 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "assets/stuff/insights-icons/preview.html"
+        ],
+        "createdAt": "2026-12-12T16:13:51.341Z",
+        "reason": "Claude: preview sheet shows icons on Sarry's own app background token S #F8F5EF (cartoonIcons.ts ICON_COLORS), so the cream is the product palette, not a reflex"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "files": [
+          "assets/stuff/widget-previews-gen/render.html"
+        ],
+        "createdAt": "2026-12-12T17:06:33.705Z",
+        "reason": "Claude: Plus Jakarta Sans is Sarry's own app font (src/theme.ts fonts.label/title/money); previews must match the app"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "files": [
+          "assets/stuff/streak-badges/preview.html"
+        ],
+        "createdAt": "2026-12-12T17:06:33.872Z",
+        "reason": "Claude: Plus Jakarta Sans is Sarry's own app font (src/theme.ts fonts.label/title/money); previews must match the app"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "files": [
+          "assets/stuff/widget-ideas/preview.html"
+        ],
+        "createdAt": "2026-12-12T17:18:24.500Z",
+        "reason": "Claude: Sarry's own app font (src/theme.ts fonts)"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "assets/stuff/widget-ideas/preview.html"
+        ],
+        "createdAt": "2026-12-12T17:18:24.674Z",
+        "reason": "Claude: no gradients in the file; the flat purple is Sarry's Utang color (theme purple / cartoonIcons P), used for utang amounts only"
+      }
+    ]
+  }
+}

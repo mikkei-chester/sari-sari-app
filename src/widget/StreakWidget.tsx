@@ -86,16 +86,29 @@ function calendarRows(month: string): (number | null)[][] {
 }
 
 // One stat on the right: the value big, its label small under it (like Hevy)
+// A long value ("₱12,450") gets a smaller size, so it fits instead of
+// losing its last digit ("₱1,45" on the Infinix, 2026-12-13)
 function Stat(props: { value: string; label: string; colors: Colors }) {
+  let size = 20;
+  if (props.value.length >= 7) {
+    size = 16;
+  } else if (props.value.length >= 6) {
+    size = 18;
+  }
   return (
     <FlexWidget style={{ flexDirection: "column", width: "match_parent" }}>
-      <WText text={props.value} style={{ fontSize: 20, color: hex(props.colors.text), fontWeight: "700" }} maxLines={1} />
-      <WText text={props.label} style={{ fontSize: 12, color: hex(props.colors.textSoft) }} maxLines={1} />
+      <WText
+        text={props.value}
+        style={{ fontSize: size, color: hex(props.colors.text), fontWeight: "700" }}
+        maxLines={1}
+        truncate="END"
+      />
+      <WText text={props.label} style={{ fontSize: 12, color: hex(props.colors.textSoft) }} maxLines={1} truncate="END" />
     </FlexWidget>
   );
 }
 
-function StreakWidget(props: { data: WidgetData | null; colors: Colors; dark: boolean; height: number }) {
+function StreakWidget(props: { data: WidgetData | null; colors: Colors; dark: boolean; height: number; width: number }) {
   const colors = props.colors;
   const data = props.data;
 
@@ -123,6 +136,12 @@ function StreakWidget(props: { data: WidgetData | null; colors: Colors; dark: bo
   rowHeight = Math.max(16, Math.min(26, rowHeight));
   const circle = Math.min(rowHeight - 2, 22);
   const numberSize = rowHeight < 20 ? 10 : 11;
+  // The right column gets a real width: what's left after the calendar's 7
+  // columns, at least 96 dp ("December" and "₱12,450" fit). Before, a 3 : 2
+  // split left it too narrow ("Novembe", "₱1,45").
+  const inside = props.width - CARD_PADDING * 2;
+  const calendarNeeds = 7 * (circle + 4);
+  const statsWidth = Math.max(96, inside - calendarNeeds - 8);
 
   const parts = splitMonth(data.month);
   const monthName = t(MONTH_KEYS[parts.month - 1]); // month 11 → index 10
@@ -136,7 +155,7 @@ function StreakWidget(props: { data: WidgetData | null; colors: Colors; dark: bo
       style={{ ...cardStyle(colors), flexDirection: "row" }}
     >
       {/* Left: the calendar */}
-      <FlexWidget style={{ flex: 3, flexDirection: "column", height: "match_parent" }}>
+      <FlexWidget style={{ flex: 1, flexDirection: "column", height: "match_parent" }}>
         <FlexWidget style={{ flexDirection: "row", alignItems: "center", height: TITLE_HEIGHT, width: "match_parent" }}>
           <ImageWidget image={SARRY_FACE} imageWidth={20} imageHeight={20} />
           {/* The name sits in a box that takes the rest of the row: on its
@@ -209,11 +228,11 @@ function StreakWidget(props: { data: WidgetData | null; colors: Colors; dark: bo
       {/* Right: the three numbers, spread over the height */}
       <FlexWidget
         style={{
-          flex: 2,
+          width: statsWidth,
           flexDirection: "column",
           justifyContent: "space-between",
           height: "match_parent",
-          marginLeft: 12,
+          marginLeft: 8,
           paddingVertical: 2,
         }}
       >
@@ -225,9 +244,9 @@ function StreakWidget(props: { data: WidgetData | null; colors: Colors; dark: bo
   );
 }
 
-export function renderStreakWidget(data: WidgetData | null, height: number): WidgetRepresentation {
+export function renderStreakWidget(data: WidgetData | null, height: number, width: number): WidgetRepresentation {
   return {
-    light: <StreakWidget data={data} colors={lightColors} dark={false} height={height} />,
-    dark: <StreakWidget data={data} colors={darkColors} dark={true} height={height} />,
+    light: <StreakWidget data={data} colors={lightColors} dark={false} height={height} width={width} />,
+    dark: <StreakWidget data={data} colors={darkColors} dark={true} height={height} width={width} />,
   };
 }

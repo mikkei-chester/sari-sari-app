@@ -21,7 +21,7 @@ export function renderWidgetByName(
     return renderSarryWidgetSmall(data, height, width);
   }
   if (name === WIDGET_NAMES.streak) {
-    return renderStreakWidget(data, height);
+    return renderStreakWidget(data, height, width);
   }
   // No data yet (Sarry never opened): every widget shows the "Open Sarry" card
   if (data === null || name === WIDGET_NAMES.today) {

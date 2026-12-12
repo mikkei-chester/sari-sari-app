@@ -239,8 +239,12 @@ function momentLine(data: WidgetData): string {
 // widget shorter than Android says). The money row is 42: 32 sp text is
 // about 40 dp tall in Plus Jakarta.
 const TODAY_BASE = CARD_PADDING * 2 + 24 + 4 + 42 + 8 + BUTTON_HEIGHT; // 154
-const TODAY_WITH_STRIP = TODAY_BASE + WEEK_STRIP_HEIGHT + 8 + FIT_SPARE; // 216
-const TODAY_WITH_THIN = TODAY_BASE + WEEK_STRIP_THIN + 8 + FIT_SPARE; // 192
+// The strip keeps STRIP_ROOM (8 above + 8 below) for itself, and the full
+// strip asks for 8 dp more spare: on the Infinix (2026-12-13) its letters
+// still touched the buttons at exactly 216.
+const STRIP_ROOM = 16;
+const TODAY_WITH_STRIP = TODAY_BASE + WEEK_STRIP_HEIGHT + STRIP_ROOM + FIT_SPARE + 8; // 232
+const TODAY_WITH_THIN = TODAY_BASE + WEEK_STRIP_THIN + STRIP_ROOM + FIT_SPARE; // 200
 const SELLERS_TITLE = 18 + 8; // "Top today" plus the gap above it
 const SELLER_ROW = 22; // one name + count row
 
@@ -371,12 +375,19 @@ function TodayWidget(props: { data: WidgetData | null; colors: Colors; dark: boo
         )}
       </FlexWidget>
 
-      {/* The last 7 days, today at the right end */}
-      {showStrip ? (
-        <WeekStrip week={data.week} letters={weekLetters()} colors={colors} dark={props.dark} onGreen={goalCard} />
-      ) : null}
-      {showThin ? (
-        <WeekStrip week={data.week} letters={weekLetters()} colors={colors} dark={props.dark} onGreen={goalCard} thin />
+      {/* The last 7 days, today at the right end. Its own 8 dp above and
+          below, so the letters never touch the buttons. */}
+      {showStrip || showThin ? (
+        <FlexWidget style={{ width: "match_parent", marginTop: 8, marginBottom: 8 }}>
+          <WeekStrip
+            week={data.week}
+            letters={weekLetters()}
+            colors={colors}
+            dark={props.dark}
+            onGreen={goalCard}
+            thin={showThin}
+          />
+        </FlexWidget>
       ) : null}
 
       {/* Only when the widget is tall enough AND something was sold today */}

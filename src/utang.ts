@@ -104,6 +104,11 @@ export function payerBadge(customer: {
   if (owes && quietDays > OLD_UTANG_DAYS) {
     return "slow";
   }
+  // Still owing for utang older than 30 days (the list says "Overdue" in red):
+  // a small payment last week doesn't make them a "Good payer". Say nothing.
+  if (owes && customer.unpaidSince !== null && daysOld(customer.unpaidSince) > OLD_UTANG_DAYS) {
+    return null;
+  }
   if (customer.paid > 0) {
     return "good";
   }
