@@ -998,7 +998,10 @@ export default function SellScreen() {
             accessibilityState={{ selected: mode === m }}
           >
             {/* Sarry's cartoons (Price check = Home's tile); grey when not chosen, like the tabs */}
-            <SarryIcon name={m === "sell" ? "sell" : "price-check"} size={font(20)} off={mode !== m} />
+            {/* On the green (chosen) pill she sits on a white disc so her green shows, like Button */}
+            <View style={mode === m ? styles.modeIconDisc : null}>
+              <SarryIcon name={m === "sell" ? "sell" : "price-check"} size={font(20)} off={mode !== m} />
+            </View>
             <Text style={[styles.modeText, mode === m ? styles.modeTextOn : null]}>
               {m === "sell" ? t("price.modeSell") : t("price.modePrice")}
             </Text>
@@ -1293,6 +1296,8 @@ export default function SellScreen() {
             cartoon="receipts"
             color="green"
             size="small"
+            // Nothing in the basket = nothing to finish (like Utang next to it)
+            disabled={items.length === 0}
             style={styles.flex1}
             onPress={finishCustomer}
           />
@@ -1402,6 +1407,11 @@ function makeStyles({ colors, font }: Theme) {
     },
     modeButtonOn: {
       backgroundColor: colors.green,
+    },
+    modeIconDisc: {
+      padding: 2,
+      borderRadius: 999,
+      backgroundColor: "rgba(255, 255, 255, 0.92)",
     },
     modeText: {
       fontSize: font(14),

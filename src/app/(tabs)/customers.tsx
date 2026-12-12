@@ -222,8 +222,10 @@ export default function CustomersScreen() {
     <View>
       <SarrySweeping visible={pull.refreshing} />
       {/* Sarry's tip, the first time only. Inside the list, so it scrolls
-          away with the page (above the list it stayed put and covered it) */}
-      <ScreenTip id="utang" />
+          away with the page (above the list it stayed put and covered it).
+          Not while the list is empty: the empty card has its own Sarry (two
+          stacked Sarrys, live QA 2026-12-12) */}
+      {customers.length > 0 ? <ScreenTip id="utang" /> : null}
       {/* The purple card: total outside, how many owe, the overdue strip */}
       <Gradient tone="purple" style={styles.totalCard}>
         <View style={styles.circle} pointerEvents="none" />

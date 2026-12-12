@@ -475,7 +475,7 @@ export default function TodayScreen() {
               <View style={styles.heroMini}>
                 <Text style={styles.heroMiniLabel}>{t("report.totalSales")}</Text>
                 <Text style={styles.heroMiniValue}>{formatPeso(totals.pesos)}</Text>
-                <Text style={styles.heroMiniSub}>{t("report.itemsCount", { count: totals.items, sales: totals.sales })}</Text>
+                <Text style={styles.heroMiniSub}>{t("report.itemsCount", { count: totals.items })} · {t("report.salesCount", { count: totals.sales })}</Text>
               </View>
               <View style={styles.heroMini}>
                 <Text style={styles.heroMiniLabel}>{isToday ? t("report.cashDrawer") : t("report.cashIn")}</Text>

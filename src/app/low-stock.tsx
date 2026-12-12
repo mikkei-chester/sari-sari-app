@@ -192,7 +192,8 @@ export default function LowStockScreen() {
         ListHeaderComponent={
           // Stack in: Sarry's line rises in first, then the rows
           <Animated.View entering={stackIn(0)}>
-            <ScreenTip id="lowStock" />
+            {/* Not when nothing is low: "Everything is stocked." has its own Sarry */}
+            {products.length > 0 ? <ScreenTip id="lowStock" /> : null}
             {/* One Sarry at a time: her line waits until the first-time tip is closed */}
             {products.length > 0 && tipShowing === false ? (
               <SarrySays pose="counting" size={52} text={t("sarrySays.lowCounted", { count: products.length })} />

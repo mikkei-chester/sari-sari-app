@@ -87,9 +87,10 @@ export default function SarryGreeting(props: SarryGreetingProps) {
           {/* A small static sun/moon in the top-right corner for time-of-day warmth */}
           <Image source={skyIcon} style={styles.skyBadge} resizeMode="contain" accessibilityElementsHidden />
           {/* Greeting + line in ONE text, so they share lines: "Magandang
-              hapon! 3 items are running low." Her usual line stops at 2 lines
-              (Home stays compact); a line you tapped for (a tip) shows whole. */}
-          <Text style={styles.line} numberOfLines={shown === null ? 2 : undefined}>
+              hapon! 3 items are running low." Her usual line stops at 3 lines
+              (2 cut the evening line mid-sentence, live QA 2026-12-12);
+              a line you tapped for (a tip) shows whole. */}
+          <Text style={styles.line} numberOfLines={shown === null ? 3 : undefined}>
             <Text style={styles.title}>{t(greeting)} </Text>
             {line}
           </Text>

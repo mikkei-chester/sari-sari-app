@@ -718,6 +718,16 @@ type Filter = "all" | "low" | "loose" | "nobarcode";
 // (design/stitch/v2/home-compact.png): search + Scan, the money card with
 // sales and utang, 8 fast operations, 1-tap staples, then the inventory where
 // every product card (2 per row, a grid) can sell a quantity (− 1 + Sell).
+// The goal line's percent: rounded (2.8% shows 3%, not 2%), but never "100%"
+// before the goal is really reached (99.6% shows 99%).
+function goalPercent(sold: number, goal: number): number {
+  const percent = Math.round((sold / goal) * 100);
+  if (sold < goal && percent >= 100) {
+    return 99;
+  }
+  return percent;
+}
+
 export default function Index() {
   const { colors, font, simpleMode } = useTheme();
   const styles = useStyles(makeStyles);
@@ -1679,6 +1689,16 @@ export default function Index() {
   // The evening "Close the day" card: from 5 PM until the drawer is counted
   const showCloseCard = new Date().getHours() >= CLOSE_CARD_HOUR && !closedToday && !closedState.closed;
 
+  // A peso amount in Sarry's words, the goal line and the "owes the most" row:
+  // masked like the money card while Hide is on (they showed exact amounts,
+  // live QA 2026-12-12)
+  function shownPeso(value: number): string {
+    if (hideMoney) {
+      return "₱ ••••";
+    }
+    return formatPeso(value);
+  }
+
   // What Sarry can do when you tap her: things that fit the store right now,
   // plus a few friendly ones (SarryGreeting also mixes in a tip)
   const sarryReactions: SarryReaction[] = [
@@ -1687,7 +1707,7 @@ export default function Index() {
     { pose: "backup", line: t("sarrySays.tapBackup") },
   ];
   if (today !== null && today.items > 0) {
-    sarryReactions.push({ pose: "cash", line: t("sarrySays.tapSales", { amount: formatPeso(today.pesos) }) });
+    sarryReactions.push({ pose: "cash", line: t("sarrySays.tapSales", { amount: shownPeso(today.pesos) }) });
   } else {
     sarryReactions.push({ pose: "scanning", line: t("sarrySays.tapFirstSale") });
   }
@@ -1699,7 +1719,7 @@ export default function Index() {
     sarryReactions.push({ pose: "worried", kind: "worried", line: t("sarrySays.homeOverdue", { count: peopleOld }) });
   }
   if (biggest !== null) {
-    sarryReactions.push({ pose: "listahan", line: t("sarrySays.tapBiggest", { name: biggest.name, amount: formatPeso(biggest.balance) }) });
+    sarryReactions.push({ pose: "listahan", line: t("sarrySays.tapBiggest", { name: biggest.name, amount: shownPeso(biggest.balance) }) });
   }
   if (showCloseCard) {
     sarryReactions.push({ pose: "sleeping", line: t("sarrySays.tapEvening") });
@@ -1710,7 +1730,7 @@ export default function Index() {
   if (closedState.closed) {
     sarryMood = { pose: "sleeping", line: t("closed.sarryLine") };
   } else if (today !== null && dailyGoal !== null && dailyGoal > 0 && today.pesos >= dailyGoal) {
-    sarryMood = { pose: "celebrate", kind: "excited", line: t("sarrySays.homeGoal", { amount: formatPeso(today.pesos) }) };
+    sarryMood = { pose: "celebrate", kind: "excited", line: t("sarrySays.homeGoal", { amount: shownPeso(today.pesos) }) };
   } else if (peopleOld > 0) {
     sarryMood = { pose: "worried", kind: "worried", line: t("sarrySays.homeOverdue", { count: peopleOld }) };
   } else if (lowProducts.length > 0) {
@@ -2055,7 +2075,11 @@ export default function Index() {
     <View>
       <SarrySweeping visible={pull.refreshing} />
       {/* Sarry says hi (tap her for a tip), doing what the store needs most */}
-      <SarryGreeting pose={sarryMood.pose} line={sarryMood.line} kind={sarryMood.kind} reactions={sarryReactions} />
+      {/* While a search is typed she steps aside (kept mounted, just not shown) so the
+          results get the room above the keyboard (live QA 2026-12-12) */}
+      <View style={isSearching ? styles.hidden : null}>
+        <SarryGreeting pose={sarryMood.pose} line={sarryMood.line} kind={sarryMood.kind} reactions={sarryReactions} />
+      </View>
 
       {/* Sarado muna: closed for a while → a calm banner (open again, tell the suki) */}
       {closedState.closed ? (
@@ -2098,8 +2122,9 @@ export default function Index() {
         </View>
       ) : null}
 
-      {/* From 5 PM until the day is closed: Close the day, easy to find */}
-      {showCloseCard ? (
+      {/* From 5 PM until the day is closed: Close the day, easy to find
+          (not while a search is typed: it comes back when the search is cleared) */}
+      {showCloseCard && !isSearching ? (
         <PressableScale
           style={styles.closeCard}
           onPress={() => router.push({ pathname: "/today", params: { close: "1" } })}
@@ -2246,9 +2271,9 @@ export default function Index() {
                     <Text style={styles.goalText} numberOfLines={1}>
                       {today.pesos >= dailyGoal
                         ? t("home.goalReached")
-                        : t("home.goalProgress", { sold: formatPeso(today.pesos), goal: formatPeso(dailyGoal) })}
+                        : t("home.goalProgress", { sold: shownPeso(today.pesos), goal: formatPeso(dailyGoal) })}
                     </Text>
-                    <Text style={styles.goalPercent}>{Math.floor((today.pesos / dailyGoal) * 100)}%</Text>
+                    <Text style={styles.goalPercent}>{goalPercent(today.pesos, dailyGoal)}%</Text>
                   </View>
                   <ProgressBar
                     value={today.pesos / dailyGoal}
@@ -2406,7 +2431,7 @@ export default function Index() {
       <PressableScale
         style={styles.reminder}
         onPress={() => router.push({ pathname: "/customer/[id]", params: { id: biggest.id } })}
-        accessibilityLabel={t("home.owesReminder", { name: biggest.name, amount: formatPeso(biggest.balance) })}
+        accessibilityLabel={t("home.owesReminder", { name: biggest.name, amount: shownPeso(biggest.balance) })}
       >
         <View style={styles.reminderIcon}>
           <SarryIcon name="utang" size={font(26)} />
@@ -2414,7 +2439,7 @@ export default function Index() {
         <View style={styles.flex1}>
           <Text style={styles.reminderLabel}>{t("home.biggestUtang")}</Text>
           <Text style={styles.reminderTitle} numberOfLines={1}>
-            {t("home.owesReminder", { name: biggest.name, amount: formatPeso(biggest.balance) })}
+            {t("home.owesReminder", { name: biggest.name, amount: shownPeso(biggest.balance) })}
           </Text>
           {biggest.unpaidSince !== null ? (
             <Text style={styles.reminderSub} numberOfLines={1}>
@@ -2620,7 +2645,7 @@ export default function Index() {
       </Animated.View>
       )}
 
-      {/* "Last sale: 1 × Coke · UNDO · ×" floating above the tab bar */}
+      {/* "1 × Coke · Sukli | Undo · ×", a slim strip on top of the tab bar */}
       {showUndoPill && recentSale !== null ? (
         <LastSaleBar sale={recentSale} onUndo={confirmUndo} onSukli={openSukli} style={styles.undoDock} />
       ) : null}
@@ -2718,12 +2743,20 @@ export default function Index() {
               </Pressable>
             </View>
             <View style={styles.qtyChips}>
+              {/* A chip for more than the shelf has is dimmed and can't be tapped
+                  (before, ×10 with 9 left quietly picked 9) */}
               {[2, 3, 5, 10].map((count) => (
                 <Pressable
                   key={count}
-                  style={[styles.qtyChip, qtyCount === count ? styles.qtyChipOn : null]}
+                  style={[
+                    styles.qtyChip,
+                    qtyCount === count ? styles.qtyChipOn : null,
+                    qtyProduct.trackStock && count > qtyProduct.stock ? styles.qtyChipOff : null,
+                  ]}
                   onPress={() => setQuantity(count)}
+                  disabled={qtyProduct.trackStock && count > qtyProduct.stock}
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: qtyProduct.trackStock && count > qtyProduct.stock }}
                 >
                   <Text style={[styles.qtyChipText, qtyCount === count ? styles.qtyChipTextOn : null]}>
                     ×{count}
@@ -3106,11 +3139,17 @@ function makeStyles({ colors, font }: Theme) {
     sukliDone: {
       marginTop: 16,
     },
+    // Kept mounted but not drawn (Sarry's greeting while a search is typed)
+    hidden: {
+      display: "none",
+    },
+    // The Last sale strip sits right on the tab bar (the Scan button shows
+    // through its middle gap). Before: a pill 34 above it, over the tiles.
     undoDock: {
       position: "absolute",
-      left: 14,
-      right: 14,
-      bottom: 34,
+      left: 0,
+      right: 0,
+      bottom: 0,
     },
     // The sticky search + chips bar over the list's top edge. A card-colored
     // strip with a shadow: it also gives the fixed header a clean bottom edge
@@ -3540,6 +3579,9 @@ function makeStyles({ colors, font }: Theme) {
       borderRadius: 999,
       borderWidth: 1,
       borderColor: colors.border,
+    },
+    qtyChipOff: {
+      opacity: 0.35,
     },
     qtyChipOn: {
       backgroundColor: colors.green,

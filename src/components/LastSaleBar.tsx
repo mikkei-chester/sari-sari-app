@@ -11,10 +11,9 @@ import Animated, {
 } from "react-native-reanimated";
 
 import Icon from "@/components/Icon";
-import SarryIcon from "@/components/SarryIcon";
 import { RecentSale } from "@/db";
 import { easeOutStrong } from "@/motion";
-import { cardShadow, fonts } from "@/theme";
+import { cardShadow, fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 type LastSaleBarProps = {
@@ -32,9 +31,9 @@ const FULL_MS = 8000;
 // search hides the bar and brings it back)
 let closedSaleId: number | null = null;
 
-// "Last sale: 1 × Coke · Undo · ×" floating above the tab bar. After a few
-// seconds it shrinks to a small Undo in the corner, so it stops covering the
-// tiles and products. Its own small component: tapping × redraws only this,
+// "1 × Coke · Sukli | (Scan) | Undo · ×" as a slim strip on top of the tab bar.
+// After a few seconds the left side empties (only Undo + × stay), so it covers
+// as little as it can. Its own small component: tapping × redraws only this,
 // not the whole of Home, so it closes at once.
 export default function LastSaleBar(props: LastSaleBarProps) {
   const { colors, font } = useTheme();
@@ -75,45 +74,57 @@ export default function LastSaleBar(props: LastSaleBarProps) {
       style={props.style}
       pointerEvents="box-none"
     >
-      <View style={[styles.pill, small ? styles.pillSmall : null]}>
-        {small ? null : (
-          <>
-            <SarryIcon name="history" size={font(22)} />
-            <Text style={styles.text} numberOfLines={1}>
-              {t("home.lastSale", { quantity: props.sale.quantity, name: props.sale.productName })}
-            </Text>
-            {props.onSukli !== undefined ? (
-              <Pressable
-                style={({ pressed }) => [styles.sukli, pressed ? styles.pressed : null]}
-                onPress={props.onSukli}
-                hitSlop={8}
-                accessibilityRole="button"
+      {/* One slim strip sitting on the tab bar (Mikkei's pick A, 2026-12-12).
+          Left: what was sold + Sukli. Middle: an empty gap, the raised Scan
+          button shows through it. Right: Undo + ×, which stay in the same
+          place when the strip shrinks. */}
+      <View style={styles.strip}>
+        <View style={styles.side}>
+          {small ? null : (
+            <>
+              <Text
+                style={styles.text}
+                numberOfLines={1}
+                accessibilityLabel={t("home.lastSale", { quantity: props.sale.quantity, name: props.sale.productName })}
               >
-                <Text style={styles.undoText}>{t("counter.sukli")}</Text>
-              </Pressable>
-            ) : null}
-          </>
-        )}
-        <Pressable
-          style={({ pressed }) => [styles.undo, pressed ? styles.pressed : null]}
-          onPress={undo}
-          hitSlop={8}
-          accessibilityRole="button"
-        >
-          <Animated.View style={turnStyle}>
-            <Icon name="undo" size={font(16)} color={colors.blue} />
-          </Animated.View>
-          <Text style={styles.undoText}>{t("home.undo")}</Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [styles.close, pressed ? styles.pressed : null]}
-          onPress={close}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.close")}
-        >
-          <Icon name="close" size={font(18)} color={colors.textMuted} />
-        </Pressable>
+                {t("home.lastSaleShort", { quantity: props.sale.quantity, name: props.sale.productName })}
+              </Text>
+              {props.onSukli !== undefined ? (
+                <Pressable
+                  style={({ pressed }) => [styles.sukli, pressed ? styles.pressed : null]}
+                  onPress={props.onSukli}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.undoText}>{t("counter.sukli")}</Text>
+                </Pressable>
+              ) : null}
+            </>
+          )}
+        </View>
+        <View style={styles.scanGap} />
+        <View style={[styles.side, styles.sideRight]}>
+          <Pressable
+            style={({ pressed }) => [styles.undo, pressed ? styles.pressed : null]}
+            onPress={undo}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Animated.View style={turnStyle}>
+              <Icon name="undo" size={font(16)} color={colors.blue} />
+            </Animated.View>
+            <Text style={styles.undoText}>{t("home.undo")}</Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.close, pressed ? styles.pressed : null]}
+            onPress={close}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close")}
+          >
+            <Icon name="close" size={font(18)} color={colors.textMuted} />
+          </Pressable>
+        </View>
       </View>
     </Animated.View>
   );
@@ -121,24 +132,32 @@ export default function LastSaleBar(props: LastSaleBarProps) {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
-    pill: {
+    // Full width, flat on the tab bar: rounded top corners, a shadow upward
+    strip: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
       minHeight: 44, // grows with Large / Extra large text
-      paddingLeft: 12,
-      paddingRight: 4,
-      borderRadius: 999,
+      paddingHorizontal: 8,
+      borderTopLeftRadius: radius.large,
+      borderTopRightRadius: radius.large,
       backgroundColor: colors.card,
-      // It floats over the cards, so a bit more shadow than a card
       ...cardShadow,
-      shadowOpacity: 0.16,
-      elevation: 6,
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 0.12,
+      elevation: 8,
     },
-    pillSmall: {
-      alignSelf: "flex-end",
-      gap: 0,
-      paddingLeft: 4,
+    side: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+    },
+    sideRight: {
+      justifyContent: "flex-end",
+    },
+    // The raised Scan button (62 wide) + a little air on each side
+    scanGap: {
+      width: 78,
     },
     pressed: {
       opacity: 0.7,
