@@ -1,0 +1,446 @@
+<!doctype html>
+<!--
+  Sarry 1.9.0 screens for the website, drawn in HTML from the app's own layout
+  (src/app/, src/theme.ts) with sample data only: "Rosa's Store", made-up names
+  and amounts, free Wikimedia product photos. No real store data.
+  render.mjs opens this page once per screen (?screen=home ...) at 360 x 800,
+  1.5x, and saves 540 x 1200 WebP files into website/screens/.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Inter; src: url("file:///D:/Projects/sari-sari-app/assets/fonts/Inter.ttf"); font-weight: 100 900; }
+@font-face { font-family: Jakarta; src: url("file:///D:/Projects/sari-sari-app/assets/fonts/PlusJakartaSans.ttf"); font-weight: 200 800; }
+:root {
+  --green: #1b7f4b; --blue: #1e6fd9; --red: #d93636; --purple: #7b3fb8; --orange: #e8710a; --yellow: #f6b93b;
+  --greenBg: #e8f5ee; --blueBg: #ebf3fd; --redBg: #fdebeb; --purpleBg: #f3eafd; --yellowBg: #fef8ec; --greyBg: #eef0ef;
+  --text: #191c1b; --textSoft: #5e6360; --textMuted: #7d8380; --border: #e8e5dd; --divider: #ece9e2;
+  --bg: #f8f5ef; --card: #fff; --glowTop: #c6e7d3; --glowTab: #d6eedf;
+  --shadow: 0 3px 12px rgba(25, 28, 27, 0.07);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 360px; height: 800px; overflow: hidden; }
+body { font-family: Inter, sans-serif; color: var(--text); background: var(--bg); position: relative; -webkit-font-smoothing: antialiased; }
+.label { font-family: Jakarta, sans-serif; font-weight: 600; }
+.title { font-family: Jakarta, sans-serif; font-weight: 700; }
+.money { font-family: Jakarta, sans-serif; font-weight: 700; }
+.icon { display: inline-block; flex: none; }
+.off { filter: grayscale(1); opacity: 0.55; }
+.screen { position: absolute; inset: 0; display: none; overflow: hidden; }
+.screen.on { display: block; }
+.glow { position: absolute; left: 0; right: 0; top: 0; height: 330px; background: linear-gradient(var(--glowTop) 15%, var(--bg)); }
+
+/* Status bar: 9:41, full signal and battery */
+.status { position: absolute; top: 0; left: 0; right: 0; height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px 0 22px; z-index: 50; }
+.status .time { font-family: Inter; font-weight: 600; font-size: 14px; }
+.status .right { display: flex; gap: 5px; align-items: center; }
+.gesture { position: absolute; bottom: 6px; left: 50%; width: 120px; margin-left: -60px; height: 4px; border-radius: 2px; background: #9a9e9c; z-index: 60; }
+
+/* Top bar of stack screens: back arrow + title */
+.stackHead { position: absolute; top: 30px; left: 0; right: 0; height: 56px; display: flex; align-items: center; padding: 0 12px; gap: 14px; z-index: 5; }
+.stackHead .t { font-family: Jakarta; font-weight: 700; font-size: 19px; flex: 1; }
+.tabTitle { font-family: Jakarta; font-weight: 700; font-size: 21px; padding: 0 16px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 7px 12px; font-family: Jakarta; font-weight: 600; font-size: 13px; }
+
+/* Sarry + speech bubble */
+.says { display: flex; align-items: center; gap: 6px; }
+.bubble { position: relative; flex: 1; background: var(--card); border: 2px solid var(--text); border-radius: 18px; padding: 10px 14px; font-size: 14px; line-height: 1.35; }
+.bubble::before { content: ""; position: absolute; left: -11px; top: 16px; border: 9px solid transparent; border-right: 11px solid var(--text); border-left: 0; }
+.bubble::after { content: ""; position: absolute; left: -7px; top: 18px; border: 7px solid transparent; border-right: 8px solid var(--card); border-left: 0; }
+.bubble b { color: var(--green); font-family: Jakarta; font-weight: 700; }
+
+.card { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); }
+.caps { text-transform: uppercase; letter-spacing: 1px; font-family: Jakarta; font-weight: 600; font-size: 12px; }
+.cents { font-size: 0.55em; }
+
+/* Tab bar + the raised Scan button */
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--card); box-shadow: 0 -2px 12px rgba(25, 28, 27, 0.07); z-index: 21; }
+.tabrow { position: absolute; left: 0; right: 0; top: 0; height: 64px; display: flex; }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: Jakarta; font-weight: 600; font-size: 11px; color: var(--textMuted); }
+.tab.lit { color: var(--green); }
+.tab .litBg { position: absolute; }
+.litPill { position: absolute; top: 6px; height: 52px; border-radius: 999px; background: var(--greenBg); }
+.scanSlot { flex: 1; display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
+.scanBtn { width: 62px; height: 62px; border-radius: 31px; margin-top: -26px; border: 4px solid var(--bg); background: linear-gradient(160deg, #23995a, #0f5c35); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 10px rgba(27, 127, 75, 0.35); }
+.scanDisc { width: 42px; height: 42px; border-radius: 21px; background: var(--card); display: flex; align-items: center; justify-content: center; }
+.scanLabel { font-family: Jakarta; font-weight: 600; font-size: 11px; color: var(--green); margin-top: 2px; }
+
+/* Last sale strip, docked on the tab bar */
+.strip { position: absolute; left: 0; right: 0; bottom: 84px; height: 44px; display: flex; align-items: center; padding: 0 8px; background: var(--card); border-radius: 18px 18px 0 0; box-shadow: 0 -2px 12px rgba(25, 28, 27, 0.12); z-index: 19; }
+.strip .side { flex: 1; display: flex; align-items: center; gap: 4px; }
+.strip .side.r { justify-content: flex-end; }
+.strip .gap { width: 78px; }
+.strip .txt { flex: 1; font-size: 13px; padding-left: 8px; white-space: nowrap; }
+.strip .undo { display: flex; align-items: center; gap: 4px; padding: 8px 10px; font-family: Jakarta; font-weight: 600; font-size: 13px; color: var(--blue); }
+
+/* ── Home ── */
+.appBar { position: absolute; top: 30px; left: 0; right: 0; padding: 8px 16px 0; display: flex; align-items: flex-start; z-index: 5; }
+.appBar .store { font-size: 13px; color: var(--textSoft); margin-top: 2px; }
+.bell { position: relative; width: 44px; height: 44px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; }
+.bell .dot { position: absolute; top: 7px; right: 8px; width: 9px; height: 9px; border-radius: 5px; background: var(--red); border: 1.5px solid var(--card); }
+.homeScroll { position: absolute; left: 0; right: 0; top: 104px; bottom: 0; overflow: hidden; }
+.homeInner { padding: 0 14px 140px; }
+.search { display: flex; align-items: center; gap: 10px; height: 50px; background: var(--card); border-radius: 12px; box-shadow: var(--shadow); padding: 0 6px 0 14px; margin-top: 12px; }
+.search .ph { flex: 1; color: var(--textMuted); font-size: 15px; }
+.findPill { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--green); background: var(--greenBg); color: var(--green); font-family: Jakarta; font-weight: 600; font-size: 14px; }
+.moneyCard { position: relative; overflow: hidden; margin-top: 12px; border-radius: 18px; padding: 16px; color: #fff; background: linear-gradient(150deg, #23995a, #0f5c35); box-shadow: 0 6px 16px rgba(15, 92, 53, 0.25); }
+.circleBig { position: absolute; width: 220px; height: 220px; border-radius: 110px; right: -70px; top: -90px; background: rgba(255,255,255,0.07); }
+.circleSmall { position: absolute; width: 130px; height: 130px; border-radius: 65px; right: 20px; bottom: -60px; background: rgba(255,255,255,0.06); }
+.moneyTop, .moneyMain { position: relative; display: flex; align-items: center; justify-content: space-between; }
+.moneyLabel { font-size: 11.5px; letter-spacing: 1px; text-transform: uppercase; font-family: Jakarta; font-weight: 600; opacity: 0.92; }
+.hidePill { display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.16); border-radius: 999px; padding: 5px 11px; font-family: Jakarta; font-weight: 600; font-size: 13px; }
+.moneyMain { margin-top: 6px; }
+.moneyMain .money { font-size: 30px; }
+.walletLine { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 4px; font-family: Jakarta; font-weight: 600; font-size: 12.5px; color: rgba(255,255,255,0.82); }
+.miniRow { position: relative; display: flex; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2); }
+.miniHalf { flex: 1; }
+.miniDiv { width: 1px; background: rgba(255,255,255,0.2); margin: 0 14px; }
+.miniLabel { font-size: 12.5px; opacity: 0.9; display: flex; align-items: center; gap: 4px; }
+.miniHalf .money { font-size: 15px; margin-top: 3px; }
+.miniSub { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+.goal { position: relative; margin-top: 12px; }
+.goalRow { display: flex; justify-content: space-between; font-size: 12.5px; font-family: Inter; font-weight: 500; margin-bottom: 6px; }
+.bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,0.22); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 4px; background: var(--yellow); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.tile { position: relative; display: flex; align-items: center; gap: 7px; height: 56px; padding: 0 7px; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); font-family: Jakarta; font-weight: 600; font-size: 13px; line-height: 1.15; }
+.tileIcon + span { min-width: 0; }
+.tileIcon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; }
+.tile .badge { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--red); color: #fff; font-size: 11px; font-family: Jakarta; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
+.secHead { display: flex; align-items: center; justify-content: space-between; margin: 20px 2px 10px; }
+.secHead .caps { color: var(--textSoft); font-size: 13px; }
+.seeAll { font-family: Jakarta; font-weight: 600; font-size: 13.5px; color: var(--green); }
+.chips { display: flex; gap: 8px; white-space: nowrap; overflow: hidden; margin-right: -14px; }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); font-family: Jakarta; font-weight: 600; font-size: 13.5px; color: var(--textSoft); }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.prod { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); padding: 6px 6px 9px; position: relative; }
+.prod .ph { height: 68px; border-radius: 9px; overflow: hidden; background: #f2f2f0; }
+.prod .ph img { width: 100%; height: 100%; object-fit: cover; }
+.prod .dots { position: absolute; top: 9px; right: 9px; width: 22px; height: 22px; border-radius: 11px; background: rgba(255,255,255,0.92); display: flex; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+.prod .dots i { width: 3px; height: 3px; border-radius: 2px; background: var(--text); }
+.prod .nm { font-family: Inter; font-weight: 600; font-size: 13.5px; margin: 8px 3px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prod .pr { font-family: Jakarta; font-weight: 700; font-size: 15px; color: var(--green); margin: 3px 3px 0; }
+.prod .lf { font-size: 12px; color: var(--textSoft); margin: 1px 3px 0; }
+.reminder { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 14px; }
+.reminder .ic { width: 44px; height: 44px; border-radius: 22px; background: var(--purpleBg); display: flex; align-items: center; justify-content: center; }
+.openBtn { background: var(--purple); color: #fff; border-radius: 10px; padding: 9px 16px; font-family: Jakarta; font-weight: 600; font-size: 14px; }
+
+/* ── Lists (Low stock, Shopping, Utang, Services) ── */
+.body { position: absolute; left: 0; right: 0; top: 86px; bottom: 0; padding: 0 16px; overflow: hidden; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 12px; font-family: Jakarta; font-weight: 600; font-size: 15px; }
+.btn.green { background: var(--green); color: #fff; }
+.btn.blueOut { border: 1.5px solid var(--blue); color: var(--blue); background: var(--card); }
+.btn.small { height: 38px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
+.btn.greyOut { border: 1.5px solid var(--border); color: var(--textMuted); background: var(--card); }
+.row { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 8px; }
+.hint { font-size: 13px; color: var(--textMuted); line-height: 1.4; }
+.seg { display: flex; background: var(--greyBg); border-radius: 999px; padding: 0; height: 36px; }
+.seg div { flex: 1; display: flex; align-items: center; justify-content: center; font-family: Jakarta; font-weight: 600; font-size: 13.5px; color: var(--textSoft); border-radius: 999px; }
+.seg div.on { background: var(--green); color: #fff; }
+.lr { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--divider); }
+.lr:last-child { border-bottom: 0; }
+.lr .tt { flex: 1; }
+.lr .t1 { font-family: Inter; font-weight: 600; font-size: 15.5px; }
+.lr .t2 { font-size: 12.5px; color: var(--textMuted); margin-top: 2px; }
+.badgeC { width: 42px; height: 42px; border-radius: 21px; display: flex; align-items: center; justify-content: center; flex: none; }
+.disc { width: 28px; height: 28px; border-radius: 14px; background: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.btn.small .disc { width: 24px; height: 24px; }
+.ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chev { color: var(--textMuted); font-size: 20px; line-height: 1; }
+</style>
+</head>
+<body>
+<script>
+// ───── Paths and small helpers ─────
+const SITE = "../../website/";
+const MASCOT = "file:///D:/Projects/sari-sari-app/assets/mascot/sarry-";
+function icon(name, size, cls) {
+  return `<img class="icon ${cls || ""}" src="${SITE}icons/${name}.svg" width="${size}" height="${size}" alt="">`;
+}
+function sarry(pose, size) {
+  return `<img class="icon" src="${MASCOT}${pose}.png" width="${size}" height="${size}" style="object-fit:contain" alt="">`;
+}
+function peso(amount, cents) {
+  // "₱1,860.50", or with small cents like the app's big Money: "₱1,860" + ".50"
+  const [whole, dec] = amount.toFixed(2).split(".");
+  const withCommas = Number(whole).toLocaleString("en-US");
+  if (cents) return `₱${withCommas}<span class="cents">.${dec}</span>`;
+  return `₱${withCommas}.${dec}`;
+}
+// Material-style line icons the app draws with its Icon component (not cartoons)
+const svg = {
+  back: `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" fill="#191c1b"/></svg>`,
+  eye: `<svg width="15" height="15" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.7 7.6 1 12c1.7 4.4 6 7.5 11 7.5s9.3-3.1 11-7.5c-1.7-4.4-6-7.5-11-7.5zM12 17a5 5 0 110-10 5 5 0 010 10zm0-8a3 3 0 100 6 3 3 0 000-6z" fill="#fff"/></svg>`,
+  chevW: `<svg width="15" height="15" viewBox="0 0 24 24"><path d="M8.6 16.6 13.2 12 8.6 7.4 10 6l6 6-6 6z" fill="#fff"/></svg>`,
+  chev: `<svg width="20" height="20" viewBox="0 0 24 24"><path d="M8.6 16.6 13.2 12 8.6 7.4 10 6l6 6-6 6z" fill="#7d8380"/></svg>`,
+  undo: `<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0120.1 16l2.4-.8A10.5 10.5 0 0012.5 8z" fill="#1e6fd9"/></svg>`,
+  close: `<svg width="18" height="18" viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z" fill="#7d8380"/></svg>`,
+  share: `<svg width="18" height="18" viewBox="0 0 24 24"><path d="M18 16c-.8 0-1.4.3-2 .8l-7.1-4.1c.1-.2.1-.5.1-.7s0-.5-.1-.7L16 7.2c.5.5 1.2.8 2 .8a3 3 0 10-3-3c0 .2 0 .5.1.7L8 9.8A3 3 0 106 15c.8 0 1.5-.3 2-.8l7.1 4.2-.1.6a3 3 0 103-3z" fill="currentColor"/></svg>`,
+  groups: `<svg width="16" height="16" viewBox="0 0 24 24"><path d="M16 11a3 3 0 100-6 3 3 0 000 6zm-8 0a3 3 0 100-6 3 3 0 000 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1c1.2.8 2 2 2 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z" fill="#fff"/></svg>`,
+  search: `<svg width="19" height="19" viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 109.5 16a6.5 6.5 0 004.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 110-9 4.5 4.5 0 010 9z" fill="#7d8380"/></svg>`,
+  info: `<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#7d8380" stroke-width="1.6"/><rect x="11.1" y="10.5" width="1.8" height="6.5" rx=".9" fill="#7d8380"/><circle cx="12" cy="7.8" r="1.1" fill="#7d8380"/></svg>`,
+  plus: `<svg width="20" height="20" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z" fill="currentColor"/></svg>`,
+  minus: `<svg width="20" height="20" viewBox="0 0 24 24"><path d="M19 13H5v-2h14z" fill="currentColor"/></svg>`,
+};
+const statusBar = `<div class="status"><span class="time">9:41</span><span class="right">
+  <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#191c1b"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1" fill="#191c1b"/><rect x="9" y="3" width="3" height="9" rx="1" fill="#191c1b"/><rect x="13.5" y="0" width="3" height="12" rx="1" fill="#191c1b"/></svg>
+  <svg width="16" height="12" viewBox="0 0 24 18"><path d="M12 18l3.6-4.5a6 6 0 00-7.2 0zM12 0C7.5 0 3.4 1.6.2 4.3l2.3 2.9A15 15 0 0112 3.8c3.6 0 6.9 1.3 9.5 3.4l2.3-2.9A18.6 18.6 0 0012 0zm0 7.5c-2.7 0-5.2 1-7.2 2.5l2.3 2.9a8 8 0 019.8 0l2.3-2.9A11.7 11.7 0 0012 7.5z" fill="#191c1b"/></svg>
+  <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="#191c1b" opacity=".45"/><rect x="2" y="2" width="18" height="8" rx="1.8" fill="#191c1b"/><rect x="22.5" y="4" width="1.8" height="4" rx=".9" fill="#191c1b" opacity=".45"/></svg>
+</span></div><div class="gesture"></div>`;
+
+function tabBar(lit) {
+  // lit: "home" | "utang" | "report" | "more" | null. The lit tab sits on a soft green pill.
+  const tabs = [["home", "Home", "home"], ["utang", "Utang", "utang"], null, ["report", "Report", "report"], ["more", "More", "more"]];
+  let html = "";
+  tabs.forEach((tab, i) => {
+    if (tab === null) {
+      html += `<div class="scanSlot"><div class="scanBtn"><div class="scanDisc">${icon("scan", 28)}</div></div><div class="scanLabel">Scan</div></div>`;
+      return;
+    }
+    const on = tab[0] === lit;
+    html += `<div class="tab ${on ? "lit" : ""}">${icon(tab[2], 26, on ? "" : "off")}<span>${tab[1]}</span></div>`;
+  });
+  const litIndex = ["home", "utang", null, "report", "more"].indexOf(lit);
+  const pill = litIndex >= 0 ? `<div class="litPill" style="left:${litIndex * 72 + 6}px;width:60px"></div>` : "";
+  return `<div class="tabbar">${pill}<div class="tabrow">${html}</div></div>`;
+}
+function lastSaleStrip(text) {
+  return `<div class="strip"><div class="side"><span class="txt">${text}</span></div><div class="gap"></div>
+    <div class="side r"><span class="undo">${svg.undo}Undo</span><span style="padding:6px;display:flex">${svg.close}</span></div></div>`;
+}
+function stackHead(title, right) {
+  return `<div class="stackHead">${svg.back}<span class="t">${title}</span>${right || ""}</div>`;
+}
+
+// ───── Sample store data (all made up) ─────
+const P = SITE + "images/products/";
+const products = [
+  { name: "Egg", price: 10, left: 35, photo: "egg" },
+  { name: "Flour", price: 5, left: 18, photo: "flour" },
+  { name: "Hard Crackers", price: 6, left: 13, photo: "crackers" },
+  { name: "Salt", price: 5, left: 12, photo: "salt" },
+  { name: "Sugar", price: 5, left: 5, low: true, photo: "sugar" },
+  { name: "Tissue", price: 12, left: 6, photo: "tissue" },
+];
+
+// ───── Home (one page; the products shot is the same page scrolled down) ─────
+function home() {
+  const tiles = [
+    ["phone", "GCash &amp; load", "var(--blueBg)"],
+    ["restock", "Restock", "var(--yellowBg)"],
+    ["low-stock", "Low stock", "var(--redBg)", 1],
+    ["expenses", "Expenses", "var(--redBg)"],
+    ["shopping-list", "Buy list", "var(--yellowBg)"],
+    ["more", "All tools", "var(--greyBg)"],
+  ].map((t) => `<div class="tile"><div class="tileIcon" style="background:${t[2]}">${icon(t[0], 23)}</div><span>${t[1]}</span>${t[3] ? `<span class="badge">${t[3]}</span>` : ""}</div>`).join("");
+
+  const grid = products.map((p) => `<div class="prod"><div class="ph"><img src="${P}${p.photo}.webp"></div><span class="dots"><i></i><i></i><i></i></span>
+    <div class="nm">${p.name}</div><div class="pr">${peso(p.price)}</div><div class="lf" style="${p.low ? "color:var(--red)" : ""}">${p.left} left</div></div>`).join("");
+
+  return `<div class="glow"></div>
+  <div class="appBar"><div style="flex:1"><img src="${SITE}icons/logo/sarry-logo-light.png" style="height:40px;display:block;margin-left:-2px"><div class="store">Rosa's Store</div></div>
+    <div class="bell">${icon("alerts", 24)}<span class="dot"></span></div></div>
+  <div class="homeScroll"><div class="homeInner" id="homeInner">
+    <div class="says" style="padding:4px 2px 0 0">${sarry("counting", 76)}<div class="bubble"><b>Magandang umaga!</b> I counted 1 item running low.</div></div>
+    <div class="search">${svg.search}<span class="ph">Search item or barcode…</span><span class="findPill">${icon("scan", 18)}Find</span></div>
+    <div class="moneyCard"><div class="circleBig"></div><div class="circleSmall"></div>
+      <div class="moneyTop"><span class="moneyLabel">Today's cash in drawer</span><span class="hidePill">${svg.eye}Hide</span></div>
+      <div class="moneyMain"><span class="money">${peso(1860.5, true)}</span><span class="hidePill">Drawer count${svg.chevW}</span></div>
+      <div class="walletLine">Wallets ₱3,450.00<span>›</span></div>
+      <div class="miniRow">
+        <div class="miniHalf"><div class="miniLabel">Total sales today</div><div class="money">${peso(2140)}</div><div class="miniSub">38 items sold</div></div>
+        <div class="miniDiv"></div>
+        <div class="miniHalf"><div class="miniLabel">Utang balance ${svg.chevW}</div><div class="money">${peso(695)}</div><div class="miniSub">2 people owe</div></div>
+      </div>
+      <div class="goal"><div class="goalRow"><span>₱2,140.00 of ₱3,000.00 goal today</span><span>71%</span></div><div class="bar"><i style="width:71%"></i></div></div>
+    </div>
+    <div class="tiles">${tiles}</div>
+    <div class="secHead" id="inventory"><span class="caps">Inventory</span><span class="seeAll">See all ›</span></div>
+    <div class="chips">
+      <span class="chip">${icon("star", 16)}Best sellers</span>
+      <span class="chip" style="background:var(--green);border-color:var(--green);color:#fff">All (42)</span>
+      <span class="chip" style="background:var(--redBg);border-color:var(--redBg);color:var(--red)">Low stock (1)</span>
+      <span class="chip">Loose (3)</span>
+    </div>
+    <div class="grid">${grid}</div>
+    <div class="card reminder"><div class="ic">${icon("utang", 26)}</div>
+      <div style="flex:1"><div class="caps" style="color:var(--purple);font-size:11.5px">Biggest utang</div>
+        <div style="font-size:15.5px;font-weight:600;margin-top:2px">Aling Nena owes ₱415.00</div>
+        <div style="font-size:12px;color:var(--textMuted);margin-top:2px">since Dec 2 · 11 days</div></div>
+      <span class="openBtn">Open</span></div>
+  </div></div>
+  ${lastSaleStrip("1 × Flour")}
+  ${tabBar("home")}`;
+}
+
+// ───── Low stock ─────
+function lowStock() {
+  const rows = [
+    { name: "Sugar", left: "5 left", at: 5, days: "at this speed, about 4 days left", add: "+5" },
+    { name: "Egg", left: "8 left", at: 10, days: "at this speed, about 2 days left", add: "+30" },
+  ].map((r) => `<div class="card row"><div style="flex:1"><div style="font-weight:600;font-size:16px">${r.name}</div>
+      <div class="hint" style="margin-top:2px"><span class="label" style="color:var(--red)">${r.left}</span>  ·  alert at ${r.at}</div>
+      <div class="hint" style="margin-top:2px">${r.days}</div></div>
+      <span class="btn green small"><span class="disc">${icon("restock", 18)}</span>${r.add}</span></div>`).join("");
+  return `${stackHead("Low Stock")}
+  <div class="body">
+    <div style="display:flex;gap:8px;margin-bottom:12px"><span class="btn green" style="flex:1"><span class="disc">${icon("restock", 20)}</span>Restock all low (2)</span><span class="btn blueOut" style="padding:0 16px">${svg.share}Share</span></div>
+    <div class="says" style="margin:6px 0 12px">${sarry("counting", 70)}<div class="bubble">I counted 2 items running low.</div></div>
+    <p class="hint" style="margin-bottom:10px">Tap the green + button to add the amount it shows at once (UNDO if it's wrong). Tap an item for another amount.</p>
+    ${rows}
+  </div>`;
+}
+
+// ───── Shopping list ─────
+function shopping() {
+  function item(p, shelf, each, qty) {
+    return `<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;margin-bottom:8px">
+      <span style="width:24px;height:24px;border-radius:12px;border:2px solid var(--disabled, #b9c0bc);flex:none"></span>
+      <img src="${P}${p}.webp" style="width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none">
+      <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15.5px">${p === "egg" ? "Egg" : "Sugar"}</div>
+        <div class="hint" style="font-size:12.5px">${shelf}</div>
+        <div class="label ell" style="color:var(--green);font-size:13px;margin-top:1px">${each}</div></div>
+      <span style="width:34px;height:34px;border-radius:10px;background:var(--greyBg);display:flex;align-items:center;justify-content:center;color:var(--textSoft)">${svg.minus}</span>
+      <span class="money" style="font-size:16px;width:22px;text-align:center">${qty}</span>
+      <span style="width:34px;height:34px;border-radius:10px;background:var(--greenBg);display:flex;align-items:center;justify-content:center;color:var(--green)">${svg.plus}</span>
+    </div>`;
+  }
+  const nav = [["history", "Past trips", "var(--blueBg)"], ["catalogue", "Products", "var(--greenBg)"], ["low-stock", "Low stock", "var(--redBg)"]]
+    .map((n) => `<span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:42px;border-radius:12px;background:${n[2]};font-family:Jakarta;font-weight:600;font-size:13px">${icon(n[0], 22)}${n[1]}</span>`).join("");
+  return `${stackHead("Shopping list", `<span class="pill" style="background:var(--greenBg);color:var(--green)">${icon("history", 18)}Past trips</span>`)}
+  <div class="body">
+    <div class="says" style="margin:4px 0 12px">${sarry("shopping", 70)}<div class="bubble" style="font-size:13px"><div class="label" style="font-size:14px;margin-bottom:2px">Your shopping list</div>Add low stock in one tap, tick what you bought (or swipe it right), then Add bought items to stock.</div></div>
+    <div style="position:relative;overflow:hidden;border-radius:18px;padding:18px 16px;color:#fff;background:linear-gradient(150deg,#23995a,#0f5c35);display:flex;align-items:center;gap:14px">
+      <div class="circleBig"></div>
+      <span style="position:relative;width:52px;height:52px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center">${icon("shopping-list", 30)}</span>
+      <div style="position:relative;flex:1"><div class="moneyLabel">Total to spend</div><div class="money" style="font-size:28px;margin-top:2px">${peso(340, true)}</div>
+        <div style="font-size:13px;opacity:.88;margin-top:2px">2 items left to buy</div></div>
+    </div>
+    <div style="display:flex;gap:8px;margin:12px 0">
+      <span class="btn greyOut" style="flex:1">${icon("low-stock", 20, "off")}No low stock</span>
+      <span class="btn green" style="flex:1"><span class="disc">${icon("add-product", 20)}</span>Add item</span></div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">${nav}</div>
+    ${item("egg", "8 on the shelf", "₱8.00 each · ₱240.00", 30)}
+    ${item("sugar", "5 on the shelf", "₱20.00 each · ₱100.00", 5)}
+    <span class="btn blueOut" style="margin-top:6px">${svg.share}Share list</span>
+  </div>`;
+}
+
+// ───── Utang ─────
+function utang() {
+  function person(initials, name, since, amount, paid, tint, color) {
+    return `<div class="card" style="display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:8px">
+      <span style="width:44px;height:44px;border-radius:22px;background:${tint};color:${color};display:flex;align-items:center;justify-content:center;font-family:Jakarta;font-weight:700;font-size:15px;flex:none">${initials}</span>
+      <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><span style="font-weight:600;font-size:16px">${name}</span><span class="money" style="color:var(--purple);font-size:16px">${amount}</span></div>
+        <div class="hint" style="font-size:12.5px;margin-top:1px">${since}</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1;height:5px;border-radius:3px;background:var(--greyBg)"><i style="display:block;height:100%;width:${paid}%;border-radius:3px;background:var(--purple)"></i></div><span class="hint" style="font-size:12px">${paid}% paid</span></div></div>
+      <span style="width:40px;height:40px;border-radius:20px;background:var(--blueBg);display:flex;align-items:center;justify-content:center;flex:none">${icon("remind", 22)}</span>
+    </div>`;
+  }
+  const quiet = "background:var(--card);border-color:var(--border);color:var(--textMuted)";
+  return `<div class="glow" style="background:linear-gradient(#e9dcf6 10%, var(--bg))"></div>
+  <div class="body" style="top:40px">
+    <div class="tabTitle" style="padding:6px 0 14px">Utang</div>
+    <div style="position:relative;overflow:hidden;border-radius:18px;padding:18px 16px;color:#fff;background:linear-gradient(150deg,#9356d6,#5b2696);box-shadow:0 6px 16px rgba(91,38,150,.25)">
+      <div class="circleBig"></div>
+      <div class="moneyLabel" style="position:relative">Utang outside</div>
+      <div class="money" style="position:relative;font-size:30px;margin-top:4px">${peso(695, true)}</div>
+      <div style="position:relative;display:flex;align-items:center;gap:6px;font-size:13.5px;margin-top:6px">${svg.groups}2 people owe the store</div>
+    </div>
+    <div class="search" style="margin-top:12px">${svg.search}<span class="ph">Search or add a name…</span></div>
+    <div class="chips" style="margin:12px 0">
+      <span class="chip" style="background:var(--purple);border-color:var(--purple);color:#fff">All (3)</span>
+      <span class="chip" style="${quiet}">Overdue 30d+ (0)</span>
+      <span class="chip" style="background:var(--greenBg);border-color:var(--greenBg);color:var(--green)">Paid up (1)</span>
+    </div>
+    ${person("AN", "Aling Nena", "since Dec 2 · 11 days", "₱415.00", 40, "var(--purpleBg)", "var(--purple)")}
+    ${person("MB", "Mang Ben", "since Dec 10 · 3 days", "₱280.00", 0, "var(--blueBg)", "var(--blue)")}
+    <div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px">${icon("remind", 18)}<span class="hint">Tap the chat button on a person to send a polite reminder by SMS or chat.</span></div>
+  </div>
+  ${tabBar("utang")}`;
+}
+
+// ───── Sales Report ─────
+function report() {
+  const pay = [["Cash", "#1b7f4b", 58, 1240], ["GCash", "#1e6fd9", 27, 580], ["Maya", "#a86ce4", 5, 100], ["Utang", "#e8710a", 10, 220]];
+  const legend = pay.map((p) => `<div><div style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--textSoft)"><i style="width:10px;height:10px;border-radius:5px;background:${p[1]}"></i>${p[0]} · ${p[2]}%</div><div class="money" style="font-size:16px;margin:2px 0 0 16px">${peso(p[3])}</div></div>`).join("");
+  const barParts = pay.map((p) => `<i style="display:block;width:${p[2]}%;background:${p[1]}"></i>`).join("");
+  return `<div class="glow"></div>
+  <div class="body" style="top:40px">
+    <div class="tabTitle" style="padding:6px 0 14px">Sales Report</div>
+    <div style="display:flex;align-items:center;gap:10px"><div class="seg" style="flex:1"><div class="on">Today</div><div>7 days</div><div>30 days</div></div>${svg.info}</div>
+    <div class="hint" style="margin:10px 2px 4px">Sunday, December 13</div>
+    <div class="says" style="margin:4px 0 12px">${sarry("investigating", 84)}<div class="bubble">I checked today: 38 items sold, ₱486.00 tubo so far.</div></div>
+    <div style="position:relative;overflow:hidden;border-radius:18px;padding:16px;color:#fff;background:linear-gradient(150deg,#23995a,#0f5c35);box-shadow:0 6px 16px rgba(15,92,53,.25)">
+      <div class="circleBig"></div>
+      <div style="position:relative;display:flex;align-items:center;justify-content:space-between"><span style="display:flex;align-items:center;gap:8px" class="moneyLabel"><span class="disc" style="width:24px;height:24px">${icon("cash", 17)}</span>Net tubo</span><span class="hidePill" style="font-size:12px">22.7% margin</span></div>
+      <div class="money" style="position:relative;font-size:32px;margin-top:6px">${peso(486, true)}</div>
+      <div style="position:relative;font-size:13px;opacity:.88">after ₱60.00 expenses</div>
+      <div style="position:relative;display:flex;gap:8px;margin-top:12px">
+        <div style="flex:1;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px"><div style="font-size:12px;opacity:.9">Total sales</div><div class="money" style="font-size:17px;margin-top:3px">${peso(2140)}</div><div style="font-size:11.5px;opacity:.8;margin-top:2px">38 items · 21 sales</div></div>
+        <div style="flex:1;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px"><div style="font-size:12px;opacity:.9">Cash in drawer</div><div class="money" style="font-size:17px;margin-top:3px">${peso(1860.5)}</div><div style="font-size:11.5px;opacity:.8;margin-top:2px">Without utang &amp; e-wallet</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;padding:14px 16px">
+      <div class="label" style="font-size:15.5px">How customers paid</div>
+      <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 12px;gap:2px">${barParts}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 12px">${legend}</div>
+    </div>
+    <div class="card" style="margin-top:10px;padding:12px 14px;display:flex;align-items:center;gap:12px">${icon("calendar", 24)}<span class="label" style="flex:1;font-size:14.5px">See the month</span>${svg.chev}</div>
+  </div>
+  ${tabBar("report")}`;
+}
+
+// ───── GCash & load (the wallets screen) ─────
+function services() {
+  function wallet(id, name, amount, tint, low) {
+    return `<div class="lr"><span class="badgeC" style="background:${tint}">${icon(id, 26)}</span>
+      <div class="tt"><div class="t1">${name}</div>${low ? `<div class="t2">${low}</div>` : ""}</div>
+      <span class="money" style="font-size:17px;color:${low ? "var(--orange)" : "var(--text)"}">${amount}</span>${svg.chev}</div>`;
+  }
+  function history(kind, amount, at, earn, drawer) {
+    return `<div class="lr"><span class="badgeC" style="background:${kind === "Cash-out" ? "#fdf0e4" : "var(--blueBg)"}">${icon(kind === "Load" ? "phone" : "wallet-gcash", 24)}</span>
+      <div class="tt" style="min-width:0"><div class="t1" style="font-size:15px">${kind} · ${amount}</div><div class="t2 ell">${at} · You earn ${earn}</div></div>
+      <span class="money" style="font-size:15px">${drawer}</span></div>`;
+  }
+  return `${stackHead("GCash &amp; load")}
+  <div class="body" style="padding:0 14px">
+    <div class="label" style="font-size:13px;color:var(--textSoft);margin:4px 2px 6px">Wallets</div>
+    <div class="card" style="padding:0">
+      ${wallet("wallet-gcash", "GCash", "₱2,850.00", "var(--blueBg)")}
+      ${wallet("wallet-maya", "Maya", "₱600.00", "var(--greenBg)")}
+      <div class="lr"><span class="badgeC" style="background:var(--greyBg)">${icon("wallet-custom", 26)}</span><div class="tt"><div class="t1">Add a wallet</div><div class="t2">GoTyme, ShopeePay, a bank, or your own name</div></div>${svg.chev}</div>
+    </div>
+    <div class="label" style="font-size:13px;color:var(--textSoft);margin:14px 2px 6px">Load</div>
+    <div class="card" style="padding:0">
+      ${wallet("load-globe", "Globe", "₱420.00", "var(--purpleBg)")}
+      ${wallet("load-smart", "Smart", "₱80.00", "var(--yellowBg)", "Low: under ₱100.00")}
+    </div>
+    <div class="seg" style="margin-top:14px"><div class="on">Today</div><div>7 days</div><div>30 days</div></div>
+    <div class="card" style="display:flex;gap:12px;padding:12px 16px;margin-top:10px">
+      <div style="flex:1"><div class="hint" style="font-size:12.5px">You earned</div><div class="money" style="font-size:18px;color:var(--green);margin-top:2px">₱45.00</div></div>
+      <div style="flex:1"><div class="hint" style="font-size:12.5px">Drawer</div><div class="money" style="font-size:18px;margin-top:2px">+₱1,265.00</div></div>
+    </div>
+    <p class="hint" style="font-size:12px;margin:8px 2px">Tap one to delete a mistake (owner PIN).</p>
+    <div class="card" style="padding:0">
+      ${history("Cash-in", "₱1,000.00", "2026-12-13 16:42", "₱20.00", "+₱1,020.00")}
+      ${history("Load", "₱100.00", "2026-12-13 15:10", "₱5.00", "+₱105.00")}
+      ${history("Cash-out", "₱500.00", "2026-12-13 11:25", "₱10.00", "+₱140.00")}
+    </div>
+  </div>`;
+}
+
+// ───── Pick the screen from ?screen= ─────
+const which = new URLSearchParams(location.search).get("screen") || "home";
+const builders = { home: home, "home-products": home, "low-stock": lowStock, "shopping-list": shopping, utang: utang, "sales-report": report, services: services };
+document.body.innerHTML = `<div class="screen on">${builders[which]()}</div>${statusBar}`;
+if (which === "home-products") {
+  // The same Home, scrolled so Inventory sits just under the header
+  const inner = document.getElementById("homeInner");
+  const target = document.getElementById("inventory");
+  inner.style.transform = `translateY(${-(target.offsetTop - 2)}px)`;
+}
+</script>
+</body>
+</html>

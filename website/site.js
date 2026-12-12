@@ -141,7 +141,7 @@ const guideSteps = {
     { screen: "utang-person", move: "magnify", words: "Open a name to see what they took and when, and what they've paid." },
     { screen: "bayad", move: "celebrate", words: "They paid a little? Tap Bayad, and I show what they still owe." }
   ],
-  low: [{ screen: "low-stock", move: "box", words: "When something runs low, it shows up here, with a +5 restock button." }],
+  low: [{ screen: "low-stock", move: "box", words: "When something runs low, it shows up here, with a one-tap restock button." }],
   list: [{ screen: "shopping-list", move: "clipboard", words: "Your shopping list: what to buy at the market and how much you'll spend." }],
   report: [{ screen: "sales-report", move: "money", words: "At closing I count it all up: sales, tubo and how customers paid." }]
 };

@@ -2996,13 +2996,22 @@ a {
     transform: rotate(-3deg);
   }
 
-  /* 5 PM: the words on the left, the GCash slip and Sarry on the right */
+  /* 5 PM: the words + GCash slip on the left, the GCash & load phone on the right */
   .moment-wallet {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 260px;
+    justify-content: center;
     align-items: center;
-    gap: 48px;
-    max-width: 1000px;
+    gap: 64px;
+    max-width: 900px;
     margin: 0 auto;
+  }
+
+  .moment-wallet .moment-phones {
+    padding: 0;
+  }
+
+  .moment-wallet .moment-phones .phone {
+    transform: rotate(3deg);
   }
 
   .moment-wallet .day-slip {
@@ -3046,6 +3055,17 @@ a {
   background: #ffffff;
   font-size: 15px;
   line-height: 1.45;
+}
+
+.say-link {
+  color: var(--green-dark, #0f5c35);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.say-link:hover {
+  color: var(--green, #1b7f4b);
 }
 
 .steps {
@@ -3600,6 +3620,7 @@ a {
      screens, and the notebook and the day's slip tell the same story in less space.
      (Hidden pictures aren't downloaded either, which saves data.) */
   .moment-utang .moment-phones,
+  .moment-wallet .moment-phones,
   .moment-closing .moment-phones,
   .moment-market .moment-phones .phone {
     display: none;

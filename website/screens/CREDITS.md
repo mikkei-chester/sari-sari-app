@@ -4,6 +4,8 @@ Used in the phone screenshots here and in the try-it demo (`website/images/produ
 
 The phone screenshots in this folder are real Sarry screens. To keep the store owner's own photos and numbers private, the product photos were replaced with these free photos from Wikimedia Commons (resized and cropped), and the money amounts and names are made up.
 
+The 1.9.0 screens (home, home-products, low-stock, shopping-list, utang, sales-report, services) are drawn from the app's own layout with sample data only, by `scripts/render-website-screens/` (`node scripts/render-website-screens/render.mjs`). The other screens are cleaned real screenshots from earlier versions.
+
 | Photo | Used in | Author | License | Source |
 |---|---|---|---|---|
 | Egg on white background.jpg | Home products and Shopping list (thumbnail) | Paolo Neo | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Egg_on_white_background.jpg) |
