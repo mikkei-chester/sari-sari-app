@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-12
-last_commit: Price change history step 4 (Expo Go OK, feature done), branch feature/1.9
+last_commit: Last sale strip is the only sale message on Home, option B (Sarry Dev OK), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 

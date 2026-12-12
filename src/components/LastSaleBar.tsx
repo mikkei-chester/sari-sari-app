@@ -18,6 +18,9 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 
 type LastSaleBarProps = {
   sale: RecentSale;
+  // From the 2nd sale in a row: "Total ₱112" (this customer so far) shows
+  // instead of "1 × Coke". Optional (the ? means it can be left out).
+  totalText?: string;
   onUndo: (sale: RecentSale) => void;
   // Optional: "Sukli ›" opens the change calculator (shown only while the bar is full size)
   onSukli?: () => void;
@@ -56,6 +59,10 @@ export default function LastSaleBar(props: LastSaleBarProps) {
     return null;
   }
 
+  // The words on the strip, and the longer ones a screen reader says
+  const shortLabel = t("home.lastSaleShort", { quantity: props.sale.quantity, name: props.sale.productName });
+  const lastSaleLabel = t("home.lastSale", { quantity: props.sale.quantity, name: props.sale.productName });
+
   function undo() {
     turn.value = withSequence(withTiming(0, { duration: 0 }), withTiming(-360, { duration: 320, easing: easeOutStrong }));
     // The undo starts at once; the turn plays while it happens
@@ -85,9 +92,13 @@ export default function LastSaleBar(props: LastSaleBarProps) {
               <Text
                 style={styles.text}
                 numberOfLines={1}
-                accessibilityLabel={t("home.lastSale", { quantity: props.sale.quantity, name: props.sale.productName })}
+                accessibilityLabel={
+                  props.totalText !== undefined
+                    ? props.totalText + ", " + lastSaleLabel
+                    : lastSaleLabel
+                }
               >
-                {t("home.lastSaleShort", { quantity: props.sale.quantity, name: props.sale.productName })}
+                {props.totalText !== undefined ? props.totalText : shortLabel}
               </Text>
               {props.onSukli !== undefined ? (
                 <Pressable

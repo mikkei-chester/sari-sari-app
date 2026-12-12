@@ -783,8 +783,8 @@ export default function Index() {
   // empty (no "No products yet" flash), then everything fades in together
   const [loaded, setLoaded] = useState(false);
   const [toastTone, setToastTone] = useState<"success" | "error">("success");
-  // The sale that toast is about, for its UNDO button (null = no button)
-  const [toastSale, setToastSale] = useState<RecentSale | null>(null);
+  // This customer's total so far, for the Last sale strip (null = only 1 sale)
+  const [stripTotal, setStripTotal] = useState<number | null>(null);
   // Sales close together, added up for the toast (a ref: it never redraws by itself)
   const askStartCounter = useAskStartCounter(askPin);
   // `ids` = the sale ids of this customer's taps, kept so Sukli can group them into a receipt
@@ -1235,9 +1235,21 @@ export default function Index() {
     ]);
   }
 
-  // Adds a sale to the running total. From the 2nd sale in a row, the toast
-  // leads with the total, so a customer's items add up without a calculator.
-  function withRunningTotal(message: string, amount: number): string {
+  // The Last sale strip shows "Total ₱112" from the 2nd sale in a row
+  // (null = just "1 × Coke"). The ref above can't redraw the strip by itself,
+  // so this state copies the total whenever it changes.
+  function showRunningTotal() {
+    const running = runningRef.current;
+    if (running.count > 1) {
+      setStripTotal(running.total);
+    } else {
+      setStripTotal(null);
+    }
+  }
+
+  // Adds a sale to the running total, so a customer's items add up without a
+  // calculator (shown on the Last sale strip, used by Sukli).
+  function addToRunningTotal(amount: number) {
     const running = runningRef.current;
     const now = Date.now();
     if (now - running.at > RUNNING_MS) {
@@ -1249,10 +1261,7 @@ export default function Index() {
     running.count = running.count + 1;
     running.at = now;
     running.lastAmount = amount;
-    if (running.count > 1) {
-      return t("home.runningTotal", { total: formatPeso(running.total), message: message });
-    }
-    return message;
+    showRunningTotal();
   }
 
   // The last sale didn't happen after all: it leaves the running total
@@ -1262,6 +1271,7 @@ export default function Index() {
     running.count = Math.max(0, running.count - 1);
     running.lastAmount = 0;
     running.ids.pop(); // the last sale's id (if it was already saved) goes too
+    showRunningTotal();
   }
 
   // Remember a saved sale's id for this customer (used by Sukli's receipt)
@@ -1300,34 +1310,25 @@ export default function Index() {
       running.count = 0;
       running.lastAmount = 0;
       running.ids = [];
+      setStripTotal(null);
     } catch (error) {
       console.log("Couldn't save the sukli receipt:", error);
     }
   }
 
+  // Undo on the Last sale strip (after confirmUndo asked)
   async function handleUndo(sale: RecentSale) {
     runningRef.current.total = 0; // an older sale may be undone here: start over
     runningRef.current.count = 0;
     runningRef.current.ids = [];
+    setStripTotal(null);
     try {
       await undoSale(db, sale);
       await loadAll(); // the bar now shows the sale before it, or disappears
       announceStockMove(sale.productId, { kind: "undone", amount: sale.quantity });
-    } catch (error) {
-      sarryAlert(t("home.couldntUndo"), String(error));
-    }
-  }
-
-  // UNDO in the "Sold" toast: no "are you sure?" here, because the tap
-  // comes right after the sale (that's what the button is for)
-  async function undoFromToast(sale: RecentSale) {
-    setToast(null);
-    setToastSale(null);
-    takeLastOutOfRunningTotal();
-    try {
-      await undoSale(db, sale);
-      await loadAll();
-      announceStockMove(sale.productId, { kind: "undone", amount: sale.quantity });
+      // A short "Undone" at the top, so it's clear it worked
+      setToastRestock(null);
+      setToastTone("success");
       setToast(t("home.undoneToast", { quantity: sale.quantity, name: sale.productName }));
     } catch (error) {
       sarryAlert(t("home.couldntUndo"), String(error));
@@ -1340,7 +1341,6 @@ export default function Index() {
   function quickSell(product: Product) {
     if (product.trackStock && product.stock === 0) {
       scanError(); // the error buzz: nothing was sold
-      setToastSale(null);
       setToastRestock(product); // the toast gets a RESTOCK button
       setToastTone("error");
       setToast(t("home.outToast", { name: product.name }));
@@ -1387,7 +1387,6 @@ export default function Index() {
       }
       await setProductPhoto(db, product.id, fileName);
       setProducts((current) => current.map((p) => (p.id === product.id ? { ...p, photo: fileName } : p)));
-      setToastSale(null);
       setToastRestock(null);
       setToastTone("success");
       setToast(t("catalogue.photoSaved"));
@@ -1451,10 +1450,7 @@ export default function Index() {
       if (saleId !== null) {
         refreshAfterSale();
         afterSale(db);
-        setToastRestock(null);
-        setToastTone("success");
-        setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: 1 });
-        setToast(withRunningTotal(t("home.soldAmountToast", { name: product.name, amount: formatPeso(amount) }), amount));
+        addToRunningTotal(amount); // the Last sale strip shows it (no message at the top)
         rememberSaleId(saleId);
       }
     } catch (error) {
@@ -1484,15 +1480,7 @@ export default function Index() {
       }
       refreshAfterSale();
       afterSale(db);
-      setToastRestock(null);
-      setToastTone("success");
-      setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: pieces });
-      setToast(
-        withRunningTotal(
-          t("home.soldPackToast", { pack: pack, name: product.name, price: formatPeso(product.packPrice) }),
-          product.packPrice
-        )
-      );
+      addToRunningTotal(product.packPrice); // the Last sale strip shows it
       rememberSaleId(saleId);
     } catch (error) {
       sarryAlert(t("home.couldntSell"), String(error));
@@ -1525,18 +1513,9 @@ export default function Index() {
       }
     }
     changeStock(-quantity);
-    setToastRestock(null);
-    setToastTone("success");
-    setToast(
-      withRunningTotal(
-        t("home.soldManyToast", {
-          quantity: quantity,
-          name: product.name,
-          price: formatPeso(product.price * quantity),
-        }),
-        product.price * quantity
-      )
-    );
+    // No "Sold" message at the top: the Last sale strip at the bottom shows
+    // the sale (one message, not two). The card's stock changes at once.
+    addToRunningTotal(product.price * quantity);
     try {
       // sell() gives back null if there isn't enough stock
       const saleId = await sell(db, product, quantity);
@@ -1545,13 +1524,11 @@ export default function Index() {
         changeStock(quantity);
         takeLastOutOfRunningTotal();
         scanError();
-        setToastSale(null);
         setToastRestock(product);
         setToastTone("error");
         setToast(t("home.outToast", { name: product.name }));
         return;
       }
-      setToastSale({ id: saleId, productId: product.id, productName: product.name, quantity: quantity });
       rememberSaleId(saleId);
       // The rest (today's money, undo bar, 🔔) in the background: no await
       refreshAfterSale();
@@ -1560,7 +1537,6 @@ export default function Index() {
       changeStock(quantity);
       takeLastOutOfRunningTotal();
       setToast(null);
-      setToastSale(null);
       sarryAlert(t("home.couldntSell"), String(error));
     }
   }
@@ -2292,7 +2268,6 @@ export default function Index() {
           <WalletInbox
             openService={(prefill) => openServicesRef.current?.(prefill)}
             onMessage={(message, tone) => {
-              setToastSale(null);
               setToastRestock(null);
               setToastTone(tone);
               setToast(message);
@@ -2648,7 +2623,13 @@ export default function Index() {
 
       {/* "1 × Coke · Sukli | Undo · ×", a slim strip on top of the tab bar */}
       {showUndoPill && recentSale !== null ? (
-        <LastSaleBar sale={recentSale} onUndo={confirmUndo} onSukli={openSukli} style={styles.undoDock} />
+        <LastSaleBar
+          sale={recentSale}
+          totalText={stripTotal !== null ? t("home.lastSaleTotal", { total: shownPeso(stripTotal) }) : undefined}
+          onUndo={confirmUndo}
+          onSukli={openSukli}
+          style={styles.undoDock}
+        />
       ) : null}
 
       {/* Sukli for the whole customer (opened from the Last sale bar) */}
@@ -2812,18 +2793,14 @@ export default function Index() {
       <Toast
         message={toast}
         tone={toastTone}
-        stamp={toastSale !== null ? toastSale.id : undefined}
         onHide={() => {
           setToast(null);
-          setToastSale(null);
           setToastRestock(null);
         }}
         action={
-          toastSale !== null
-            ? { label: t("home.undoCaps"), onPress: () => undoFromToast(toastSale) }
-            : toastRestock !== null
-              ? { label: t("home.restockCaps"), onPress: () => openRestockFor(toastRestock) }
-              : undefined
+          toastRestock !== null
+            ? { label: t("home.restockCaps"), onPress: () => openRestockFor(toastRestock) }
+            : undefined
         }
       />
 

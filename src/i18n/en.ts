@@ -995,7 +995,7 @@ export const en = {
     qGcashTitle: "Can Sarry record GCash by itself?",
     qGcashText: "Almost. Turn on Settings → GCash helper. When GCash (or Maya) on THIS phone says you received or sent money, Home shows it with one button: A sale, Cash-out, Cash-in or Load. Sarry reads only GCash and Maya notifications, and nothing leaves the phone.",
     qUndoTitle: "Can I take back a sale?",
-    qUndoText: "Yes. Tap Undo on the Last sale bar or in the Sold message. For older sales: More → Sales records → Void (needs the PIN).",
+    qUndoText: "Yes. Tap Undo on the Last sale bar at the bottom of Home. For older sales: More → Sales records → Void (needs the PIN).",
   },
 
   payQr: {
@@ -1726,6 +1726,7 @@ export const en = {
     hideMoney: "Hide money",
     lastSale: "Last sale: {{quantity}} × {{name}}",
     lastSaleShort: "{{quantity}} × {{name}}", // the strip on the tab bar (little room)
+    lastSaleTotal: "Total {{total}}", // the strip from the 2nd sale in a row (this customer so far)
     undo: "Undo",
     undoTitle: "Undo sale?",
     undoMessage: "{{quantity}} × {{name}} goes back into stock.",
