@@ -1741,6 +1741,7 @@ export const en = {
     goalProgress: "{{sold}} of {{goal}} goal today",
     goalReached: "Today's goal reached!",
     searchItems: "Search item or barcode…",
+    searchItemsShort: "Search or barcode…", // Extra large text: the long one wraps
     // Next to search: it only LOOKS UP a product (Scan = selling)
     scanPill: "Find",
     cashCaps: "Today's cash in drawer",

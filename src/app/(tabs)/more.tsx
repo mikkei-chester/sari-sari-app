@@ -190,7 +190,8 @@ export default function MoreScreen() {
             accessibilityLabel={`${t("more.pin")}: ${lockOn ? t("more.on") : t("more.off")}`}
           >
             <SarryIcon name="pin-lock" size={font(20)} />
-            <Text style={styles.storeButtonText} numberOfLines={1}>
+            {/* 2 lines allowed: with the On / Off pill, Extra large cut it to "Loc…" */}
+            <Text style={styles.storeButtonText} numberOfLines={2}>
               {t("more.pin")}
             </Text>
             <Text style={lockOn ? styles.onPill : styles.offPill}>{lockOn ? t("more.on") : t("more.off")}</Text>

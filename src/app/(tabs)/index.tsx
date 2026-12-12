@@ -729,7 +729,7 @@ function goalPercent(sold: number, goal: number): number {
 }
 
 export default function Index() {
-  const { colors, font, simpleMode } = useTheme();
+  const { colors, font, simpleMode, textSize } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   // The database opened by SQLiteProvider in _layout.tsx
@@ -2147,7 +2147,8 @@ export default function Index() {
         <TextInput
           ref={searchInputRef}
           style={styles.searchInput}
-          placeholder={t("home.searchItems")}
+          // Extra large: a shorter hint (the long one wrapped to 2 lines and was cut off)
+          placeholder={textSize === "xlarge" ? t("home.searchItemsShort") : t("home.searchItems")}
           placeholderTextColor={colors.textMuted}
           value={search}
           onChangeText={setSearch}
