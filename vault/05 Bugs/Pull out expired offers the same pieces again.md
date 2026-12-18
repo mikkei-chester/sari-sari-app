@@ -18,8 +18,10 @@ are in the newest delivery and other pieces are left, that delivery still "has" 
 The bell and the Expiring soon widget use the same function (from the code, not seen on the phone).
 
 ## Fix
-Not fixed yet. Idea: save which date was pulled (new `expires_on` column on `pull_outs`, needs a
-migration) and take those pieces off that date's deliveries before guessing the shelf.
+Built 2026-12-18, **not tested on the phone yet** (status stays open until it is).
+`pull_outs.expires_on` (v22 migration; old pull-outs get the newest expired delivery's date) and
+`nextToExpire(stock, batches, pulled)` takes pulled pieces off deliveries made before the pull.
+Logic test (6 pull-out cases) and the migration on a real SQLite passed.
 
 ## Lesson
 When stock can leave in a new way, check every place that works things out from the stock number.

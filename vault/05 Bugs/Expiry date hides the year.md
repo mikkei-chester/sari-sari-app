@@ -9,10 +9,11 @@ No error. A date picked in **last** year (Dec 18, 2025) shows as "Thu, Dec 18" o
 the product screen and the Pull out row, so it reads like today (Dec 18, 2026).
 
 ## Cause
-Not checked in the code yet: the date is shown without its year.
+`promiseDateLabel` in `src/promise.ts` (also used for expiry dates) never printed the year.
 
 ## Fix
-Not fixed yet. Idea: add the year when it is not this year.
+Built 2026-12-18, **not tested on the phone yet**: it adds the year when it isn't this year.
+Same function writes the utang promise dates, so they get it too.
 
 ## Lesson
 A date without a year is only safe inside the current year.

@@ -12,6 +12,7 @@ import {
   getLastCount,
   getPriceChanges,
   getProductById,
+  getPulledBatches,
   getRestockBatches,
   getSnapPhotos,
   LastCount,
@@ -137,7 +138,8 @@ export default function ProductDetailScreen() {
       // Expiry: only products with stock to count (loose items have none)
       if (found !== null && found.trackStock) {
         const batches = await getRestockBatches(db, id);
-        setNextExpiry(nextToExpire(found.stock, batches));
+        const pulled = await getPulledBatches(db, id);
+        setNextExpiry(nextToExpire(found.stock, batches, pulled));
       } else {
         setNextExpiry(null);
       }
@@ -326,7 +328,7 @@ export default function ProductDetailScreen() {
   }
 
   async function handleSavePullOut() {
-    if (product === null) {
+    if (product === null || nextExpiry === null) {
       return;
     }
     const pieces = parseCount(pullText);
@@ -335,7 +337,7 @@ export default function ProductDetailScreen() {
       return;
     }
     try {
-      const pullOutId = await pullOut(db, id, pieces);
+      const pullOutId = await pullOut(db, id, pieces, nextExpiry.date);
       setPulling(false);
       await loadProduct();
       // Say what happened, with the loss in pesos when the puhunan is known

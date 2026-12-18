@@ -431,6 +431,25 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       pulled_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
+  // v22: pull_outs.expires_on = the expiry date of the pieces taken off, so
+  // nextToExpire knows they're gone (without it, the same pieces were offered
+  // again). Old pull-outs get the date of the newest delivery that had already
+  // expired when they were pulled.
+  const pullOutCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(pull_outs)");
+  if (!pullOutCols.some((column) => column.name === "expires_on")) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync("ALTER TABLE pull_outs ADD COLUMN expires_on TEXT");
+      await db.execAsync(`
+        UPDATE pull_outs SET expires_on = (
+          SELECT expires_on FROM restocks
+          WHERE restocks.product_id = pull_outs.product_id
+            AND restocks.restocked_at <= pull_outs.pulled_at
+            AND restocks.expires_on < date(pull_outs.pulled_at, 'localtime')
+          ORDER BY restocks.id DESC LIMIT 1
+        )
+      `);
+    });
+  }
 
   // v20 (1.9.0): price change history. One row each time a product's selling
   // price or puhunan really changed (down too), so the product screen can
@@ -1134,26 +1153,61 @@ export async function addStartingBatch(
 export type RestockBatch = {
   quantity: number;
   expiresOn: string | null;
+  restockedAt: string; // UTC, like every saved time
+};
+
+// Expired pieces already taken off the shelf (one pull_outs row)
+export type PulledBatch = {
+  quantity: number;
+  expiresOn: string;
+  pulledAt: string;
 };
 
 // A product's restocks, NEWEST first (the pieces on the shelf now are
 // mostly from the newest deliveries: the older ones were sold first)
 export async function getRestockBatches(db: SQLiteDatabase, productId: number): Promise<RestockBatch[]> {
-  const rows = await db.getAllAsync<{ quantity: number; expires_on: string | null }>(
-    "SELECT quantity, expires_on FROM restocks WHERE product_id = ? ORDER BY id DESC",
+  const rows = await db.getAllAsync<{ quantity: number; expires_on: string | null; restocked_at: string }>(
+    "SELECT quantity, expires_on, restocked_at FROM restocks WHERE product_id = ? ORDER BY id DESC",
     productId
   );
   const batches: RestockBatch[] = [];
   for (const row of rows) {
-    batches.push({ quantity: row.quantity, expiresOn: row.expires_on });
+    batches.push({ quantity: row.quantity, expiresOn: row.expires_on, restockedAt: row.restocked_at });
   }
   return batches;
+}
+
+// A product's pulled-out pieces, with their expiry date
+export async function getPulledBatches(db: SQLiteDatabase, productId: number): Promise<PulledBatch[]> {
+  const all = await getAllPulledBatches(db);
+  return all[productId] ?? [];
+}
+
+// The same for every product at once: { productId: [pulled] }
+export async function getAllPulledBatches(db: SQLiteDatabase): Promise<Record<number, PulledBatch[]>> {
+  const rows = await db.getAllAsync<{ product_id: number; quantity: number; expires_on: string; pulled_at: string }>(
+    "SELECT product_id, quantity, expires_on, pulled_at FROM pull_outs WHERE expires_on IS NOT NULL"
+  );
+  const pulled: Record<number, PulledBatch[]> = {};
+  for (const row of rows) {
+    if (pulled[row.product_id] === undefined) {
+      pulled[row.product_id] = [];
+    }
+    pulled[row.product_id].push({ quantity: row.quantity, expiresOn: row.expires_on, pulledAt: row.pulled_at });
+  }
+  return pulled;
 }
 
 // Take expired pieces off the shelf: stock goes down and the loss is written
 // in pull_outs (with the puhunan of one piece). Gives back the new row's id
 // (for Undo). Throws if there aren't that many in stock.
-export async function pullOut(db: SQLiteDatabase, productId: number, quantity: number): Promise<number> {
+// expiresOn = the date of the pieces being taken off.
+export async function pullOut(
+  db: SQLiteDatabase,
+  productId: number,
+  quantity: number,
+  expiresOn: string
+): Promise<number> {
   let pullOutId = 0;
   await runInTransaction(db, async () => {
     const row = await db.getFirstAsync<{ stock: number; cost: number | null }>(
@@ -1168,10 +1222,11 @@ export async function pullOut(db: SQLiteDatabase, productId: number, quantity: n
     }
     await db.runAsync("UPDATE products SET stock = stock - ? WHERE id = ?", quantity, productId);
     const result = await db.runAsync(
-      "INSERT INTO pull_outs (product_id, quantity, cost_each) VALUES (?, ?, ?)",
+      "INSERT INTO pull_outs (product_id, quantity, cost_each, expires_on) VALUES (?, ?, ?, ?)",
       productId,
       quantity,
-      row.cost
+      row.cost,
+      expiresOn
     );
     pullOutId = result.lastInsertRowId;
   });
@@ -1199,8 +1254,13 @@ export async function undoPullOut(db: SQLiteDatabase, pullOutId: number) {
 // needs every delivery to work out which pieces are still on the shelf.
 // One query for all products (not one per product).
 export async function getAllDatedRestockBatches(db: SQLiteDatabase): Promise<Record<number, RestockBatch[]>> {
-  const rows = await db.getAllAsync<{ product_id: number; quantity: number; expires_on: string | null }>(
-    `SELECT product_id, quantity, expires_on FROM restocks
+  const rows = await db.getAllAsync<{
+    product_id: number;
+    quantity: number;
+    expires_on: string | null;
+    restocked_at: string;
+  }>(
+    `SELECT product_id, quantity, expires_on, restocked_at FROM restocks
      WHERE product_id IN (SELECT DISTINCT product_id FROM restocks WHERE expires_on IS NOT NULL)
      ORDER BY product_id, id DESC`
   );
@@ -1209,7 +1269,7 @@ export async function getAllDatedRestockBatches(db: SQLiteDatabase): Promise<Rec
     if (batches[row.product_id] === undefined) {
       batches[row.product_id] = []; // this product's first row: start its list
     }
-    batches[row.product_id].push({ quantity: row.quantity, expiresOn: row.expires_on });
+    batches[row.product_id].push({ quantity: row.quantity, expiresOn: row.expires_on, restockedAt: row.restocked_at });
   }
   return batches;
 }

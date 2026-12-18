@@ -4,8 +4,8 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
 import { localDateText } from "@/dates";
-import { getAllDatedRestockBatches, getAllProducts } from "@/db";
-import type { Product, RestockBatch } from "@/db";
+import { getAllDatedRestockBatches, getAllProducts, getAllPulledBatches } from "@/db";
+import type { Product, PulledBatch, RestockBatch } from "@/db";
 import { addDays } from "@/promise";
 
 // A date text "2026-12-20" + some months, as date text.
@@ -48,19 +48,37 @@ export type NextExpiry = {
 //   stock 10, restocks (newest first) 6, 12, 24
 //   → all 6 of the newest + 4 of the 12 before it; the 24 are all sold.
 // Of those batches, the one with the earliest date is next to expire.
+// Pieces already pulled out (pulled) are taken off their delivery first:
+// they are no longer on the shelf.
 // null = nothing on the shelf has a date.
-export function nextToExpire(stock: number, batchesNewestFirst: RestockBatch[]): NextExpiry | null {
+export function nextToExpire(
+  stock: number,
+  batchesNewestFirst: RestockBatch[],
+  pulled: PulledBatch[]
+): NextExpiry | null {
   let stillToPlace = stock; // pieces we haven't matched to a batch yet
   let next: NextExpiry | null = null;
+  // A copy of each pull-out ({ ...one }), so counting it down below doesn't
+  // change the caller's list
+  const stillToTake = pulled.map((one) => ({ ...one }));
   for (const batch of batchesNewestFirst) {
     if (stillToPlace <= 0) {
       break; // every piece on the shelf is placed; older batches are sold out
     }
+    let quantity = batch.quantity;
+    for (const pull of stillToTake) {
+      // same date, and pulled after this delivery came
+      if (pull.expiresOn === batch.expiresOn && pull.pulledAt >= batch.restockedAt) {
+        const taken = Math.min(quantity, pull.quantity);
+        quantity = quantity - taken;
+        pull.quantity = pull.quantity - taken;
+      }
+    }
     // This batch has at most `quantity` pieces on the shelf
-    const left = Math.min(batch.quantity, stillToPlace);
+    const left = Math.min(quantity, stillToPlace);
     stillToPlace = stillToPlace - left;
-    if (batch.expiresOn === null) {
-      continue; // no date given for this delivery
+    if (batch.expiresOn === null || left === 0) {
+      continue; // no date given for this delivery, or all of it was pulled
     }
     // Earlier date wins ("2026-11-30" < "2026-12-20" works as text)
     if (next === null || batch.expiresOn < next.date) {
@@ -101,6 +119,7 @@ export type ExpiringItem = {
 export async function getExpiringItems(db: SQLiteDatabase, loadedProducts?: Product[]): Promise<ExpiringItem[]> {
   const products = loadedProducts ?? (await getAllProducts(db));
   const datedBatches = await getAllDatedRestockBatches(db);
+  const pulled = await getAllPulledBatches(db);
   const expiring: ExpiringItem[] = [];
   for (const product of products) {
     const batches = datedBatches[product.id];
@@ -108,7 +127,7 @@ export async function getExpiringItems(db: SQLiteDatabase, loadedProducts?: Prod
     if (batches === undefined || !product.trackStock) {
       continue; // no dates, or a loose item
     }
-    const next = nextToExpire(product.stock, batches);
+    const next = nextToExpire(product.stock, batches, pulled[product.id] ?? []);
     if (next !== null && expiryStatus(next.date) !== "later") {
       expiring.push({ product: product, date: next.date, left: next.left });
     }
