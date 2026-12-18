@@ -81,7 +81,14 @@ export default function TransactionsScreen() {
   }
 
   function openActions(item: Transaction) {
-    if (item.kind === "sale" && item.onUtang) {
+    if (item.voidedAt !== null) {
+      // Nothing to change on a voided sale: just say when it was voided
+      sarryAlert(
+        `${item.quantity} × ${item.title}`,
+        t("transactions.voidedNote", { time: item.voidedAt.slice(0, 16) }),
+        [{ text: t("common.close"), style: "cancel" }]
+      );
+    } else if (item.kind === "sale" && item.onUtang) {
       explainOnUtang();
     } else if (item.kind === "sale") {
       sarryAlert(
@@ -188,6 +195,9 @@ export default function TransactionsScreen() {
   // Totals of what's shown, per payment method
   const totals: Record<PaymentMethod, number> = { cash: 0, gcash: 0, maya: 0 };
   for (const item of shown) {
+    if (item.voidedAt !== null) {
+      continue; // skip to the next one: a voided sale is not money
+    }
     totals[item.method] = totals[item.method] + item.amount;
   }
 
@@ -195,7 +205,8 @@ export default function TransactionsScreen() {
     <View style={styles.screen}>
       <FlatList
         data={shown}
-        keyExtractor={(item) => `${item.kind}-${item.id}`}
+        // voided sales have their own numbering, so their key says so
+        keyExtractor={(item) => `${item.voidedAt !== null ? "voided" : item.kind}-${item.id}`}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           // The top block rises in first, then the rows follow (stack in)
@@ -237,6 +248,7 @@ export default function TransactionsScreen() {
           const newDay = index === 0 || shown[index - 1].at.slice(0, 10) !== day;
           const style = METHOD_STYLE[item.method];
           const isSale = item.kind === "sale";
+          const isVoided = item.voidedAt !== null;
 
           // listFade(index + 1): row 0 starts just after the top block
           return (
@@ -244,7 +256,8 @@ export default function TransactionsScreen() {
               {newDay ? <Text style={styles.dayHeader}>{day}</Text> : null}
               {/* Swipe left = void the sale / delete the payment (asks the PIN, then "sure?") */}
               <SwipeRow
-                right={{
+                // undefined = nothing to swipe to (it is already voided)
+                right={isVoided ? undefined : {
                   icon: isSale ? "undo" : "delete",
                   label: isSale ? t("transactions.void") : t("common.delete"),
                   tone: "red",
@@ -268,7 +281,7 @@ export default function TransactionsScreen() {
                     <SarryIcon name={isSale ? "sell" : "expenses"} size={24} />
                   </View>
                   <View style={styles.flex1}>
-                    <Text style={styles.title} numberOfLines={1}>
+                    <Text style={[styles.title, isVoided ? styles.crossed : null]} numberOfLines={1}>
                       {isSale ? `${item.quantity} × ${item.title}` : `Utang paid · ${item.title}`}
                     </Text>
                     <Text style={styles.time}>
@@ -277,10 +290,16 @@ export default function TransactionsScreen() {
                     </Text>
                   </View>
                   <View style={styles.right}>
-                    <Text style={styles.amount}>{formatPeso(item.amount)}</Text>
-                    <Text style={[styles.pill, { color: style.color, backgroundColor: style.background }]}>
-                      {style.label}
-                    </Text>
+                    <Text style={[styles.amount, isVoided ? styles.crossed : null]}>{formatPeso(item.amount)}</Text>
+                    {isVoided ? (
+                      <Text style={[styles.pill, { color: colors.textSoft, backgroundColor: colors.greyBg }]}>
+                        {t("transactions.voided")}
+                      </Text>
+                    ) : (
+                      <Text style={[styles.pill, { color: style.color, backgroundColor: style.background }]}>
+                        {style.label}
+                      </Text>
+                    )}
                   </View>
                 </Pressable>
               </SwipeRow>
@@ -413,6 +432,10 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(15),
       fontFamily: fonts.money,
       color: colors.text,
+    },
+    crossed: {
+      textDecorationLine: "line-through",
+      color: colors.textMuted,
     },
     pill: {
       fontSize: font(11),

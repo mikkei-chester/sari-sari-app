@@ -18,6 +18,8 @@ import {
   getReceiptLines,
   getCustomerBalance,
   getReceipts,
+  getVoidedReceiptLines,
+  getVoidedReceipts,
   PAYMENT_METHODS,
   PaymentMethod,
   Receipt,
@@ -69,7 +71,10 @@ export default function ReceiptsScreen() {
 
   async function load() {
     try {
-      memory.remember(await getReceipts(db, days));
+      // Voided ones stay in the list (crossed out), in their own place:
+      // receipt numbers only go up, so sorting by number is sorting by time
+      const [kept, voided] = await Promise.all([getReceipts(db, days), getVoidedReceipts(db, days)]);
+      memory.remember([...kept, ...voided].sort((a, b) => b.id - a.id));
     } catch (error) {
       console.log("Couldn't load receipts:", error);
       memory.remember([]); // show the screen anyway
@@ -85,7 +90,8 @@ export default function ReceiptsScreen() {
 
   async function openReceipt(receipt: Receipt) {
     try {
-      setLines(await getReceiptLines(db, receipt.id));
+      const read = receipt.voidedAt !== null ? getVoidedReceiptLines : getReceiptLines;
+      setLines(await read(db, receipt.id));
       setOpen(receipt);
     } catch (error) {
       sarryError(error);
@@ -170,9 +176,10 @@ export default function ReceiptsScreen() {
     ]);
   }
 
-  // The total of what's shown
+  // The total of what's shown. A voided receipt doesn't count.
+  const counted = receipts.filter((receipt) => receipt.voidedAt === null);
   let shownTotal = 0;
-  for (const receipt of receipts) {
+  for (const receipt of counted) {
     shownTotal = shownTotal + receipt.total;
   }
 
@@ -195,7 +202,7 @@ export default function ReceiptsScreen() {
       </View>
       {receipts.length > 0 ? (
         <Text style={styles.summary}>
-          {t("receipts.summary", { count: receipts.length, total: formatPeso(shownTotal) })}
+          {t("receipts.summary", { count: counted.length, total: formatPeso(shownTotal) })}
         </Text>
       ) : null}
     </View>
@@ -231,7 +238,7 @@ export default function ReceiptsScreen() {
                   <SarryIcon name="receipts" size={font(26)} />
                 </View>
                 <View style={styles.flex1}>
-                  <Text style={styles.title} numberOfLines={1}>
+                  <Text style={[styles.title, item.voidedAt !== null ? styles.crossed : null]} numberOfLines={1}>
                     {receiptNumber(item.id)} · {item.at.slice(11, 16)}
                   </Text>
                   <Text style={styles.sub} numberOfLines={1}>
@@ -239,8 +246,10 @@ export default function ReceiptsScreen() {
                   </Text>
                 </View>
                 <View style={styles.right}>
-                  <Text style={styles.amount}>{formatPeso(item.total)}</Text>
-                  {item.customerName !== null ? (
+                  <Text style={[styles.amount, item.voidedAt !== null ? styles.crossed : null]}>{formatPeso(item.total)}</Text>
+                  {item.voidedAt !== null ? (
+                    <Badge text={t("receipts.voided")} tone="grey" />
+                  ) : item.customerName !== null ? (
                     <Badge text={t("receipts.utangBadge")} tone="orange" />
                   ) : (
                     <Badge text={methodLabel(item.method)} tone={METHOD_TONE[item.method]} />
@@ -271,7 +280,7 @@ export default function ReceiptsScreen() {
             ))}
             <View style={[styles.line, styles.totalLine]}>
               <Text style={[styles.totalText, styles.flex1]}>{t("receipts.total")}</Text>
-              <Text style={styles.totalText}>{formatPeso(open.total)}</Text>
+              <Text style={[styles.totalText, open.voidedAt !== null ? styles.crossed : null]}>{formatPeso(open.total)}</Text>
             </View>
             {/* Cash given and the change, if it was entered when paid */}
             {open.cashGiven !== null && open.cashGiven >= open.total ? (
@@ -287,41 +296,50 @@ export default function ReceiptsScreen() {
               </View>
             ) : null}
 
-            {open.customerName !== null ? (
-              <Text style={styles.utangNote}>{t("receipts.utangOf", { name: open.customerName })}</Text>
+            {open.voidedAt !== null ? (
+              // Read-only: it didn't happen, so nothing to change or share
+              <Text style={styles.notOfficial}>
+                {t("receipts.voidedNote", { time: open.voidedAt.slice(0, 16) })}
+              </Text>
             ) : (
-              // How it was paid: tap to change
-              <View style={styles.methodRow}>
-                {PAYMENT_METHODS.map((m) => (
-                  <Pressable
-                    key={m.method}
-                    style={[styles.chip, styles.flex1, open.method === m.method ? styles.chipActive : null]}
-                    onPress={() => chooseMethod(m.method)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: open.method === m.method }}
-                  >
-                    <Text style={[styles.chipText, styles.center, open.method === m.method ? styles.chipTextActive : null]}>
-                      {m.label}
-                    </Text>
-                  </Pressable>
-                ))}
+              <View>
+              {open.customerName !== null ? (
+                <Text style={styles.utangNote}>{t("receipts.utangOf", { name: open.customerName })}</Text>
+              ) : (
+                // How it was paid: tap to change
+                <View style={styles.methodRow}>
+                  {PAYMENT_METHODS.map((m) => (
+                    <Pressable
+                      key={m.method}
+                      style={[styles.chip, styles.flex1, open.method === m.method ? styles.chipActive : null]}
+                      onPress={() => chooseMethod(m.method)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: open.method === m.method }}
+                    >
+                      <Text style={[styles.chipText, styles.center, open.method === m.method ? styles.chipTextActive : null]}>
+                        {m.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+
+              {/* Sarry isn't a BIR-registered POS: say it where the sale is shared */}
+              <Text style={styles.notOfficial}>{t("disclaimer.saleRecord")}</Text>
+
+              <View style={styles.sheetButtons}>
+                <Button title={t("receipts.share")} mIcon="share" color="blue" outline style={styles.flex1} onPress={shareReceipt} />
+                <Button
+                  title={t("receipts.void")}
+                  mIcon="block"
+                  color="red"
+                  outline
+                  style={styles.flex1}
+                  onPress={() => askPin(confirmVoid)}
+                />
+              </View>
               </View>
             )}
-
-            {/* Sarry isn't a BIR-registered POS: say it where the sale is shared */}
-            <Text style={styles.notOfficial}>{t("disclaimer.saleRecord")}</Text>
-
-            <View style={styles.sheetButtons}>
-              <Button title={t("receipts.share")} mIcon="share" color="blue" outline style={styles.flex1} onPress={shareReceipt} />
-              <Button
-                title={t("receipts.void")}
-                mIcon="block"
-                color="red"
-                outline
-                style={styles.flex1}
-                onPress={() => askPin(confirmVoid)}
-              />
-            </View>
           </View>
         ) : null}
       </Sheet>
@@ -461,6 +479,11 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.orange,
       marginTop: 12,
+    },
+    // A voided receipt: its number and amounts are struck through
+    crossed: {
+      textDecorationLine: "line-through",
+      color: colors.textMuted,
     },
     // The small "not an official receipt" line above Share
     notOfficial: {

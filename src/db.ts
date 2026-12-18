@@ -202,6 +202,22 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       customer_id INTEGER REFERENCES customers(id)
     );
 
+    -- v23: voided sales. A void used to delete the sale for good; now a copy
+    -- is kept here first. It is NOT in "sales", so totals, reports and the
+    -- streak skip it without having to remember to.
+    CREATE TABLE IF NOT EXISTS voided_sales (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sale_id INTEGER NOT NULL,
+      receipt_id INTEGER,             -- the basket it was on (null = one-tap sale)
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      quantity INTEGER NOT NULL,
+      price_each REAL NOT NULL,
+      method TEXT NOT NULL,
+      customer_name TEXT,             -- whose utang it was on (null = paid)
+      sold_at TEXT,
+      voided_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
     -- v10: a finished trip to the supplier ("Done shopping" on the list),
     -- and what was bought on it (a copy, so it stays when the list is cleared)
     CREATE TABLE IF NOT EXISTS shopping_trips (
@@ -796,6 +812,7 @@ export async function deleteAllProducts(db: SQLiteDatabase) {
     await db.runAsync("UPDATE utang_entries SET from_sale = 0, receipt_id = NULL");
     for (const table of [
       "sales",
+      "voided_sales",
       "receipts",
       "restocks",
       "stock_counts",
@@ -1052,7 +1069,23 @@ export async function getRecentSale(db: SQLiteDatabase): Promise<RecentSale | nu
   };
 }
 
-// Undo a sale: put the pieces back in stock and delete the sale row.
+// Copy the sales that are about to be voided into voided_sales. `where`
+// picks them: one sale, or every sale on a receipt.
+async function keepVoided(db: SQLiteDatabase, where: "sales.id = ?" | "sales.receipt_id = ?", value: number) {
+  await db.runAsync(
+    `INSERT INTO voided_sales
+       (sale_id, receipt_id, product_id, quantity, price_each, method, sold_at, customer_name)
+     SELECT sales.id, sales.receipt_id, sales.product_id, sales.quantity,
+            sales.price_each, sales.method, sales.sold_at, customers.name
+     FROM sales
+     LEFT JOIN receipts ON receipts.id = sales.receipt_id
+     LEFT JOIN customers ON customers.id = receipts.customer_id
+     WHERE ${where}`,
+    value
+  );
+}
+
+// Undo a sale: put the pieces back in stock and move the sale to voided_sales.
 // In a transaction so stock and sales stay in agreement.
 // A sale on someone's utang is refused: deleting only the sale would leave the
 // customer owing for it. Its receipt removes both ([[Utang sale changed outside its receipt]]).
@@ -1073,6 +1106,7 @@ export async function undoSale(db: SQLiteDatabase, sale: RecentSale) {
       sale.quantity,
       sale.productId
     );
+    await keepVoided(db, "sales.id = ?", sale.id);
     await db.runAsync("DELETE FROM sales WHERE id = ?", sale.id);
   });
 }
@@ -2704,6 +2738,7 @@ export type Transaction = {
   otherId: number; // the product's id (sale) or the customer's id (payment)
   reference: string | null; // GCash/Maya reference number (payments only)
   onUtang: boolean; // a sale on a receipt that was put on someone's utang
+  voidedAt: string | null; // local time it was voided (null = counts)
 };
 
 // Text from the database → a PaymentMethod (anything unknown counts as cash)
@@ -2728,13 +2763,15 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
     other_id: number;
     reference: string | null;
     on_utang: number;
+    voided_at: string | null;
   }>(
     `SELECT 'sale' AS kind, sales.id, products.name AS title, sales.quantity,
             sales.quantity * sales.price_each AS amount, sales.method,
             datetime(sales.sold_at, 'localtime') AS at, sales.product_id AS other_id,
             NULL AS reference,
             (SELECT COUNT(*) FROM receipts
-             WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang
+             WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang,
+            NULL AS voided_at
      FROM sales
      JOIN products ON products.id = sales.product_id
      WHERE sales.sold_at >= ?
@@ -2742,12 +2779,22 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
      SELECT 'payment', utang_payments.id, customers.name, 0,
             utang_payments.amount, utang_payments.method,
             datetime(utang_payments.paid_at, 'localtime'), utang_payments.customer_id,
-            utang_payments.reference, 0
+            utang_payments.reference, 0, NULL
      FROM utang_payments
      JOIN customers ON customers.id = utang_payments.customer_id
      WHERE utang_payments.paid_at >= ?
+     UNION ALL
+     SELECT 'sale', voided_sales.id, products.name, voided_sales.quantity,
+            voided_sales.quantity * voided_sales.price_each, voided_sales.method,
+            datetime(voided_sales.sold_at, 'localtime'), voided_sales.product_id, NULL,
+            voided_sales.customer_name IS NOT NULL,
+            datetime(voided_sales.voided_at, 'localtime')
+     FROM voided_sales
+     JOIN products ON products.id = voided_sales.product_id
+     WHERE voided_sales.sold_at >= ?
      ORDER BY at DESC
      LIMIT 500`,
+    periodStartUtc(days),
     periodStartUtc(days),
     periodStartUtc(days)
   );
@@ -2764,6 +2811,7 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
       otherId: row.other_id,
       reference: row.reference,
       onUtang: row.on_utang > 0,
+      voidedAt: row.voided_at,
     };
   });
 }
@@ -3317,6 +3365,7 @@ export type Receipt = {
   total: number;
   pieces: number;
   cashGiven: number | null; // cash handed over (null = not entered)
+  voidedAt: string | null; // local time it was voided (null = a normal receipt)
 };
 
 // One line on a receipt: the same product at the same price, added up
@@ -3463,7 +3512,59 @@ export async function getReceipts(db: SQLiteDatabase, days: number): Promise<Rec
     total: Math.round(row.total * 100) / 100,
     pieces: row.pieces,
     cashGiven: row.cash_given,
+    voidedAt: null,
   }));
+}
+
+// The voided receipts of the last `days` days, newest first. A basket with
+// some pieces still sold is not one of them (it shows as a normal receipt).
+export async function getVoidedReceipts(db: SQLiteDatabase, days: number): Promise<Receipt[]> {
+  const rows = await db.getAllAsync<{
+    id: number;
+    at: string;
+    method: string;
+    customer_name: string | null;
+    total: number;
+    pieces: number;
+    voided_at: string;
+  }>(
+    `SELECT receipt_id AS id, datetime(MIN(sold_at), 'localtime') AS at,
+            MIN(method) AS method, MAX(customer_name) AS customer_name,
+            SUM(quantity * price_each) AS total, SUM(quantity) AS pieces,
+            datetime(MAX(voided_at), 'localtime') AS voided_at
+     FROM voided_sales
+     WHERE receipt_id IS NOT NULL AND sold_at >= ?
+       AND receipt_id NOT IN (SELECT receipt_id FROM sales WHERE receipt_id IS NOT NULL)
+     GROUP BY receipt_id
+     ORDER BY receipt_id DESC
+     LIMIT 300`,
+    periodStartUtc(days)
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    at: row.at,
+    method: toMethod(row.method),
+    customerName: row.customer_name,
+    customerId: null,
+    total: Math.round(row.total * 100) / 100,
+    pieces: row.pieces,
+    cashGiven: null,
+    voidedAt: row.voided_at,
+  }));
+}
+
+// What was on a voided receipt
+export async function getVoidedReceiptLines(db: SQLiteDatabase, receiptId: number): Promise<ReceiptLine[]> {
+  const rows = await db.getAllAsync<{ name: string; quantity: number; price_each: number }>(
+    `SELECT products.name, SUM(voided_sales.quantity) AS quantity, voided_sales.price_each
+     FROM voided_sales
+     JOIN products ON products.id = voided_sales.product_id
+     WHERE voided_sales.receipt_id = ?
+     GROUP BY voided_sales.product_id, voided_sales.price_each
+     ORDER BY MIN(voided_sales.sale_id)`,
+    receiptId
+  );
+  return rows.map((row) => ({ name: row.name, quantity: row.quantity, priceEach: row.price_each }));
 }
 
 // One customer's balance: all utang minus all payments (below 0 = they paid
@@ -3493,8 +3594,8 @@ export async function getReceiptLines(db: SQLiteDatabase, receiptId: number): Pr
 }
 
 // Void a whole receipt: every sale on it goes back on the shelf (products
-// that count stock) and is deleted, then the receipt. An utang written for
-// it stays; delete that in the customer's history if needed.
+// that count stock) and moves to voided_sales, then the receipt goes. An
+// utang written for it is removed too. (Receipt numbers are never reused.)
 export async function voidReceipt(db: SQLiteDatabase, receiptId: number) {
   await runInTransaction(db, async () => {
     const sales = await db.getAllAsync<{ product_id: number; quantity: number }>(
@@ -3508,6 +3609,7 @@ export async function voidReceipt(db: SQLiteDatabase, receiptId: number) {
         sale.product_id
       );
     }
+    await keepVoided(db, "sales.receipt_id = ?", receiptId);
     await db.runAsync("DELETE FROM sales WHERE receipt_id = ?", receiptId);
     // Put on utang? Then the customer doesn't owe it any more either
     // (otherwise they'd still owe for a sale that's gone, and the report's
@@ -3802,6 +3904,7 @@ export async function removeTestProducts(db: SQLiteDatabase) {
   await runInTransaction(db, async () => {
     for (const table of [
       "sales",
+      "voided_sales",
       "restocks",
       "stock_counts",
       "pull_outs",
