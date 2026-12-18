@@ -21,7 +21,7 @@ import {
   WalletBalance,
 } from "@/db";
 import Animated from "react-native-reanimated";
-import { listFade, stackIn } from "@/motion";
+import { listFade } from "@/motion";
 
 import EmptyState from "@/components/EmptyState";
 import BarChart, { Bar } from "@/components/BarChart";
@@ -435,11 +435,15 @@ export default function TodayScreen() {
         />
       ) : null}
       {/* The hero card: net tubo + margin, then sales and cash */}
-      <Animated.View entering={stackIn(0)}>
+      {/* No slide-in on these cards: a cut-off one left the green card stuck
+          25 too low, under the next card (same family as Monthly) */}
+      <View>
         <Gradient tone="green" style={styles.hero}>
           <View style={styles.heroCircle} pointerEvents="none" />
           <View style={styles.heroTop}>
-            <Icon name="savings" size={font(18)} color={colors.white} />
+            <View style={styles.heroIcon}>
+              <SarryIcon name="cash" size={font(18)} />
+            </View>
             <Text style={styles.heroLabel}>{t("report.netTubo")}</Text>
             {totals.pesos - totals.pesosWithoutCost > 0 ? (
               <View style={styles.marginPill}>
@@ -485,11 +489,11 @@ export default function TodayScreen() {
             </View>
           )}
         </Gradient>
-      </Animated.View>
+      </View>
 
       {/* How customers paid: one bar split by method */}
       {totals.pesos > 0 ? (
-        <Animated.View entering={stackIn(1)} style={styles.card}>
+        <View style={styles.card}>
           <Text style={styles.cardTitle}>{t("report.paymentFlow")}</Text>
           {(() => {
             const cash = Math.max(0, totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya);
@@ -525,11 +529,11 @@ export default function TodayScreen() {
               </>
             );
           })()}
-        </Animated.View>
+        </View>
       ) : null}
 
       {/* Sales per day, last 7 days */}
-      <Animated.View entering={stackIn(2)} style={styles.card}>
+      <View style={styles.card}>
         <Text style={styles.cardTitle}>{t("report.salesChart")}</Text>
         {week.some((bar) => bar.value > 0) ? (
           <Text style={styles.chartLine}>
@@ -549,7 +553,7 @@ export default function TodayScreen() {
           <Text style={styles.seeMonthText}>{t("report.seeMonth")}</Text>
           <Icon name="chevron-right" size={font(18)} color={colors.blue} />
         </Pressable>
-      </Animated.View>
+      </View>
 
       {/* (Busy hours moved to Insights only: it's about the shop's pattern, not about today) */}
 
@@ -886,6 +890,14 @@ function makeStyles({ colors, font }: Theme) {
       top: -90,
       right: -70,
       backgroundColor: "rgba(255, 255, 255, 0.07)",
+    },
+    heroIcon: {
+      width: font(28),
+      height: font(28),
+      borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.white,
     },
     heroTop: {
       flexDirection: "row",
