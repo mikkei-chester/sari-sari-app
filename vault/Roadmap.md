@@ -72,6 +72,8 @@ Open bugs: **[[New widgets missing from the widget picker in Sarry Dev]] (2026-1
 **Website (2026-12-13): refreshed for 1.9.0 on `website` branch (`07fdfbc`, pushed and auto-deployed to Cloudflare): 7 fresh 1.9.0 screens (incl. new `services.webp` in 5:00 PM, rendered via `scripts/render-website-screens/`), 61 v2 flat-layered icons, redrawn v2 tricycle & store shelf jars, regenerated `share.jpg`, BIR/privacy wording (Dec 13), expiry dates + puhunan alerts + expanded wallets + monthly reports, BIR & widgets FAQs, and Facebook test-group CTA in `#get`. Analytics still waits for the Cloudflare site token.** Earlier: 5 PM moment added 2026-11-18; app feedback parked as [[Conversations]] rows 11-13. The six originals with real brand logos in `assets/imgs/sarry-cartoon-assets/products/` are git-ignored: never commit or publish them. See [[Website look - dark hero, light page]].
 The old long version of this part: [[Roadmap history]].
 
+**2026-12-18: first ADB test of Sarry Dev; two expiry bugs fixed and checked (pulled-out pieces offered again, dates without the year). The store app (1.9.0) needs a new build to get them. Next: new Sarry Dev + store builds.**
+
 ## Code map
 Moved to [[Code Map]] (2026-11-05): read its **Index** at the start of a session; open a file's Details row only when the task touches it.
 

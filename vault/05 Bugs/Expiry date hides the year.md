@@ -1,5 +1,5 @@
 ---
-status: open
+status: fixed
 date: 2026-12-18
 ---
 # Expiry date hides the year
@@ -12,7 +12,7 @@ the product screen and the Pull out row, so it reads like today (Dec 18, 2026).
 `promiseDateLabel` in `src/promise.ts` (also used for expiry dates) never printed the year.
 
 ## Fix
-Built 2026-12-18, **not tested on the phone yet**: it adds the year when it isn't this year.
+Fixed 2026-12-18, checked on Sarry Dev ("Thu, Dec 18, 2025"): it adds the year when it isn't this year.
 Same function writes the utang promise dates, so they get it too.
 
 ## Lesson

@@ -1,5 +1,5 @@
 ---
-status: open
+status: fixed
 date: 2026-12-18
 ---
 # Pull out expired offers the same pieces again
@@ -18,7 +18,8 @@ are in the newest delivery and other pieces are left, that delivery still "has" 
 The bell and the Expiring soon widget use the same function (from the code, not seen on the phone).
 
 ## Fix
-Built 2026-12-18, **not tested on the phone yet** (status stays open until it is).
+Fixed 2026-12-18, checked on Sarry Dev (restock a past date, pull out 6: the offer is gone).
+The store app needs a new build to get it.
 `pull_outs.expires_on` (v22 migration; old pull-outs get the newest expired delivery's date) and
 `nextToExpire(stock, batches, pulled)` takes pulled pieces off deliveries made before the pull.
 Logic test (6 pull-out cases) and the migration on a real SQLite passed.
