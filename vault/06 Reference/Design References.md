@@ -101,3 +101,6 @@ Mikkei asked which of these Sarry already does. Checked against the code. Follow
 
 ## 2026-11-19: widget looks (an iOS widgets grid, a weather Widget UI kit)
 Mikkei sent two images and asked whether the widgets can be "more aesthetic". **iOS widgets:** small square widgets in a tidy grid, calm type, rings and big numbers, see-through cards. **Weather Widget UI kit:** full-color gradient cards (each its own hue), big glossy icons, very big numbers, little text. Drawn on Sarry's widgets as C (bold color) and D (soft glass + goal ring): https://claude.ai/artifact/Es6JYngzyQSK4pEXSgkQ3m. Waiting for the pick. Android can't blur behind a widget, so glass = a see-through card.
+
+## 2026-12-18: Hevy widget picker preview
+Mikkei's screenshot of Hevy's "Chart and stats" widget in the Android widget picker: the preview is a filled-in example (calendar + stats), not an empty box. Sarry's preview pictures are already made (`assets/widget-previews/`); they only show after a new native build.
