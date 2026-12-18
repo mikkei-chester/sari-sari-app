@@ -3,6 +3,8 @@ date: 2026-11-17
 type: plan
 status: draft
 ---
+> Update 2026-12-18: see [[BIR POS rules for Sarry]]. Software used only internally skips accreditation but may still need a Permit to Use, so ask the RDO.
+
 # Sarry Going Public Plan (2026-11-17)
 
 > **Planning note only. Not legal or tax advice.** I'm not a lawyer or a tax adviser. Most tax sources
