@@ -1099,6 +1099,7 @@ export const en = {
     tipLight: "Use the light you sell with. Light from above works best; avoid a bright window behind the item.",
     tipCounter: "Clear the counter so only the item is in the box.",
     itemCount: "{{count}} items to check. You can skip any of them.",
+    itemCount_one: "1 item to check. You can skip it.",
     noItems: "No item has {{min}} Snap photos yet, so only the counter, hand and the last test run.",
     start: "Start",
     stepOf: "Step {{step}} of 4",
@@ -1822,6 +1823,8 @@ export const en = {
     eachLeft: "{{price}} each · {{count}} left",
     each: "{{price}} each",
     sellQty: "Sell {{count}} · {{price}}",
+    // "Price later" product: no price to show yet (the tap asks for it)
+    sellQtyNoPrice: "Sell {{count}}",
     byAmount: "By amount",
     sellAmount: "Sell {{amount}}",
     otherAmount: "Other amount",

@@ -472,6 +472,14 @@ export default function ProductDetailScreen() {
   const isSoldOut = product.trackStock && product.stock === 0;
   const total = product.price * quantity;
 
+  // The big green button. A "Price later" product has no price yet, so no "₱0.00"
+  let sellTitle = t("home.sellQty", { count: quantity, price: formatPeso(total) });
+  if (isSoldOut) {
+    sellTitle = t("product.outOfStock");
+  } else if (hasNoPrice(product)) {
+    sellTitle = t("home.sellQtyNoPrice", { count: quantity });
+  }
+
   // Text for the last count, e.g. "2026-10-18 14:05 · 3 missing"
   let lastCountText = t("product.never");
   if (lastCount !== null) {
@@ -703,7 +711,7 @@ export default function ProductDetailScreen() {
             </RepeatPressable>
           </View>
           <Button
-            title={isSoldOut ? t("product.outOfStock") : t("home.sellQty", { count: quantity, price: formatPeso(total) })}
+            title={sellTitle}
             cartoon="sell"
             color="green"
             size="big"

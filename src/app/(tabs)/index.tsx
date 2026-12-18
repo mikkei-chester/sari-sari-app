@@ -2747,7 +2747,11 @@ export default function Index() {
               ))}
             </View>
             <Button
-              title={t("home.sellQty", { count: qtyCount, price: formatPeso(qtyProduct.price * qtyCount) })}
+              title={
+                hasNoPrice(qtyProduct)
+                  ? t("home.sellQtyNoPrice", { count: qtyCount })
+                  : t("home.sellQty", { count: qtyCount, price: formatPeso(qtyProduct.price * qtyCount) })
+              }
               color="green"
               size="big"
               disabled={qtyProduct.trackStock && qtyProduct.stock === 0}
