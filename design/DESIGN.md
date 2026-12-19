@@ -194,7 +194,7 @@ Reanimated only.
 - **Hold** (long-press) fires after 350 ms (`HOLD_MS` in `PressableScale`); while held the item keeps shrinking slowly (0.97 → 0.92) so the hold shows it's working.
 - Lists fade in the first screen only (≤ 12 items, 25–40 ms stagger), nothing while scrolling.
 - Money counts up when it changes (`Money countUp`, 300 ms).
-- **Tab bar (2026-11-04, `SarryTabBar`):** switching tabs = a light tick (`keyTap`), a green pill glides to the tab (320 ms, `easeOutStrong`) and lights its icon and label exactly where it passes ("color-sweep"), the icon dips and pops back with ONE small overshoot (`easeOutPop`, no wobble), and the page shifts in from that side (`animation: "shift"`, 220 ms). The only place with an overshoot; Mikkei asked for it to feel livelier.
+- **Tab bar (2026-11-04, `SarryTabBar`):** switching tabs = a light tick (`keyTap`), a green pill glides to the tab (320 ms, `easeOutStrong`) and lights its icon and label exactly where it passes ("color-sweep"), the icon dips and pops back with ONE small overshoot (`easeOutPop`, no wobble), and the page itself switches at once (2026-12-19; it used to shift and fade in, which showed two pages on top of each other). The only place with an overshoot; Mikkei asked for it to feel livelier.
 - Delight only at peaks (sale done ✓ + haptic, goal reached).
 - **Scan, sell and check motion (2026-11-04)**, all while the action happens, never making anyone wait:
   - Scan lock-on (`ScanCorners`, both cameras): a read snaps the corners to 90% and flashes green, inside the 0.3 s the scanner already waits.
