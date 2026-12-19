@@ -28,3 +28,8 @@ Mockup: `design/train-snap/index.html` (playable)
 - [ ] Mikkei plays a round with real items; check that turning an item gives a dot and the same side doesn't (`SAME_SIDE` 0.85 is a guess)
 - [x] Dots only mean sides in Train Snap; right picks at the counter are in words on the product page and Scan to sell
 - [ ] Check-up score compared after a few rounds
+
+## Ideas from Mikkei, 2026-12-19 (proposed, not built)
+- Quicker to open: a Train Snap tool in All tools, which can be pinned to Home once the 5 Home tools can be chosen.
+- The frame wraps the item, so the owner sees Snap has it. Tried a simple rule (what differs from the edge color) on the 4 Snap photos in Sarry Dev: found nothing on the 3 real Wallet photos, and a wrong corner on the dim one. Wrapping needs a second small model; test its speed and size first.
+- Friendlier words.
