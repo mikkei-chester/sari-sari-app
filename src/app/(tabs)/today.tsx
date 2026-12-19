@@ -102,6 +102,9 @@ function SukliNotes(props: { summary: DaySukliSummary | null }) {
 }
 
 // This file is the route "/today": the sales report (today or the last 7 days).
+// How long after a popup shows before the keyboard can open (ms)
+const KEYBOARD_WAIT_MS = 100;
+
 export default function TodayScreen() {
   const { colors, font, simpleMode, sarryOn } = useTheme();
   const styles = useStyles(makeStyles);
@@ -119,6 +122,7 @@ export default function TodayScreen() {
   // whether the form is open, and what's typed in it
   const [closing, setClosing] = useState<DrawerCount | null>(null);
   const [closeOpen, setCloseOpen] = useState(false);
+  const countRef = useRef<TextInput>(null); // the "count the cash" box in that form
   // Today's expected cash for the close form (never the 7 / 30 day total)
   const [closeCash, setCloseCash] = useState(0);
   // Opened from Home's evening card (/today?close=1): open the form right away
@@ -762,7 +766,14 @@ export default function TodayScreen() {
         <Text style={styles.numbersText}>{t("report.numbersTubo")}</Text>
         <Text style={styles.numbersSum}>{t("report.numbersTuboSum")}</Text>
       </Sheet>
-      <QuickModal visible={closeOpen} animationType="slide" onClose={() => setCloseOpen(false)}>
+      <QuickModal
+        visible={closeOpen}
+        animationType="slide"
+        onClose={() => setCloseOpen(false)}
+        // Not autoFocus: on Android that runs before the popup is really on
+        // screen, so the box was chosen but the keyboard stayed away
+        onShow={() => setTimeout(() => countRef.current?.focus(), KEYBOARD_WAIT_MS)}
+      >
         {(close) => (
         <KeyboardSafe style={styles.modalBackground}>
           <ScrollView contentContainerStyle={styles.modal} keyboardShouldPersistTaps="handled">
@@ -799,7 +810,7 @@ export default function TodayScreen() {
                 style={[styles.input, countBad !== null ? { borderColor: colors.red } : null]}
                 placeholder="₱"
                 keyboardType="decimal-pad"
-                autoFocus
+                ref={countRef}
                 value={drawerText}
                 onChangeText={(text) => {
                   setDrawerText(text);

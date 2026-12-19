@@ -153,7 +153,7 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 
 | Component | What it is | Key rules |
 |---|---|---|
-| `Button` | Filled / outline, sizes big (50) · normal (42) · small (34), colors green / blue / red / purple / orange / grey, `cartoon` (Sarry's, for things with a Home tile) or `mIcon` (Material); old `icon` (Ionicons) unused | One filled button per screen; the rest outline or small. `minHeight`, grows with text |
+| `Button` | Filled / outline, sizes big (50) · normal (42) · small (34), colors green / blue / red / purple / orange / grey (grey outline: words in `textSoft`, darker than the border, so it never looks disabled), `cartoon` (Sarry's, for things with a Home tile) or `mIcon` (Material); old `icon` (Ionicons) unused | One filled button per screen; the rest outline or small. `minHeight`, grows with text |
 | `PressableScale` | Anything pressable that shrinks to 0.97 while pressed | Default `hitSlop` 6. Entering animations go on a wrapper, not on it |
 | `Card` | White / dark-grey rounded box with `cardShadow` | No border |
 | `Input` | Label above, optional ₱ prefix, error line below | `minHeight` 48, border |

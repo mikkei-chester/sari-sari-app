@@ -68,6 +68,11 @@ export default function Button(props: ButtonProps) {
   // So a button without `size` is "normal".
   const size = props.size ?? "normal";
   let textColor = props.outline ? color : colors.white;
+  // Grey outline buttons (Cancel, Done) get darker words than their border:
+  // in the border's light grey they looked like they couldn't be tapped
+  if (props.outline && props.color === "grey" && !props.disabled) {
+    textColor = colors.textSoft;
+  }
   if (props.onColor === "solid") {
     textColor = colors.green;
   } else if (props.onColor === "ghost") {

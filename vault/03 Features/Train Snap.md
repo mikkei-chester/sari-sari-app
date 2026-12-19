@@ -31,6 +31,7 @@ Mockup: `design/train-snap/index.html` (playable)
 
 ## Ideas from Mikkei, 2026-12-19 (the rest proposed, not built)
 - ✓ Built: Train Snap in All tools, can be put on Home, and "Train this item" in an item's Snap photos ([[Choose your own Home tools]]).
+- ✓ Built 2026-12-20: Back goes to the shelf, a calm end when everything was skipped, search on the shelf (more than 9 items).
 - The frame wraps the item, so the owner sees Snap has it. Tried a simple rule (what differs from the edge color) on the 4 Snap photos in Sarry Dev: found nothing on the 3 real Wallet photos, and a wrong corner on the dim one. Wrapping needs a second small model; test its speed and size first.
 - ✓ Built: the frame reacts. The picture Snap looked at stays in the box; a green ring + ✓ name when it's right, white corners + "Wallet?" when it's wrong or not sure. It goes around the box, not the item's own shape (that's the outline model above).
 - ✓ Built: friendlier words, no more "fool Snap" ([[Train Snap words - remembers, not knows]]).

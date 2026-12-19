@@ -23,6 +23,7 @@ export type ShelfItem = {
 type SnapShelfProps = {
   items: ShelfItem[];
   header: ReactElement; // shown above the shelf, scrolls with it
+  emptyText: string; // shown when there are no items (a search found nothing)
   onTrain: (id: number) => void; // tap
   onOpen: (id: number) => void; // hold
 };
@@ -66,6 +67,8 @@ export default function SnapShelf(props: SnapShelfProps) {
       keyExtractor={(item, index) => (item !== null ? String(item.id) : "empty" + index)}
       initialNumToRender={15}
       ListHeaderComponent={props.header}
+      ListEmptyComponent={<Text style={styles.empty}>{props.emptyText}</Text>}
+      keyboardShouldPersistTaps="handled" // one tap picks an item, even while typing
       columnWrapperStyle={styles.board}
       renderItem={({ item }) => {
         if (item === null) {
@@ -138,6 +141,13 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.yellowBg,
+    },
+    empty: {
+      marginTop: 16,
+      textAlign: "center",
+      fontSize: font(15),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
     },
     faded: {
       opacity: 0.45,

@@ -368,7 +368,7 @@ export default function BackupScreen() {
   }
 
   // "Last backup" line: when, and red if it's been more than a week
-  let lastText = "Never backed up on this phone";
+  let lastText = t("backupScreen.never");
   let lastIsOld = true;
   if (lastBackupAt !== null) {
     const days = daysAgoOf(lastBackupAt);
@@ -402,6 +402,8 @@ export default function BackupScreen() {
             <Text style={[styles.lastText, lastIsOld ? styles.oldText : null]}>{lastText}</Text>
             {lastBackupAt !== null ? (
               <Text style={styles.hint}>{formatDateTime(lastBackupAt)}</Text>
+            ) : autoBackups.length > 0 ? (
+              <Text style={styles.hint}>{t("backupScreen.neverButAuto")}</Text>
             ) : null}
           </View>
         </View>

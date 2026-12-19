@@ -145,16 +145,6 @@ export default function WelcomeScreen() {
               </View>
               {/* One plain line: Sarry is a list, not a BIR receipt machine */}
               <Text style={styles.note}>{t("disclaimer.firstRun")}</Text>
-
-              {/* A new or reset phone: bring the store back from a backup file */}
-              <Button
-                title={t("welcome.haveBackup")}
-                cartoon="backup"
-                color="blue"
-                outline
-                style={styles.haveBackup}
-                onPress={() => router.push("/backup")}
-              />
             </View>
           ) : null}
 
@@ -196,6 +186,19 @@ export default function WelcomeScreen() {
           ) : null}
         </Animated.View>
       </ScrollView>
+
+      {/* A new or reset phone: bring the store back from a backup file. Down
+          here it's always in view; inside the page it was below the screen. */}
+      {step === 0 ? (
+        <Button
+          title={t("welcome.haveBackup")}
+          cartoon="backup"
+          color="blue"
+          outline
+          style={styles.haveBackup}
+          onPress={() => router.push("/backup")}
+        />
+      ) : null}
 
       {/* Dots (where am I) + Back / Next */}
       <View style={styles.dots}>

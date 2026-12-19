@@ -1,6 +1,7 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { usePreventRemove } from "expo-router/react-navigation";
+import { useCallback, useDeferredValue, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -9,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import EmptyState from "@/components/EmptyState";
+import Input from "@/components/Input";
 import Mascot, { MascotPose } from "@/components/Mascot";
 import ProgressBar from "@/components/ProgressBar";
 import SideDots from "@/components/SideDots";
@@ -65,6 +67,9 @@ type WaitFor = "item" | "otherSide" | "retry";
 
 type Screen = "home" | "camera" | "end";
 
+// The shelf gets a search box when it has more items than this (3 full rows)
+const SEARCH_FROM = 9;
+
 // "Train Snap" (/train-snap, from Snap settings): a short game. Sarry asks for
 // an item, you show any side of it, Snap guesses. Right on a new side = a dot
 // and a green frame around it; wrong = one tap teaches it that side.
@@ -94,6 +99,10 @@ export default function TrainSnapScreen() {
   const [provenCount, setProvenCount] = useState(0); // this round
   const [wrongCount, setWrongCount] = useState(0);
   const [taughtCount, setTaughtCount] = useState(0);
+  const [shownCount, setShownCount] = useState(0); // items shown to the camera (0 = all skipped)
+  const [search, setSearch] = useState(""); // the shelf's search box
+  // The box itself updates at once; the shelf follows when there's time
+  const deferredSearch = useDeferredValue(search);
 
   const guideRef = useRef(new SnapPhotoGuide());
   // true while one frame is being handled, so two can't overlap
@@ -146,6 +155,15 @@ export default function TrainSnapScreen() {
     }, [])
   );
 
+  // Back during a round, or on its last screen, goes to the shelf first.
+  // (Opened with "Train this item": Back goes to that item, as before.)
+  // usePreventRemove(condition, callback) stops the screen from closing while
+  // the condition is true and runs the callback instead.
+  usePreventRemove(screen !== "home" && onlyItem === null, () => {
+    guideRef.current = new SnapPhotoGuide(); // a picture still being checked is dropped
+    setScreen("home");
+  });
+
   const all = items ?? [];
   const trained = all.filter((item) => item.dots >= DOTS_FULL).length;
   const current = all.find((item) => item.id === round[index]);
@@ -171,6 +189,7 @@ export default function TrainSnapScreen() {
 
   // "Try again": that picture was bad, so it doesn't count as Snap's mistake
   function tryAgain() {
+    setShownCount((count) => count - 1);
     if (answer !== null && answer.kind === "wrong") {
       setWrongCount((count) => count - 1);
     }
@@ -183,6 +202,7 @@ export default function TrainSnapScreen() {
     setProvenCount(0);
     setWrongCount(0);
     setTaughtCount(0);
+    setShownCount(0);
     taughtRef.current = [];
     waitFor("item");
     setScreen("camera");
@@ -193,7 +213,9 @@ export default function TrainSnapScreen() {
       setIndex(index + 1);
       waitFor("item");
     } else {
-      saleDone();
+      if (shownCount > 0) {
+        saleDone(); // nothing to celebrate when every item was skipped
+      }
       setScreen("end");
     }
   }
@@ -248,6 +270,7 @@ export default function TrainSnapScreen() {
           } else if (judged.kind === "wrong") {
             setWrongCount((count) => count + 1);
           }
+          setShownCount((count) => count + 1);
           scanOk();
           setAnswer(judged);
         }
@@ -368,14 +391,27 @@ export default function TrainSnapScreen() {
 
   // ─── Start: the shelf, and Start at the bottom ───
   if (screen === "home") {
+    const wanted = deferredSearch.trim().toLowerCase();
+    const found = wanted === "" ? items : items.filter((item) => item.product.name.toLowerCase().includes(wanted));
     return (
       <View style={styles.homePage}>
         <SnapShelf
-          items={items}
+          items={found}
+          emptyText={t("trainSnap.noMatch", { search: deferredSearch.trim() })}
           header={
             <View style={styles.homeTop}>
               {progress}
               <Text style={styles.shelfHint}>{t("trainSnap.shelfHint")}</Text>
+              {items.length > SEARCH_FROM ? (
+                <Input
+                  placeholder={t("trainSnap.search")}
+                  accessibilityLabel={t("trainSnap.search")}
+                  value={search}
+                  onChangeText={setSearch}
+                  returnKeyType="search"
+                  containerStyle={styles.search}
+                />
+              ) : null}
             </View>
           }
           onTrain={(id) => startRound([id])}
@@ -406,13 +442,19 @@ export default function TrainSnapScreen() {
     return (
       <ScrollView contentContainerStyle={styles.page}>
         <View style={styles.center}>
-          <Mascot pose="celebrate" size={140} />
-          <Text style={styles.title}>{t("trainSnap.done")}</Text>
+          <Mascot pose={shownCount > 0 ? "celebrate" : "hello"} size={140} />
+          <Text style={styles.title}>{shownCount > 0 ? t("trainSnap.done") : t("trainSnap.nothingShown")}</Text>
         </View>
         <Card>
-          <Text style={styles.body}>{t("trainSnap.provenCount", { count: provenCount })}</Text>
-          <Text style={styles.body}>{t("trainSnap.wrongCount", { count: wrongCount })}</Text>
-          <Text style={styles.body}>{t("trainSnap.taughtCount", { count: taughtCount })}</Text>
+          {shownCount > 0 ? (
+            <>
+              <Text style={styles.body}>{t("trainSnap.provenCount", { count: provenCount })}</Text>
+              <Text style={styles.body}>{t("trainSnap.wrongCount", { count: wrongCount })}</Text>
+              <Text style={styles.body}>{t("trainSnap.taughtCount", { count: taughtCount })}</Text>
+            </>
+          ) : (
+            <Text style={styles.body}>{t("trainSnap.nothingShownHint")}</Text>
+          )}
         </Card>
         <View style={styles.gap} />
         {progress}
@@ -555,6 +597,9 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontFamily: fonts.body,
       color: colors.textSoft,
+    },
+    search: {
+      marginTop: 10,
     },
     startBox: {
       padding: 16,
