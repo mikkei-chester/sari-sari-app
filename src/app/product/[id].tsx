@@ -54,7 +54,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { askPrice, hasNoPrice } from "@/askPrice";
 import { isStoreCode } from "@/labels";
-import { EARN_PICKS } from "@/snap";
+import { EARN_PICKS, snapNeedsDevBuild } from "@/snap";
 import { showUndo } from "@/undo";
 import { waitForSaves } from "@/pendingSave";
 import { expiryStatus, NextExpiry, nextToExpire } from "@/expiry";
@@ -808,6 +808,18 @@ export default function ProductDetailScreen() {
         {/* Photos for Snap: the same card as before, in a sheet */}
         <Sheet visible={snapOpen} title={t("product.snapRow")} onClose={() => setSnapOpen(false)}>
           <SnapPhotosCard productId={product.id} />
+          {/* Straight to the game with this one item */}
+          {snapNeedsDevBuild() ? null : (
+            <Button
+              title={t("trainSnap.trainThis")}
+              color="green"
+              style={styles.sheetButton}
+              onPress={() => {
+                setSnapOpen(false);
+                router.push({ pathname: "/train-snap", params: { item: product.id } });
+              }}
+            />
+          )}
         </Sheet>
 
         {/* Price changes: one row per change, newest first */}

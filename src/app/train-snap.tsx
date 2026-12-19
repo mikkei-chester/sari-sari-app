@@ -1,5 +1,5 @@
 import { useSQLiteContext } from "expo-sqlite";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -78,6 +78,10 @@ export default function TrainSnapScreen() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
+  // "Train this item" on a product's page gives its id: start with that one
+  const params = useLocalSearchParams<{ item?: string }>();
+  const onlyItem = params.item !== undefined ? Number(params.item) : null;
+  const startedRef = useRef(false); // started with it already (only once)
   const insets = useSafeAreaInsets(); // Start stays above the phone's own buttons
 
   const [items, setItems] = useState<GameItem[] | null>(null); // null = still loading
@@ -116,7 +120,7 @@ export default function TrainSnapScreen() {
             const photos = counts[product.id] ?? 0;
             // Items with a factory barcode don't need Snap, unless they already have photos
             const noFactoryCode = product.barcode === null || product.barcode === "" || isStoreCode(product.barcode);
-            if (!noFactoryCode && photos === 0) {
+            if (!noFactoryCode && photos === 0 && product.id !== onlyItem) {
               continue;
             }
             const proven: Float32Array[] = [];
@@ -129,6 +133,10 @@ export default function TrainSnapScreen() {
             list.push({ id: product.id, product: product, photos: photos, proven: proven, dots: proven.length });
           }
           setItems(list);
+          if (onlyItem !== null && !startedRef.current && list.some((item) => item.id === onlyItem)) {
+            startedRef.current = true;
+            startRound([onlyItem]);
+          }
         } catch (error) {
           sarryAlert(t("trainSnap.couldntLoad"), String(error));
           setItems([]);
@@ -400,7 +408,7 @@ export default function TrainSnapScreen() {
         <View style={styles.gap} />
         {progress}
         <View style={styles.buttonRow}>
-          <Button title={t("trainSnap.close")} color="grey" outline style={styles.flex1} onPress={() => setScreen("home")} />
+          <Button title={t("trainSnap.close")} color="grey" outline style={styles.flex1} onPress={() => (onlyItem !== null ? router.back() : setScreen("home"))} />
           <Button
             title={t("trainSnap.again")}
             color="green"

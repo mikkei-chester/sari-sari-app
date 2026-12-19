@@ -95,6 +95,7 @@ import {
   getWalletBalances,
   WalletBalance,
 } from "@/db";
+import { HOME_TILES, pickHomeTools, readHomeTools } from "@/homeTools";
 import { photoUri, takeProductPhoto } from "@/photos";
 import { hasLowWallet } from "@/services";
 import { logSpeed } from "@/speedLog";
@@ -104,7 +105,8 @@ import { daysOld, OLD_UTANG_DAYS, shortDate } from "@/utang";
 import { sarryAlert, sarryError } from "@/dialog";
 import { askPrice, hasNoPrice } from "@/askPrice";
 import { productMatches } from "@/search";
-import { waitForSaves } from "@/pendingSave";
+import { saveInBackground, waitForSaves } from "@/pendingSave";
+import { snapNeedsDevBuild } from "@/snap";
 import { showUndo } from "@/undo";
 
 // ─── Small helpers ────────────────────────────────────────────────────
@@ -135,7 +137,6 @@ function toneForName(name: string): Tone {
 
 // ─── Small parts of the screen ────────────────────────────────────────
 
-// How many fast operations sit on Home (the 6th tile is "More")
 // A longer pause between sales than this (45 seconds) starts a new running total
 const RUNNING_MS = 45000;
 // How many products Home shows (4 rows); the rest are one tap away in See all,
@@ -143,7 +144,6 @@ const RUNNING_MS = 45000;
 // best sellers are most of its sales. Hundreds of cards here made Home slow
 // and pushed everything under them out of reach.
 const HOME_PRODUCT_LIMIT = 12;
-const HOME_TILES = 5;
 // Under this many products, a store is new: Add Item is the first tile on Home
 const NEW_STORE_PRODUCTS = 30;
 
@@ -178,18 +178,23 @@ type TileProps = {
   // hard to read and made the tiles taller; the More sheet still shows it,
   // and screen readers always say it)
   compact?: boolean;
+  // While choosing the Home tools: 1 to 5 = its place on Home, 0 = not chosen
+  place?: number;
   onPress: () => void;
 };
 
 // One entry in the fast operations list: everything a Tile needs except
 // `index` (that comes from its place in the grid).
 // Omit<A, "x"> = "type A without the field x".
-type FastOp = Omit<TileProps, "index">;
+// `id` = its short name in the "home_tools" setting (never change one: a
+// store's saved choice would lose it).
+type FastOp = Omit<TileProps, "index"> & { id: string };
 
 // From this hour Home shows the "Close the day" card (until it's done)
 const CLOSE_CARD_HOUR = 17; // 5 PM
 
 function Tile(props: TileProps) {
+  const { t } = useTranslation();
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
   // Every tile (Home and the All tools sheet) uses one quiet grey for its
@@ -209,9 +214,18 @@ function Tile(props: TileProps) {
       // (a whole red tile looked like an error), and Fast Sell stands out by
       // its green icon only
       // compact (Home): icon beside the name; the More sheet: icon above
-      style={[styles.tile, props.compact ? styles.tileRow : null]}
+      style={[
+        styles.tile,
+        props.compact ? styles.tileRow : null,
+        props.place !== undefined ? styles.tileChoosing : null,
+        props.place !== undefined && props.place > 0 ? styles.tileChosen : null,
+      ]}
       onPress={props.onPress}
-      accessibilityLabel={`${props.title}, ${props.subtitle}`}
+      accessibilityLabel={
+        props.place !== undefined && props.place > 0
+          ? t("home.chosenLabel", { name: props.title, place: props.place })
+          : `${props.title}, ${props.subtitle}`
+      }
     >
       {props.cartoon !== undefined ? (
         <View style={[styles.tileIcon, props.compact ? styles.tileIconSmall : null, { backgroundColor: tone.background }]}>
@@ -226,7 +240,12 @@ function Tile(props: TileProps) {
           <Icon name={props.icon} size={font(props.compact ? 18 : 21)} color={tone.color} />
         </View>
       )}
-      {showCount ? (
+      {props.place !== undefined && props.place > 0 ? (
+        <View style={[styles.countBubble, { backgroundColor: colors.green }]}>
+          <Text style={styles.countText}>{props.place}</Text>
+        </View>
+      ) : null}
+      {showCount && props.place === undefined ? (
         <View
           style={[
             styles.countBubble,
@@ -267,6 +286,9 @@ function Tile(props: TileProps) {
 // if it's set; it's set as soon as this sheet is on the screen.)
 type MoreOpsSheetProps = {
   ops: FastOp[];
+  homeIds: string[]; // the tools on Home now, in order
+  // Save the chosen tools (null = back to Sarry's own order)
+  onChoose: (ids: string[] | null) => void;
   openRef: { current: (() => void) | null };
 };
 
@@ -275,20 +297,87 @@ function MoreOpsSheet(props: MoreOpsSheetProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
+  // Choosing the Home tools: the ids picked so far, in order (null = not choosing)
+  const [picked, setPicked] = useState<string[] | null>(null);
+
   useEffect(() => {
     props.openRef.current = () => setOpen(true);
   }, []);
 
-  function run(op: FastOp) {
+  function close() {
     setOpen(false);
+    setPicked(null); // closing without Save keeps Home as it was
+  }
+
+  function run(op: FastOp) {
+    close();
     op.onPress();
   }
 
+  // Tap while choosing: on Home ⇄ not on Home
+  function toggle(id: string) {
+    if (picked === null) {
+      return;
+    }
+    if (picked.includes(id)) {
+      setPicked(picked.filter((one) => one !== id));
+    } else if (picked.length < HOME_TILES) {
+      setPicked([...picked, id]);
+    } else {
+      scanError(); // full: a buzz, and the line on top says what to do
+    }
+  }
+
+  function save(ids: string[] | null) {
+    props.onChoose(ids);
+    close();
+  }
+
+  if (picked !== null) {
+    const full = picked.length === HOME_TILES;
+    return (
+      <Sheet visible={open} title={t("home.chooseTools")} onClose={close} scroll>
+        <Text style={styles.chooseHint}>
+          {full ? t("home.chooseFull") : t("home.chooseMore", { count: HOME_TILES - picked.length })}
+        </Text>
+        <View style={styles.tileGrid}>
+          {props.ops.map((op, index) => (
+            <Tile
+              key={op.id}
+              index={index}
+              {...op}
+              still
+              place={picked.indexOf(op.id) + 1} // indexOf gives -1 when it isn't picked → 0
+              onPress={() => toggle(op.id)}
+            />
+          ))}
+        </View>
+        <Button title={t("home.chooseSave")} color="green" disabled={!full} onPress={() => save(picked)} />
+        <Button
+          title={t("home.chooseReset")}
+          color="grey"
+          outline
+          style={styles.chooseButton}
+          onPress={() => save(null)}
+        />
+      </Sheet>
+    );
+  }
+
   return (
-    <Sheet visible={open} title={t("home.allOps")} onClose={() => setOpen(false)}>
+    <Sheet visible={open} title={t("home.allOps")} onClose={close} scroll>
+      {/* On top: under 16 tiles nobody would find it */}
+      <Button
+        title={t("home.chooseTools")}
+        color="blue"
+        outline
+        size="small"
+        style={styles.chooseOpen}
+        onPress={() => setPicked(props.homeIds)}
+      />
       <View style={styles.tileGrid}>
         {props.ops.map((op, index) => (
-          <Tile key={op.title} index={index} {...op} still onPress={() => run(op)} />
+          <Tile key={op.id} index={index} {...op} still onPress={() => run(op)} />
         ))}
       </View>
     </Sheet>
@@ -840,6 +929,7 @@ export default function Index() {
   const openServicesRef = useRef<((prefill?: ServicePrefill) => void) | null>(null);
   // The header: the store's name (Settings) and how many alerts (🔔)
   const [storeName, setStoreName] = useState<string | null>(null);
+  const [homeTools, setHomeTools] = useState<string[]>([]); // the owner's tools for Home (ids), [] = never chosen
   const [alertCount, setAlertCount] = useState(0);
   // What Home shows under the tiles (Settings → Products on Home):
   // all = the whole grid, quick = only the 1-tap staples, hidden = neither
@@ -985,6 +1075,7 @@ export default function Index() {
           "home_show_money",
           "home_show_tiles",
           "home_sort",
+          "home_tools",
         ]),
       ]);
       // Alerts reuse the products and customers we just loaded (no second fetch)
@@ -1025,6 +1116,7 @@ export default function Index() {
       setHomeProducts(homeText === "quick" || homeText === "hidden" ? homeText : "all");
       setShowMoney(moneyText !== "0");
       setShowTiles(tilesText !== "0");
+      setHomeTools(readHomeTools(settingsMap["home_tools"] ?? null));
       // Best sellers first unless A–Z was chosen: Home only shows the first few
       setSortBest(sortText !== "az");
       setLoaded(true);
@@ -1757,8 +1849,8 @@ export default function Index() {
   }
 
   // All the fast operations. Home shows the first HOME_TILES of them + a
-  // "More" tile; More opens a sheet with all of them. To change what's on
-  // Home, change the order of the lists below.
+  // "More" tile; More opens a sheet with all of them, where the owner can
+  // choose the 5. The order of the lists below is for who never chose.
   //
   // dailyOps: what a store uses every day, so these sit on Home.
   const dailyOps: FastOp[] = [
@@ -1766,6 +1858,7 @@ export default function Index() {
       // GCash / Maya cash-in, cash-out and e-load: the quick sheet
       icon: "phone-android",
       cartoon: "phone",
+      id: "services",
       title: t("services.tile"),
       subtitle: t("services.tileSub"),
       tone: "blue",
@@ -1774,6 +1867,7 @@ export default function Index() {
     {
       icon: "inventory-2",
       cartoon: "restock",
+      id: "restock",
       title: t("home.tileRestock"),
       subtitle: t("home.restockSub"),
       tone: "yellow",
@@ -1782,6 +1876,7 @@ export default function Index() {
     {
       icon: "warning",
       cartoon: "low-stock",
+      id: "low-stock",
       title: t("home.tileLowStock"),
       subtitle: t("home.lowStockSub"),
       tone: "red",
@@ -1791,6 +1886,7 @@ export default function Index() {
     {
       icon: "receipt-long",
       cartoon: "expenses",
+      id: "expenses",
       title: t("home.tileExpenses"),
       subtitle: t("home.expensesSub"),
       tone: "red",
@@ -1800,6 +1896,7 @@ export default function Index() {
     {
       icon: "checklist",
       cartoon: "shopping-list",
+      id: "shopping-list",
       title: t("home.shoppingTile"),
       subtitle: t("home.shoppingSub"),
       tone: "yellow",
@@ -1811,6 +1908,7 @@ export default function Index() {
     {
       icon: "barcode-reader",
       cartoon: "scan",
+      id: "scan",
       title: t("home.fastSell"),
       subtitle: t("home.fastSellSub"),
       tone: "green",
@@ -1820,6 +1918,7 @@ export default function Index() {
     {
       icon: "menu-book",
       cartoon: "utang",
+      id: "utang",
       title: t("home.tileUtang"),
       subtitle: t("home.utangSub"),
       tone: "purple",
@@ -1829,6 +1928,7 @@ export default function Index() {
       // Next to GCash & load: what GCash / Maya / the load SIM have now
       icon: "account-balance-wallet",
       cartoon: "cash",
+      id: "wallets",
       title: t("services.walletsTitle"),
       subtitle:
         walletBalances.gcash !== undefined && !hideMoney
@@ -1840,6 +1940,7 @@ export default function Index() {
     {
       icon: "photo-library",
       cartoon: "catalogue",
+      id: "products",
       title: t("home.catalogueTile"),
       subtitle: t("home.catalogueSub"),
       tone: "teal",
@@ -1848,6 +1949,7 @@ export default function Index() {
     {
       icon: "bar-chart",
       cartoon: "report",
+      id: "report",
       title: t("home.summary"),
       subtitle: t("home.summarySub"),
       tone: "blue",
@@ -1857,6 +1959,7 @@ export default function Index() {
     {
       icon: "receipt",
       cartoon: "receipts",
+      id: "transactions",
       title: t("home.transactionsTile"),
       subtitle: t("home.transactionsSub"),
       tone: "purple",
@@ -1866,6 +1969,7 @@ export default function Index() {
     {
       icon: "point-of-sale",
       cartoon: "counter",
+      id: "counter",
       title: t("home.counterTile"),
       subtitle: t("home.counterSub"),
       tone: "green",
@@ -1874,6 +1978,7 @@ export default function Index() {
     {
       icon: "qr-code-2",
       cartoon: "qr",
+      id: "qr",
       title: t("home.qrTile"),
       subtitle: t("home.qrSub"),
       tone: "blue",
@@ -1882,12 +1987,25 @@ export default function Index() {
     {
       icon: "price-check",
       cartoon: "price-check",
+      id: "price-check",
       title: t("price.tile"),
       subtitle: t("price.tileSub"),
       tone: "green",
       onPress: () => router.push({ pathname: "/sell", params: { mode: "price" } }),
     },
   ];
+  // Train Snap needs the camera model, which Expo Go doesn't have
+  if (!snapNeedsDevBuild()) {
+    otherOps.push({
+      icon: "photo-camera",
+      cartoon: "camera",
+      id: "train-snap",
+      title: t("titles.trainSnap"),
+      subtitle: t("trainSnap.tileSub"),
+      tone: "green",
+      onPress: () => router.push("/train-snap"),
+    });
+  }
   // Add Item: a NEW store (under NEW_STORE_PRODUCTS products) is still putting
   // its stock in, so Add Item comes first. After that it's rare, so it goes
   // first in More (just after the daily ones). `loaded`: wait for the real
@@ -1895,6 +2013,7 @@ export default function Index() {
   const addItemOp: FastOp = {
     icon: "add-circle",
     cartoon: "add-product",
+    id: "add-item",
     title: t("home.addItem"),
     subtitle: t("home.addItemSub"),
     tone: "blue",
@@ -1910,6 +2029,13 @@ export default function Index() {
 
   // Simple mode: leave out the money/report tools
   const shownOps = simpleMode ? fastOps.filter((op) => op.advanced !== true) : fastOps;
+  const homeOps = pickHomeTools(shownOps, homeTools);
+
+  // Home changes at once; the save finishes behind it
+  function chooseHomeTools(ids: string[] | null) {
+    setHomeTools(ids ?? []);
+    saveInBackground(() => setSetting(db, "home_tools", ids === null ? null : ids.join(",")));
+  }
 
   // A tile tapped inside the More sheet: close the sheet, then do its job
 
@@ -2435,8 +2561,8 @@ export default function Index() {
               {/* `still`: no slide-in. Home is opened many times a day, and the
                   slide could get stuck halfway (Fast Sell sat 25 px low,
                   under Low stock: [[Fast Sell tile stuck lower than its row]]) */}
-              {shownOps.slice(0, HOME_TILES).map((op, index) => (
-                <Tile key={op.title} index={index} {...op} compact still />
+              {homeOps.map((op, index) => (
+                <Tile key={op.id} index={index} {...op} compact still />
               ))}
               <Tile
                 compact
@@ -2952,7 +3078,12 @@ export default function Index() {
       {/* The feature tour ("Ipakita ni Sarry") */}
 
       {/* The More tile: every fast operation, same big tiles */}
-      <MoreOpsSheet ops={shownOps} openRef={openMoreRef} />
+      <MoreOpsSheet
+        ops={shownOps}
+        homeIds={homeOps.map((op) => op.id)}
+        onChoose={chooseHomeTools}
+        openRef={openMoreRef}
+      />
       {/* GCash & load: saved → the drawer reloads, with UNDO */}
       <ServiceSheet
         openRef={openServicesRef}
@@ -3378,6 +3509,29 @@ function makeStyles({ colors, font }: Theme) {
       borderRadius: radius.medium,
       backgroundColor: colors.card,
       ...cardShadow, // a soft shadow instead of a border
+    },
+    // Choosing the Home tools: every tile has a thin outline, a chosen one a
+    // green one (same width, so nothing moves when you tap)
+    tileChoosing: {
+      borderWidth: 2,
+      borderColor: colors.border,
+    },
+    tileChosen: {
+      borderColor: colors.green,
+      backgroundColor: colors.greenBg,
+    },
+    chooseHint: {
+      marginBottom: 12,
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+    },
+    chooseOpen: {
+      alignSelf: "flex-start",
+      marginBottom: 12,
+    },
+    chooseButton: {
+      marginTop: 10,
     },
     tileIcon: {
       width: 42,
