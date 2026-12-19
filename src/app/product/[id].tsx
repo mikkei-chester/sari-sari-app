@@ -54,7 +54,7 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { askPrice, hasNoPrice } from "@/askPrice";
 import { isStoreCode } from "@/labels";
-import { EARN_PICKS, pickDots } from "@/snap";
+import { EARN_PICKS } from "@/snap";
 import { showUndo } from "@/undo";
 import { waitForSaves } from "@/pendingSave";
 import { expiryStatus, NextExpiry, nextToExpire } from "@/expiry";
@@ -530,11 +530,14 @@ export default function ProductDetailScreen() {
   if (product.packName !== null && product.packSize !== null && product.packPrice !== null) {
     pack = { name: product.packName, size: product.packSize, price: product.packPrice };
   }
-  // "Snap knows it ✓" / "Snap learning ●●○" (under the price and on the tile)
+  // "Snap knows it ✓" / "Snap: 1 of 3 right picks" (under the price and on the
+  // tile). In words: dots are only for Train Snap, where they count sides
   let snapText: string | null = null;
   if (snapStatus !== null) {
     snapText =
-      snapStatus.picks >= EARN_PICKS ? t("snap.knowsShort") : t("snap.learningShort", { dots: pickDots(snapStatus.picks) });
+      snapStatus.picks >= EARN_PICKS
+        ? t("snap.knowsShort")
+        : t("snap.learningShort", { count: snapStatus.picks, needed: EARN_PICKS });
   }
 
   // Under Edit: the barcode, so it's still easy to find

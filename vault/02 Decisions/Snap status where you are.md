@@ -21,3 +21,5 @@ Not in Counter Mode yet (helpers there don't change Snap settings).
 
 ## Why
 People look at the camera and the product, not at Settings. Saying it where they already are is enough; a separate panel would be one more place to learn.
+
+**Changed 2026-12-19 (Mikkei):** no more ●●○ here. [[Train Snap]] uses dots for sides proven, so right picks are now words: "Snap: 1 of 3 right picks", "1 more right pick and Snap knows Kopiko."

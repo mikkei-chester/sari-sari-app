@@ -1767,18 +1767,9 @@ export function snapKnows(productId: number): boolean {
   return (trust[productId] ?? 0) >= EARN_PICKS;
 }
 
-// How many right picks in a row this product has (for "Snap learning ●●○")
+// How many right picks in a row this product has (for "Snap: 1 of 3 right picks")
 export function snapPicks(productId: number): number {
   return trust[productId] ?? 0;
-}
-
-// "●●○" for 2 of 3: one dot per pick needed, filled for the ones done
-export function pickDots(picks: number): string {
-  let dots = "";
-  for (let i = 0; i < EARN_PICKS; i++) {
-    dots += i < picks ? "●" : "○";
-  }
-  return dots;
 }
 
 async function setTrust(db: SQLiteDatabase, productId: number, rightPicks: number) {

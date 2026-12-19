@@ -43,7 +43,6 @@ import {
   recordSnapPick,
   snapKnows,
   snapPicks,
-  pickDots,
   EARN_PICKS,
   snapWasWrong,
   timesNote,
@@ -1003,7 +1002,7 @@ export default function SellScreen() {
     if (picks >= EARN_PICKS) {
       return hasNothingPhotos ? null : t("snap.knowsNeedsNothing", { min: MIN_NOTHING_PHOTOS });
     }
-    return `${pickDots(picks)}  ${t("snap.oneMore", { count: EARN_PICKS - picks, name: best.name })}`;
+    return t("snap.oneMore", { count: EARN_PICKS - picks, name: best.name });
   }
 
   return (

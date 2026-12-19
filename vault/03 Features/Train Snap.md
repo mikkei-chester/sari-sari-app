@@ -26,5 +26,5 @@ Mockup: `design/train-snap/index.html` (playable)
 - [ ] Baseline score from the guided check-up ([[Snap that calibrates itself]])
 - [x] First version built and tested on Sarry Dev (not with real items)
 - [ ] Mikkei plays a round with real items; check that turning an item gives a dot and the same side doesn't (`SAME_SIDE` 0.85 is a guess)
-- [ ] Product page also shows ●●○, but for right picks at the counter: make the two clearly different
+- [x] Dots only mean sides in Train Snap; right picks at the counter are in words on the product page and Scan to sell
 - [ ] Check-up score compared after a few rounds

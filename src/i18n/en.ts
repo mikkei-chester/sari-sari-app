@@ -1237,7 +1237,7 @@ export const en = {
     knows: "Snap knows this item ✓ With \"Sell items Snap knows\" on (and {{min}} or more Not an item photos), it sells it without asking.",
     asks: "Snap still asks: {{count}} of {{needed}} right picks.",
     knowsShort: "Snap knows it ✓",
-    learningShort: "Snap learning {{dots}}",
+    learningShort: "Snap: {{count}} of {{needed}} right picks",
     learnedIt: "Snap learned {{name}} ✓ Next time it can sell it by itself.",
     oneMore_one: "1 more right pick and Snap knows {{name}}.",
     oneMore: "{{count}} more right picks and Snap knows {{name}}.",

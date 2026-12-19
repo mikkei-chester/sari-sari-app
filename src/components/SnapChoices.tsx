@@ -17,7 +17,7 @@ type SnapChoicesProps = {
   onNone: () => void;
   // What tapping the big card does, e.g. "Tap to sell" (the default)
   actionLabel?: string;
-  // One line under the big card about learning, e.g. "●●○ 1 more right pick
+  // One line under the big card about learning, e.g. "1 more right pick
   // and Snap knows Kopiko" (null / left out = no line)
   hint?: string | null;
 };
