@@ -96,6 +96,7 @@ import {
   WalletBalance,
 } from "@/db";
 import { photoUri, takeProductPhoto } from "@/photos";
+import { hasLowWallet } from "@/services";
 import { logSpeed } from "@/speedLog";
 import { cardShadow, Colors, fonts, formatPeso, parsePeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -728,6 +729,25 @@ function goalPercent(sold: number, goal: number): number {
   return percent;
 }
 
+// One number on the folded money card: a small label, the amount under it.
+// A long amount gets smaller letters instead of being cut off.
+function FoldedNumber(props: { label: string; amount: string; badge?: string }) {
+  const styles = useStyles(makeStyles);
+  return (
+    <View style={styles.miniHalf}>
+      <View style={styles.miniLabelRow}>
+        <Text style={[styles.miniLabel, styles.flexShrink]} numberOfLines={1}>
+          {props.label}
+        </Text>
+        {props.badge !== undefined ? <Text style={styles.dueBadge}>{props.badge}</Text> : null}
+      </View>
+      <Text style={styles.foldedAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+        {props.amount}
+      </Text>
+    </View>
+  );
+}
+
 export default function Index() {
   const { colors, font, simpleMode, textSize } = useTheme();
   const styles = useStyles(makeStyles);
@@ -748,6 +768,8 @@ export default function Index() {
   const [filter, setFilter] = useState<Filter>("all");
   // "Hide" on the money card: true = "₱ ••••" instead of the amounts (saved in settings)
   const [hideMoney, setHideMoney] = useState(false);
+  // The money card: folded to one row (false) or open (true). Saved in settings.
+  const [moneyOpen, setMoneyOpen] = useState(false);
   // What each wallet has (GCash, Maya, Load SIM), for the money card's line
   const [walletBalances, setWalletBalances] = useState<Record<string, WalletBalance>>({});
   // Categories that products use (for the chips), and the chosen one (null = all)
@@ -956,6 +978,7 @@ export default function Index() {
         // The settings Home uses, in ONE query (a key never saved is missing)
         getSettings(db, [
           "hide_money",
+          "home_money_open",
           "store_name",
           "daily_goal",
           "home_products",
@@ -996,6 +1019,7 @@ export default function Index() {
       askAboutMissedDays(); // no await: Home doesn't wait for it
       setSalesRank(rank);
       setHideMoney(hideText === "1");
+      setMoneyOpen(settingsMap["home_money_open"] === "1"); // never saved = folded
       setStoreName(storeText);
       setDailyGoal(goalText !== null ? Number(goalText) : null);
       setHomeProducts(homeText === "quick" || homeText === "hidden" ? homeText : "all");
@@ -1171,7 +1195,7 @@ export default function Index() {
       : { target: null, title: t("tour.productsTitle"), text: t("tour.productsEmptyText"), pose: "restocking" },
     // round: the Scan button is a circle, so the lit-up hole is one too
     { target: "scan", title: t("tour.scanTitle"), text: t("tour.scanText"), pose: "scanning", round: true },
-    { target: "bell", title: t("tour.bellTitle"), text: t("tour.bellText"), pose: "worried" },
+    { target: "bell", scroll: true, title: t("tour.bellTitle"), text: t("tour.bellText"), pose: "worried" },
     { target: null, title: t("tour.doneTitle"), text: t("tour.doneText"), pose: "celebrate" },
   ];
   // One tour, every stop (the 4-stop first tour skipped search, money and
@@ -1213,6 +1237,17 @@ export default function Index() {
     setHideMoney(newValue);
     try {
       await setSetting(db, "hide_money", newValue ? "1" : "0");
+    } catch (error) {
+      console.log("Couldn't save the setting:", error);
+    }
+  }
+
+  // Fold or open the money card, and remember it for next time
+  async function toggleMoneyOpen() {
+    const newValue = !moneyOpen;
+    setMoneyOpen(newValue);
+    try {
+      await setSetting(db, "home_money_open", newValue ? "1" : "0");
     } catch (error) {
       console.log("Couldn't save the setting:", error);
     }
@@ -2055,6 +2090,44 @@ export default function Index() {
 
   const header = (
     <View>
+      {/* The header: logo + store name on the left, 🔔 alerts on the right.
+          Part of the list, so it slides away on scroll: more room for products */}
+      <View style={styles.appBar}>
+        <View style={styles.flex1}>
+          <Logo size={20} />
+          {storeName !== null && storeName.trim() !== "" ? (
+            <Text style={styles.storeName} numberOfLines={1}>
+              {storeName}
+            </Text>
+          ) : null}
+        </View>
+        {/* The selling streak: from 2 days in a row. Tap = what it means */}
+        {streak >= 2 ? (
+          <Pressable
+            style={({ pressed }) => [styles.streakPill, pressed ? styles.pressed : null]}
+            onPress={() => router.push("/streak")}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t("home.streakLabel", { count: streak })}
+          >
+            <SarryIcon name="streak" size={font(22)} />
+            <Text style={styles.streakText}>{t("home.streakPill", { count: streak })}</Text>
+          </Pressable>
+        ) : null}
+        <Pressable
+          ref={bellRef}
+          style={({ pressed }) => [styles.bell, pressed ? styles.pressed : null]}
+          onPress={() => router.push("/alerts")}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={t("alerts.bell", { count: alertCount })}
+        >
+          {/* Sarry's gold bell; grey when there's nothing to look at */}
+          <SarryIcon name="alerts" size={font(24)} off={alertCount === 0} />
+          {/* Something to look at → a small red dot (no number to read) */}
+          {alertCount > 0 ? <View style={styles.bellDot} /> : null}
+        </Pressable>
+      </View>
       <SarrySweeping visible={pull.refreshing} />
       {/* Sarry says hi (tap her for a tip), doing what the store needs most */}
       {/* While a search is typed she steps aside (kept mounted, just not shown) so the
@@ -2112,10 +2185,9 @@ export default function Index() {
           onPress={() => router.push({ pathname: "/today", params: { close: "1" } })}
           accessibilityLabel={t("home.closeCardTitle")}
         >
-          <SarryIcon name="close-day" size={font(34)} />
+          <SarryIcon name="close-day" size={font(24)} />
           <View style={styles.flex1}>
             <Text style={styles.closeCardTitle}>{t("home.closeCardTitle")}</Text>
-            <Text style={styles.closeCardSub}>{t("home.closeCardSub")}</Text>
           </View>
           <View style={styles.closeCardButton}>
             <Text style={styles.closeCardButtonText}>{t("home.closeCardButton")}</Text>
@@ -2163,8 +2235,70 @@ export default function Index() {
           the keyboard while the rest disappears.) */}
       {isSearching ? null : (
         <>
+          {/* The money card folded: cash, sales and utang in one row, so products
+              show without scrolling. Tap = the full card. What needs a look
+              still shows: overdue utang, a low wallet, the goal bar. */}
+          {today !== null && showMoney && !moneyOpen ? (
+            <View ref={moneyRef} collapsable={false}>
+              <Gradient tone="green" style={[styles.moneyCard, styles.moneyFolded]}>
+                <View style={styles.foldedRow}>
+                  <Pressable
+                    style={({ pressed }) => [styles.foldedNumbers, pressed ? styles.pressed : null]}
+                    onPress={toggleMoneyOpen}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.openMoneyCard", {
+                      cash: shownPeso(today.cashExpected),
+                      sales: shownPeso(today.pesos),
+                      utang: shownPeso(utangTotal),
+                    })}
+                  >
+                    <FoldedNumber label={t("home.foldedCash")} amount={shownPeso(today.cashExpected)} />
+                    <FoldedNumber label={t("home.foldedSales")} amount={shownPeso(today.pesos)} />
+                    <FoldedNumber
+                      label={t("home.foldedUtang")}
+                      amount={shownPeso(utangTotal)}
+                      badge={peopleOld > 0 ? t("home.dueCount", { count: peopleOld }) : undefined}
+                    />
+                  </Pressable>
+                  <Pressable
+                    style={styles.foldedButton}
+                    onPress={toggleHideMoney}
+                    hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={hideMoney ? t("home.showMoney") : t("home.hideMoney")}
+                  >
+                    <Icon name={hideMoney ? "visibility-off" : "visibility"} size={font(18)} color={colors.white} />
+                  </Pressable>
+                  <Pressable
+                    style={styles.foldedButton}
+                    onPress={toggleMoneyOpen}
+                    hitSlop={{ top: 6, bottom: 6, left: 4, right: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.unfoldMoney")}
+                  >
+                    <Icon name="expand-more" size={font(22)} color={colors.white} />
+                  </Pressable>
+                </View>
+                {/* Only when a wallet needs a top-up */}
+                {hasLowWallet(walletBalances) ? (
+                  <WalletLine compact balances={walletBalances} hidden={hideMoney} textStyle={styles.walletLine} />
+                ) : null}
+                {dailyGoal !== null && dailyGoal > 0 && !hideMoney ? (
+                  <View style={styles.foldedGoal}>
+                    <ProgressBar
+                      value={today.pesos / dailyGoal}
+                      color={colors.yellow}
+                      track="rgba(255, 255, 255, 0.22)"
+                      height={4}
+                    />
+                  </View>
+                ) : null}
+              </Gradient>
+            </View>
+          ) : null}
+
           {/* The money card, like GCash's balance card (Settings can hide it) */}
-          {today !== null && showMoney ? (
+          {today !== null && showMoney && moneyOpen ? (
             <View ref={moneyRef} collapsable={false}>
             <Gradient tone="green" style={styles.moneyCard}>
               {/* Decoration: two see-through circles in the corner */}
@@ -2183,6 +2317,16 @@ export default function Index() {
                 >
                   <Icon name={hideMoney ? "visibility-off" : "visibility"} size={font(15)} color={colors.white} />
                   <Text style={styles.hideText}>{hideMoney ? t("home.show") : t("home.hide")}</Text>
+                </Pressable>
+                {/* ⌃ = back to one row */}
+                <Pressable
+                  onPress={toggleMoneyOpen}
+                  hitSlop={{ top: 12, bottom: 12, left: 2, right: 12 }}
+                  style={styles.hidePill}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("home.foldMoney")}
+                >
+                  <Icon name="expand-less" size={font(18)} color={colors.white} />
                 </Pressable>
               </View>
 
@@ -2436,7 +2580,8 @@ export default function Index() {
     ) : null;
 
   return (
-    <KeyboardSafe style={styles.screen}>
+    // paddingTop: the list stops under the status bar (the time, the battery)
+    <KeyboardSafe style={[styles.screen, { paddingTop: insets.top }]}>
       {/* The mint glow behind the top (logo, Sarry), fading into the page.
           It stays put; the list scrolls over it. pointerEvents="none": taps
           go through it. */}
@@ -2446,43 +2591,9 @@ export default function Index() {
         locations={[0.15, 1]}
         style={[styles.glow, { height: insets.top + 300 }]}
       />
-      {/* The header: logo + store name on the left, 🔔 alerts on the right */}
-      <View ref={headerRef} collapsable={false} style={[styles.appBar, { paddingTop: insets.top + 8 }]}>
-        <View style={styles.flex1}>
-          <Logo size={20} />
-          {storeName !== null && storeName.trim() !== "" ? (
-            <Text style={styles.storeName} numberOfLines={1}>
-              {storeName}
-            </Text>
-          ) : null}
-        </View>
-        {/* The selling streak: from 2 days in a row. Tap = what it means */}
-        {streak >= 2 ? (
-          <Pressable
-            style={({ pressed }) => [styles.streakPill, pressed ? styles.pressed : null]}
-            onPress={() => router.push("/streak")}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={t("home.streakLabel", { count: streak })}
-          >
-            <SarryIcon name="streak" size={font(22)} />
-            <Text style={styles.streakText}>{t("home.streakPill", { count: streak })}</Text>
-          </Pressable>
-        ) : null}
-        <Pressable
-          ref={bellRef}
-          style={({ pressed }) => [styles.bell, pressed ? styles.pressed : null]}
-          onPress={() => router.push("/alerts")}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={t("alerts.bell", { count: alertCount })}
-        >
-          {/* Sarry's gold bell; grey when there's nothing to look at */}
-          <SarryIcon name="alerts" size={font(24)} off={alertCount === 0} />
-          {/* Something to look at → a small red dot (no number to read) */}
-          {alertCount > 0 ? <View style={styles.bellDot} /> : null}
-        </Pressable>
-      </View>
+      {/* Nothing to see: marks the top of the list for the first-time tour,
+          which puts each stop just below it */}
+      <View ref={headerRef} collapsable={false} style={styles.topMark} />
       {/* The list + the sticky bar floating over its top edge. Only once
           everything is loaded, then it fades in whole (no pieces popping in);
           until then an empty space of the same size. */}
@@ -2903,12 +3014,16 @@ function makeStyles({ colors, font }: Theme) {
       left: 0,
       right: 0,
     },
+    topMark: {
+      height: 1,
+    },
     appBar: {
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
-      paddingHorizontal: 16,
-      paddingBottom: 10,
+      paddingTop: 6,
+      paddingHorizontal: 2, // the list already has 14 on each side
+      paddingBottom: 6,
     },
     storeName: {
       fontSize: font(12),
@@ -2993,6 +3108,41 @@ function makeStyles({ colors, font }: Theme) {
       shadowRadius: 14,
       shadowOffset: { width: 0, height: 6 },
       elevation: 6,
+    },
+    moneyFolded: {
+      paddingVertical: 6,
+      paddingRight: 6,
+    },
+    foldedRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 2,
+    },
+    // The three numbers share the room; tapping any of them opens the card
+    foldedNumbers: {
+      flex: 1,
+      flexDirection: "row",
+      gap: 8,
+      paddingVertical: 5, // the whole row is 44+ to tap
+      // Top, not center: a long amount shrinks, and its label slid down
+      alignItems: "flex-start",
+    },
+    // 36 wide to look at, 44+ to tap (hitSlop)
+    foldedButton: {
+      width: 36,
+      minHeight: 40,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    foldedAmount: {
+      fontSize: font(15),
+      fontFamily: fonts.money,
+      color: colors.white,
+    },
+    foldedGoal: {
+      marginTop: 4,
+      marginBottom: 4,
+      marginRight: 8,
     },
     circleBig: {
       position: "absolute",
@@ -3717,9 +3867,12 @@ function makeStyles({ colors, font }: Theme) {
     closeCard: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      padding: 12,
-      marginBottom: 12,
+      gap: 10,
+      minHeight: 48, // one slim row
+      paddingVertical: 6,
+      paddingLeft: 12,
+      paddingRight: 8,
+      marginBottom: 10,
       borderRadius: radius.large,
       borderWidth: 1.5,
       borderColor: colors.yellow,

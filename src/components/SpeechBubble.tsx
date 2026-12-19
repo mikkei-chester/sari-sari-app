@@ -24,6 +24,7 @@ type SpeechBubbleProps = {
   tail: "left" | "top";
   kind?: BubbleKind; // default "talk"
   color?: string; // the inside color (default: the card color)
+  slim?: boolean; // less room above and below the words (Home's greeting)
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
@@ -190,7 +191,7 @@ export default function SpeechBubble(props: SpeechBubbleProps) {
         </View>
       ) : null}
       {/* The words, with room inside the outline */}
-      <View style={styles.inside}>{props.children}</View>
+      <View style={[styles.inside, props.slim ? styles.insideSlim : null]}>{props.children}</View>
     </View>
   );
 }
@@ -199,5 +200,8 @@ const styles = StyleSheet.create({
   inside: {
     paddingVertical: 12,
     paddingHorizontal: 16,
+  },
+  insideSlim: {
+    paddingVertical: 6,
   },
 });

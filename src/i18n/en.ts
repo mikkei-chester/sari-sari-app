@@ -695,7 +695,7 @@ export const en = {
     searchTitle: "Find or scan",
     searchText: "Type a product's name, or tap Find to look it up by its barcode.",
     moneyTitle: "Today's money",
-    moneyText: "Cash that should be in the drawer, today's sales and the utang outside. Tap Hide to cover the amounts.",
+    moneyText: "Cash that should be in the drawer, today's sales and the utang outside. Tap the eye to cover the amounts, the arrow for the full card.",
     tilesTitle: "Fast operations",
     tilesText: "Add items, restock, utang, low stock. All tools opens the rest: GCash & load, Wallets, Price check, Counter Mode, your QR.",
     productsTitle: "Your products",
@@ -742,7 +742,7 @@ export const en = {
     tip5: "Send a backup to Google Drive once a week.",
     tip6: "Counter Mode lets a helper sell without seeing the money.",
     tip7: "Photos look smaller and lighter: Backup → Shrink old photos.",
-    tip8: "Tap the money card's Hide when customers are near.",
+    tip8: "Tap the eye on the money card when customers are near.",
   },
 
   // What Sarry says on screens (next to her, in a speech bubble)
@@ -1754,6 +1754,13 @@ export const en = {
     // Next to search: it only LOOKS UP a product (Scan = selling)
     scanPill: "Find",
     cashCaps: "Today's cash in drawer",
+    // The money card folded to one row
+    foldedCash: "Cash",
+    foldedSales: "Sales",
+    foldedUtang: "Utang",
+    openMoneyCard: "Cash in drawer {{cash}}, sales today {{sales}}, utang {{utang}}. Tap for the full card",
+    unfoldMoney: "Open the money card",
+    foldMoney: "Fold the money card",
     drawerCount: "Drawer count",
     totalSalesToday: "Total sales today",
     itemsSoldCount: "{{count}} items sold",

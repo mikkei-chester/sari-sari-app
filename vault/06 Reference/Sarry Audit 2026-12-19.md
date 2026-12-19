@@ -4,7 +4,7 @@ type: audit
 ---
 # Sarry Audit 2026-12-19
 
-> **Fixed later the same day and tested on Sarry Dev:** B1-B5, B20-B23, P2, P13 (B2 only partly: see [[Camera kept scanning behind the receipt]]). See [[2026-12-19]].
+> **Fixed later the same day and tested on Sarry Dev:** B1-B5, B20-B23, P1, P2, P13 (B2 only partly: see [[Camera kept scanning behind the receipt]]). See [[2026-12-19]].
 
 Checked on the phone (Infinix, Sarry Dev over ADB) and by reading code. No code was changed. The [[Sarry Audit 2026-11-02|earlier audit]] is separate.
 Two Claude sessions did this: pass 1 (most screens) and pass 2 (selling, receipt, customer, Edit, Welcome, troubleshooting pages). This is the one merged report.

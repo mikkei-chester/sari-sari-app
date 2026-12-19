@@ -67,9 +67,9 @@ export default function SarryGreeting(props: SarryGreetingProps) {
     setShown(next);
   }
 
-  // 56, growing to the bubble's height (see useSarrySize): about 76 with a
+  // 48, growing to the bubble's height (see useSarrySize): about 64 with a
   // 2-line bubble. (Was 88 + a 3-line bubble: ~115 px of the selling screen.)
-  const { size, onBubbleLayout } = useSarrySize(56);
+  const { size, onBubbleLayout } = useSarrySize(48);
   const pose = shown !== null ? shown.pose : props.pose ?? "hello";
   const kind = shown !== null ? shown.kind : props.kind;
   const line = shown !== null ? shown.line : props.line ?? t(greetingLineKey());
@@ -83,7 +83,7 @@ export default function SarryGreeting(props: SarryGreetingProps) {
       </Animated.View>
       {/* The speech bubble, with a little tail pointing at her */}
       <View style={styles.bubbleWrap} onLayout={onBubbleLayout}>
-        <SpeechBubble tail="left" kind={kind} style={styles.bubble}>
+        <SpeechBubble tail="left" kind={kind} slim style={styles.bubble}>
           {/* A small static sun/moon in the top-right corner for time-of-day warmth */}
           <Image source={skyIcon} style={styles.skyBadge} resizeMode="contain" accessibilityElementsHidden />
           {/* Greeting + line in ONE text, so they share lines: "Magandang
@@ -107,17 +107,17 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "flex-start",
       gap: 2, // the bubble keeps its own room for the tail
-      marginBottom: 10,
+      marginBottom: 6,
     },
     // The bubble takes all the room next to Sarry, so the words never get cut.
-    // minHeight = room for 2 lines (2 × 18) + its padding (24) + the
+    // minHeight = room for 2 lines (2 × 18) + its padding (12) + the
     // outline's own room (16): a 1-line message doesn't make the screen
     // jump compared with a 2-line one.
     bubbleWrap: {
       flex: 1,
     },
     bubble: {
-      minHeight: font(36) + 40,
+      minHeight: font(36) + 28,
       justifyContent: "center", // short lines sit in the middle
     },
     // (inside `line`: only the font and color change)
