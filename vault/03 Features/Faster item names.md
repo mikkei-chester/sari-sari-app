@@ -24,7 +24,8 @@ Typing names is the part of adding items that takes the most time (Mikkei, 2026-
 - Looked at 25 products only: all had a name, and they were sari-sari items (Bear Brand, SkyFlakes, Coke Mismo). The site refused a bigger sample.
 - Names are uneven: "lm chicken 55g", "bear brand (w) milk 33g". Some sizes are wrong. So: fill it in, let the owner fix it.
 - No prices.
-- License ODbL: credit "(c) Open Food Facts contributors" in the app and on the store page; a changed list that we publish must be shared under the same license. Not checked: what that means for a list inside the app. https://wiki.openfoodfacts.org/ODBL_License
+- License ODbL, read 2026-12-20 (Claude's reading, not a lawyer's): a list inside the app is allowed. We keep it as its own file, say it's under the ODbL, credit Open Food Facts in the app and on the store page, and let anyone get our list for free. Sarry's own code and the store's data are not covered by it. https://opendatacommons.org/licenses/odbl/1-0/
+- How to get it: they ask to use the full export for an offline list, not thousands of searches. Food: `en.openfoodfacts.org.products.csv.gz`, about 1.6 GB (all countries; we keep only the Philippine names). Soap and shampoo: `en.openbeautyfacts.org.products.csv.gz`, about 21 MB. Needs Mikkei's OK before downloading.
 - A list inside the app sends nothing out. Asking the website for each scan would need internet and a change to [[Privacy policy and Data safety]].
 
 **Reading text (ML Kit)**
