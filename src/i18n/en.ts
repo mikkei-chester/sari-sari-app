@@ -1240,6 +1240,7 @@ export const en = {
     remove: "Remove",
     removeThis: "Remove this product",
     costTubo: "Puhunan {{cost}} · Tubo {{tubo}} each",
+    costLoss: "Puhunan {{cost}} · You lose {{loss}} on each one",
     priceChanges: "Price changes ›",
     priceChangesTitle: "Price changes",
     priceChangeLine: "Price {{from}} → {{to}}",

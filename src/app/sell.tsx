@@ -1018,7 +1018,9 @@ export default function SellScreen() {
             onScanned={handleScanned}
             onFrame={handleLiveFrame}
             handsFree={handsFree}
-            paused={!scanning || productPickerOpen}
+            // Also resting behind the receipt and every sheet: an item in view
+            // would be sold without anyone seeing it
+            paused={!scanning || productPickerOpen || pickerOpen || receiptOpen || snapModeOpen}
             overlay={
               // Only with something to say: what just sold, or a problem. Otherwise
               // the camera stays in view (not while Snap asks: nothing is sold yet)
@@ -1043,7 +1045,7 @@ export default function SellScreen() {
               ) : undefined
             }
           />
-        ) : scanning && !productPickerOpen ? (
+        ) : scanning && !productPickerOpen && !pickerOpen && !receiptOpen && !snapModeOpen ? (
           <BarcodeScanner
             onScanned={handleScanned}
             onSnap={snapNeedsDevBuild() ? undefined : handleSnap}
@@ -1286,7 +1288,6 @@ export default function SellScreen() {
             title={t("scanSell.utang")}
             cartoon="utang"
             color="purple"
-            size="small"
             disabled={items.length === 0}
             style={styles.flex1}
             onPress={openPicker}
@@ -1295,7 +1296,6 @@ export default function SellScreen() {
             title={t("scanSell.done")}
             cartoon="receipts"
             color="green"
-            size="small"
             // Nothing in the basket = nothing to finish (like Utang next to it)
             disabled={items.length === 0}
             style={styles.flex1}

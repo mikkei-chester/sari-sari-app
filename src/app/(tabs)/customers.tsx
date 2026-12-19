@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { listFade, stackIn } from "@/motion";
+import { listFade } from "@/motion";
 import { useRemembered } from "@/peek";
 
 import Button from "@/components/Button";
@@ -296,7 +296,7 @@ export default function CustomersScreen() {
         contentContainerStyle={styles.content}
         // Nothing until the first read is done (a moment, first open only),
         // then the purple card rises in and the rows follow (stack in)
-        ListHeaderComponent={loaded || loadFailed ? <Animated.View entering={stackIn(0)}>{header}</Animated.View> : null}
+        ListHeaderComponent={loaded || loadFailed ? <View>{header}</View> : null}
         refreshControl={pull.control}
         ListFooterComponent={
           peopleOwing > 0 && tipShowing === false ? (

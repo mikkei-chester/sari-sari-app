@@ -1,6 +1,6 @@
 import { Href, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -119,6 +119,8 @@ export default function TodayScreen() {
   // whether the form is open, and what's typed in it
   const [closing, setClosing] = useState<DrawerCount | null>(null);
   const [closeOpen, setCloseOpen] = useState(false);
+  // Today's expected cash for the close form (never the 7 / 30 day total)
+  const [closeCash, setCloseCash] = useState(0);
   // Opened from Home's evening card (/today?close=1): open the form right away
   const params = useLocalSearchParams<{ close?: string }>();
   // One Sarry at a time: her report line waits until the first-time tip is closed
@@ -142,9 +144,14 @@ export default function TodayScreen() {
   const [numbersOpen, setNumbersOpen] = useState(false);
   // The last 7 days for the chart (oldest first, today last)
   const [week, setWeek] = useState<Bar[]>([]);
+  // Counts the loads. Only the newest one may fill the screen: a slow
+  // "30 days" load must not land on top of "Today" after a quick switch.
+  const loadNumber = useRef(0);
 
   async function loadReport() {
     const started = Date.now(); // load time → the Expo terminal
+    loadNumber.current = loadNumber.current + 1;
+    const myNumber = loadNumber.current;
     try {
       // All at once (Promise.all), then shown together = one redraw. Before,
       // the totals showed first and the charts / best-sellers popped in after
@@ -157,6 +164,9 @@ export default function TodayScreen() {
         // Today only: the week's best-sellers, for when today has no sales yet
         days === 1 ? getSalesByProduct(db, 7) : Promise.resolve([] as ProductSales[]),
       ]);
+      if (myNumber !== loadNumber.current) {
+        return; // a newer load started while this one was reading
+      }
       setTotals(loadedTotals);
       setByProduct(loadedByProduct);
       setWeek(loadedWeek);
@@ -164,7 +174,11 @@ export default function TodayScreen() {
       setWeekProducts(loadedWeekProducts);
       try {
         // await = wait for the database. Only today has these two lines.
-        setSukli(days === 1 ? await getDaySukliSummary(db, localDateText(new Date())) : null);
+        const loadedSukli = days === 1 ? await getDaySukliSummary(db, localDateText(new Date())) : null;
+        if (myNumber !== loadNumber.current) {
+          return;
+        }
+        setSukli(loadedSukli);
       } catch (error) {
         console.log("Couldn't load the sukli numbers:", error);
       }
@@ -283,6 +297,16 @@ export default function TodayScreen() {
   }
 
   async function openClose() {
+    // Closing is always about TODAY. Opened from Home, the Report could still
+    // be on 30 days, and the drawer was compared with 30 days of cash.
+    setDays(1);
+    try {
+      const today = await getSalesTotals(db, 1);
+      setCloseCash(today.cashExpected);
+    } catch (error) {
+      sarryError(error);
+      return; // no form without today's number
+    }
     // Fill the starting change in with last time's (usually the same every day)
     const lastStart = await getLastStartingChange(db);
     setStartText(lastStart !== null ? String(lastStart) : "");
@@ -306,7 +330,7 @@ export default function TodayScreen() {
     }
 
     try {
-      const difference = await saveDrawerCount(db, totals.cashExpected, startingChange, counted);
+      const difference = await saveDrawerCount(db, closeCash, startingChange, counted);
       setCloseOpen(false);
       await loadReport();
       // The shutter comes down: "Day closed" with the day's numbers
@@ -359,7 +383,7 @@ export default function TodayScreen() {
   // In the close form: what the whole drawer should have = starting change + cash expected
   const startingChangeTyped = parsePeso(startText);
   const drawerShouldHave =
-    (isNaN(startingChangeTyped) ? 0 : startingChangeTyped) + totals.cashExpected;
+    (isNaN(startingChangeTyped) ? 0 : startingChangeTyped) + closeCash;
 
   // Build the 7 chart bars. The database only returns days WITH sales,
   // so we make all 7 days ourselves and put in 0 for the empty ones.
@@ -759,7 +783,7 @@ export default function TodayScreen() {
 
             <View style={styles.expectBox}>
               <Line label={t("reportDetails.startLine")} amount={isNaN(startingChangeTyped) ? 0 : startingChangeTyped} />
-              <Line label={t("reportDetails.cashToday")} amount={totals.cashExpected} sign="+" />
+              <Line label={t("reportDetails.cashToday")} amount={closeCash} sign="+" />
               <Line label={t("reportDetails.shouldHave")} amount={drawerShouldHave} total />
             </View>
             <SukliNotes summary={sukli} />

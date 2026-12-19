@@ -792,7 +792,9 @@ export default function CounterMode() {
             onScanned={handleScanned}
             onFrame={handleLiveFrame}
             handsFree={handsFree}
-            paused={!scanning || pickerOpen || snapPaused}
+            // Also resting behind Sukli, the Snap switches and the receipt: an
+            // item in view would be sold without anyone seeing it
+            paused={!scanning || pickerOpen || snapPaused || sukliOpen || snapModeOpen || receiptId !== null}
             overlay={
               // Only with something to say: what just sold, or a problem. Otherwise
               // the camera stays in view (not while Snap looks or asks: nothing is sold yet)
@@ -817,7 +819,7 @@ export default function CounterMode() {
               ) : undefined
             }
           />
-        ) : scanning && !pickerOpen && !snapPaused ? (
+        ) : scanning && !pickerOpen && !snapPaused && !sukliOpen && !snapModeOpen && receiptId === null ? (
           <BarcodeScanner
             onScanned={handleScanned}
             onSnap={snapNeedsDevBuild() ? undefined : handleSnap}

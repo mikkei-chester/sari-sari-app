@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { KeyboardAvoidingView, StyleProp, ViewStyle } from "react-native";
+import { KeyboardAvoidingView, StyleProp, View, ViewStyle } from "react-native";
 
 // Wrap a screen that has text boxes in this, so the keyboard doesn't cover them.
 //   <KeyboardSafe>
@@ -17,8 +17,11 @@ type KeyboardSafeProps = {
 
 export default function KeyboardSafe(props: KeyboardSafeProps) {
   return (
-    <KeyboardAvoidingView behavior="padding" style={[{ flex: 1 }, props.style]}>
-      {props.children}
+    // Your `style` goes on the View inside: KeyboardAvoidingView sets its own
+    // paddingBottom (0 with no keyboard), so a paddingBottom given to it was
+    // lost, and a Cancel button sat under Android's gesture bar.
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <View style={[{ flex: 1 }, props.style]}>{props.children}</View>
     </KeyboardAvoidingView>
   );
 }

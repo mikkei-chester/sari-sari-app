@@ -470,6 +470,8 @@ export default function ProductDetailScreen() {
   // so it gets the label button and the Snap photos card
   const needsSnap = product.barcode === null || product.barcode === "" || isStoreCode(product.barcode);
   const isSoldOut = product.trackStock && product.stock === 0;
+  // Sold for less than it cost (a price of 0 = "Price later", not a loss)
+  const losesMoney = product.cost !== null && product.price > 0 && product.price < product.cost;
   const total = product.price * quantity;
 
   // The big green button. A "Price later" product has no price yet, so no "₱0.00"
@@ -666,8 +668,10 @@ export default function ProductDetailScreen() {
           {expiryText !== null ? <Text style={[styles.expiryLine, { color: expiryColor }]}>{expiryText}</Text> : null}
           {/* Puhunan and tubo: information, not a button (hidden in Simple mode) */}
           {simpleMode ? null : (
-            <Text style={styles.infoLine}>
-              {product.cost !== null && product.price > 0
+            <Text style={[styles.infoLine, losesMoney ? { color: colors.red } : null]}>
+              {losesMoney && product.cost !== null
+                ? t("product.costLoss", { cost: formatPeso(product.cost), loss: formatPeso(product.cost - product.price) })
+                : product.cost !== null && product.price > 0
                 ? t("product.costTubo", { cost: formatPeso(product.cost), tubo: formatPeso(product.price - product.cost) })
                 : product.cost !== null
                   ? t("priceAsk.puhunan", { amount: formatPeso(product.cost) })

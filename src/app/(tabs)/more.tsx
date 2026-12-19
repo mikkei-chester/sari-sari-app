@@ -4,7 +4,6 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import { useAskStartCounter } from "@/components/AppLock";
 import MoreRow from "@/components/MoreRow";
@@ -16,7 +15,6 @@ import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting, se
 import { getSetupSteps, SetupStep } from "@/setupChecklist";
 import { daysSince, localDateText } from "@/dates";
 import { hasPin, isLockEnabled } from "@/lock";
-import { stackIn } from "@/motion";
 import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -35,6 +33,8 @@ export default function MoreScreen() {
   // The numbers and statuses the cards show
   const [salesToday, setSalesToday] = useState(0);
   const [drawerCash, setDrawerCash] = useState(0);
+  // Home's "Hide": the store card hides its amounts too
+  const [hideMoney, setHideMoney] = useState(false);
   const [utangTotal, setUtangTotal] = useState(0);
   const [lowCount, setLowCount] = useState(0);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export default function MoreScreen() {
   async function load() {
     const started = Date.now(); // load time → the Expo terminal
     try {
-      const [today, customers, products, backupAt, pin, lock, store, setupHiddenText] = await Promise.all([
+      const [today, customers, products, backupAt, pin, lock, store, setupHiddenText, hideText] = await Promise.all([
         getSalesTotals(db, 1),
         getCustomersWithBalance(db),
         getAllProducts(db),
@@ -62,6 +62,7 @@ export default function MoreScreen() {
         isLockEnabled(),
         getSetting(db, "store_name"),
         getSetting(db, "setup_card_hidden"),
+        getSetting(db, "hide_money"),
       ]);
       // The checklist needs the product list, so it runs after it was read
       const steps = await getSetupSteps(db, products);
@@ -73,6 +74,7 @@ export default function MoreScreen() {
       }
       setSalesToday(today.pesos);
       setDrawerCash(today.cashExpected);
+      setHideMoney(hideText === "1");
       setUtangTotal(total);
       setLowCount(products.filter((p) => p.trackStock && p.stock <= p.lowStockLevel).length);
       setLastBackupAt(backupAt);
@@ -118,6 +120,14 @@ export default function MoreScreen() {
   const setupTodo = setupSteps.filter((step) => !step.done);
   const showSetup = !setupHidden && setupTodo.length > 0;
 
+  // "₱ ••••" while Home's Hide is on
+  function shownPeso(value: number): string {
+    if (hideMoney) {
+      return "₱ ••••";
+    }
+    return formatPeso(value);
+  }
+
   function hideSetup() {
     setSetupHidden(true);
     setSetting(db, "setup_card_hidden", "1").catch((error) => console.log("Couldn't hide:", error));
@@ -130,16 +140,17 @@ export default function MoreScreen() {
   }
 
   // Not loaded yet: an empty screen for a moment (first open only: the tab
-  // stays alive after that), then the blocks stack in
+  // stays alive after that), then everything at once
   if (!loaded) {
     return <View style={styles.flex1} />;
   }
 
   return (
-    // Stack in: the store card rises in first, then each group after it
+    // No slide-in here: a cut-off one left the cards stuck too low, over the
+    // next heading (same bug as the Report's green card)
     <View style={styles.flex1}>
     <ScrollView contentContainerStyle={styles.screen}>
-      <Animated.View entering={stackIn(0)}>
+      <View>
       {/* The store card: who we are + today's numbers */}
       <View style={styles.storeCard}>
         <View style={styles.storeTop}>
@@ -158,15 +169,15 @@ export default function MoreScreen() {
         <View style={styles.statsStrip}>
           <View style={styles.flex1}>
             <Text style={styles.statLabel}>{t("more.salesToday")}</Text>
-            <Text style={[styles.statValue, { color: colors.green }]}>{formatPeso(salesToday)}</Text>
+            <Text style={[styles.statValue, { color: colors.green }]}>{shownPeso(salesToday)}</Text>
           </View>
           <View style={styles.flex1}>
             <Text style={styles.statLabel}>{t("more.utangOut")}</Text>
-            <Text style={[styles.statValue, { color: colors.purple }]}>{formatPeso(utangTotal)}</Text>
+            <Text style={[styles.statValue, { color: colors.purple }]}>{shownPeso(utangTotal)}</Text>
           </View>
           <View style={styles.flex1}>
             <Text style={styles.statLabel}>{t("more.drawerCash")}</Text>
-            <Text style={styles.statValue}>{formatPeso(drawerCash)}</Text>
+            <Text style={styles.statValue}>{shownPeso(drawerCash)}</Text>
           </View>
         </View>
         {/* Settings and the lock live up here, so they're found first (they
@@ -198,9 +209,9 @@ export default function MoreScreen() {
           </PressableScale>
         </View>
       </View>
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={stackIn(1)}>
+      <View>
       {/* Finish setting up Sarry: only the steps still to do, until all are done (or hidden) */}
       {showSetup ? (
         <>
@@ -235,9 +246,9 @@ export default function MoreScreen() {
           </Text>
         </Pressable>
       ) : null}
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={stackIn(2)}>
+      <View>
       {/* Money. Simple mode hides what's about reports and tubo */}
       <Text style={styles.sectionCaps}>{t("more.groupMoney")}</Text>
       <View style={styles.card}>
@@ -300,9 +311,9 @@ export default function MoreScreen() {
           </>
         )}
       </View>
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={stackIn(3)}>
+      <View>
       {/* Products */}
       <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.groupProducts")}</Text>
       <View style={styles.card}>
@@ -332,9 +343,9 @@ export default function MoreScreen() {
           onPress={() => router.push("/removed")}
         />
       </View>
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={stackIn(4)}>
+      <View>
       {/* Safety and helpers */}
       <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.groupSafety")}</Text>
       <View style={styles.card}>
@@ -361,9 +372,9 @@ export default function MoreScreen() {
           onPress={askStartCounter}
         />
       </View>
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={stackIn(5)}>
+      <View>
       {/* Help & fixes: learning Sarry and the troubleshooting tools, on their
           own page (app/help.tsx) so More stays about running the store */}
       <View style={[styles.card, styles.groupGap]}>
@@ -375,7 +386,7 @@ export default function MoreScreen() {
           onPress={() => router.push("/help")}
         />
       </View>
-      </Animated.View>
+      </View>
 
       {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
       <Text style={styles.version}>{t("more.version", { version: Constants.expoConfig?.version ?? "?" })}</Text>

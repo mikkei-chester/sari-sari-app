@@ -184,7 +184,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
           keyboardDismissMode="on-drag" // drag the receipt to put the keyboard away
           contentContainerStyle={[
             styles.receiptScreen,
-            { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 20 },
+            { paddingTop: insets.top + 36 },
           ]}
         >
           <View style={styles.receiptWrap}>
@@ -259,8 +259,11 @@ export default function ReceiptModal(props: ReceiptModalProps) {
           {/* Perforated zig-zag tear edge along the bottom of the paper receipt */}
           <ReceiptEdge />
           </View>
+        </ScrollView>
 
-          <View style={styles.buttons}>
+          {/* Outside the ScrollView: always in view, in the same place, however
+              tall the receipt gets (Extra large + Sukli pushed Done off screen) */}
+          <View style={[styles.buttons, { paddingBottom: keyboardOpen ? 10 : insets.bottom + 20 }]}>
             <Button
               title={t("receipt.share")}
               mIcon="share"
@@ -277,7 +280,6 @@ export default function ReceiptModal(props: ReceiptModalProps) {
               <Button title={props.doneLabel} onColor="solid" size="big" style={styles.flex1} onPress={finish} />
             )}
           </View>
-        </ScrollView>
         </KeyboardAvoidingView>
       </Gradient>
       </Animated.View>
@@ -293,12 +295,14 @@ function makeStyles({ colors, font }: Theme) {
     buttons: {
       flexDirection: "row",
       gap: 8,
-      marginTop: 10,
+      paddingTop: 10,
+      paddingHorizontal: 20,
     },
+    // Starts at the top, not centered: centered, the receipt jumped up when the
+    // Sukli box opened, and a tap meant for GCash landed on ₱20
     receiptScreen: {
-      flexGrow: 1, // at least the whole screen, more if it needs to scroll
-      justifyContent: "center",
       padding: 20,
+      paddingBottom: 0,
     },
     receiptWrap: {
       marginBottom: 16,

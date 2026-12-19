@@ -1284,7 +1284,12 @@ export default function Index() {
     const running = runningRef.current;
     // Normally the running total (all of this customer's taps). If the 45 s
     // window passed, fall back to the last sale's amount.
-    const total = running.total > 0 ? running.total : running.lastAmount;
+    let total = running.total > 0 ? running.total : running.lastAmount;
+    // After an Undo the bar shows the sale before it: use that sale's own
+    // amount (never an utang sale, no cash was given for it)
+    if (total <= 0 && recentSale !== null && recentSale.onUtang !== true) {
+      total = recentSale.amount ?? 0; // ?? = use 0 when there's no amount
+    }
     if (total <= 0) {
       return;
     }
@@ -1320,6 +1325,7 @@ export default function Index() {
   async function handleUndo(sale: RecentSale) {
     runningRef.current.total = 0; // an older sale may be undone here: start over
     runningRef.current.count = 0;
+    runningRef.current.lastAmount = 0; // or Sukli would still ask for the undone sale
     runningRef.current.ids = [];
     setStripTotal(null);
     try {

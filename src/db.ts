@@ -1034,6 +1034,9 @@ export type RecentSale = {
   // true = this sale is in a basket put on someone's utang. The `?` means it
   // can be left out (screens that just sold something leave it out = false).
   onUtang?: boolean;
+  // What this sale cost in pesos (pieces × the price it was sold at). Only
+  // getRecentSale fills it in: Sukli needs it after an Undo.
+  amount?: number;
 };
 
 // Only sales from the last 5 minutes count, so Undo is for fixing a wrong tap,
@@ -1045,9 +1048,10 @@ export async function getRecentSale(db: SQLiteDatabase): Promise<RecentSale | nu
     product_id: number;
     name: string;
     quantity: number;
+    price_each: number;
     on_utang: number;
   }>(
-    `SELECT sales.id, sales.product_id, products.name, sales.quantity,
+    `SELECT sales.id, sales.product_id, products.name, sales.quantity, sales.price_each,
             (SELECT COUNT(*) FROM receipts
              WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang
      FROM sales
@@ -1066,6 +1070,8 @@ export async function getRecentSale(db: SQLiteDatabase): Promise<RecentSale | nu
     productName: row.name,
     quantity: row.quantity,
     onUtang: row.on_utang > 0,
+    // Round to whole centavos (0.1 + 0.2 is not exactly 0.3 in JS)
+    amount: Math.round(row.quantity * row.price_each * 100) / 100,
   };
 }
 
