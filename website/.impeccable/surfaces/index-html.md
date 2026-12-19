@@ -13,6 +13,8 @@ Proof: real app screenshots, the listahan notebook, the store's day. No numbers,
 Constraints: plain HTML/CSS/JS, app colors and fonts, no emojis, short motion, works at 360 px.
 Pinned by Mikkei (2026-10-30): references Banky (dark hero) + Curely (light sections); Sarry green, not purple; keep day story, listahan, Sarry poses; drop the try-it demo; no proof row in the hero.
 
+> 2026-12-20: replaced by the notebook look, see the Overview in `DESIGN.md`. What follows is the older direction.
+
 ## Direction contract
 THESIS: A dark, quiet counter at night with one huge headline: the store counted for you. Refuses the cream-and-awning store-front cartoon and the centred-headline-over-cards template at the top.
 OWN-WORLD: Hero and footer are green-black (#0a1510) with one soft Sarry-green glow and thin hairline grid lines with small dots at crossings. Below, a light page (white and a pale green tint) with rounded cards, the app's cartoon icons on tinted discs, yellow pill for the main action, Plus Jakarta Sans display at medium weight with tight tracking, Inter body.

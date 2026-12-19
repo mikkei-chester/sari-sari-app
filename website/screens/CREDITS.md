@@ -4,7 +4,7 @@ Used in the phone screenshots here and in the try-it demo (`website/images/produ
 
 The phone screenshots in this folder are real Sarry screens. To keep the store owner's own photos and numbers private, the product photos were replaced with these free photos from Wikimedia Commons (resized and cropped), and the money amounts and names are made up.
 
-The 1.9.0 screens (home, home-products, low-stock, shopping-list, utang, sales-report, services) are drawn from the app's own layout with sample data only, by `scripts/render-website-screens/` (`node scripts/render-website-screens/render.mjs`). The other screens are cleaned real screenshots from earlier versions.
+The 1.9.0 screens (home, home-products, low-stock, shopping-list, utang, sales-report, services) are drawn from the app's own layout with sample data only, by `scripts/render-website-screens/` (`node scripts/render-website-screens/render.mjs`). The `close-*` pictures are parts of those screens, so the same photos are in `close-sell.webp` (all six) and `close-list.webp` (egg and sugar). The other screens are cleaned real screenshots from earlier versions.
 
 | Photo | Used in | Author | License | Source |
 |---|---|---|---|---|
@@ -15,4 +15,4 @@ The 1.9.0 screens (home, home-products, low-stock, shopping-list, utang, sales-r
 | Roll of toilet paper with one sheet folded down in front.jpg | Home products and Scan to sell | Derrick Coetzee (User:Dcoetzee) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | [Commons](https://commons.wikimedia.org/wiki/File:Roll_of_toilet_paper_with_one_sheet_folded_down_in_front.jpg) |
 | Saltine-Crackers.JPG | Home products | Evan-Amos | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Saltine-Crackers.JPG) |
 
-Screenshots and demo pictures that contain a CC BY-SA photo (home-products.webp, products/flour.webp, products/salt.webp) are shared under the same CC BY-SA license.
+Screenshots and demo pictures that contain a CC BY-SA photo (home-products.webp, close-sell.webp, products/flour.webp, products/salt.webp) are shared under the same CC BY-SA license.

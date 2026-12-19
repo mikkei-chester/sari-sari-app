@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sarry: the sari-sari store app</title>
   <meta name="description" content="Sarry is an Android app for sari-sari stores. Sell in one tap, keep track of utang, and see what's running low. Works without internet.">
-  <meta name="theme-color" content="#1b7f4b">
+  <meta name="theme-color" content="#faf7f0">
   <link rel="icon" href="images/favicon.png">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <meta property="og:type" content="website">
@@ -15,8 +15,9 @@
   <meta property="og:image" content="https://sari-sari-app.mikeechester06.workers.dev/images/share.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Sarry: your sari-sari store, counted for you. The app's Home screen and Sarry waving.">
+  <meta property="og:image:alt" content="The listahan you already keep, now on your phone. A handwritten utang list beside the same list in Sarry.">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="fonts/pen-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -24,158 +25,114 @@
   <!-- Keyboard users: jump past the nav (shows only when focused) -->
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Icons: each <picture> shows the light icon, and the -dark one in dark mode.
-       They are the app's own cartoon icons (made by scripts/make-icons.mjs). -->
-
-  <!-- The nav sits on top of the dark hero (position: absolute in styles.css) -->
-  <header class="site-head">
+  <header class="site-head on-paper">
     <div class="wrap site-head-inner">
       <a href="index.html" class="site-logo" aria-label="Sarry home">
-        <img src="icons/logo/sarry-logo-white.webp" alt="Sarry" width="134" height="44">
+        <img src="icons/logo/sarry-logo-light.webp" alt="Sarry" width="134" height="44">
       </a>
       <nav class="site-nav" aria-label="Main">
-        <a class="optional" href="#features">Features</a>
-        <a class="optional" href="#day">A day with Sarry</a>
-        <a class="optional" href="#questions">Questions</a>
+        <a href="#features">What it does</a>
+        <a href="#day">A day with Sarry</a>
+        <a href="#questions">Questions</a>
       </nav>
-      <a class="pill pill-yellow pill-small" href="#get">Get Sarry</a>
+      <a class="pill pill-yellow pill-small" href="#get">Join the test</a>
     </div>
   </header>
 
   <main id="main">
-    <!-- The top of the page: flat Sarry green. The headline's last word changes a few times,
-         and a receipt prints out next to the real Home screen (site.js + styles.css). -->
+    <!-- The top of the page: the notebook every store has, beside the same names and amounts in
+         Sarry. The lines are written in once when the page opens (styles.css, no JavaScript). -->
     <section class="hero" aria-labelledby="hero-title">
-      <!-- Banderitas: fiesta flags across the top, under the nav -->
-      <div class="banderitas" aria-hidden="true"></div>
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <h1 id="hero-title" class="hero-title">
-            <span class="line">Your sari-sari</span>
-            <span class="line">store, <span class="swap-word" aria-hidden="true">counted</span><span class="visually-hidden">counted</span></span>
-            <span class="line">for you.</span>
-          </h1>
-          <p class="hero-note">An Android app for sari-sari stores. Sell with one tap, keep your utang list in one place, and see what's running low. Works without internet.</p>
+          <h1 id="hero-title" class="hero-title">The listahan you already keep, now on your phone</h1>
+          <p class="hero-note">Sarry is an Android app for sari-sari stores. It keeps your sales, utang and stock, even without internet.</p>
           <div class="hero-actions">
-            <a class="pill pill-yellow pill-arrow" href="#get">
-              How to get Sarry
-              <span class="pill-circle" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            </a>
+            <a class="pill pill-yellow pill-big" href="https://www.facebook.com/profile.php?id=61596296861885" target="_blank" rel="noopener">Join the test on Facebook</a>
             <a class="text-link" href="#features">See what it does</a>
           </div>
+          <p class="hero-status">A few stores are testing it now. The download comes next.</p>
         </div>
 
-        <!-- The stage: the real Home screen (it tilts toward the mouse), a little receipt
-             printer that prints a sample sale, and Sarry waving. Tap the receipt to print again. -->
         <div class="hero-stage">
-          <div class="hero-phone">
-            <div class="phone">
-              <div class="screen">
-                <img src="screens/home.webp" alt="Sarry's Home screen: today's cash in the drawer, sales, utang balance and quick actions" width="540" height="1200" fetchpriority="high">
-              </div>
+          <div class="page-of-notes pen" aria-hidden="true">
+            <p class="note-title">Utang</p>
+            <p><span>Aling Nena</span><span>415</span></p>
+            <p><span>Mang Ben</span><span>280</span></p>
+            <p class="is-paid"><span>Ate Joy</span><span>60</span></p>
+            <p></p>
+            <p class="note-title">Bibilhin</p>
+            <p><span>Itlog</span><span>30</span></p>
+            <p><span>Asukal</span><span>5</span></p>
+          </div>
+          <div class="phone hero-phone">
+            <div class="screen">
+              <img src="screens/utang.webp" alt="The same utang list in Sarry: Aling Nena owes ₱415.00, Mang Ben owes ₱280.00, ₱695.00 in all" width="540" height="1200" fetchpriority="high">
             </div>
           </div>
-
-          <figure class="receipt">
-            <figcaption class="visually-hidden">A sample sales record from Sarry</figcaption>
-            <div class="printer" aria-hidden="true"></div>
-            <button type="button" class="receipt-slot" aria-label="Print the sample sales record again">
-              <span class="receipt-paper">
-                <span class="receipt-head"><strong>Rosa's Store</strong><span>Today, 10:24 AM</span></span>
-                <span class="receipt-row"><span>Egg x2</span><span>20.00</span></span>
-                <span class="receipt-row"><span>Sugar, 1/4 kg</span><span>15.00</span></span>
-                <span class="receipt-row"><span>Coffee x2</span><span>16.00</span></span>
-                <span class="receipt-row"><span>Crackers</span><span>6.00</span></span>
-                <span class="receipt-row receipt-total"><span>Total</span><span>₱57.00</span></span>
-                <span class="receipt-row"><span>Cash</span><span>₱100.00</span></span>
-                <span class="receipt-row receipt-sukli"><span>Sukli</span><span>₱43.00</span></span>
-                <span class="receipt-thanks">Salamat po!</span>
-              </span>
-            </button>
-          </figure>
-          <img class="hero-sarry sarry-pop" src="images/sarry/hello-start.webp" data-anim="images/sarry/hello.webp" data-end="images/sarry/hello-end.webp" data-ms="913" data-loop="6000" alt="" width="150" height="150">
         </div>
       </div>
     </section>
 
-    <!-- What Sarry does: five phones fanned out like cards. Pick a feature (or tap a phone
-         at the back) and that phone slides out to the front (site.js sets data-pos). -->
-    <section class="section scallop bg-mint" id="features" aria-labelledby="features-title">
+    <!-- What Sarry does: four questions every store owner asks. Each one shows the notebook way
+         and the same thing in the app (close-ups made by scripts/render-website-screens). -->
+    <section class="section" id="features" aria-labelledby="features-title">
       <div class="wrap">
-        <div class="show">
-          <div class="show-side">
-            <div class="section-head head-left">
-              <h2 id="features-title" class="section-title">Everything the counter needs, in one app</h2>
-              <p class="section-intro">Pick a feature, or let Sarry walk you through the real screens.</p>
-            </div>
-          <ul class="show-list">
-            <li>
-              <button type="button" class="show-item is-active" data-screen="sell" aria-pressed="true">
-                <img src="icons/sell.svg" alt="">
-                <span><strong>Sell in one tap</strong><span>Tap the product's photo or scan its barcode. Stock goes down by itself.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="show-item" data-screen="utang" aria-pressed="false">
-                <img src="icons/utang.svg" alt="">
-                <span><strong>Utang list</strong><span>Every suki's balance, with limits, overdue badges and polite reminders.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="show-item" data-screen="low" aria-pressed="false">
-                <img src="icons/low-stock.svg" alt="">
-                <span><strong>Low stock list</strong><span>What's running low or sold out, with a one-tap restock button.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="show-item" data-screen="list" aria-pressed="false">
-                <img src="icons/shopping-list.svg" alt="">
-                <span><strong>Shopping list</strong><span>What to buy at the market and how much you'll spend.</span></span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="show-item" data-screen="report" aria-pressed="false">
-                <img src="icons/insights.svg" alt="">
-                <span><strong>Sales report</strong><span>Sales, tubo, best sellers and busy hours.</span></span>
-              </button>
-            </li>
-          </ul>
-          </div>
-
-          <div class="show-stage">
-          <div class="fan" aria-hidden="true">
-            <div class="phone fan-phone" data-screen="sell" data-pos="0">
-              <div class="screen"><img src="screens/home-products.webp" alt="" width="540" height="1200" loading="lazy"></div>
-            </div>
-            <div class="phone fan-phone" data-screen="utang" data-pos="1">
-              <div class="screen"><img src="screens/utang.webp" alt="" width="540" height="1200" loading="lazy"></div>
-            </div>
-            <div class="phone fan-phone" data-screen="low" data-pos="2">
-              <div class="screen"><img src="screens/low-stock.webp" alt="" width="540" height="1200" loading="lazy"></div>
-            </div>
-            <div class="phone fan-phone" data-screen="list" data-pos="-2">
-              <div class="screen"><img src="screens/shopping-list.webp" alt="" width="540" height="1200" loading="lazy"></div>
-            </div>
-            <div class="phone fan-phone" data-screen="report" data-pos="-1">
-              <div class="screen"><img src="screens/sales-report.webp" alt="" width="540" height="1200" loading="lazy"></div>
-            </div>
-          </div>
-
-            <!-- Sarry walks you through the real screens: she does a move that fits each one, and her
-                 bubble explains it. Back / Next (or tapping the phone in front) step through them. -->
-            <div class="guide">
-              <img class="guide-sarry sarry-pop" src="images/sarry/point-start.webp" data-anim="images/sarry/point.webp" data-end="images/sarry/point-end.webp" data-ms="913" alt="" width="120" height="120" loading="lazy">
-              <div class="guide-bubble">
-                <p class="guide-text" aria-live="polite">Tap a product's photo to sell it, or scan it. Tap the phone to see what's next.</p>
-                <div class="tour">
-                  <button type="button" class="tour-back">Back</button>
-                  <span class="tour-count">1 of 9</span>
-                  <button type="button" class="tour-next">Next</button>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div class="head-split">
+          <h2 id="features-title" class="section-title">Same store, less writing</h2>
+          <p class="section-intro">Four things every store owner asks, first in the notebook, then in Sarry.</p>
         </div>
+        <ul class="asks">
+          <li class="ask">
+            <div class="ask-text">
+              <h3>How much is it all?</h3>
+              <p>Tap the product's photo or scan its barcode. Sarry adds it up, works out the sukli, and takes it off your stock.</p>
+            </div>
+            <ul class="slip pen" aria-label="In the notebook">
+              <li><span>2 egg</span><span>20</span></li>
+              <li><span>3 sugar</span><span>15</span></li>
+              <li><span>2 crackers</span><span>12</span></li>
+              <li class="sum">47</li>
+            </ul>
+            <img class="close-up" src="screens/close-sell.webp" alt="Product photos with prices and how many are left. Tap one to sell it." width="1080" height="918" loading="lazy">
+          </li>
+          <li class="ask">
+            <div class="ask-text">
+              <h3>Who still owes me?</h3>
+              <p>Every suki's balance, since when, and how much they've paid. Set a limit, see who is overdue, and send a polite reminder by SMS or chat.</p>
+            </div>
+            <ul class="slip pen" aria-label="In the notebook">
+              <li><span>Aling Nena</span><span>415</span></li>
+              <li><span>Mang Ben</span><span>280</span></li>
+              <li><span><s>Ate Joy</s></span><span><s>60</s></span></li>
+            </ul>
+            <img class="close-up" src="screens/close-utang.webp" alt="Aling Nena, ₱415.00 since Dec 2, 40% paid. Mang Ben, ₱280.00 since Dec 10." width="1080" height="576" loading="lazy">
+          </li>
+          <li class="ask">
+            <div class="ask-text">
+              <h3>What do I need to buy?</h3>
+              <p>Sarry counts your stock as you sell. What's running low goes on the shopping list, with how much you'll spend.</p>
+            </div>
+            <ul class="slip pen" aria-label="In the notebook">
+              <li>Sugar, konti na</li>
+              <li>Egg??</li>
+              <li>check ang sabon</li>
+            </ul>
+            <img class="close-up" src="screens/close-list.webp" alt="A shopping list: 30 eggs, with 8 left on the shelf, and 5 sugar, with 5 left." width="1080" height="498" loading="lazy">
+          </li>
+          <li class="ask">
+            <div class="ask-text">
+              <h3>How much did I earn today?</h3>
+              <p>Sales, expenses and your real tubo, ready when you close. The report also shows your best sellers and busy hours.</p>
+            </div>
+            <ul class="slip pen" aria-label="In the notebook">
+              <li><span>Benta</span><span>2,140</span></li>
+              <li><span>gastos</span><span>60</span></li>
+              <li><span>tubo</span><span>???</span></li>
+            </ul>
+            <img class="close-up" src="screens/close-report.webp" alt="Net tubo ₱486.00 after ₱60.00 expenses. Total sales ₱2,140.00, cash in drawer ₱1,860.50." width="1080" height="690" loading="lazy">
+          </li>
+        </ul>
       </div>
     </section>
 
@@ -403,299 +360,134 @@
       </div>
     </section>
 
-    <!-- Records + easy for everyone: the actual store. A striped awning, one wooden cabinet with
-         two shelves of jars, each holding a feature's icon, and Sarry at the counter. Tap a product and it comes down
-         to her, and she tells you about it (site.js). -->
-    <section class="section band bg-cream" id="records" aria-labelledby="records-title">
-      <div class="awning" aria-hidden="true"></div>
-      <div class="wrap">
-        <div class="head-split">
-          <h2 id="records-title" class="section-title">Safe for your records, easy for everyone</h2>
-          <p class="section-intro">Everything stays on your phone, and the whole family can use it. Take anything off the shelf and Sarry will tell you about it.</p>
+    <!-- Who made it and why it's safe. With no reviews yet, an honest maker is the proof. -->
+    <section class="section bg-mist" id="records" aria-labelledby="records-title">
+      <div class="wrap maker">
+        <div class="maker-story">
+          <h2 id="records-title" class="section-title">Made behind a real counter</h2>
+          <p>Mikkei built Sarry for their family's sari-sari store in the Philippines, and it's used at that counter every day. Every feature started as something the store needed.</p>
+          <a class="text-link" href="privacy.html">Read the privacy policy</a>
         </div>
-
-        <div class="store" data-shelf>
-          <div class="store-case">
-            <!-- Sachets hanging in strips, the way every sari-sari store shows them -->
-
-            <div class="shelf-row">
-              <p class="shelf-sign">Your records</p>
-              <div class="shelf-items">
-                <button type="button" class="shelf-item" aria-pressed="false" data-move="celebrate"
-                  data-title="Works offline" data-text="Selling, utang, stock and reports all work without internet, and everything is saved on the phone. You only need internet if you choose to send a backup to Google Drive or Messenger.">
-                  <span class="item-art">
-                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="24" y="12" width="52" height="16" rx="6" fill="#1B7F4B"/><rect x="24" y="22" width="52" height="6" rx="2" fill="#0F5C35"/><rect x="30" y="28" width="40" height="7" fill="#DCD7CC"/><path d="M20 35h60c8 0 12 5 12 12v53c0 10-8 18-18 18H26c-10 0-18-8-18-18V47c0-7 4-12 12-12Z" fill="#FFFFFF"/><path d="M8 96v4c0 10 8 18 18 18h48c10 0 18-8 18-18v-4c0 9-8 16-18 16H26c-10 0-18-7-18-16Z" fill="#ECE6D9"/><rect x="14" y="54" width="72" height="44" rx="12" fill="#F4F9F5"/><path d="M18 49c0-5 3-8 7-9" fill="none" stroke="#C6E7D3" stroke-width="5" stroke-linecap="round"/></svg>
-                    <span class="item-seal" style="left: 50%; top: 72%"><img src="icons/phone.svg" alt="" width="24" height="24"></span>
-                  </span>
-                  <span class="item-tag">Offline</span>
-                </button>
-                <button type="button" class="shelf-item" aria-pressed="false" data-move="write"
-                  data-title="No account, no sign-up" data-text="There's no email or password. Type your store's name, then add products by scanning their barcodes or taking photos. Sarry has no server, no ads and no analytics.">
-                  <span class="item-art">
-                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="30" y="4" width="40" height="16" rx="6" fill="#F6B93B"/><rect x="30" y="14" width="40" height="6" rx="2" fill="#D4941A"/><rect x="34" y="20" width="32" height="7" fill="#DCD7CC"/><path d="M26 27h48c7 0 12 5 12 12v65c0 8-6 14-14 14H28c-8 0-14-6-14-14V39c0-7 5-12 12-12Z" fill="#FFFFFF"/><path d="M14 100v4c0 8 6 14 14 14h44c8 0 14-6 14-14v-4c0 7-6 12-14 12H28c-8 0-14-5-14-12Z" fill="#ECE6D9"/><rect x="20" y="46" width="60" height="46" rx="12" fill="#FFF9EB"/><path d="M22 41c0-5 3-8 7-9" fill="none" stroke="#F6DFAA" stroke-width="5" stroke-linecap="round"/></svg>
-                    <span class="item-seal" style="left: 50%; top: 64%"><img src="icons/pin-lock.svg" alt="" width="24" height="24"></span>
-                  </span>
-                  <span class="item-tag">No account</span>
-                </button>
-                <button type="button" class="shelf-item" aria-pressed="false" data-move="key"
-                  data-title="Counter Mode for helpers" data-text="Turn on Counter Mode before a helper takes the phone. They can sell, but they don't see reports, tubo, utang or settings, and leaving Counter Mode needs your PIN.">
-                  <span class="item-art">
-                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="24" y="12" width="52" height="16" rx="6" fill="#0F5C35"/><rect x="24" y="22" width="52" height="6" rx="2" fill="#0A3F24"/><rect x="30" y="28" width="40" height="7" fill="#DCD7CC"/><path d="M20 35h60c8 0 12 5 12 12v53c0 10-8 18-18 18H26c-10 0-18-8-18-18V47c0-7 4-12 12-12Z" fill="#FFFFFF"/><path d="M8 96v4c0 10 8 18 18 18h48c10 0 18-8 18-18v-4c0 9-8 16-18 16H26c-10 0-18-7-18-16Z" fill="#ECE6D9"/><rect x="14" y="54" width="72" height="44" rx="12" fill="#F4F9F5"/><path d="M18 49c0-5 3-8 7-9" fill="none" stroke="#C6E7D3" stroke-width="5" stroke-linecap="round"/></svg>
-                    <span class="item-seal" style="left: 50%; top: 72%"><img src="icons/counter.svg" alt="" width="24" height="24"></span>
-                  </span>
-                  <span class="item-tag">Counter</span>
-                </button>
-                <button type="button" class="shelf-item" aria-pressed="false" data-move="think"
-                  data-title="Backups you control" data-text="Sarry reminds you to make a backup. One tap saves a file you can send to Google Drive, Messenger or anywhere. On a new phone, open Sarry and restore that file.">
-                  <span class="item-art">
-                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="30" y="4" width="40" height="16" rx="6" fill="#1B7F4B"/><rect x="30" y="14" width="40" height="6" rx="2" fill="#0F5C35"/><rect x="34" y="20" width="32" height="7" fill="#DCD7CC"/><path d="M26 27h48c7 0 12 5 12 12v65c0 8-6 14-14 14H28c-8 0-14-6-14-14V39c0-7 5-12 12-12Z" fill="#FFFFFF"/><path d="M14 100v4c0 8 6 14 14 14h44c8 0 14-6 14-14v-4c0 7-6 12-14 12H28c-8 0-14-5-14-12Z" fill="#ECE6D9"/><rect x="20" y="46" width="60" height="46" rx="12" fill="#F4F9F5"/><path d="M22 41c0-5 3-8 7-9" fill="none" stroke="#C6E7D3" stroke-width="5" stroke-linecap="round"/></svg>
-                    <span class="item-seal" style="left: 50%; top: 64%"><img src="icons/backup.svg" alt="" width="24" height="24"></span>
-                  </span>
-                  <span class="item-tag">Backups</span>
-                </button>
-              </div>
-              <div class="shelf-plank" aria-hidden="true"></div>
-            </div>
-
-            <div class="shelf-row">
-              <p class="shelf-sign">At the counter</p>
-              <div class="shelf-items">
-                <button type="button" class="shelf-item" aria-pressed="false" data-move="magnify"
-                  data-title="Big text if you need it" data-text="Pick one of four text sizes in Settings and the whole app follows it, for anyone who uses reading glasses.">
-                  <span class="item-art">
-                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="30" y="4" width="40" height="16" rx="6" fill="#F6B93B"/><rect x="30" y="14" width="40" height="6" rx="2" fill="#D4941A"/><rect x="34" y="20" width="32" height="7" fill="#DCD7CC"/><path d="M26 27h48c7 0 12 5 12 12v65c0 8-6 14-14 14H28c-8 0-14-6-14-14V39c0-7 5-12 12-12Z" fill="#FFFFFF"/><path d="M14 100v4c0 8 6 14 14 14h44c8 0 14-6 14-14v-4c0 7-6 12-14 12H28c-8 0-14-5-14-12Z" fill="#ECE6D9"/><rect x="20" y="46" width="60" height="46" rx="12" fill="#FFF9EB"/><path d="M22 41c0-5 3-8 7-9" fill="none" stroke="#F6DFAA" stroke-width="5" stroke-linecap="round"/></svg>
-                    <span class="item-seal" style="left: 50%; top: 64%"><img src="icons/text-size.svg" alt="" width="24" height="24"></span>
-                  </span>
-                  <span class="item-tag">Big text</span>
-                </button>
-                <button type="button" class="shelf-item" aria-pressed="false" data-move="sleep"
-                  data-title="Light and dark" data-text="Sarry follows your phone's setting, or you can pick Light or Dark yourself in Settings. Bright for a sunny store, dark for late nights.">
-                  <span class="item-art">
-                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="24" y="12" width="52" height="16" rx="6" fill="#0F5C35"/><rect x="24" y="22" width="52" height="6" rx="2" fill="#0A3F24"/><rect x="30" y="28" width="40" height="7" fill="#DCD7CC"/><path d="M20 35h60c8 0 12 5 12 12v53c0 10-8 18-18 18H26c-10 0-18-8-18-18V47c0-7 4-12 12-12Z" fill="#FFFFFF"/><path d="M8 96v4c0 10 8 18 18 18h48c10 0 18-8 18-18v-4c0 9-8 16-18 16H26c-10 0-18-7-18-16Z" fill="#ECE6D9"/><rect x="14" y="54" width="72" height="44" rx="12" fill="#F4F9F5"/><path d="M18 49c0-5 3-8 7-9" fill="none" stroke="#C6E7D3" stroke-width="5" stroke-linecap="round"/></svg>
-                    <span class="item-seal" style="left: 50%; top: 72%"><img src="icons/sun.svg" alt="" width="24" height="24"></span>
-                  </span>
-                  <span class="item-tag">Light, dark</span>
-                </button>
-                <button type="button" class="shelf-item" aria-pressed="false" data-move="point"
-                  data-title="Photos, not codes" data-text="Every product can have its photo. Items with no barcode show up as photos you tap to sell, and you can print small barcode labels for them.">
-                  <span class="item-art">
-                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="30" y="4" width="40" height="16" rx="6" fill="#1B7F4B"/><rect x="30" y="14" width="40" height="6" rx="2" fill="#0F5C35"/><rect x="34" y="20" width="32" height="7" fill="#DCD7CC"/><path d="M26 27h48c7 0 12 5 12 12v65c0 8-6 14-14 14H28c-8 0-14-6-14-14V39c0-7 5-12 12-12Z" fill="#FFFFFF"/><path d="M14 100v4c0 8 6 14 14 14h44c8 0 14-6 14-14v-4c0 7-6 12-14 12H28c-8 0-14-5-14-12Z" fill="#ECE6D9"/><rect x="20" y="46" width="60" height="46" rx="12" fill="#F4F9F5"/><path d="M22 41c0-5 3-8 7-9" fill="none" stroke="#C6E7D3" stroke-width="5" stroke-linecap="round"/></svg>
-                    <span class="item-seal" style="left: 50%; top: 64%"><img src="icons/catalogue.svg" alt="" width="24" height="24"></span>
-                  </span>
-                  <span class="item-tag">Photos</span>
-                </button>
-                <button type="button" class="shelf-item" aria-pressed="false" data-move="hello"
-                  data-title="English today" data-text="Sarry is in English now, using the store's own words like utang, suki, tubo and sukli. Tagalog and Bisaya are being added.">
-                  <span class="item-art">
-                    <svg class="item-photo" viewBox="0 0 100 120" aria-hidden="true"><rect x="24" y="12" width="52" height="16" rx="6" fill="#F6B93B"/><rect x="24" y="22" width="52" height="6" rx="2" fill="#D4941A"/><rect x="30" y="28" width="40" height="7" fill="#DCD7CC"/><path d="M20 35h60c8 0 12 5 12 12v53c0 10-8 18-18 18H26c-10 0-18-8-18-18V47c0-7 4-12 12-12Z" fill="#FFFFFF"/><path d="M8 96v4c0 10 8 18 18 18h48c10 0 18-8 18-18v-4c0 9-8 16-18 16H26c-10 0-18-7-18-16Z" fill="#ECE6D9"/><rect x="14" y="54" width="72" height="44" rx="12" fill="#FFF9EB"/><path d="M18 49c0-5 3-8 7-9" fill="none" stroke="#F6DFAA" stroke-width="5" stroke-linecap="round"/></svg>
-                    <span class="item-seal" style="left: 50%; top: 72%"><img src="icons/language.svg" alt="" width="24" height="24"></span>
-                  </span>
-                  <span class="item-tag">English</span>
-                </button>
-              </div>
-              <div class="shelf-plank" aria-hidden="true"></div>
-            </div>
-          </div>
-
-          <!-- Sarry at the counter: whatever you took off the shelf lands in her bubble -->
-          <div class="store-talk">
-            <div class="store-bubble" aria-live="polite">
-              <div class="store-bubble-head">
-                <span class="counter-slot" aria-hidden="true"></span>
-                <strong class="shelf-note-title">Pick anything off the shelf</strong>
-              </div>
-              <p class="shelf-note-text">Tap a product and I'll tell you how Sarry looks after that part of your store.</p>
-              <button type="button" class="put-back" hidden>Put back on the shelf</button>
-            </div>
-            <img class="store-sarry sarry-pop" src="images/sarry/hello-start.webp" data-anim="images/sarry/hello.webp" data-end="images/sarry/hello-end.webp" data-ms="913" alt="" width="240" height="240" loading="lazy">
-          </div>
-
-          <!-- The counter itself. Who made Sarry: with no reviews yet, an honest maker is the proof -->
-          <div class="store-counter">
-            <h3>Made behind a real counter</h3>
-            <p>Mikkei built Sarry for their family's sari-sari store in the Philippines, and it's used at that counter every day. Every feature started as something the store needed.</p>
-            <a href="privacy.html">Read the privacy policy</a>
-          </div>
-        </div>
+        <ul class="facts">
+          <li>
+            <h3>Works offline</h3>
+            <p>Everything is saved on the phone. You only need internet if you choose to send a backup to Google Drive or Messenger.</p>
+          </li>
+          <li>
+            <h3>No account, no ads</h3>
+            <p>There's no email or password. Type your store's name and start. Sarry has no server and no analytics.</p>
+          </li>
+          <li>
+            <h3>Counter Mode for helpers</h3>
+            <p>Helpers can sell, but they don't see reports, tubo, utang or settings. Leaving Counter Mode needs your PIN.</p>
+          </li>
+          <li>
+            <h3>Backups you control</h3>
+            <p>Sarry reminds you. One tap saves a file you can send anywhere, and restore on a new phone.</p>
+          </li>
+          <li>
+            <h3>Big text, light or dark</h3>
+            <p>Four text sizes, for anyone who uses reading glasses. Light for a sunny store, dark for late nights.</p>
+          </li>
+          <li>
+            <h3>No barcode needed</h3>
+            <p>Sell from photos, or print small barcode labels.</p>
+          </li>
+          <li>
+            <h3>In the store's own words</h3>
+            <p>English for now, with utang, suki, tubo and sukli. Tagalog and Bisaya are being added.</p>
+          </li>
+        </ul>
       </div>
     </section>
 
-    <!-- How to get the app: a path of three steps, each with what you'll see on the phone.
-         The little screens are drawings of Android's own screens, not screenshots. -->
-    <section class="section band edge-zigzag bg-yellow" id="get" aria-labelledby="get-title">
-      <svg class="get-cloud get-cloud-1" viewBox="0 0 160 90" aria-hidden="true"><path d="M30 78a19 19 0 0 1-3-37 25 25 0 0 1 44-15 27 27 0 0 1 48 7 21 21 0 0 1 19 45Z"/></svg>
-      <svg class="get-cloud get-cloud-2" viewBox="0 0 160 90" aria-hidden="true"><path d="M30 78a19 19 0 0 1-3-37 25 25 0 0 1 44-15 27 27 0 0 1 48 7 21 21 0 0 1 19 45Z"/></svg>
-      <div class="wrap">
-        <div class="get-head">
-          <div>
-            <h2 id="get-title" class="section-title">Get Sarry in 3 steps</h2>
-            <p class="section-intro">For Android phones. Sarry isn't on the Play Store yet, so you install it from a file (an APK). Here's exactly what you'll see.</p>
-          </div>
-          <div class="get-sarry">
-            <img class="sarry-pop" src="images/sarry/point-start.webp" data-anim="images/sarry/point.webp" data-end="images/sarry/point-end.webp" data-ms="913" alt="" width="170" height="170" loading="lazy">
-            <p class="say-bubble"><strong>Sarry is being tested by a few stores first.</strong> The download link will be right here. <a class="say-link" href="https://www.facebook.com/profile.php?id=61596296861885" target="_blank" rel="noopener">Message us on Facebook to join the test group</a>.</p>
-          </div>
+    <!-- What you can do today (join the testers), then how installing works once the link is here -->
+    <section class="section bg-white" id="get" aria-labelledby="get-title">
+      <div class="wrap get-grid">
+        <div class="get-now">
+          <h2 id="get-title" class="section-title">Try Sarry in your own store</h2>
+          <p>Sarry is being tested by a few stores first. Message us on Facebook to join the test group. The download link will be right here after that.</p>
+          <a class="pill pill-yellow pill-big" href="https://www.facebook.com/profile.php?id=61596296861885" target="_blank" rel="noopener">Join the test on Facebook</a>
         </div>
-
-        <div class="steps-wrap">
-        <ol class="steps">
-          <li class="step">
-            <div class="step-demo" aria-hidden="true">
-              <div class="mock mock-download">
-                <img src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
-                <div><strong>sarry.apk</strong><span class="mock-wait">Downloading...</span><span class="mock-done">Download complete</span><i class="mock-bar"></i></div>
-                <span class="mock-button">Open</span>
-              </div>
-            </div>
-            <div class="step-text">
-              <button type="button" class="step-number" aria-label="Play step 1 again">1</button>
-              <strong>Download the Sarry APK</strong>
-              <span>Open this page on your Android phone and tap the download link. When it's done, tap Open.</span>
-            </div>
-          </li>
-          <li class="step">
-            <div class="step-demo" aria-hidden="true">
-              <div class="mock mock-settings">
-                <p class="mock-title">Install unknown apps</p>
-                <div class="mock-row">
-                  <span>Allow from this source</span>
-                  <span class="mock-toggle"></span>
-                </div>
-              </div>
-            </div>
-            <div class="step-text">
-              <button type="button" class="step-number" aria-label="Play step 2 again">2</button>
+        <div>
+          <h3 class="steps-title">Installing it takes 3 steps</h3>
+          <p class="steps-note">For Android phones. Sarry isn't on the Play Store yet, so you install it from a file (an APK).</p>
+          <ol class="steps">
+            <li>
+              <strong>Download the Sarry file</strong>
+              <p>Open this page on your Android phone and tap the download link. When it's done, tap Open.</p>
+            </li>
+            <li>
               <strong>Allow the install</strong>
-              <span>Android asks to allow apps from this source. Tap Settings, turn it on, then go back.</span>
-              <span class="step-tip"><strong>If Play Protect warns</strong> about an unknown app, tap More details, then Install anyway.</span>
-            </div>
-          </li>
-          <li class="step">
-            <div class="step-demo step-demo-phone" aria-hidden="true">
-              <div class="phone mini-phone">
-                <div class="screen"><img src="screens/welcome.webp" alt="" width="540" height="1200" loading="lazy"></div>
-              </div>
-            </div>
-            <div class="step-text">
-              <button type="button" class="step-number" aria-label="Play step 3 again">3</button>
+              <p>Android asks to allow apps from this source. Tap Settings, turn it on, then go back.</p>
+              <p><strong>If Play Protect warns</strong> about an unknown app, tap More details, then Install anyway.</p>
+            </li>
+            <li>
               <strong>Open Sarry and add your products</strong>
-              <span>Type your store's name, then add products by scanning their barcodes or taking photos.</span>
-            </div>
-          </li>
-        </ol>
-        <!-- The tricycle that drives from step to step on laptops (site.js moves it) -->
-        <div class="trike" aria-hidden="true">
-          <div class="trike-inner">
-            <img class="trike-wheel trike-wheel-back" src="images/art/wheel.svg" alt="" width="22" height="22" loading="lazy">
-            <img class="trike-wheel trike-wheel-front" src="images/art/wheel.svg" alt="" width="15" height="15" loading="lazy">
-            <img class="trike-body" src="images/art/tricycle-body.svg" alt="" width="84" height="57" loading="lazy">
-          </div>
-        </div>
+              <p>Type your store's name, then add products by scanning their barcodes or taking photos.</p>
+            </li>
+          </ol>
         </div>
       </div>
     </section>
 
-    <!-- Questions, as a chat at the counter: each question is a customer's bubble; tap it and
-         Sarry answers in a green bubble (after a short "typing" moment, site.js).
-         Underneath it's still a normal open/close list (<details>), so keyboards and
-         screen readers work the same. -->
-    <section class="section band edge-wave bg-mint" id="questions" aria-labelledby="questions-title">
-      <div class="wrap faq-layout">
-        <div class="faq-intro">
-          <h2 id="questions-title" class="section-title">Questions</h2>
-          <p class="section-intro">What store owners ask first.</p>
-          <div class="faq-sarry">
-            <img class="sarry-pop" src="images/sarry/think-start.webp" data-anim="images/sarry/think.webp" data-end="images/sarry/think-end.webp" data-ms="996" alt="" width="236" height="236" loading="lazy">
-            <p class="faq-sarry-bubble">Tap a question and I'll answer.</p>
-          </div>
-        </div>
-
-        <div class="faq chat">
+    <!-- Questions: a plain open / close list (<details>), so keyboards and screen readers just work -->
+    <section class="section" id="questions" aria-labelledby="questions-title">
+      <div class="wrap faq-grid">
+        <h2 id="questions-title" class="section-title">What store owners ask first</h2>
+        <div class="faq">
           <details open>
-            <summary><span class="q-bubble">Do I need internet or load?</span></summary>
-            <div class="a-row">
-              <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
-              <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">No. Sarry works fully offline. You only need internet if you want to send a backup to Google Drive or Messenger.</p></div>
-            </div>
+            <summary>Do I need internet or load?</summary>
+            <p>No. Sarry works fully offline. You only need internet if you want to send a backup to Google Drive or Messenger.</p>
           </details>
           <details>
-            <summary><span class="q-bubble">Does it work on iPhone?</span></summary>
-            <div class="a-row">
-              <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
-              <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">Not yet. Sarry is for 64-bit Android phones for now.</p></div>
-            </div>
+            <summary>Does it work on iPhone?</summary>
+            <p>Not yet. Sarry is for 64-bit Android phones for now.</p>
           </details>
           <details>
-            <summary><span class="q-bubble">Is Sarry a BIR-accredited POS or official receipt?</span></summary>
-            <div class="a-row">
-              <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
-              <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">No. Sarry is a list and stock tracker for your store — not a BIR-accredited POS or CAS, and it does not issue official receipts or invoices. If your store is registered with the BIR, keep issuing your own BIR invoices and keeping your own books.</p></div>
-            </div>
+            <summary>Is Sarry a BIR-accredited POS or official receipt?</summary>
+            <p>No. Sarry is a list and stock tracker for your store — not a BIR-accredited POS or CAS, and it does not issue official receipts or invoices. If your store is registered with the BIR, keep issuing your own BIR invoices and keeping your own books.</p>
           </details>
           <details>
-            <summary><span class="q-bubble">Does it have home-screen widgets?</span></summary>
-            <div class="a-row">
-              <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
-              <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">Yes. Add Sarry widgets to your Android home screen for today's sales and goal ring, quick Scan and Utang buttons, low stock, expiring soon, or utang totals. Customer names stay hidden on the Utang widget unless you turn them on in Settings.</p></div>
-            </div>
+            <summary>Does it have home-screen widgets?</summary>
+            <p>Yes. Add Sarry widgets to your Android home screen for today's sales and goal ring, quick Scan and Utang buttons, low stock, expiring soon, or utang totals. Customer names stay hidden on the Utang widget unless you turn them on in Settings.</p>
           </details>
           <details>
-            <summary><span class="q-bubble">Many of my products have no barcode. Can I still use it?</span></summary>
-            <div class="a-row">
-              <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
-              <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">Yes. Products without a barcode show up as photos you tap to sell. You can also print small barcode labels for them, and sell loose items like rice or sugar by amount (for example ₱20 worth).</p></div>
-            </div>
-          </details>
-          <details data-move="worried">
-            <summary><span class="q-bubble">What if my phone gets lost or broken?</span></summary>
-            <div class="a-row">
-              <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
-              <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">Your records live on the phone, so make backups. Sarry reminds you, and one tap saves a backup file to Google Drive, Messenger or wherever you like. On a new phone, open Sarry and restore that file.</p></div>
-            </div>
-          </details>
-          <details data-move="key">
-            <summary><span class="q-bubble">Can my helper use it without touching my prices?</span></summary>
-            <div class="a-row">
-              <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
-              <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">Yes. Turn on Counter Mode: helpers can sell, but they don't see reports, tubo, utang or settings, and leaving Counter Mode needs your PIN.</p></div>
-            </div>
+            <summary>Many of my products have no barcode. Can I still use it?</summary>
+            <p>Yes. Products without a barcode show up as photos you tap to sell. You can also print small barcode labels for them, and sell loose items like rice or sugar by amount (for example ₱20 worth).</p>
           </details>
           <details>
-            <summary><span class="q-bubble">Who made Sarry?</span></summary>
-            <div class="a-row">
-              <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
-              <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">Sarry was made by Mikkei for their family's sari-sari store in the Philippines, and is tested there every day.</p></div>
-            </div>
+            <summary>What if my phone gets lost or broken?</summary>
+            <p>Your records live on the phone, so make backups. Sarry reminds you, and one tap saves a backup file to Google Drive, Messenger or wherever you like. On a new phone, open Sarry and restore that file.</p>
           </details>
           <details>
-            <summary><span class="q-bubble">How do I ask a question or report a problem?</span></summary>
-            <div class="a-row">
-              <img class="a-face" src="icons/logo/sarry-app-icon-96.webp" alt="" width="40" height="40" loading="lazy">
-              <div class="a-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="a-text">Message us on the <a href="https://www.facebook.com/profile.php?id=61596296861885" target="_blank" rel="noopener">Sarry Facebook page</a>. Mikkei reads every message.</p></div>
-            </div>
+            <summary>Can my helper use it without touching my prices?</summary>
+            <p>Yes. Turn on Counter Mode: helpers can sell, but they don't see reports, tubo, utang or settings, and leaving Counter Mode needs your PIN.</p>
+          </details>
+          <details>
+            <summary>Who made Sarry?</summary>
+            <p>Sarry was made by Mikkei for their family's sari-sari store in the Philippines, and is tested there every day.</p>
+          </details>
+          <details>
+            <summary>How do I ask a question or report a problem?</summary>
+            <p>Message us on the <a href="https://www.facebook.com/profile.php?id=61596296861885" target="_blank" rel="noopener">Sarry Facebook page</a>. Mikkei reads every message.</p>
           </details>
         </div>
       </div>
     </section>
 
-    <!-- Closing band: flags like the hero. Sarry points at the words and celebrates only when you reach for the button (site.js) -->
+    <!-- Closing band: Sarry points at the words and celebrates only when you reach for the button (site.js) -->
     <section class="section-cta" aria-labelledby="cta-title">
-      <div class="banderitas cta-flags" aria-hidden="true"></div>
-      <div class="wrap">
-        <div class="cta">
-          <img class="cta-sarry" src="images/sarry/point-end.webp" data-anim="images/sarry/point.webp" data-end="images/sarry/point-end.webp" data-ms="913" alt="" width="210" height="210" loading="lazy">
-          <div class="cta-copy">
-            <h2 id="cta-title">Ready for your counter?</h2>
-            <p>Selling, utang and stock in one app that works offline. A few stores are testing it now; the download link comes next.</p>
-          </div>
-          <a class="pill pill-yellow" href="#get">How to get Sarry</a>
-        </div>
+      <div class="wrap cta">
+        <img class="cta-sarry" src="images/sarry/point-end.webp" data-anim="images/sarry/point.webp" data-end="images/sarry/point-end.webp" data-ms="913" alt="" width="210" height="210" loading="lazy">
+        <h2 id="cta-title">Bring your listahan. Sarry does the counting.</h2>
+        <a class="pill pill-yellow pill-big" href="https://www.facebook.com/profile.php?id=61596296861885" target="_blank" rel="noopener">Join the test on Facebook</a>
       </div>
     </section>
 
   </main>
 
-  <footer class="site-footer scallop">
+  <footer class="site-footer">
     <div class="wrap footer-grid">
       <div class="footer-brand">
         <img src="icons/logo/sarry-logo-white.webp" alt="Sarry" width="134" height="44" loading="lazy">
@@ -703,9 +495,9 @@
       </div>
       <nav aria-label="Sarry">
         <h3>Sarry</h3>
-        <a href="#features">Features</a>
+        <a href="#features">What it does</a>
         <a href="#day">A day with Sarry</a>
-        <a href="#get">Get Sarry</a>
+        <a href="#get">Join the test</a>
       </nav>
       <nav aria-label="Help">
         <h3>Help</h3>
@@ -718,10 +510,9 @@
     <div class="wrap footer-bottom">© 2026 Sarry</div>
   </footer>
 
-
   <!-- Phones only: the main button stays within thumb reach while you scroll.
-       It hides on the hero and once the install steps are on screen (site.js). -->
-  <a class="sticky-get pill pill-yellow is-away" href="#get">How to get Sarry</a>
+       It hides wherever the same button is already on screen (site.js). -->
+  <a class="sticky-get pill pill-yellow is-away" href="https://www.facebook.com/profile.php?id=61596296861885" target="_blank" rel="noopener">Join the test on Facebook</a>
 
   <script src="site.js"></script>
 </body>

@@ -39,6 +39,26 @@ for (const name of screens) {
   await page.screenshot({ path: path.join(pngDir, `${name}.png`) });
   console.log("rendered", name);
 }
+
+// Close-ups for the "Same store, less writing" section: one part of a screen, at 3x so the
+// words stay sharp. The numbers are in the screen's own points (360 wide, 800 tall).
+const closeUps = [
+  { name: "close-sell", screen: "home-products", top: 184, height: 306 },
+  { name: "close-utang", screen: "utang", top: 318, height: 192 },
+  { name: "close-list", screen: "shopping-list", top: 426, height: 166 },
+  { name: "close-report", screen: "sales-report", top: 246, height: 230 }
+];
+const sharpPage = await browser.newPage({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 3 });
+for (const part of closeUps) {
+  await sharpPage.goto(`${page_url}?screen=${part.screen}`);
+  await sharpPage.evaluate(() => document.fonts.ready);
+  await sharpPage.waitForFunction(() => [...document.images].every((img) => img.complete && img.naturalWidth > 0));
+  await sharpPage.screenshot({
+    path: path.join(pngDir, `${part.name}.png`),
+    clip: { x: 0, y: part.top, width: 360, height: part.height }
+  });
+  console.log("rendered", part.name);
+}
 await browser.close();
 
 // PNG → WebP (quality 88, like the old screens' size)
@@ -48,8 +68,8 @@ from PIL import Image
 src, dst = sys.argv[1], sys.argv[2]
 for name in sys.argv[3:]:
     im = Image.open(os.path.join(src, name + ".png")).convert("RGB")
-    assert im.size == (540, 1200), im.size
+    assert im.size == (540, 1200) or name.startswith("close-"), im.size
     im.save(os.path.join(dst, name + ".webp"), "WEBP", quality=88, method=6)
     print("wrote", name + ".webp")
 `;
-execFileSync("python", ["-c", py, pngDir, outDir, ...screens], { stdio: "inherit" });
+execFileSync("python", ["-c", py, pngDir, outDir, ...screens, ...closeUps.map((part) => part.name)], { stdio: "inherit" });

@@ -86,9 +86,6 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.card-small}"
     padding: "14px 16px"
-  shelf-jar-spot:
-    backgroundColor: "{colors.green-mist}"
-    rounded: "{rounded.pill}"
 ---
 
 # Sarry website
@@ -96,15 +93,18 @@ components:
 ## Overview
 A one-page website that explains Sarry, an offline Android app for sari-sari stores, and how to install it. Readers are store owners and their families, often on a cheap Android phone, sometimes with reading glasses. The page should feel calm and trustworthy, like an app you'd let near your money and utang records, but warm and Filipino, not corporate.
 
-The real app screens and Sarry, the mascot, carry the page. Everything around them is quiet: one strong color, warm paper backgrounds, flat drawings. Decided 2026-11-02 in `vault/02 Decisions/Website palette A - one green, warm paper.md`.
+**The idea (Mikkei picked it on 2026-12-20): the listahan every store already keeps, beside the same thing in Sarry.** The first screen shows a handwritten utang page next to the app with the same names and amounts. Four owner questions follow, each with a notebook slip and a close-up of the app. It replaced the party flags, awning, jars, tricycle and chat bubbles, which felt childish.
+
+The real app screens carry the page. Sarry appears only in the day story and the closing band, so she stays special. Everything around them is quiet: one strong color, warm paper backgrounds, flat drawings. Decided 2026-11-02 in `vault/02 Decisions/Website palette A - one green, warm paper.md`.
 
 ## Colors
 One strong color, used the same way everywhere.
 
 - **Sarry green** is the brand: links, the closing band, active states.
-- **Deep green** is the frame: the hero, the footer, the top of the privacy and 404 pages, and the counter card.
-- **Sari yellow** is for the main button, step numbers and a few highlights only. Never a section background.
-- **Paper** is the page. **White** is for cards and the install section. **Green mist** is the one tinted band (features) and the spot inside each shelf jar.
+- **Deep green** is for the headline, the question titles, the footer, and the top of the privacy and 404 pages. The first screen is paper, not green.
+- **Sari yellow** is for the main button and a few highlights only. Never a section background.
+- **Paper** is the page. **White** is for cards and the "Try Sarry" section. **Green mist** is the one tinted band ("Made behind a real counter").
+- **Pen blue** (#23408E) is only for handwriting. Ruled lines are #CBD9E6 and the margin line is #E3A09A.
 - **Ink** for text, **ink-soft** for small text. Both pass 4.5:1 on paper and white.
 - **Night** is only for the end of the day story's sky.
 - **Kept from the app on purpose:** utang purple (amounts owed, the same color the app uses for utang), overdue red, and the off-white of the listahan notebook and the receipt paper.
@@ -112,7 +112,7 @@ One strong color, used the same way everywhere.
 The day story's sky is the one place colors change: it scrolls from soft dawn peach to pale blue to warm afternoon to night. Its colors are `skyStops` in `site.js`, and text there stays at least 7:1.
 
 ## Typography
-Plus Jakarta Sans for headings, labels and buttons; Inter for reading. Both are served from `fonts/` (Latin, plus a tiny file with only the peso sign).
+Plus Jakarta Sans for headings, labels and buttons; Inter for reading; **"Nothing You Could Do"** (`fonts/pen-latin.woff2`, Google Fonts) only for words written in the notebook, 23px on slips, 17px on the first-screen page on phones. Never use it for titles or buttons. It writes "1/4" like "114", so avoid fractions. All three are served from `fonts/` (Latin, plus a tiny file with only the peso sign).
 
 - Headings are tight (negative letter spacing) and balanced; body text is 17px with relaxed line height.
 - Sentences are never below 16px, and labels never below 13px, because some readers wear reading glasses.
@@ -121,8 +121,8 @@ Plus Jakarta Sans for headings, labels and buttons; Inter for reading. Both are 
 ## Layout
 - Content is at most 1200px wide, with 16px gutters on phones and 32px on laptops.
 - Sections have 64px padding on phones and 96px on laptops. A heading sits 32px (phone) or 40px (laptop) above its content.
-- Section heads vary on purpose: centered for the day story, split title-and-intro for the records and install sections, left-aligned beside the phones for features.
-- On phones, keep a tap and its result on screen together (the feature buttons sit right under the phones).
+- Section heads vary on purpose: centered for the day story, title beside its content for the maker, "Try Sarry" and questions sections.
+- On phones, keep a tap and its result on screen together.
 - Nothing may scroll sideways at 320px.
 
 ## Elevation & Depth
@@ -132,14 +132,17 @@ Soft, tinted shadows only, with an offset: `--shadow` for cards, `--shadow-phone
 - Corners: 6px tags, 18px small cards and bubbles, 24px big cards, pills for buttons and chips.
 - Lines are thin: 1px `line` for cards and panels, 1.5px `line-strong` for the customer's speech.
 - **A thick dark outline (2px `sarry-outline`) means Sarry is talking.** Only her speech bubbles have it.
-- Section edges each have their own shape (scallops, cloud bumps, the striped awning, torn paper, a wave, the flag string), so the page doesn't repeat itself.
+- Sections meet in straight lines. Only the day story keeps its cloud edge.
 
 ## Components
-- **Main button:** yellow pill, ink text, 52px tall (60px with the round arrow in the hero). Presses down to 97%.
+- **Main button:** yellow pill, ink text, 52px tall (56px in the main spots). Presses down to 97%. One action on the whole page: "Join the test on Facebook", until the download link exists.
+- **Notebook page and slips:** ruled paper with a red margin line. The names and amounts must match the app picture beside them, and must be made up.
+- **Close-ups:** `screens/close-*.webp`, parts of real screens at 3x, made by `scripts/render-website-screens/render.mjs`.
 - **Phone frame:** dark rounded frame around a real app screenshot. Screens are built by `scripts/make-website-screens.py`, which paints a plain 9:41 status bar and removes private details.
 - **Sarry:** the only illustrated character. Her moves are small animated pictures in `images/sarry/` that play once (a few repeat while on screen). Tap her to replay.
-- **Shelf jar:** a flat jar with a colored lid holding one feature icon in a green-mist spot, with a name tag on the plank below. Tap to take it to Sarry's bubble; put it back with the button, its empty spot, or its tag.
-- **Chat:** customer questions are white bubbles on the right with a thin line; Sarry's answers are green bubbles on the left.
+- **Questions:** a plain open / close list (`<details>`), with the plus right before the question.
+
+When the page opens, the notebook lines are written in once and the paid name is crossed out (about 2 seconds, CSS only).
 
 Motion: short and purposeful (150–300ms for responses, a little longer for things that travel or "print"), strong ease-out curves, transform and opacity only, nothing loops forever, and "reduce motion" turns it all off. See `vault/02 Decisions/Emil Kowalski motion skills for the website.md`.
 
