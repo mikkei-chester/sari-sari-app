@@ -14,7 +14,7 @@ How can Sarry know the name of a scanned item?
 ## Decision
 Ask online, but **off until the owner turns it on**. Add Product shows "Find the name online" the first time; the switch is in Settings → Scanning.
 
-- Sent: the barcode number, and the app's name and version ("Sarry/1.9.0 (Android)"). Like any website, they see the phone's internet address. Nothing about the store.
+- Sent: the barcode number, and the app's name and version with the Sarry Facebook page as contact. Like any website, they see the phone's internet address. Nothing about the store.
 - Codes made by a store (Sarry's own labels, codes starting with 2) are never sent.
 - The name goes only into an empty box, and the owner is asked to check it.
 - No internet, or no answer in 8 seconds: "Couldn't look online", and the owner types it. Nothing waits for it.
@@ -23,5 +23,5 @@ Ask online, but **off until the owner turns it on**. Add Product shows "Find the
 ## Why
 No big download, always their newest list, and a store that wants to stay fully offline changes nothing.
 
-## Still open
-Open Food Facts asks apps to give their name and a contact. Mikkei said yes to Sarry's name and website (2026-12-20). Only the name and version are sent for now: the website address has part of Mikkei's email in it. Contact still to pick, e.g. the Sarry Facebook page.
+## What Sarry says about itself
+Open Food Facts asks apps to give their name and a contact. Mikkei said yes to Sarry's name and website (2026-12-20). The website address has part of Mikkei's email in it, so the contact is the Sarry Facebook page instead (Mikkei, 2026-12-20). With an own domain later, use that.

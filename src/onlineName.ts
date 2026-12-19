@@ -10,6 +10,9 @@ import { isStoreCode } from "@/labels";
 // Saved in `settings`: "1" = on, "0" = off, nothing = never asked yet
 export const ONLINE_NAMES_KEY = "online_names";
 
+// Open Food Facts asks for a way to reach the app's maker: Sarry's Facebook page
+const CONTACT = "https://www.facebook.com/profile.php?id=61596296861885";
+
 // Give up after this long: the owner is faster typing it
 const WAIT_MS = 8000;
 
@@ -46,10 +49,10 @@ export async function lookUpName(barcode: string): Promise<OnlineAnswer> {
     const address =
       `https://world.openfoodfacts.org/api/v2/product/${code}.json` +
       "?product_type=all&fields=product_name,product_name_en,brands,quantity";
-    // They ask every app to say what it is: "Sarry/1.9.0 (Android)"
+    // They ask every app to say what it is: "Sarry/1.9.0 (Android; contact)"
     const version = Constants.expoConfig?.version ?? "?";
     const response = await fetch(address, {
-      headers: { "User-Agent": `Sarry/${version} (Android)` },
+      headers: { "User-Agent": `Sarry/${version} (Android; ${CONTACT})` },
       signal: stopper.signal,
     });
     // 404 = "we don't have it". Anything else that isn't OK = their problem
