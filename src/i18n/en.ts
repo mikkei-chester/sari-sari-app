@@ -483,6 +483,8 @@ export const en = {
     done: "Done",
     scanToPay: "Scan to pay {{amount}} · ask for the reference number",
     noQr: "No QR saved yet: More → GCash / Maya QR",
+    noQrYet: "No {{wallet}} QR saved yet",
+    askReference: "Ask for the reference number",
     couldntSaveMethod: "Couldn't save the payment method",
     couldntSaveCash: "Couldn't save the cash amount",
     couldntShare: "Couldn't share",

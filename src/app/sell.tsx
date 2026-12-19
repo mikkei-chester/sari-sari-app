@@ -1320,6 +1320,7 @@ export default function SellScreen() {
         startMethod="cash"
         doneLabel={t("receipt.done")}
         onDone={closeReceipt}
+        onAddQr={() => router.push("/payment-qr")}
       />
 
       {/* "Pick": products without a barcode (the same popup as Counter Mode) */}

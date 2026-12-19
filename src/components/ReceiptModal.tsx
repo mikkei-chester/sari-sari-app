@@ -49,6 +49,9 @@ type ReceiptModalProps = {
   doneLabel: string; // "Done" / "Next customer"
   note?: string; // a small line under the Ref, e.g. "Saved in More → Receipts"
   onDone: () => void;
+  // "Add my QR", shown for GCash / Maya when no QR is saved. Left out in
+  // Counter Mode: it must not lead to other screens.
+  onAddQr?: () => void;
 };
 
 // The receipt after a basket is paid, like GCash's: a ✓ that pops in, the
@@ -108,6 +111,14 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   function finish() {
     setLeftCash(false);
     close();
+  }
+
+  // "Add my QR": the sale is already saved, so close like Done, then open the
+  // QR page. requestAnimationFrame = wait for the next screen refresh, because
+  // close() also tells the screen one refresh later.
+  function addQr() {
+    finish();
+    requestAnimationFrame(() => props.onAddQr?.());
   }
 
   // The calculator tells us the amount: keep it and save it on the receipt.
@@ -247,9 +258,24 @@ export default function ReceiptModal(props: ReceiptModalProps) {
                   wallet={method === "maya" ? "maya" : "gcash"}
                   amount={props.total}
                   size={180}
-                  emptyText={t("receipt.noQr")}
-                />
-                <Text style={styles.receiptQrHint}>{t("receipt.scanToPay", { amount: formatPeso(props.total) })}</Text>
+                  emptyText={
+                    props.onAddQr !== undefined ? t("receipt.noQrYet", { wallet: methodName }) : t("receipt.noQr")
+                  }
+                  hint={t("receipt.scanToPay", { amount: formatPeso(props.total) })}
+                >
+                  {/* No QR saved: a button to add it, and what to do for this sale */}
+                  {props.onAddQr !== undefined ? (
+                    <Button
+                      title={t("customer.addMyQr")}
+                      cartoon="qr"
+                      color="blue"
+                      outline
+                      style={styles.addQr}
+                      onPress={addQr}
+                    />
+                  ) : null}
+                  <Text style={styles.receiptQrHint}>{t("receipt.askReference")}</Text>
+                </PaymentQr>
               </View>
             ) : null}
             <Text style={styles.receiptRef}>{t("receipt.recordNo", { number: receiptRef })}</Text>
@@ -398,6 +424,10 @@ function makeStyles({ colors, font }: Theme) {
     receiptQrBox: {
       alignItems: "center",
       marginTop: 12,
+    },
+    addQr: {
+      marginTop: 10,
+      marginBottom: 4,
     },
     receiptQrHint: {
       fontSize: font(12),
