@@ -39,6 +39,7 @@ import {
 } from "@/db";
 import { deletePhotoFile, photoUri, savePhotoBytes } from "@/photos";
 import { logError } from "@/errorLog";
+import { areMixedUp, learnedPhotoToDrop, Mixups, mixupsAfterPick } from "@/snapLearning";
 import { snapLibraryChanged, snapLibraryVersion } from "@/snapLibraryVersion";
 
 const SIZE = 224; // the model's picture size
@@ -592,8 +593,12 @@ export async function saveSnapTuning(db: SQLiteDatabase, next: SnapTuning | null
 // busy hour can never turn a hand into a sale.
 export const HABIT_BONUS = 0.04;
 // Snap learns from sales: at most this many learned photos per product
-// (the oldest goes when a new one comes). Photos you took yourself stay.
+// (then the least useful one goes: learnedPhotoToDrop). Photos you took yourself stay.
 export const LEARNED_MAX = 7;
+// Two items Snap has mixed up before (src/snapLearning.ts): it only sells one
+// of them by itself when it's at least this far ahead of the other. Bigger
+// than knownLead (0.1), smaller than autoLead (0.2). A first guess.
+const MIXUP_LEAD = 0.15;
 // Pictures less sharp than this are skipped by hands-free Snap (blurry or
 // moving). A first guess: the readout under the camera shows the real values.
 export const SHARP_MIN = 30;
@@ -1070,6 +1075,48 @@ async function withQuickUpdate<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+// Every own photo of a loaded library, with its numbers: the anchors of the
+// trust check. null = some numbers are missing (shouldn't happen).
+function ownPhotosOf(lib: SnapLibrary): Record<number, LibraryPhoto[]> | null {
+  const own: Record<number, LibraryPhoto[]> = {};
+  for (const check of lib.trust) {
+    if (check.learned) {
+      continue;
+    }
+    const embedding = embeddingCache.get(check.photoId);
+    if (embedding === undefined) {
+      return null;
+    }
+    if (own[check.productId] === undefined) {
+      own[check.productId] = [];
+    }
+    own[check.productId].push({ photoId: check.photoId, productId: check.productId, learned: false, embedding: embedding });
+  }
+  return own;
+}
+
+// The ids of the learned photos to delete so a product keeps LEARNED_MAX.
+// `learned` = its learned photos, oldest first, the new one included.
+function learnedPhotosToDrop(productId: number, learned: { id: number }[]): number[] {
+  const own = library !== null ? ownPhotosOf(library) : null;
+  let left = learned.map((photo) => {
+    const embedding = embeddingCache.get(photo.id) ?? null;
+    let doubtful = false;
+    if (library !== null && own !== null && embedding !== null) {
+      const asPhoto: LibraryPhoto = { photoId: photo.id, productId: productId, learned: true, embedding: embedding };
+      doubtful = checkTrust([asPhoto], own, library.nothing)[0].doubt !== "none";
+    }
+    return { id: photo.id, embedding: embedding, doubtful: doubtful };
+  });
+  const drop: number[] = [];
+  while (left.length > LEARNED_MAX) {
+    const id = learnedPhotoToDrop(left, similarity);
+    drop.push(id);
+    left = left.filter((photo) => photo.id !== id);
+  }
+  return drop;
+}
+
 async function patchLibraryAfterLearning(
   db: SQLiteDatabase,
   productId: number,
@@ -1086,19 +1133,9 @@ async function patchLibraryAfterLearning(
     return; // something else changed too
   }
   // Every own photo, with its numbers (the trust check's anchors)
-  const own: Record<number, LibraryPhoto[]> = {};
-  for (const check of lib.trust) {
-    if (check.learned) {
-      continue;
-    }
-    const embedding = embeddingCache.get(check.photoId);
-    if (embedding === undefined) {
-      return; // shouldn't happen; to be safe, let the full rebuild do it
-    }
-    if (own[check.productId] === undefined) {
-      own[check.productId] = [];
-    }
-    own[check.productId].push({ photoId: check.photoId, productId: check.productId, learned: false, embedding: embedding });
+  const own = ownPhotosOf(lib);
+  if (own === null) {
+    return; // shouldn't happen; to be safe, let the full rebuild do it
   }
 
   // The trust list without the removed photos, plus the new one
@@ -1273,6 +1310,7 @@ export function forgetSnapMemory() {
   nothingCache.clear();
   brokenPhotos.clear();
   trust = {};
+  mixups = {};
   habitsReadAt = 0;
   preparing = null;
   library = null;
@@ -1471,6 +1509,19 @@ async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: Embedde
       second = Math.max(second, choice.score);
     }
   }
+  // Mixed up before (Egg and Salt)? Then number 1 must be further ahead of
+  // that one item. Looked up in ALL the matches: it may not be in the top 3.
+  let mixupClose = false;
+  for (const match of matches) {
+    if (
+      choices.length > 0 &&
+      match.productId !== NOTHING_ID &&
+      areMixedUp(mixups, choices[0].product.id, match.productId) &&
+      first - match.score < MIXUP_LEAD
+    ) {
+      mixupClose = true;
+    }
+  }
   // Looks as much like the empty counter / a hand / a face as like the best
   // product: it's nothing to sell, so no "sure", no auto-sell
   const nothing = nothingScore !== null && first < nothingScore + tuning.nothingLead;
@@ -1488,10 +1539,10 @@ async function resultFor(db: SQLiteDatabase, matches: SnapMatch[], snap: Embedde
     sure: !nothing && choices.length > 0 && first >= tuning.sure,
     clearWinner: canSellItself && !nothing && first >= tuning.autoScore && first - second >= tuning.autoLead,
     // A tap: you aimed on purpose, so a small lead is enough
-    tapWinner: canSellItself && !nothing && first >= tuning.sure && first - second >= tuning.tapLead,
+    tapWinner: canSellItself && !nothing && !mixupClose && first >= tuning.sure && first - second >= tuning.tapLead,
     // Hands-free, an item Snap has earned: nobody aimed, so it needs a
     // bigger lead than a tap (the screens also check snapKnows)
-    knownWinner: canSellItself && !nothing && first >= tuning.sure && first - second >= tuning.knownLead,
+    knownWinner: canSellItself && !nothing && !mixupClose && first >= tuning.sure && first - second >= tuning.knownLead,
     nothing: nothing,
     nothingScore: nothingScore,
     snap: snap,
@@ -1520,7 +1571,8 @@ function jpegFromPixels(rgb: Uint8Array): Uint8Array {
 
 // The right product was tapped after a snap: keep that snap as one more
 // reference photo ("learned"), so Snap gets better with every sale.
-// Keeps at most LEARNED_MAX learned photos per product (the oldest goes).
+// Keeps at most LEARNED_MAX learned photos per product (learnedPhotoToDrop
+// picks which one goes: a useless one, or one of the two most alike).
 // Never throws: learning is a bonus, and a sale must never fail because of it.
 // Gives back the new photo's id (so Undo can forget it), or null.
 // Only learns from a GOOD snap: sharp, and the picked product clearly beats
@@ -1556,20 +1608,23 @@ export async function learnFromSnap(db: SQLiteDatabase, productId: number, resul
       embeddingCache.set(photoId, snap.embedding);
       let writes = 1;
 
-      // Too many learned photos: remove the oldest ones (row + file)
+      // Too many learned photos: remove the least useful ones (row + file)
       const learned = await getLearnedSnapPhotos(db, productId);
-      const extra = learned.length - LEARNED_MAX;
-      const removed: number[] = [];
-      for (let i = 0; i < extra; i++) {
-        await deleteSnapPhoto(db, learned[i].id); // counts 1 change each
-        deletePhotoFile(learned[i].file);
-        embeddingCache.delete(learned[i].id);
-        removed.push(learned[i].id);
+      const removed = learnedPhotosToDrop(productId, learned);
+      for (const photo of learned) {
+        if (!removed.includes(photo.id)) {
+          continue;
+        }
+        await deleteSnapPhoto(db, photo.id); // counts 1 change each
+        deletePhotoFile(photo.file);
+        embeddingCache.delete(photo.id);
         writes = writes + 1;
       }
+      // The new photo itself can be the least useful one: then nothing was learned
+      const kept = removed.includes(photoId) ? null : photoId;
       // Update Snap's memory for this one product, instead of a full rebuild
-      await patchLibraryAfterLearning(db, productId, versionBefore, writes, photoId, removed);
-      return photoId;
+      await patchLibraryAfterLearning(db, productId, versionBefore, writes, kept, removed);
+      return kept;
     } catch (error) {
       console.log("Snap couldn't learn from this sale:", error);
       return null;
@@ -1629,8 +1684,28 @@ export const EARN_PICKS = 3; // was 10, then 5 (Mikkei, 2026-10-29: 3 is enough)
 // productId → right picks in a row (a copy of the snap_trust table)
 let trust: Record<number, number> = {};
 
+// The pairs Snap has mixed up (a copy of the setting "snap_mixups")
+let mixups: Mixups = {};
+
 async function loadSnapTrust(db: SQLiteDatabase) {
   trust = await getAllSnapTrust(db);
+  const saved = await getSetting(db, "snap_mixups");
+  try {
+    mixups = saved !== null ? (JSON.parse(saved) as Mixups) : {};
+  } catch {
+    mixups = {}; // unreadable: start again
+  }
+}
+
+// Remember (or forget a little) which items Snap mixes up, after a pick
+async function saveMixups(db: SQLiteDatabase, result: SnapResult, pickedId: number) {
+  const choiceIds = result.choices.map((choice) => choice.product.id);
+  const before = JSON.stringify(mixups);
+  mixups = mixupsAfterPick(mixups, choiceIds[0], pickedId, choiceIds);
+  const after = JSON.stringify(mixups);
+  if (after !== before) {
+    await setSetting(db, "snap_mixups", after);
+  }
 }
 
 // May Snap sell this product without a tap? (no await needed: from memory)
@@ -1666,6 +1741,7 @@ export async function recordSnapPick(db: SQLiteDatabase, result: SnapResult, pic
       return false; // Snap wasn't sure: nothing to praise or blame
     }
     const top = result.choices[0].product.id;
+    await saveMixups(db, result, pickedId);
     if (pickedId === top) {
       const before = trust[top] ?? 0;
       await setTrust(db, top, before + 1);

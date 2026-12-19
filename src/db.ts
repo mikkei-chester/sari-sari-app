@@ -828,7 +828,7 @@ export async function deleteAllProducts(db: SQLiteDatabase) {
       await db.runAsync(`DELETE FROM ${table}`);
     }
     // The streak's record came from those sales
-    await db.runAsync("DELETE FROM settings WHERE key IN ('streak_record', 'streak_asked')");
+    await db.runAsync("DELETE FROM settings WHERE key IN ('streak_record', 'streak_asked', 'snap_mixups')");
   });
   snapLibraryChanged(); // the Snap photos went with the products
 }
