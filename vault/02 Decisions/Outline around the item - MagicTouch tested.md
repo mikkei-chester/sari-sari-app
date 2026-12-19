@@ -1,6 +1,6 @@
 ---
 date: 2026-12-20
-status: waiting for Mikkei
+status: on trial (Sarry Dev)
 ---
 # Outline around the item - MagicTouch tested
 
@@ -23,9 +23,18 @@ Can Train Snap's green line follow the item's own shape, not just the box? Which
 - Not tested: real store items, sachets, see-through bottles, items held in a hand, other phones.
 
 ## Decision
-Not made yet. Claude's advice: wait for photos of real items, then add it to Train Snap only, after Snap's answer, and never on a selling screen.
+Build it first, as a trial in Train Snap on Sarry Dev (Mikkei left the choice to Claude, 2026-12-20). Playing with real items is then the test itself. Train Snap only, after Snap's answer, never on a selling screen.
 
-## If we build it
+Before a store build, decide: keep it (about 6 MB in the app) or take it out. Also check the license of this exact file.
+
+To take it out: delete `src/outline.ts`, `src/outlineShape.ts`, `assets/models/outline.tflite`, and the `outline` lines in `train-snap.tsx` and `LiveScanner.tsx`.
+
+## Checked after building (Sarry Dev)
+- The 3 saved wallet photos were outlined, and the shelf kept the box. They were fed in by test code (now removed), not shown to the camera.
+- The outline comes about 1.5 s after the answer in this development build. Next during that time works.
+- Memory: about 30 to 60 MB more stays in use after leaving Train Snap. Six rounds showed no clear leak; memory also creeps up with the outline off.
+
+## How it works
 - Input 512 × 512, 4 numbers per pixel: red, green, blue (0 to 1), and a small dot (radius 3) = 1 in the middle. Output: 0 to 1 for each pixel, above 0.5 = the item.
 - Shrink the picture smoothly: picking the nearest pixel changed one outline (65% → 59% of the picture).
 - The answer shows first, with the box; the outline appears when it's ready. Too unsure = keep the box.

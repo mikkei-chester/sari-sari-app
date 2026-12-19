@@ -21,6 +21,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { Camera, Frame, useCameraPermission, useFrameOutput } from "react-native-vision-camera";
 import { Barcode, TargetBarcodeFormat, useBarcodeScannerOutput } from "react-native-vision-camera-barcode-scanner";
 import { useResizer } from "react-native-vision-camera-resizer";
@@ -64,6 +66,10 @@ export type Snapped = {
   uri: string; // the picture Snap looked at (exactly what was in the box)
   label: string; // the words on the tag
   known: boolean; // true = green corners and a ✓
+  // The line around the item itself (src/outline.ts), in a 100 × 100 drawing.
+  // It comes a moment after the answer; null = not there (yet): a ring
+  // around the whole picture instead
+  outline: string | null;
 };
 
 // The barcode kinds on store products (and QR codes). Outside the component
@@ -396,8 +402,19 @@ export default function LiveScanner(props: LiveScannerProps) {
           {snapped !== null ? (
             <>
               <Image source={{ uri: snapped.uri }} style={styles.snappedPicture} accessibilityLabel={t("snapResults.whatSnapSaw")} />
-              {/* Known: the corners join into one ring around the item */}
-              {snapped.known ? <View style={styles.knownRing} /> : null}
+              {/* Known: a green line around the item, or (no outline) the
+                  corners join into one ring around the picture */}
+              {snapped.known && snapped.outline !== null ? (
+                <Animated.View entering={FadeIn.duration(200)} style={StyleSheet.absoluteFill}>
+                  <Svg width="100%" height="100%" viewBox="0 0 100 100">
+                    {/* White under green, so the line is clear on any picture */}
+                    <Path d={snapped.outline} fill="none" stroke={colors.white} strokeWidth={3} strokeLinejoin="round" />
+                    <Path d={snapped.outline} fill="none" stroke={colors.green} strokeWidth={2} strokeLinejoin="round" />
+                  </Svg>
+                </Animated.View>
+              ) : snapped.known ? (
+                <View style={styles.knownRing} />
+              ) : null}
               <View style={styles.tagRow}>
                 <Text style={[styles.tag, snapped.known ? styles.tagKnown : null]} numberOfLines={1}>
                   {snapped.known ? "✓ " + snapped.label : snapped.label}

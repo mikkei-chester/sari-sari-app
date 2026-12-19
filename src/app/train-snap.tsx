@@ -1,7 +1,7 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
-import { useCallback, useDeferredValue, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -21,6 +21,7 @@ import { saleDone, scanOk } from "@/feedback";
 import { isStoreCode } from "@/labels";
 import { LiveScanner } from "@/liveCamera";
 import { popIn } from "@/motion";
+import { closeOutline, findOutline, openOutline } from "@/outline";
 import {
   bytesToEmbedding,
   CameraLook,
@@ -67,6 +68,9 @@ type WaitFor = "item" | "otherSide" | "retry";
 
 type Screen = "home" | "camera" | "end";
 
+// The answer is drawn first; the outline's work starts this much later (ms)
+const OUTLINE_WAIT_MS = 100;
+
 // The shelf gets a search box when it has more items than this (3 full rows)
 const SEARCH_FROM = 9;
 
@@ -96,6 +100,7 @@ export default function TrainSnapScreen() {
   const [status, setStatus] = useState<CaptureStatus | "dark">("empty");
   const [answer, setAnswer] = useState<Answer | null>(null); // null = waiting for the item
   const [seenUri, setSeenUri] = useState<string | null>(null); // the picture Snap looked at
+  const [outline, setOutline] = useState<string | null>(null); // the line around the item in it
   const [provenCount, setProvenCount] = useState(0); // this round
   const [wrongCount, setWrongCount] = useState(0);
   const [taughtCount, setTaughtCount] = useState(0);
@@ -103,6 +108,9 @@ export default function TrainSnapScreen() {
   const [search, setSearch] = useState(""); // the shelf's search box
   // The box itself updates at once; the shelf follows when there's time
   const deferredSearch = useDeferredValue(search);
+
+  // Leaving the game gives the outline model's memory back
+  useEffect(() => closeOutline, []);
 
   const guideRef = useRef(new SnapPhotoGuide());
   // true while one frame is being handled, so two can't overlap
@@ -184,6 +192,7 @@ export default function TrainSnapScreen() {
     lastRef.current = null;
     setAnswer(null);
     setSeenUri(null);
+    setOutline(null);
     setStatus(what === "otherSide" ? "same" : "empty");
   }
 
@@ -206,6 +215,7 @@ export default function TrainSnapScreen() {
     taughtRef.current = [];
     waitFor("item");
     setScreen("camera");
+    openOutline(); // ready before the first answer
   }
 
   function nextItem() {
@@ -273,12 +283,33 @@ export default function TrainSnapScreen() {
           setShownCount((count) => count + 1);
           scanOk();
           setAnswer(judged);
+          if (judged.kind === "right" || judged.kind === "same") {
+            drawOutline(result, guide); // no await: the answer doesn't wait for it
+          }
         }
       }
     } catch (error) {
       sarryAlert(t("trainSnap.couldntGuess"), String(error));
     }
     workingRef.current = false;
+  }
+
+  // Find the item's shape and draw the green line around it. Takes a moment,
+  // so check that the same picture is still shown when it's done.
+  async function drawOutline(result: SnapResult, guide: SnapPhotoGuide) {
+    if (result.snap.pixels === undefined) {
+      return;
+    }
+    // Let the answer show on the screen first (setTimeout as a Promise:
+    // `await` continues once the time is over)
+    await new Promise((resolve) => setTimeout(resolve, OUTLINE_WAIT_MS));
+    if (guide !== guideRef.current) {
+      return; // already at the next item: don't do the work for nothing
+    }
+    const path = await findOutline(result.snap.pixels);
+    if (guide === guideRef.current) {
+      setOutline(path);
+    }
   }
 
   // "Teach Snap": save the picture as one of this item's Snap photos
@@ -498,7 +529,7 @@ export default function TrainSnapScreen() {
           pillLabel={t("snapCapture.takeNow")}
           snapped={
             answer !== null && seenUri !== null
-              ? { uri: seenUri, label: tagText(answer, current), known: answer.kind === "right" || answer.kind === "same" }
+              ? { uri: seenUri, label: tagText(answer, current), known: answer.kind === "right" || answer.kind === "same", outline: outline }
               : null
           }
         />
