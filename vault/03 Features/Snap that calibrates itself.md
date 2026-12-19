@@ -33,7 +33,7 @@ Mikkei, 2026-10-29: Snap sold his face, his hand and the empty counter as produc
 9. **Each item's own sure line** (planned, Claude's call): from the check-up's numbers, stricter only, capped (replaces the old "auto-calibrate").
 10. Later, if 7–9 aren't enough: a small decision layer learned on the phone from the store's own photos and confirmed sales.
 
-11. **Learn better** (Mikkei said start, 2026-12-19). Built, ⚠ not tested with real items: [[Snap keeps different photos and remembers mix-ups]]. Still to do: a way to teach Snap an item it missed ([[Snap throws away its corrections]]), waits for Mikkei's OK on the look.
+11. **Learn better** (Mikkei said start, 2026-12-19). Built, ⚠ not tested with real items: [[Snap keeps different photos and remembers mix-ups]]. Teach Snap card built too ([[Snap throws away its corrections]]): works on Sarry Dev, not tried with real items.
 
 ## Done when
 - [ ] Step 11 tested with real items

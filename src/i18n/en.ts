@@ -1040,6 +1040,13 @@ export const en = {
     newCode: "New barcode: {{code}}",
     addProduct: "Add product",
   },
+  teachSnap: {
+    title: "Teach Snap this is {{name}}?",
+    teach: "Teach",
+    notNow: "Not now",
+    done: "Snap will remember this look of {{name}}.",
+    failed: "Couldn't save this picture for Snap.",
+  },
   snapResults: {
     looksLike: "Looks like {{name}}",
     isThis: "Is this {{name}}?",

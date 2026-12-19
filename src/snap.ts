@@ -28,6 +28,7 @@ import {
   getSalesAroundThisHour,
   getSetting,
   getSnapLibrarySignature,
+  getSnapPhotos,
   getSnapPhotosForMatching,
   Product,
   NothingPhoto,
@@ -1654,6 +1655,59 @@ export async function forgetLearnedPhoto(db: SQLiteDatabase, photoId: number) {
       console.log("Snap couldn't forget the photo:", error);
     }
   });
+}
+
+// ─── Teach Snap: you corrected it and tapped "Teach" ─────────────────
+//
+// The trust check leaves out LEARNED photos that look more like another item,
+// and a snap Snap got wrong usually does. You saw this picture and said what
+// it is, so it's saved like a photo you took yourself (learned = 0): those
+// are never left out. They show on the product's Snap photos card too.
+
+// Own photos can go over SNAP_MAX (5) by teaching, up to this many
+const TAUGHT_MAX = 10;
+
+// Is this snap good enough to teach with? (sharp, and an item was seen)
+export function canTeachSnap(result: SnapResult): boolean {
+  return !result.nothing && result.choices.length > 0 && result.snap.sharpness >= SHARP_MIN;
+}
+
+// Gives back the new photo's id (so Undo can forget it), null = not saved.
+// Never throws, like learnFromSnap.
+export async function teachSnap(db: SQLiteDatabase, productId: number, result: SnapResult): Promise<number | null> {
+  try {
+    const own = await getSnapPhotos(db, productId);
+    if (own.length >= TAUGHT_MAX) {
+      return null;
+    }
+    const snap = result.snap;
+    const bytes = snap.smallUri !== "" ? await new File(snap.smallUri).bytes() : jpegFromPixels(snap.pixels!);
+    const fileName = "snap-" + Date.now() + ".jpg";
+    savePhotoBytes(fileName, bytes);
+    const photoId = await addSnapPhoto(db, productId, fileName);
+    await setSnapEmbedding(db, photoId, embeddingToBytes(snap.embedding));
+    embeddingCache.set(photoId, snap.embedding);
+    snapLibraryChanged();
+    return photoId;
+  } catch (error) {
+    console.log("Couldn't teach Snap:", error);
+    return null;
+  }
+}
+
+// Undo on a sale you taught Snap with: the photo goes (row + file)
+export async function forgetTaughtPhoto(db: SQLiteDatabase, photoId: number) {
+  try {
+    const row = await db.getFirstAsync<{ file: string }>("SELECT file FROM snap_photos WHERE id = ?", photoId);
+    if (row === null) {
+      return; // already deleted on the product screen
+    }
+    await deleteSnapPhoto(db, photoId);
+    deletePhotoFile(row.file);
+    embeddingCache.delete(photoId);
+  } catch (error) {
+    console.log("Couldn't forget the taught photo:", error);
+  }
 }
 
 // "Forget learned photos" on the product screen: every photo Snap kept

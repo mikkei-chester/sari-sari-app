@@ -44,6 +44,8 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 import { askPrice, hasNoPrice } from "@/askPrice";
 import SnapChoices from "@/components/SnapChoices";
+import TeachSnapCard from "@/components/TeachSnapCard";
+import { useTeachSnap } from "@/useTeachSnap";
 import SoldMark from "@/components/SoldMark";
 import Hop from "@/components/Hop";
 import {
@@ -171,6 +173,12 @@ export default function CounterMode() {
   // The last sale Snap made or helped make (tile, tap, hands-free): Undo on
   // it = Snap was wrong about that product, so it asks again (snapWasWrong)
   const snapSaleRef = useRef<{ saleId: number; productId: number } | null>(null);
+  // "Teach Snap this is Egg?", after Snap was wrong (src/useTeachSnap.ts)
+  const teachSnap = useTeachSnap(items.length > 0 ? items[items.length - 1].saleId : null, (text, isError) => {
+    setMessage(text);
+    setMessageIsError(isError);
+  });
+
   // Sarry Dev only: what hands-free Snap saw last (to tune its numbers)
   const [snapReadout, setSnapReadout] = useState("");
 
@@ -437,6 +445,9 @@ export default function CounterMode() {
           sarryAlert(t("counter.outOfStock", { name: item.product.name }));
         } else {
           setLastProduct(item.product);
+          if (picked.length === 1) {
+            teachSnap.offerMissed(item.product, line.saleId);
+          }
         }
       }
     } catch (error) {
@@ -474,6 +485,9 @@ export default function CounterMode() {
     if (snapResult !== null && snapResult.sure && snapResult.choices.length > 0) {
       snapWasWrong(db, snapResult.choices[0].product.id);
     }
+    if (snapResult !== null) {
+      teachSnap.rememberMissed(snapResult); // the next Pick may be this item
+    }
     closeSnap();
     // Nothing was sold, so no ✓ rest: back to scanning, with the normal hint
     showScanHint();
@@ -484,8 +498,13 @@ export default function CounterMode() {
   // await), then sell 1 and add it to the list
   async function handleSnapPicked(product: Product) {
     let learning: Promise<number | null> | null = null;
+    // Guess 2 or 3 was the right one: after the sale we ask to teach Snap
+    const result = snapResult;
+    const corrected = result !== null && result.choices[0].product.id !== product.id;
     if (snapResult !== null) {
-      learning = learnFromSnap(db, product.id, snapResult);
+      if (!corrected) {
+        learning = learnFromSnap(db, product.id, snapResult);
+      }
       recordSnapPick(db, snapResult, product.id);
     }
     closeSnap();
@@ -495,6 +514,9 @@ export default function CounterMode() {
     }
     if (saleId !== null) {
       snapSaleRef.current = { saleId: saleId, productId: product.id };
+    }
+    if (saleId !== null && corrected && result !== null) {
+      teachSnap.offerCorrection(product, saleId, result);
     }
   }
 
@@ -587,6 +609,7 @@ export default function CounterMode() {
           }
         });
       }
+      teachSnap.forgetSale(last.saleId);
       setMessage(t("counter.undone", { name: last.name }));
       setMessageIsError(false);
     } catch (error) {
@@ -851,6 +874,9 @@ export default function CounterMode() {
       {/* After a Snap: 3 big choices right here. Otherwise the message. */}
       {snapResult !== null ? (
         <SnapChoices result={snapResult} onPick={handleSnapPicked} onNone={handleSnapNone} />
+      ) : teachSnap.offer !== null && !messageIsError && !snapLooking ? (
+        // Snap was wrong and the right item is sold: offer to teach it
+        <TeachSnapCard offer={teachSnap.offer} onTeach={teachSnap.teach} onNotNow={teachSnap.notNow} />
       ) : (
         // The same colored pill as Scan to sell. Idle: words that say how Snap
         // works now. Shimmer only while Snap reads. Tap = the Snap switches.

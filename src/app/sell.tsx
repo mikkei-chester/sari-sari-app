@@ -27,6 +27,8 @@ import ReceiptModal from "@/components/ReceiptModal";
 import ScreenTip from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
 import SnapChoices from "@/components/SnapChoices";
+import TeachSnapCard from "@/components/TeachSnapCard";
+import { useTeachSnap } from "@/useTeachSnap";
 import SoldMark from "@/components/SoldMark";
 import Hop from "@/components/Hop";
 import {
@@ -193,6 +195,12 @@ export default function SellScreen() {
   // The last sale Snap made or helped make (tile, tap, hands-free): Undo on
   // it = Snap was wrong about that product, so it asks again (snapWasWrong)
   const snapSaleRef = useRef<{ saleId: number; productId: number } | null>(null);
+  // "Teach Snap this is Egg?", after Snap was wrong (src/useTeachSnap.ts)
+  const teachSnap = useTeachSnap(items.length > 0 ? items[items.length - 1].saleId : null, (text, isError) => {
+    setMessage(text);
+    setMessageIsError(isError);
+  });
+
   // Sarry Dev only: what hands-free Snap saw last (to tune its numbers)
   const [snapReadout, setSnapReadout] = useState("");
 
@@ -407,6 +415,9 @@ export default function SellScreen() {
     if (snapResult !== null && snapResult.sure && snapResult.choices.length > 0) {
       snapWasWrong(db, snapResult.choices[0].product.id);
     }
+    if (snapResult !== null && mode === "sell") {
+      teachSnap.rememberMissed(snapResult); // the next Pick may be this item
+    }
     setSnapResult(null);
     // Nothing was sold, so no ✓ rest: back to scanning, with the normal hint
     showScanHint();
@@ -427,8 +438,14 @@ export default function SellScreen() {
   // let Snap learn from this snap (no await: the sale doesn't wait for it)
   async function handleSnapPick(product: Product) {
     let learning: Promise<number | null> | null = null;
+    // Guess 2 or 3 was the right one: after the sale we ask to teach Snap
+    // (a Price check sells nothing, so there it learns quietly as before)
+    const result = snapResult;
+    const corrected = result !== null && mode === "sell" && result.choices[0].product.id !== product.id;
     if (snapResult !== null) {
-      learning = learnFromSnap(db, product.id, snapResult);
+      if (!corrected) {
+        learning = learnFromSnap(db, product.id, snapResult);
+      }
       // The 3rd right pick in a row: Snap now knows it. Said a moment after
       // the sale's own message, so both are seen.
       recordSnapPick(db, snapResult, product.id).then((learned) => {
@@ -453,6 +470,9 @@ export default function SellScreen() {
       }
       if (saleId !== null) {
         snapSaleRef.current = { saleId: saleId, productId: product.id };
+      }
+      if (saleId !== null && corrected && result !== null) {
+        teachSnap.offerCorrection(product, saleId, result);
       }
     }
   }
@@ -610,6 +630,9 @@ export default function SellScreen() {
         setItems((current) => [...current, newItem]);
         setLastProduct(item.product);
         afterSale(db); // no await
+        if (picked.length === 1) {
+          teachSnap.offerMissed(item.product, saleId);
+        }
       }
       scanOk();
     } catch (error) {
@@ -698,6 +721,7 @@ export default function SellScreen() {
           }
         });
       }
+      teachSnap.forgetSale(last.saleId);
       setMessage(t("counter.undone", { name: last.name }));
       setMessageIsError(false);
     } catch (error) {
@@ -1086,6 +1110,9 @@ export default function SellScreen() {
           actionLabel={mode === "price" ? t("snapResults.tapForPrice") : t("snapResults.tapToSell")}
           hint={snapHint(snapResult)}
         />
+      ) : teachSnap.offer !== null && !messageIsError && !snapLooking ? (
+        // Snap was wrong and the right item is sold: offer to teach it
+        <TeachSnapCard offer={teachSnap.offer} onTeach={teachSnap.teach} onNotNow={teachSnap.notNow} />
       ) : (
         // One line, same size as before. Idle: plain words that say how Snap
         // works right now (hands-free or tap). Shimmer ONLY while it reads.
