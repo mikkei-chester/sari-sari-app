@@ -1100,7 +1100,13 @@ export default function SellScreen() {
           {snapLooking ? (
             <ShimmerText text={message} style={styles.messageText} />
           ) : (
-            <Text style={[styles.messageText, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={1}>
+            <Text
+              style={[styles.messageText, { color: messageIsError ? colors.red : colors.green }]}
+              // Two lines only with an empty basket ("₱20.00 added to ...'s
+              // utang"). More lines make the camera shorter, and that must not
+              // happen in the middle of scanning.
+              numberOfLines={items.length === 0 ? 2 : 1}
+            >
               {shownMessage}
             </Text>
           )}
@@ -1492,6 +1498,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     messagePill: {
       alignSelf: "center",
+      maxWidth: "100%", // never wider than the cards
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
@@ -1507,6 +1514,7 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.redBg,
     },
     messageText: {
+      flexShrink: 1, // leaves room for the icon
       fontSize: font(15),
       fontFamily: fonts.label,
       textAlign: "center",
