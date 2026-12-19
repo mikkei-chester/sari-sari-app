@@ -1,6 +1,6 @@
 ---
-updated: 2026-12-13
-last_commit: Utang badge + widget layout fixes + widget previews (widgets NOT phone-tested), branch feature/1.9
+updated: 2026-12-19
+last_commit: Train Snap's green frame and friendlier words (8d609c5), branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
@@ -75,6 +75,7 @@ The old long version of this part: [[Roadmap history]].
 **2026-12-18: first ADB test of Sarry Dev; two expiry bugs fixed and checked (pulled-out pieces offered again, dates without the year). The store app (1.9.0) needs a new build to get them. Next: new Sarry Dev + store builds.**
 
 **2026-12-19: phone audit of Sarry Dev, report in [[Sarry Audit 2026-12-19]]. Built and tested on Sarry Dev: B1-B5, B20-B23, P2, P13 ([[2026-12-19]]). Still to check by hand: Counter Mode, and a barcode in view behind a receipt (B2). P1 built too: [[Home money card folds to one row]]. B6, B8, B9, B28 fixed and tested on Sarry Dev (B7 not tested: no QR saved there). [[Empty grey boxes while a screen opens]] fixed. Next: Mikkei checks Counter Mode, then a new store build; look there if Transactions still opens blank. B14, B15, B18 fixed and tested on Sarry Dev (QR delete not tested: no QR there). Batch 2 fixed and tested too (B10, B11, B12, B25, B26, B27, P14).**
+**2026-12-19: Train Snap built (game + shelf, a frame that turns green with the item's name) and Home's 5 tools can be chosen, see [[Train Snap]] and [[Choose your own Home tools]]. Tested on Sarry Dev, NOT with real items. Next: the small fixes in [[2026-12-19]], then test an outline model.**
 
 ## Code map
 Moved to [[Code Map]] (2026-11-05): read its **Index** at the start of a session; open a file's Details row only when the task touches it.
