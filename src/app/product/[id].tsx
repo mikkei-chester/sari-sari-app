@@ -610,6 +610,17 @@ export default function ProductDetailScreen() {
     });
   }
 
+  // The same item in another flavor: Add Product, already filled in
+  const similarActions: ActionRowProps[] = [
+    {
+      cartoon: "add-product",
+      tint: colors.greenBg,
+      title: t("product.copyTile"),
+      subtitle: t("product.copySub"),
+      onPress: () => router.push({ pathname: "/add", params: { copyId: product.id } }),
+    },
+  ];
+
   return (
     // ScrollView: the screen is long, and the boxes need room for the keyboard
     <KeyboardSafe>
@@ -751,6 +762,7 @@ export default function ProductDetailScreen() {
         {/* ── What you can do with it: two calm cards of rows ── */}
         <ActionGroup title={t("product.groupStock")} actions={stockActions} />
         <ActionGroup title={t("product.groupSetup")} actions={setupActions} quiet />
+        <ActionGroup title={t("product.groupSimilar")} actions={similarActions} quiet />
 
         {/* Remove: a quiet red link at the bottom, away from everything else
             (needs the owner PIN if one is set; removed products can come back) */}

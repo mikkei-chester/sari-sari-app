@@ -147,7 +147,8 @@ export const en = {
     name: "Product name",
     namePlaceholder: "e.g. Piattos Cheese 40g",
     useName: "Use the name {{name}}",
-    sameName: "You already have an item with this name. Add the flavor or size?",
+    sameName: "You already have an item with this name. Change or add the flavor or size.",
+    copying: "Copying {{name}}. Scan or snap the new one.",
     barcode: "Barcode",
     barcodeOptional: "Barcode (optional)",
     barcodePlaceholder: "Scan or type",
@@ -1304,6 +1305,9 @@ export const en = {
     restockOneTitle: "Restock {{name}}",
     countShelf: "Count shelf",
     groupStock: "Stock", // the product screen's daily actions (Restock, Count shelf...)
+    groupSimilar: "Similar items",
+    copyTile: "Add another flavor or size",
+    copySub: "Copies the name, category and prices",
     groupSetup: "Scan & label", // its one-time setup (Snap photos, Print label)
     alertAt: "Low-stock alert at {{count}}",
     snapRow: "Photos for Snap",

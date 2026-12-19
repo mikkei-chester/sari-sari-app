@@ -171,6 +171,7 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 | `Gradient` | Green or purple gradient | Hero cards only (money card, balance card, receipt background) |
 | `Money` | Bold peso amount | See Typography |
 | `ProgressBar` | Thin bar that slides to its value | Utang paid, daily goal |
+| Similar items (2026-12-20) | A quiet `ActionGroup` on the product page, last before Remove: "Add another flavor or size" (`add-product` cartoon) | Every product |
 | `NameIdeas` (2026-12-20) | Suggestion buttons under the name box: pills on `greenBg`, no border, `text` color (green on `greenBg` is too faint in dark), 40 px + hitSlop 4, at most 4 | Add Product, page 2 |
 | `ReceiptModal` | The receipt after a basket: ✓ pop, items, total, Paid by chips, sukli / QR, Share + Done | Same in Scan to sell and Counter Mode |
 | `ChangeCalculator` | "Customer gave" chips → Sukli + which bills, or Kulang | Cash only |

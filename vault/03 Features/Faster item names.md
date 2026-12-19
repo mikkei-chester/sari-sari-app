@@ -13,7 +13,7 @@ Typing names is the part of adding items that takes the most time (Mikkei, 2026-
 ## Ideas, in Claude's suggested order
 1. **Name from the barcode.** A product list inside the app, so it works offline. Source to try: Open Food Facts (free, made by volunteers).
 2. ✓ Built 2026-12-20 ([[Name suggestions - own items first, offline]]). **Suggestions while typing.** From the store's own items and the Essentials list (`src/essentials.ts`), shown as buttons.
-3. **Copy a similar item.** "Add another flavor" on a product: name, category and prices are copied, only the flavor changes.
+3. ✓ Built 2026-12-20. **Copy a similar item.** "Add another flavor or size" on a product's page (under Similar items). Copied: name, category, prices, pack, alert level, count the stock or not. Not copied: barcode, photos, stock, other names.
 4. **Read the words on the pack** (Google ML Kit). Words become buttons to tap; never saved by itself.
 5. **Name later.** Photo and price now, names when the store is quiet (like [[Price later for products]]).
 - Works today: the microphone on the phone's keyboard, if it has one.
@@ -34,10 +34,10 @@ Typing names is the part of adding items that takes the most time (Mikkei, 2026-
 
 ## First step
 Check about 20 real barcodes from the store against Open Food Facts. Many found → build 1. Few found → skip it.
-Mikkei can't send barcodes now (2026-12-20), so suggestions came first and copying a similar item is next. Idea: once the real items are in Sarry, count inside the app how many are on the list.
+Mikkei can't send barcodes now (2026-12-20), so suggestions and copying a similar item came first. Idea: once the real items are in Sarry, count inside the app how many are on the list.
 
 ## Done when
 - [ ] Barcode check done
 - [x] Name suggestions built and tested on Sarry Dev
-- [ ] Copy a similar item
+- [x] Copy a similar item built and tested on Sarry Dev
 - [ ] Mikkei has used the suggestions with real items

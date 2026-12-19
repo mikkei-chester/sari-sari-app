@@ -27,6 +27,7 @@ import {
   isPhotoInUse,
   LOOSE_CATEGORY,
   NewProduct,
+  Product,
   setSetting,
 } from "@/db";
 import { scanOk } from "@/feedback";
@@ -49,6 +50,10 @@ type ProductFormProps = {
   startName?: string;
   startCategory?: string;
   startLoose?: boolean; // true = Track stock starts OFF
+  // Optional: "Add another flavor or size" (Add only): the item to copy. Its
+  // name, category, prices, pack and stock settings are filled in. NOT its
+  // barcode, photo, stock or other names: those belong to the old one.
+  copyFrom?: Product;
   // Optional: from the shopping list (what it cost, how many were bought)
   startCost?: string;
   startStock?: string;
@@ -116,7 +121,12 @@ export default function ProductForm(props: ProductFormProps) {
 
   // Fill the boxes from `initial` if we got one, otherwise start empty.
   // TextInputs need text, so numbers become strings with String(...)
-  const [name, setName] = useState(props.initial ? props.initial.name : props.startName ?? "");
+  // `filled` = the item the boxes start from: the product itself (Edit), the
+  // one to copy (Add another flavor), or undefined (a normal Add)
+  const filled = props.initial ?? props.copyFrom;
+  const [name, setName] = useState(filled ? filled.name : props.startName ?? "");
+  // "Copying Piattos Cheese 40g" on page 1 (null = not a copy)
+  const [copyName, setCopyName] = useState(props.copyFrom ? props.copyFrom.name : null);
   // Add Product: Snap photos taken before the product exists (file names)
   const [pendingSnap, setPendingSnap] = useState<string[]>([]);
   // Add Product in pages: which page (1-3), and how page 1 finds the item:
@@ -136,35 +146,35 @@ export default function ProductForm(props: ProductFormProps) {
     props.initial && props.initial.otherNames !== null ? props.initial.otherNames : ""
   );
   const [priceText, setPriceText] = useState(
-    props.initial && props.initial.price > 0 ? String(props.initial.price) : ""
+    filled && filled.price > 0 ? String(filled.price) : ""
   );
   // "Price later": the product is saved with price 0 = no price yet. Selling it
   // asks for the price first (askPrice). Only this link skips the price, so a
   // forgotten price still gets the warning.
-  const [priceLater, setPriceLater] = useState(props.initial !== undefined && props.initial.price <= 0);
+  const [priceLater, setPriceLater] = useState(filled !== undefined && filled.price <= 0);
   // Cost (puhunan): empty box = not entered yet (null)
   const [costText, setCostText] = useState(
-    props.initial && props.initial.cost !== null ? String(props.initial.cost) : props.startCost ?? ""
+    filled && filled.cost !== null ? String(filled.cost) : props.startCost ?? ""
   );
   // "Bought by the pack?": open or not, the pack's name ("case"), how many
   // pieces are in it (saved with the product, for restocking by the pack),
   // and the pack price (only to work out the puhunan per piece)
-  const initialHasPack = props.initial !== undefined && props.initial.packSize !== null;
+  const initialHasPack = filled !== undefined && filled.packSize !== null;
   const [packOpen, setPackOpen] = useState(initialHasPack);
   const [packName, setPackName] = useState(
-    props.initial !== undefined && props.initial.packName !== null ? props.initial.packName : "case"
+    filled !== undefined && filled.packName !== null ? filled.packName : "case"
   );
   const [packPriceText, setPackPriceText] = useState("");
   // v20: what a WHOLE pack sells for (empty = only sold by the piece)
   const [packSellText, setPackSellText] = useState(
-    props.initial !== undefined && props.initial.packPrice !== null ? String(props.initial.packPrice) : ""
+    filled !== undefined && filled.packPrice !== null ? String(filled.packPrice) : ""
   );
   const [packPiecesText, setPackPiecesText] = useState(
-    props.initial !== undefined && props.initial.packSize !== null ? String(props.initial.packSize) : ""
+    filled !== undefined && filled.packSize !== null ? String(filled.packSize) : ""
   );
   // The chosen category ("" = none)
   const [category, setCategory] = useState(
-    props.initial && props.initial.category !== null ? props.initial.category : props.startCategory ?? ""
+    filled && filled.category !== null ? filled.category : props.startCategory ?? ""
   );
   // The category search box, as typed ("" = show every chip)
   const [categorySearch, setCategorySearch] = useState("");
@@ -222,7 +232,7 @@ export default function ProductForm(props: ProductFormProps) {
   const [stockText, setStockText] = useState(props.initial ? String(props.initial.stock) : props.startStock ?? "");
   // Add Product: when the starting stock expires (null = No date)
   const [expiresOn, setExpiresOn] = useState<string | null>(null);
-  const [lowStockText, setLowStockText] = useState(props.initial ? String(props.initial.lowStockLevel) : "5");
+  const [lowStockText, setLowStockText] = useState(filled ? String(filled.lowStockLevel) : "5");
   // Where the barcode box starts: the product's barcode (Edit),
   // or the scanned one (Add from the Scan screen), or empty.
   let firstBarcode = "";
@@ -237,7 +247,7 @@ export default function ProductForm(props: ProductFormProps) {
   // doesn't jump away mid-typing.
   const [barcodeLocked, setBarcodeLocked] = useState(firstBarcode !== "");
   // On = count the pieces (most products). Off = loose items like ice.
-  const [trackStock, setTrackStock] = useState(props.initial ? props.initial.trackStock : props.startLoose !== true);
+  const [trackStock, setTrackStock] = useState(filled ? filled.trackStock : props.startLoose !== true);
   // The last name suggestion tapped (null = none): what it filled in can be
   // swapped or taken back, but a category the owner picked is never touched
   const pickedIdeaRef = useRef<NameIdea | null>(null);
@@ -611,6 +621,7 @@ export default function ProductForm(props: ProductFormProps) {
 
   // Continue: put every box back the way it was
   function continueDraft(draft: AddDraft) {
+    setCopyName(null); // the old draft is another item, not this copy
     setStep(draft.step as Step);
     setFindMode(draft.findMode);
     setName(draft.name);
@@ -817,6 +828,9 @@ export default function ProductForm(props: ProductFormProps) {
         {/* ── Page 1: find it (barcode and / or Snap photos) + the photo ── */}
         {steps && step === 1 ? (
           <>
+            {copyName !== null ? (
+              <Text style={styles.copyNote}>{t("form.copying", { name: copyName })}</Text>
+            ) : null}
             {findMode === "scan" && !barcodeLocked ? (
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>{t("form.scanTitle")}</Text>
@@ -939,7 +953,7 @@ export default function ProductForm(props: ProductFormProps) {
                 placeholderTextColor={colors.textMuted}
                 value={name}
                 onChangeText={changeName}
-                autoFocus={name === ""}
+                autoFocus={name === "" || name === copyName}
                 accessibilityLabel={t("form.name")}
               />
             </Shake>
@@ -1558,6 +1572,12 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(14),
       fontFamily: fonts.label,
       color: colors.green,
+    },
+    copyNote: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+      paddingHorizontal: 4,
     },
     foundRow: {
       flexDirection: "row",
