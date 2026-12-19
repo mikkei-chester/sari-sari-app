@@ -2316,3 +2316,8 @@ summary {
     height: 170px;
   }
 }
+
+/* The brand green is a little too light to read on the mint band, so links there are deep green */
+#main #records .text-link {
+  color: var(--green-deep);
+}
