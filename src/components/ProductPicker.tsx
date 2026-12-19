@@ -514,7 +514,7 @@ export default function ProductPicker(props: ProductPickerProps) {
                     <RepeatPressable
                       style={styles.stepButton}
                       onStep={() => change(item, -1)}
-                      hitSlop={6}
+                      hitSlop={7}
                       accessibilityLabel={t("home.less")}
                     >
                       {/* Dimmed at 0: nothing to take away (still there, same size) */}
@@ -526,7 +526,7 @@ export default function ProductPicker(props: ProductPickerProps) {
                     <RepeatPressable
                       style={[styles.stepButton, styles.stepPlus]}
                       onStep={() => change(item, 1)}
-                      hitSlop={6}
+                      hitSlop={7}
                       accessibilityLabel={t("home.more")}
                     >
                       <Icon name="add" size={20} color={colors.green} />
@@ -709,6 +709,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     rowPicked: {
       borderWidth: 2,
+      padding: 8, // 8 + the 2 of the border = the normal 10, so nothing shifts
     },
     flex1: {
       flex: 1,
@@ -732,6 +733,7 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 6,
     },
+    // Looks 34, hitSlop 7 on each side makes it 48 to tap
     stepButton: {
       width: 34,
       height: 34,
