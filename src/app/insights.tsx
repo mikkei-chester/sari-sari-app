@@ -177,12 +177,16 @@ export default function InsightsScreen() {
   const daysCounted = Math.max(1, Math.min(7, historyDays));
   const averagePerDay = thisWeek / daysCounted;
   const forecast = averagePerDay * 7;
-  // Up or down compared with the week before (only if there was one)
-  const trend = lastWeek > 0 ? ((thisWeek - lastWeek) / lastWeek) * 100 : null;
+  // Up or down compared with the week before: only after 14 days, so it always
+  // compares 7 days with 7 days (not with the few days the store had before)
+  const trend = historyDays >= 14 && lastWeek > 0 ? ((thisWeek - lastWeek) / lastWeek) * 100 : null;
 
   // Under a week of sales the forecast is a rough guess: show it quietly
   const thin = historyDays < 7;
   const forecastText = thin ? colors.text : colors.white;
+
+  // A "best day" needs 3 weekdays with sales, the same as its chart
+  const enoughDays = filledBars(weekdayBars) >= 3;
 
   // For the category bars: the biggest category = a full-width bar
   let biggestCategory = 1;
@@ -206,12 +210,12 @@ export default function InsightsScreen() {
         kind="think"
         title={
           trend === null
-            ? t("sarrySays.insightsSame")
+            ? undefined // no title: only the line below, or she says it twice
             : trend >= 0
               ? t("sarrySays.insightsUp", { percent: Math.round(trend) })
               : t("sarrySays.insightsDown", { percent: Math.round(-trend) })
         }
-        text={bestWeekday >= 0 ? t("sarrySays.insightsBestDay", { day: WEEKDAYS[bestWeekday] }) : t("sarrySays.insightsSame")}
+        text={enoughDays ? t("sarrySays.insightsBestDay", { day: WEEKDAYS[bestWeekday] }) : t("sarrySays.insightsSame")}
       />
       </Animated.View>
       <Animated.View entering={stackIn(1)}>
@@ -314,17 +318,17 @@ export default function InsightsScreen() {
       {/* ── Best days of the week ── */}
       <Card>
         <Text style={styles.cardTitle}>{t("report.bestDaysTitle")}</Text>
-        {bestWeekday >= 0 ? (
+        {enoughDays ? (
           <Text style={styles.chartLine}>
             {t("report.bestDayLine", { day: WEEKDAYS[bestWeekday], amount: formatPeso(weekdayBars[bestWeekday].value) })}
           </Text>
         ) : null}
         {/* "Tap a bar" only once there are bars to tap */}
         <Text style={styles.hint}>
-          {filledBars(weekdayBars) >= 3 ? t("report.bestDaysHint") : t("report.bestDaysHintNoBars")}
+          {enoughDays ? t("report.bestDaysHint") : t("report.bestDaysHintNoBars")}
         </Text>
         {/* One lonely bar says nothing: draw the chart once 3 days have sales */}
-        {filledBars(weekdayBars) >= 3 ? (
+        {enoughDays ? (
           <View style={styles.chart}>
             <BarChart bars={weekdayBars} height={90} />
           </View>
@@ -338,7 +342,8 @@ export default function InsightsScreen() {
       {/* ── Busy hours ── */}
       <Card>
         <Text style={styles.cardTitle}>{t("report.busyHours")}</Text>
-        {busiestRange(hourBars) !== null ? (
+        {/* The busiest time needs the same 3 bars as its chart */}
+        {filledBars(hourBars) >= 3 && busiestRange(hourBars) !== null ? (
           <Text style={styles.chartLine}>{t("report.busiestLine", { range: busiestRange(hourBars) ?? "" })}</Text>
         ) : null}
         <Text style={styles.hint}>
