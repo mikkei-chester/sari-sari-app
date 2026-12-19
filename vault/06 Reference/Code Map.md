@@ -32,6 +32,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `src/streak.ts`: the selling streak and its milestones; `src/streakBadges.ts`: milestone → Sarry picture
 - `src/stockMoves.ts`: Home's undo / restock tell that product's card (for its +1 / +N)
 - `src/tomorrowTip.ts`: the one "For tomorrow" tip on the Day closed shutter
+- `src/nameIdeas.ts` + `src/components/NameIdeas.tsx`: name suggestions in Add Product
 - `src/busyHours.ts`, `src/search.ts`, `src/dates.ts`, `src/essentials.ts`: busy-hour bars, product search, date helpers, common product names
 - `src/lock.ts`: PIN, recovery code, app lock, fingerprint, Counter Mode setting
 - `src/pendingSave.ts`, `src/openBasket.ts`: saves that run after leaving a form; an unfinished basket comes back
@@ -173,6 +174,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 | `src/busyHours.ts` | `busyHourBars(perHour)`, `busiestRange(bars)`: the 2-hour blocks for the Report and Insights. `BarChart`: tap a bar for its number |
 | `src/streak.ts` + `src/streakBadges.ts` + `src/app/streak.tsx` | `getStreak`, `getStreakDetails`, `nextMilestone`, `getMissedDaysToAsk`; `/streak` page; `STREAK_BADGE_IMAGES` (5 pictures in assets/streak-badges/*.webp), `isGoldBadge`; milestones are 3, 7, 30, 100, 365. closed.ts: `setDayClosed`, `rememberClosedDays` The 7 day pills shrink to fit at Extra large (2026-12-19) |
 | Home list | `HOME_PRODUCT_LIMIT` (12) + See all → `/catalogue?chip=`; search finds all. `src/svgCache.ts`: `parsedSvg` keeps icons worked out |
+| `src/nameIdeas.ts` + `src/components/NameIdeas.tsx` (2026-12-20) | `allIdeas(products)` = own items without their size + `ESSENTIALS`, no doubles; `findIdeas(ideas, typed)` = at most 4, every typed word must start a word of the name; `simple(text)` = no capitals, accents or marks. `<NameIdeas name onPick />` draws the buttons and the "You already have an item with this name" note. ProductForm (page 2 of Add only): `pickIdea`, `changeName`, `pickedIdeaRef` |
 | `src/search.ts` | `productMatches(product, searchText)`: name or any of `otherNames` contains the text (Home search, Catalogue, ProductPicker) |
 | `src/components/PaymentQr.tsx` | `<PaymentQr wallet amount size emptyText />`: my QR with the amount inside (qrph `withAmount` + react-native-qrcode-svg), else the QR picture. In `ReceiptModal` and the customer screen's big QR |
 | `src/qrph.ts` | QR Ph text (GCash / Maya): `readQrPh(text)` → `QrPhResult` (union: ok + pieces, or reason; checksum must match), `withAmount(text, amount)` → new text with piece 54 + `01`=`12` + new CRC-16 checksum, or null |

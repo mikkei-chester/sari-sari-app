@@ -12,6 +12,7 @@ import Button from "@/components/Button";
 import QuickModal from "@/components/QuickModal";
 import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
+import NameIdeas from "@/components/NameIdeas";
 import SnapPhotosCard from "@/components/SnapPhotosCard";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Chevron from "@/components/Chevron";
@@ -30,6 +31,7 @@ import {
 } from "@/db";
 import { scanOk } from "@/feedback";
 import { isStoreCode } from "@/labels";
+import type { NameIdea } from "@/nameIdeas";
 import { PACK_NAMES, packWord } from "@/packs";
 import { copyPhotoFile, deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
@@ -236,6 +238,38 @@ export default function ProductForm(props: ProductFormProps) {
   const [barcodeLocked, setBarcodeLocked] = useState(firstBarcode !== "");
   // On = count the pieces (most products). Off = loose items like ice.
   const [trackStock, setTrackStock] = useState(props.initial ? props.initial.trackStock : props.startLoose !== true);
+  // The last name suggestion tapped (null = none): what it filled in can be
+  // swapped or taken back, but a category the owner picked is never touched
+  const pickedIdeaRef = useRef<NameIdea | null>(null);
+
+  // Tapped a suggestion: fill in the name (+ a space, ready for the flavor or
+  // size), the category, and whether the stock is counted
+  function pickIdea(idea: NameIdea) {
+    setName(idea.name + " ");
+    const picked = pickedIdeaRef.current;
+    if (category === "" || (picked !== null && category === picked.category)) {
+      pickedIdeaRef.current = idea;
+      setCategory(idea.category);
+      setTrackStock(!idea.loose);
+      setLooseNote(idea.loose);
+    }
+  }
+
+  // The name box was emptied: it'll be another item, so take back what the
+  // suggestion filled in
+  function changeName(text: string) {
+    setName(text);
+    const picked = pickedIdeaRef.current;
+    if (text === "" && picked !== null) {
+      pickedIdeaRef.current = null;
+      if (category === picked.category) {
+        setCategory("");
+        setTrackStock(true);
+        setLooseNote(false);
+      }
+    }
+  }
+
   // The photo's file name (null = no photo)
   const [photo, setPhoto] = useState<string | null>(props.initial ? props.initial.photo : null);
 
@@ -904,12 +938,13 @@ export default function ProductForm(props: ProductFormProps) {
                 placeholder={t("form.namePlaceholder")}
                 placeholderTextColor={colors.textMuted}
                 value={name}
-                onChangeText={setName}
+                onChangeText={changeName}
                 autoFocus={name === ""}
                 accessibilityLabel={t("form.name")}
               />
             </Shake>
             {badLine("name")}
+            <NameIdeas name={name} onPick={pickIdea} />
             <Text style={[styles.label, styles.labelGap]}>{t("form.otherNames")}</Text>
             <TextInput
               style={styles.input}

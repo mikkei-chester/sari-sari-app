@@ -1,5 +1,5 @@
 ---
-status: todo
+status: doing
 version: later
 ---
 # Faster item names
@@ -10,9 +10,9 @@ Sarry fills in or suggests an item's name when you add it, so you mostly type on
 ## Why the store needs it
 Typing names is the part of adding items that takes the most time (Mikkei, 2026-12-20). Today a scan fills in only the barcode number.
 
-## Ideas, in Claude's suggested order (nothing built or picked yet)
+## Ideas, in Claude's suggested order
 1. **Name from the barcode.** A product list inside the app, so it works offline. Source to try: Open Food Facts (free, made by volunteers).
-2. **Suggestions while typing.** From the store's own items and the Essentials list (`src/essentials.ts`), shown as buttons.
+2. ✓ Built 2026-12-20 ([[Name suggestions - own items first, offline]]). **Suggestions while typing.** From the store's own items and the Essentials list (`src/essentials.ts`), shown as buttons.
 3. **Copy a similar item.** "Add another flavor" on a product: name, category and prices are copied, only the flavor changes.
 4. **Read the words on the pack** (Google ML Kit). Words become buttons to tap; never saved by itself.
 5. **Name later.** Photo and price now, names when the store is quiet (like [[Price later for products]]).
@@ -33,8 +33,11 @@ Typing names is the part of adding items that takes the most time (Mikkei, 2026-
 - Later uses: expiry dates, telling lookalikes apart for Snap, supplier receipts ([[Shopping List]]).
 
 ## First step
-Check about 20 real barcodes from the store against Open Food Facts. Many found → build 1. Few found → start with 2 and 3.
+Check about 20 real barcodes from the store against Open Food Facts. Many found → build 1. Few found → skip it.
+Mikkei can't send barcodes now (2026-12-20), so suggestions came first and copying a similar item is next. Idea: once the real items are in Sarry, count inside the app how many are on the list.
 
 ## Done when
 - [ ] Barcode check done
-- [ ] Mikkei picks what to build
+- [x] Name suggestions built and tested on Sarry Dev
+- [ ] Copy a similar item
+- [ ] Mikkei has used the suggestions with real items

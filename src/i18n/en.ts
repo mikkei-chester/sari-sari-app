@@ -146,6 +146,8 @@ export const en = {
     removePhoto: "Remove photo",
     name: "Product name",
     namePlaceholder: "e.g. Piattos Cheese 40g",
+    useName: "Use the name {{name}}",
+    sameName: "You already have an item with this name. Add the flavor or size?",
     barcode: "Barcode",
     barcodeOptional: "Barcode (optional)",
     barcodePlaceholder: "Scan or type",
