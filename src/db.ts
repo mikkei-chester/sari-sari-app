@@ -2831,6 +2831,8 @@ export type MethodTotals = Record<PaymentMethod, number>;
 // The totals on top of Transactions. Added up by the database over the WHOLE
 // period: the list itself stops at 500 rows, so adding up the rows gave a
 // total that was too low in a busy month. Voided sales are not counted.
+// Sales put on utang are left out too: no money came in yet. Their payments
+// count on the day they are paid.
 export async function getTransactionTotals(
   db: SQLiteDatabase,
   days: number
@@ -2840,6 +2842,8 @@ export async function getTransactionTotals(
     `SELECT 'sale' AS kind, method, SUM(quantity * price_each) AS total
      FROM sales
      WHERE sold_at >= ?
+       AND NOT EXISTS (SELECT 1 FROM receipts
+                       WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL)
      GROUP BY method
      UNION ALL
      SELECT 'payment', method, SUM(amount)

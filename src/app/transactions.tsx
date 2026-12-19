@@ -318,6 +318,11 @@ export default function TransactionsScreen() {
                       <Text style={[styles.pill, { color: colors.textSoft, backgroundColor: colors.greyBg }]}>
                         {t("transactions.voided")}
                       </Text>
+                    ) : item.onUtang ? (
+                      // No money came in yet, so not "Cash" (and not in the totals)
+                      <Text style={[styles.pill, { color: colors.purple, backgroundColor: colors.purpleBg }]}>
+                        {t("transactions.utang")}
+                      </Text>
                     ) : (
                       <Text style={[styles.pill, { color: style.color, backgroundColor: style.background }]}>
                         {style.label}
