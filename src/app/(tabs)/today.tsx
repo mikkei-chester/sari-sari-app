@@ -147,6 +147,8 @@ export default function TodayScreen() {
   // Counts the loads. Only the newest one may fill the screen: a slow
   // "30 days" load must not land on top of "Today" after a quick switch.
   const loadNumber = useRef(0);
+  // True while Close the day is saving: a double tap saves only one close
+  const savingCloseRef = useRef(false);
 
   async function loadReport() {
     const started = Date.now(); // load time → the Expo terminal
@@ -315,8 +317,8 @@ export default function TodayScreen() {
   }
 
   async function handleSaveClose() {
-    if (totals === null) {
-      return;
+    if (totals === null || savingCloseRef.current) {
+      return; // not loaded yet, or the first tap is still saving
     }
     const startingChange = startText.trim() === "" ? 0 : parsePeso(startText);
     const counted = parsePeso(drawerText);
@@ -329,6 +331,7 @@ export default function TodayScreen() {
       return;
     }
 
+    savingCloseRef.current = true;
     try {
       const difference = await saveDrawerCount(db, closeCash, startingChange, counted);
       setCloseOpen(false);
@@ -355,6 +358,7 @@ export default function TodayScreen() {
     } catch (error) {
       sarryAlert(t("common.couldntSave"), String(error));
     }
+    savingCloseRef.current = false;
   }
 
   // The day's popup is gone and the Close the day row is in view again
