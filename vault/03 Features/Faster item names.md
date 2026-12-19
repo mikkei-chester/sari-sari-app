@@ -12,7 +12,7 @@ Typing names is the part of adding items that takes the most time (Mikkei, 2026-
 
 ## Ideas, in Claude's suggested order
 1. **Name from the barcode.** A product list inside the app, so it works offline. Source to try: Open Food Facts (free, made by volunteers).
-2. ✓ Built 2026-12-20 ([[Name suggestions - own items first, offline]]). **Suggestions while typing.** From the store's own items and the Essentials list (`src/essentials.ts`), shown as buttons.
+2. ✓ Built 2026-12-20 ([[Name suggestions - own items first, offline]]). **Suggestions while typing.** From the store's own items and the Essentials list (`src/essentials.ts`), shown as buttons. Same day: 428 more common names, written from memory and not checked against packs (`MORE_NAMES`, suggestions only, not on the Essentials screen).
 3. ✓ Built 2026-12-20. **Copy a similar item.** "Add another flavor or size" on a product's page (under Similar items). Copied: name, category, prices, pack, alert level, count the stock or not. Not copied: barcode, photos, stock, other names.
 4. **Read the words on the pack** (Google ML Kit). Words become buttons to tap; never saved by itself.
 5. **Name later.** Photo and price now, names when the store is quiet (like [[Price later for products]]).
@@ -32,6 +32,12 @@ Typing names is the part of adding items that takes the most time (Mikkei, 2026-
 - About 4 MB per phone type when it's inside the app, and it works offline. The small version needs Google Play services. https://developers.google.com/ml-kit/vision/text-recognition/android
 - New library + new Sarry Dev build. Not tested on real packs.
 - Later uses: expiry dates, telling lookalikes apart for Snap, supplier receipts ([[Shopping List]]).
+
+## Mikkei's idea (2026-12-20): use the internet when there is some
+- With internet: look up only the scanned barcode at Open Food Facts and fill in the name for the owner to fix. Without internet: the suggestions, like now. Adding never waits for it.
+- Then the 1.6 GB download isn't needed.
+- Needs: an on/off switch, credit in the app, a change to [[Privacy policy and Data safety]] (the barcode number leaves the phone).
+- NOT built. Waiting for Mikkei's yes.
 
 ## First step
 Check about 20 real barcodes from the store against Open Food Facts. Many found → build 1. Few found → skip it.

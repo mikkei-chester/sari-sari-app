@@ -1,8 +1,9 @@
 // Name suggestions for Add Product: type "pia" → "Piattos". They come from the
-// store's own items and the Essentials list, so it all works offline.
+// store's own items and a list of common Filipino store products, so it all
+// works offline.
 // Plain functions, no screen. Drawn by src/components/NameIdeas.tsx.
 import type { Product } from "@/db";
-import { ESSENTIALS } from "@/essentials";
+import { ESSENTIALS, MORE_NAMES } from "@/essentials";
 
 export type NameIdea = {
   name: string;
@@ -37,7 +38,7 @@ export function allIdeas(products: Product[]): NameIdea[] {
     category: product.category ?? "",
     loose: !product.trackStock,
   }));
-  const ready = ESSENTIALS.map((item) => ({
+  const ready = [...ESSENTIALS, ...MORE_NAMES].map((item) => ({
     name: item.name,
     category: item.category,
     loose: item.loose === true,

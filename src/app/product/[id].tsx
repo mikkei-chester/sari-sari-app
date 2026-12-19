@@ -496,7 +496,7 @@ export default function ProductDetailScreen() {
     lastCountText = `${lastCount.countedAt.slice(0, 16)} · ${diffText}`;
   }
 
-  // The one line under the price: "24 in stock · Drinks"
+  // The pill under the price: "24 in stock"
   let stockText = t("product.inStock", { count: product.stock });
   if (!product.trackStock) {
     stockText = t("product.loose");
@@ -505,23 +505,20 @@ export default function ProductDetailScreen() {
   } else if (isLow) {
     stockText = t("product.leftLow", { count: product.stock });
   }
-  // Expiry line: "Next to expire: Fri, Dec 20 · 8 from that batch"
+  // Expiry: expired or within 7 days = a line at the top. Later than that =
+  // a row in Details.
   let expiryText: string | null = null;
-  let expiryColor = colors.textSoft;
+  let expiryColor = colors.red;
   if (nextExpiry !== null) {
     const words = { date: promiseDateLabel(nextExpiry.date), count: nextExpiry.left };
     const status = expiryStatus(nextExpiry.date);
     if (status === "expired") {
       expiryText = t("expiry.expired", words);
-      expiryColor = colors.red;
     } else if (status === "soon") {
       expiryText = t("expiry.soon", words);
       expiryColor = colors.orange;
-    } else {
-      expiryText = t("expiry.next", words);
     }
   }
-  const stockLine = product.category !== null ? `${stockText} · ${product.category}` : stockText;
 
   // Bought by the pack: "3 packs + 4 pcs" under Restock
   const packText = packBreakdown(product.stock, product.packName, product.packSize);
@@ -530,8 +527,8 @@ export default function ProductDetailScreen() {
   if (product.packName !== null && product.packSize !== null && product.packPrice !== null) {
     pack = { name: product.packName, size: product.packSize, price: product.packPrice };
   }
-  // "Snap knows it ✓" / "Snap: 1 of 3 right picks" (under the price and on the
-  // tile). In words: dots are only for Train Snap, where they count sides
+  // "Snap knows it ✓" / "Snap: 1 of 3 right picks" (on the Snap photos
+  // row). In words: dots are only for Train Snap, where they count sides
   let snapText: string | null = null;
   if (snapStatus !== null) {
     snapText =
@@ -540,8 +537,47 @@ export default function ProductDetailScreen() {
         : t("snap.learningShort", { count: snapStatus.picks, needed: EARN_PICKS });
   }
 
-  // Under Edit: the barcode, so it's still easy to find
-  const detailsText = product.barcode !== null ? t("product.barcodeLine", { code: product.barcode }) : undefined;
+  // Details: what you look up once in a while, one row each, in words big
+  // enough to read (design A, 2026-12-20: these were small lines at the top)
+  const openEdit = () => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }));
+  const details: DetailRowProps[] = [];
+  if (product.category !== null) {
+    details.push({ label: t("form.category"), value: product.category });
+  }
+  // Puhunan, tubo and price changes: not in Simple mode
+  if (!simpleMode) {
+    if (product.cost === null) {
+      details.push({ label: t("product.puhunan"), value: t("product.addIt"), onPress: openEdit });
+    } else {
+      details.push({ label: t("product.puhunan"), value: formatPeso(product.cost) });
+      if (losesMoney) {
+        details.push({ label: t("product.loseEach"), value: formatPeso(product.cost - product.price), red: true });
+      } else if (product.price > 0) {
+        details.push({ label: t("product.statTubo"), value: formatPeso(product.price - product.cost) });
+      }
+    }
+    if (priceChanges.length > 0) {
+      details.push({ label: t("product.priceChangesTitle"), value: t("product.see"), onPress: () => setChangesOpen(true) });
+    }
+  }
+  if (nextExpiry !== null && expiryStatus(nextExpiry.date) === "later") {
+    details.push({
+      label: t("product.nextExpiry"),
+      value: t("product.nextExpiryValue", { date: promiseDateLabel(nextExpiry.date), count: nextExpiry.left }),
+    });
+  }
+  if (product.barcode !== null) {
+    details.push({ label: t("form.barcode"), value: product.barcode });
+  }
+  if (snapStatus !== null) {
+    details.push({
+      label: t("product.snapLabel"),
+      value:
+        snapStatus.picks >= EARN_PICKS
+          ? t("product.snapKnows")
+          : t("product.snapLearning", { count: snapStatus.picks, needed: EARN_PICKS }),
+    });
+  }
 
   // What you can do with it, in two groups (Mikkei's pick A, 2026-12-13):
   // "Stock" = the daily actions first, "Scan & label" = one-time setup, quieter.
@@ -632,12 +668,12 @@ export default function ProductDetailScreen() {
         {/* The ☆ at the top right: tap to put the product in "Quick sell" on Home */}
         <Stack.Screen
           options={{
-            title: product.name,
+            title: "", // the name is right below, beside the photo
             // Edit (needs the owner PIN if one is set) and the star (Quick sell)
             headerRight: () => (
               <View style={styles.headerButtons}>
                 <Pressable
-                  onPress={() => askPin(() => router.push({ pathname: "/edit/[id]", params: { id: product.id } }))}
+                  onPress={openEdit}
                   hitSlop={10}
                   accessibilityRole="button"
                   accessibilityLabel={t("product.edit")}
@@ -657,54 +693,34 @@ export default function ProductDetailScreen() {
           }}
         />
 
-        {/* ── Top: photo, name, ONE big price, one stock line ──
-            (Calmer since 2026-11-02: one big number, then one list of rows.
-            The less-used parts open in a sheet from their row.) */}
+        {/* ── Top: the photo, and beside it the name, the price and the stock.
+            Nothing else: the rest is in Details (design A, 2026-12-20). ── */}
         <View style={styles.top}>
           {product.photo !== null ? (
             <Image source={{ uri: photoUri(product.photo) }} style={styles.photo} fadeDuration={0} />
           ) : (
-            <View style={styles.photoEmpty}>
+            <View style={[styles.photo, styles.photoEmpty]}>
               <SarryIcon name={categoryIcon(product.category)} size={60} />
             </View>
           )}
-          <Text style={styles.name}>{product.name}</Text>
-          {product.price > 0 ? (
-            <Money value={product.price} size={40} color={colors.text} smallCents />
-          ) : (
-            // No price yet ("Price later"): tap to set it
-            <Pressable onPress={handleSetPrice} hitSlop={8} accessibilityRole="button">
-              <Text style={styles.setPrice}>{t("priceAsk.setPrice")}</Text>
-            </Pressable>
-          )}
-          <Text style={[styles.stockLine, isLow || isSoldOut ? styles.stockLineLow : null]}>{stockLine}</Text>
-          {/* Expiry: the batch that goes bad first (red = expired, orange = within 7 days) */}
-          {expiryText !== null ? <Text style={[styles.expiryLine, { color: expiryColor }]}>{expiryText}</Text> : null}
-          {/* Puhunan and tubo: information, not a button (hidden in Simple mode) */}
-          {simpleMode ? null : (
-            <Text style={[styles.infoLine, losesMoney ? { color: colors.red } : null]}>
-              {losesMoney && product.cost !== null
-                ? t("product.costLoss", { cost: formatPeso(product.cost), loss: formatPeso(product.cost - product.price) })
-                : product.cost !== null && product.price > 0
-                ? t("product.costTubo", { cost: formatPeso(product.cost), tubo: formatPeso(product.price - product.cost) })
-                : product.cost !== null
-                  ? t("priceAsk.puhunan", { amount: formatPeso(product.cost) })
-                  : t("product.noCost")}
-            </Text>
-          )}
-          {/* Price changes: only when there is at least one (hidden in Simple mode, like puhunan) */}
-          {!simpleMode && priceChanges.length > 0 ? (
-            <Pressable onPress={() => setChangesOpen(true)} hitSlop={8} accessibilityRole="button">
-              <Text style={styles.changesLink}>{t("product.priceChanges")}</Text>
-            </Pressable>
-          ) : null}
-          {detailsText !== undefined ? <Text style={styles.infoLine}>{detailsText}</Text> : null}
-          {snapText !== null ? (
-            <Text style={[styles.infoLine, snapStatus !== null && snapStatus.picks >= EARN_PICKS ? { color: colors.green } : null]}>
-              {snapText}
-            </Text>
-          ) : null}
+          <View style={styles.topWords}>
+            <Text style={styles.name} accessibilityRole="header">{product.name}</Text>
+            {product.price > 0 ? (
+              <Money value={product.price} size={34} color={colors.text} smallCents fit />
+            ) : (
+              // No price yet ("Price later"): tap to set it
+              <Pressable onPress={handleSetPrice} hitSlop={8} accessibilityRole="button">
+                <Text style={styles.setPrice}>{t("priceAsk.setPrice")}</Text>
+              </Pressable>
+            )}
+            {/* Red tint = low or none left. The words say it too. */}
+            <View style={[styles.stockPill, isLow || isSoldOut ? styles.stockPillLow : null]}>
+              <Text style={styles.stockText}>{stockText}</Text>
+            </View>
+          </View>
         </View>
+        {/* Only when a batch is expired or expires within 7 days */}
+        {expiryText !== null ? <Text style={[styles.expiryLine, { color: expiryColor }]}>{expiryText}</Text> : null}
 
         {/* ── Sell ── */}
         <Card>
@@ -761,6 +777,7 @@ export default function ProductDetailScreen() {
 
         {/* ── What you can do with it: two calm cards of rows ── */}
         <ActionGroup title={t("product.groupStock")} actions={stockActions} />
+        <DetailsCard rows={details} />
         <ActionGroup title={t("product.groupSetup")} actions={setupActions} quiet />
         <ActionGroup title={t("product.groupSimilar")} actions={similarActions} quiet />
 
@@ -956,6 +973,51 @@ function ActionRow(props: ActionRowProps & { first: boolean; quiet: boolean }) {
   );
 }
 
+// One line of Details: what it is on the left, its value on the right.
+// With onPress the value is a green link ("Add it ›").
+type DetailRowProps = {
+  label: string;
+  value: string;
+  red?: boolean;
+  onPress?: () => void;
+};
+
+function DetailsCard(props: { rows: DetailRowProps[] }) {
+  const styles = useStyles(makeStyles);
+  const { t } = useTranslation();
+  if (props.rows.length === 0) {
+    return null;
+  }
+  return (
+    <View>
+      <Text style={styles.groupLabel}>{t("product.groupDetails")}</Text>
+      <View style={styles.groupCard}>
+        {props.rows.map((row, index) => (
+          <Pressable
+            key={row.label}
+            style={[styles.detailRow, index === 0 ? null : styles.actionRowLine]}
+            onPress={row.onPress}
+            disabled={row.onPress === undefined}
+            accessibilityRole={row.onPress !== undefined ? "button" : "text"}
+            accessibilityLabel={row.label + ", " + row.value}
+          >
+            <Text style={styles.detailLabel}>{row.label}</Text>
+            <Text
+              style={[
+                styles.detailValue,
+                row.onPress !== undefined ? styles.detailLink : null,
+                row.red ? styles.detailRed : null,
+              ]}
+            >
+              {row.value}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     screen: {
@@ -969,20 +1031,33 @@ function makeStyles({ colors, font }: Theme) {
     pressed: {
       opacity: 0.7,
     },
-    // The top: no card around it, so the big price is what the eye meets
+    // The top: no card around it. The photo left, the words beside it.
     top: {
+      flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      paddingTop: 4,
+      gap: 16,
       paddingBottom: 4,
     },
-    stockLine: {
+    topWords: {
+      flex: 1, // the rest of the width, so a long name wraps
+      alignItems: "flex-start",
+      gap: 4,
+    },
+    stockPill: {
+      marginTop: 2,
+      paddingHorizontal: 14,
+      paddingVertical: 6,
+      borderRadius: 999,
+      backgroundColor: colors.greenBg,
+    },
+    stockPillLow: {
+      backgroundColor: colors.redBg,
+    },
+    // Normal text color on the tint: green or red words would be too faint
+    stockText: {
       fontSize: font(15),
       fontFamily: fonts.label,
-      color: colors.textSoft,
-    },
-    stockLineLow: {
-      color: colors.red,
+      color: colors.text,
     },
     pullNote: {
       marginTop: 8,
@@ -991,17 +1066,8 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.textMuted,
     },
     expiryLine: {
-      fontSize: font(13),
+      fontSize: font(15),
       fontFamily: fonts.label,
-      color: colors.textSoft,
-      textAlign: "center",
-    },
-    changesLink: {
-      marginTop: 4,
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: colors.green,
-      textAlign: "center",
     },
     nudgeBody: {
       gap: 10,
@@ -1023,12 +1089,31 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.text,
     },
-    infoLine: {
-      marginTop: 2,
-      fontSize: font(13),
+    detailRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 16,
+      minHeight: 48,
+      paddingVertical: 8,
+    },
+    detailLabel: {
+      fontSize: font(15),
       fontFamily: fonts.body,
-      color: colors.textMuted,
-      textAlign: "center",
+      color: colors.textSoft,
+    },
+    detailValue: {
+      flexShrink: 1, // a long value wraps instead of pushing the label out
+      fontSize: font(15),
+      fontFamily: fonts.label,
+      color: colors.text,
+      textAlign: "right",
+    },
+    detailLink: {
+      color: colors.green,
+    },
+    detailRed: {
+      color: colors.red,
     },
     headerButtons: {
       flexDirection: "row",
@@ -1102,32 +1187,25 @@ function makeStyles({ colors, font }: Theme) {
       marginTop: 12,
     },
     photo: {
-      width: 160,
-      height: 160,
+      width: 120,
+      height: 120,
       borderRadius: radius.large,
-      marginBottom: 4,
     },
     photoEmpty: {
-      width: 104,
-      height: 104,
-      borderRadius: 28,
       backgroundColor: colors.greenBg,
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 4,
     },
     setPrice: {
       fontSize: font(24),
       fontFamily: fonts.title,
       color: colors.green,
-      textAlign: "center",
       marginVertical: 6,
     },
     name: {
-      fontSize: font(20),
+      fontSize: font(19),
       fontFamily: fonts.title,
       color: colors.text,
-      textAlign: "center",
     },
     quantityRow: {
       flexDirection: "row",

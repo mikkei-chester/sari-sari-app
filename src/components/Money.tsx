@@ -24,6 +24,7 @@ type MoneyProps = {
   rememberAs?: string;
   hidden?: boolean; // show "₱ ••••" instead (the 👁 hide-money setting)
   smallCents?: boolean; // ".50" smaller and lighter, like "₱1,250.50" in the Stitch design
+  fit?: boolean; // one line only: a long amount gets smaller instead of breaking in two
   style?: StyleProp<TextStyle>;
 };
 
@@ -93,6 +94,8 @@ export default function Money(props: MoneyProps) {
         { fontVariant: ["tabular-nums"] },
         props.style,
       ]}
+      numberOfLines={props.fit ? 1 : undefined}
+      adjustsFontSizeToFit={props.fit}
       // A screen reader reads the real amount, not the rolling one
       accessibilityLabel={props.hidden ? "Amount hidden" : formatPeso(props.value)}
     >
