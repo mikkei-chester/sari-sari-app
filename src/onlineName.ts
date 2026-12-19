@@ -1,3 +1,5 @@
+import Constants from "expo-constants";
+
 import { isStoreCode } from "@/labels";
 
 // Looks up a scanned barcode's name on the internet (Add Product), only when
@@ -44,9 +46,10 @@ export async function lookUpName(barcode: string): Promise<OnlineAnswer> {
     const address =
       `https://world.openfoodfacts.org/api/v2/product/${code}.json` +
       "?product_type=all&fields=product_name,product_name_en,brands,quantity";
-    // They ask every app to say what it is
+    // They ask every app to say what it is: "Sarry/1.9.0 (Android)"
+    const version = Constants.expoConfig?.version ?? "?";
     const response = await fetch(address, {
-      headers: { "User-Agent": "StoreInventoryApp/1.0 (Android)" },
+      headers: { "User-Agent": `Sarry/${version} (Android)` },
       signal: stopper.signal,
     });
     // 404 = "we don't have it". Anything else that isn't OK = their problem

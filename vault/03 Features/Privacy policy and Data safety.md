@@ -17,7 +17,7 @@ The website has a privacy page. It says "Nothing" under "What Sarry sends": true
 **Privacy page, "What Sarry sends":**
 > Nothing about your store. Sarry has no account, no server and no ads, and it doesn't collect analytics. It works without internet.
 >
-> If you turn on "Find names online", Sarry sends the barcode number of a new item you scan to Open Food Facts (openfoodfacts.org), a free product list, to find its name. Like any website, they can see your internet address. It's off until you turn it on, and you can turn it off in Settings → Scanning.
+> If you turn on "Find names online", Sarry sends the barcode number of a new item you scan and the app's name and version to Open Food Facts (openfoodfacts.org), a free product list, to find its name. Like any website, they can see your internet address. It's off until you turn it on, and you can turn it off in Settings → Scanning.
 
 Also there: "everything stays on your phone" → "your store's data stays on your phone", and a new date.
 
