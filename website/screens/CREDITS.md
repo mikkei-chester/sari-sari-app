@@ -4,7 +4,7 @@ Used in the phone screenshots here and in the try-it demo (`website/images/produ
 
 The phone screenshots in this folder are real Sarry screens. To keep the store owner's own photos and numbers private, the product photos were replaced with these free photos from Wikimedia Commons (resized and cropped), and the money amounts and names are made up.
 
-The 1.9.0 screens (home, home-products, low-stock, shopping-list, utang, sales-report, services) are drawn from the app's own layout with sample data only, by `scripts/render-website-screens/` (`node scripts/render-website-screens/render.mjs`). The `close-*` pictures are parts of those screens, so the same photos are in `close-sell.webp` (all six) and `close-list.webp` (egg and sugar). The other screens are cleaned real screenshots from earlier versions.
+The 1.9.0 screens (home, home-products, low-stock, shopping-list, utang, utang-person, sales-report, services) are drawn from the app's own layout with sample data only, by `scripts/render-website-screens/` (`node scripts/render-website-screens/render.mjs`). The `close-*` pictures are parts of those screens, so the same photos are in `close-sell.webp` (all six) and `close-list.webp` (egg and sugar). The other screens are cleaned real screenshots from earlier versions.
 
 | Photo | Used in | Author | License | Source |
 |---|---|---|---|---|

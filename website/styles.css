@@ -728,18 +728,6 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.notebook .overdue {
-  white-space: nowrap;
-  margin-left: 6px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #fdebeb;
-  color: #b42424;
-  font-style: normal;
-  font-size: 12px;
-  font-weight: 700;
-}
-
 /* Paid: the name gets a pen line through it, the amount turns green */
 .notebook button > span {
   position: relative;

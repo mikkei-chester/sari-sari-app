@@ -25,7 +25,7 @@ try {
   playwright = require(path.join(globalRoot, "@playwright/cli/node_modules/playwright"));
 }
 
-const screens = ["home", "home-products", "low-stock", "shopping-list", "utang", "sales-report", "services"];
+const screens = ["home", "home-products", "low-stock", "shopping-list", "utang", "utang-person", "sales-report", "services"];
 const page_url = pathToFileURL(path.join(here, "screens.html")).href;
 
 const browser = await playwright.chromium.launch({ channel: process.env.PW_CHANNEL || "msedge" });
