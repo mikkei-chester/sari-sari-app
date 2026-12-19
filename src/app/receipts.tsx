@@ -18,6 +18,7 @@ import {
   getReceiptLines,
   getCustomerBalance,
   getReceipts,
+  getReceiptsSummary,
   getVoidedReceiptLines,
   getVoidedReceipts,
   PAYMENT_METHODS,
@@ -48,6 +49,13 @@ function methodLabel(method: PaymentMethod): string {
   return found !== undefined ? found.label : method;
 }
 
+// What this page remembers: the rows, and the count and total of the whole period
+type ReceiptsPage = {
+  list: Receipt[];
+  count: number;
+  total: number;
+};
+
 // This file is the route "/receipts" (More → Receipts): every customer's
 // basket from Scan to sell and Counter Mode, newest first. Tap one to see
 // what was bought, share it, change how it was paid, or void it.
@@ -62,8 +70,8 @@ export default function ReceiptsScreen() {
   const [days, setDays] = useState(1); // 1 = today, 7, 30
   // The receipts as last seen, so the page never slides in empty (null =
   // first open since the app started, still reading)
-  const memory = useRemembered<Receipt[]>("receipts-" + days);
-  const receipts = memory.data ?? []; // ?? = "if null, use this instead"
+  const memory = useRemembered<ReceiptsPage>("receipts-" + days);
+  const receipts = memory.data?.list ?? []; // ?? = "if null, use this instead"
   const loaded = memory.data !== null;
   // The open receipt (null = sheet closed) and its lines
   const [open, setOpen] = useState<Receipt | null>(null);
@@ -73,11 +81,16 @@ export default function ReceiptsScreen() {
     try {
       // Voided ones stay in the list (crossed out), in their own place:
       // receipt numbers only go up, so sorting by number is sorting by time
-      const [kept, voided] = await Promise.all([getReceipts(db, days), getVoidedReceipts(db, days)]);
-      memory.remember([...kept, ...voided].sort((a, b) => b.id - a.id));
+      const [kept, voided, summary] = await Promise.all([
+        getReceipts(db, days),
+        getVoidedReceipts(db, days),
+        getReceiptsSummary(db, days),
+      ]);
+      const list = [...kept, ...voided].sort((a, b) => b.id - a.id);
+      memory.remember({ list: list, count: summary.count, total: summary.total });
     } catch (error) {
       console.log("Couldn't load receipts:", error);
-      memory.remember([]); // show the screen anyway
+      memory.remember({ list: [], count: 0, total: 0 }); // show the screen anyway
     }
   }
 
@@ -176,13 +189,6 @@ export default function ReceiptsScreen() {
     ]);
   }
 
-  // The total of what's shown. A voided receipt doesn't count.
-  const counted = receipts.filter((receipt) => receipt.voidedAt === null);
-  let shownTotal = 0;
-  for (const receipt of counted) {
-    shownTotal = shownTotal + receipt.total;
-  }
-
   const header = (
     <View>
       <View style={styles.chipRow}>
@@ -200,9 +206,10 @@ export default function ReceiptsScreen() {
           </Pressable>
         ))}
       </View>
-      {receipts.length > 0 ? (
+      {/* The whole period, even if the list is cut. Voided ones don't count. */}
+      {memory.data !== null && receipts.length > 0 ? (
         <Text style={styles.summary}>
-          {t("receipts.summary", { count: counted.length, total: formatPeso(shownTotal) })}
+          {t("receipts.summary", { count: memory.data.count, total: formatPeso(memory.data.total) })}
         </Text>
       ) : null}
     </View>

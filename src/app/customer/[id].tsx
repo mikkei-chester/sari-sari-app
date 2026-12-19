@@ -594,6 +594,14 @@ export default function CustomerScreen() {
     }
   }
 
+  // My QR, big. It shows payMethod's wallet and the Bayad amount, so both are
+  // set first (the small QR and the Show big button both come here)
+  function showBigQr() {
+    setPayMethod(onlineWallet);
+    setPaymentText(onlineAmount.toFixed(2));
+    setQrFile(onlineQrFile);
+  }
+
   // They paid: open Bayad already filled in (wallet + amount); they only
   // type the reference number from their receipt
   function recordOnline() {
@@ -1126,7 +1134,7 @@ export default function CustomerScreen() {
             </View>
             <View style={styles.onlineRow}>
               {onlineQrFile !== null ? (
-                <Pressable onPress={() => setQrFile(onlineQrFile)} accessibilityRole="button" accessibilityLabel={t("customer.showBig")}>
+                <Pressable onPress={showBigQr} accessibilityRole="button" accessibilityLabel={t("customer.showBig")}>
                   <Image source={{ uri: photoUri(onlineQrFile) }} style={styles.onlineQr} resizeMode="contain" />
                 </Pressable>
               ) : null}
@@ -1145,11 +1153,7 @@ export default function CustomerScreen() {
                   outline
                   size="small"
                   style={styles.gapTop}
-                  onPress={() => {
-                    setPayMethod(onlineWallet);
-                    setPaymentText(onlineAmount.toFixed(2));
-                    setQrFile(onlineQrFile);
-                  }}
+                  onPress={showBigQr}
                 />
               </View>
             </View>

@@ -2204,6 +2204,7 @@ export const en = {
     ref: "Ref {{reference}}",
     deletePayment: "Delete payment",
     howPaid: "How was it paid?",
+    wholeReceipt: "This changes the whole receipt {{number}}.",
     voidTitle: "Void this sale?",
     voidMessage: "{{item}} goes back into stock. The sale stays in the list, crossed out.",
     voided: "Voided",

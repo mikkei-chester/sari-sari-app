@@ -4,7 +4,7 @@ type: audit
 ---
 # Sarry Audit 2026-12-19
 
-> **Fixed later the same day and tested on Sarry Dev:** B1-B5, B20-B23, P1, P2, P13 (B2 only partly: see [[Camera kept scanning behind the receipt]]). See [[2026-12-19]].
+> **Fixed later the same day and tested on Sarry Dev:** B1-B5, B20-B23, P1, P2, P13, and B6-B9 (not tested on the phone yet) (B2 only partly: see [[Camera kept scanning behind the receipt]]). See [[2026-12-19]].
 
 Checked on the phone (Infinix, Sarry Dev over ADB) and by reading code. No code was changed. The [[Sarry Audit 2026-11-02|earlier audit]] is separate.
 Two Claude sessions did this: pass 1 (most screens) and pass 2 (selling, receipt, customer, Edit, Welcome, troubleshooting pages). This is the one merged report.
@@ -56,6 +56,7 @@ Effort: S = about an hour, M = a few hours, L = a day or more.
 | B25 | Scan to sell | After saving utang, the message is cut at "QA Test Customer's utan…" and its pill is wider than the cards ([screen](../../sarry_pics/audit-2026-12-19/38-utang-saved-2.png)) | The confirmation is the part you need to read | Allow two lines, or shorten it | S | med |
 | B26 | GCash receipt, no QR saved | Still says "Scan to pay ₱10.00", and "More → GCash / Maya QR" is plain text ([screen](../../sarry_pics/audit-2026-12-19/43-receipt-gcash2.png)). Pay online has a real button ([screen](../../sarry_pics/audit-2026-12-19/51-cust-Payonline.png)) | Nothing to scan and nothing to tap | Hide the scan line; add the same "Add my QR" button | S | med |
 | B27 | Edit and Customer, Extra large | First digits of the barcode are cut off ([Edit](../../sarry_pics/audit-2026-12-19/72-xl-edit.png)); "Add phone …" and "No credi…" are cut ([Customer](../../sarry_pics/audit-2026-12-19/70-xl-customer.png)) | Cannot check the code or read the row | Give each its own line at large text | S | med |
+| B28 | Transactions | Not checked on the phone (confirmed in code). A sale put on utang counts as Cash, and its payment counts again later | Cash looks higher than what came in | Leave utang sales out of the three totals (ask first) | S | high |
 
 ## Inconsistencies
 

@@ -10,10 +10,14 @@ import SarryIcon from "@/components/SarryIcon";
 import SwipeRow from "@/components/SwipeRow";
 import { usePinGate } from "@/components/PinGate";
 import {
+  changeReceiptMethod,
   deleteHistoryItem,
   getTransactions,
+  getTransactionTotals,
+  MethodTotals,
   PAYMENT_METHODS,
   PaymentMethod,
+  receiptNumber,
   setSalesMethod,
   Transaction,
   undoSale,
@@ -36,6 +40,14 @@ function methodStyles(colors: Colors): Record<PaymentMethod, { label: string; co
   };
 }
 
+// What this page remembers: the rows, and the totals of the whole period
+type TransactionsPage = {
+  list: Transaction[];
+  totals: { sale: MethodTotals; payment: MethodTotals };
+};
+
+const NO_MONEY: MethodTotals = { cash: 0, gcash: 0, maya: 0 };
+
 // This file is the route "/transactions": every sale and utang payment,
 // newest first. Tap one to change how it was paid, or to void / delete it.
 export default function TransactionsScreen() {
@@ -50,16 +62,18 @@ export default function TransactionsScreen() {
   // the app started). With it, the page draws at once instead of sliding in
   // empty and then filling: that swap looked like a redraw.
   const [days, setDays] = useState(1); // 1 = today, 7, 30
-  const memory = useRemembered<Transaction[]>("transactions-" + days);
-  const list = memory.data;
+  const memory = useRemembered<TransactionsPage>("transactions-" + days);
+  const list = memory.data !== null ? memory.data.list : null;
   const [kind, setKind] = useState<KindFilter>("all");
 
   async function load() {
     try {
-      memory.remember(await getTransactions(db, days));
+      // Promise.all = read both at the same time, go on when both are done
+      const [newList, newTotals] = await Promise.all([getTransactions(db, days), getTransactionTotals(db, days)]);
+      memory.remember({ list: newList, totals: newTotals });
     } catch (error) {
       console.log("Couldn't load transactions:", error);
-      memory.remember([]); // show the screen anyway (empty)
+      memory.remember({ list: [], totals: { sale: NO_MONEY, payment: NO_MONEY } }); // show the screen anyway (empty)
     }
   }
 
@@ -113,16 +127,25 @@ export default function TransactionsScreen() {
     }
   }
 
-  // Change how a sale was paid (e.g. it was GCash, not cash)
+  // Change how a sale was paid (e.g. it was GCash, not cash). A sale on a
+  // receipt changes the whole receipt: one basket is paid one way, and the
+  // two pages must not disagree.
   function chooseMethod(item: Transaction) {
+    const receiptId = item.receiptId;
     sarryAlert(
       t("transactions.howPaid"),
-      `${item.quantity} × ${item.title}`,
+      receiptId !== null
+        ? t("transactions.wholeReceipt", { number: receiptNumber(receiptId) })
+        : `${item.quantity} × ${item.title}`,
       PAYMENT_METHODS.map((m) => ({
         text: m.label,
         onPress: async () => {
           try {
-            await setSalesMethod(db, [item.id], m.method);
+            if (receiptId !== null) {
+              await changeReceiptMethod(db, receiptId, m.method);
+            } else {
+              await setSalesMethod(db, [item.id], m.method);
+            }
             await load();
           } catch (error) {
             sarryAlert(t("common.couldntSave"), String(error));
@@ -185,20 +208,20 @@ export default function TransactionsScreen() {
 
   // First time ever and still reading: a plain background for a moment
   // (~0.05 s). Never "No sales yet" before we know there are none.
-  if (list === null) {
+  if (list === null || memory.data === null) {
     return <View style={styles.screen} />;
   }
 
   // The chips: sales only, payments only, or both
   const shown = list.filter((item) => kind === "all" || item.kind === kind);
 
-  // Totals of what's shown, per payment method
-  const totals: Record<PaymentMethod, number> = { cash: 0, gcash: 0, maya: 0 };
-  for (const item of shown) {
-    if (item.voidedAt !== null) {
-      continue; // skip to the next one: a voided sale is not money
-    }
-    totals[item.method] = totals[item.method] + item.amount;
+  // Totals per payment method, for the chosen chip (All = sales + payments)
+  const { sale, payment } = memory.data.totals;
+  const totals: MethodTotals = { cash: 0, gcash: 0, maya: 0 };
+  for (const m of PAYMENT_METHODS) {
+    const fromSales = kind === "payment" ? 0 : sale[m.method];
+    const fromPayments = kind === "sale" ? 0 : payment[m.method];
+    totals[m.method] = fromSales + fromPayments;
   }
 
   return (

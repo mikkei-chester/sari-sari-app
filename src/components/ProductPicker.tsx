@@ -95,6 +95,8 @@ export default function ProductPicker(props: ProductPickerProps) {
   // Restocking: false until an old draft was checked, so the fresh (empty)
   // counts aren't written over it first
   const draftReadyRef = useRef(false);
+  // true = closed with the phone's Back button: the counts are kept
+  const keepDraftRef = useRef(false);
 
   // Each time the popup opens: load the products and start with an empty cart
   useEffect(() => {
@@ -199,11 +201,28 @@ export default function ProductPicker(props: ProductPickerProps) {
 
   // Cancel and Confirm are the owner's own choice: the draft goes
   function cancel() {
+    const keep = keepDraftRef.current;
+    keepDraftRef.current = false;
     // oneProduct never made a draft, so it must not clear Home's draft either
-    if (props.mode === "restock" && !props.oneProduct) {
+    if (props.mode === "restock" && !props.oneProduct && !keep) {
       clearDraft();
     }
     props.onCancel();
+  }
+
+  // The phone's Back button is easy to swipe by mistake, so it closes the list
+  // but keeps the counts. The next restock asks to continue them.
+  function goBack() {
+    keepDraftRef.current = true;
+    const anyCounted = Object.values(quantities).some((count) => count > 0);
+    if (props.mode === "restock" && !props.oneProduct && draftReadyRef.current && anyCounted) {
+      // Save now: the half-second timer may not have saved the last tap yet
+      const draft: RestockDraft = { quantities: quantities, byPack: byPack };
+      setSetting(db, RESTOCK_DRAFT_KEY, JSON.stringify(draft)).catch((error) =>
+        console.log("Couldn't keep the restock draft:", error)
+      );
+    }
+    close();
   }
 
   // Is this product being counted in packs (restock only, and it has a pack)?
@@ -382,7 +401,7 @@ export default function ProductPicker(props: ProductPickerProps) {
   }
 
   return (
-    <Modal visible={popupShown} animationType="none" onRequestClose={close}>
+    <Modal visible={popupShown} animationType="none" onRequestClose={goBack}>
       {/* KeyboardSafe: while searching, the list gets shorter so the
           Confirm button stays above the keyboard (it used to hide behind it) */}
       <KeyboardSafe>

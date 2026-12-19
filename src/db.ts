@@ -2745,6 +2745,7 @@ export type Transaction = {
   reference: string | null; // GCash/Maya reference number (payments only)
   onUtang: boolean; // a sale on a receipt that was put on someone's utang
   voidedAt: string | null; // local time it was voided (null = counts)
+  receiptId: number | null; // the basket the sale was on (null = one-tap sale or a payment)
 };
 
 // Text from the database → a PaymentMethod (anything unknown counts as cash)
@@ -2770,6 +2771,7 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
     reference: string | null;
     on_utang: number;
     voided_at: string | null;
+    receipt_id: number | null;
   }>(
     `SELECT 'sale' AS kind, sales.id, products.name AS title, sales.quantity,
             sales.quantity * sales.price_each AS amount, sales.method,
@@ -2777,7 +2779,7 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
             NULL AS reference,
             (SELECT COUNT(*) FROM receipts
              WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang,
-            NULL AS voided_at
+            NULL AS voided_at, sales.receipt_id AS receipt_id
      FROM sales
      JOIN products ON products.id = sales.product_id
      WHERE sales.sold_at >= ?
@@ -2785,7 +2787,7 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
      SELECT 'payment', utang_payments.id, customers.name, 0,
             utang_payments.amount, utang_payments.method,
             datetime(utang_payments.paid_at, 'localtime'), utang_payments.customer_id,
-            utang_payments.reference, 0, NULL
+            utang_payments.reference, 0, NULL, NULL
      FROM utang_payments
      JOIN customers ON customers.id = utang_payments.customer_id
      WHERE utang_payments.paid_at >= ?
@@ -2794,7 +2796,7 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
             voided_sales.quantity * voided_sales.price_each, voided_sales.method,
             datetime(voided_sales.sold_at, 'localtime'), voided_sales.product_id, NULL,
             voided_sales.customer_name IS NOT NULL,
-            datetime(voided_sales.voided_at, 'localtime')
+            datetime(voided_sales.voided_at, 'localtime'), voided_sales.receipt_id
      FROM voided_sales
      JOIN products ON products.id = voided_sales.product_id
      WHERE voided_sales.sold_at >= ?
@@ -2818,8 +2820,43 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
       reference: row.reference,
       onUtang: row.on_utang > 0,
       voidedAt: row.voided_at,
+      receiptId: row.receipt_id,
     };
   });
+}
+
+// Pesos per payment method
+export type MethodTotals = Record<PaymentMethod, number>;
+
+// The totals on top of Transactions. Added up by the database over the WHOLE
+// period: the list itself stops at 500 rows, so adding up the rows gave a
+// total that was too low in a busy month. Voided sales are not counted.
+export async function getTransactionTotals(
+  db: SQLiteDatabase,
+  days: number
+): Promise<{ sale: MethodTotals; payment: MethodTotals }> {
+  const start = periodStartUtc(days);
+  const rows = await db.getAllAsync<{ kind: string; method: string; total: number }>(
+    `SELECT 'sale' AS kind, method, SUM(quantity * price_each) AS total
+     FROM sales
+     WHERE sold_at >= ?
+     GROUP BY method
+     UNION ALL
+     SELECT 'payment', method, SUM(amount)
+     FROM utang_payments
+     WHERE paid_at >= ?
+     GROUP BY method`,
+    start,
+    start
+  );
+  const sale: MethodTotals = { cash: 0, gcash: 0, maya: 0 };
+  const payment: MethodTotals = { cash: 0, gcash: 0, maya: 0 };
+  for (const row of rows) {
+    const totals = row.kind === "payment" ? payment : sale;
+    const method = toMethod(row.method);
+    totals[method] = Math.round((totals[method] + row.total) * 100) / 100;
+  }
+  return { sale: sale, payment: payment };
 }
 
 // ─── v9: shopping list ────────────────────────────────────────────────
@@ -3520,6 +3557,19 @@ export async function getReceipts(db: SQLiteDatabase, days: number): Promise<Rec
     cashGiven: row.cash_given,
     voidedAt: null,
   }));
+}
+
+// How many receipts in the last `days` days, and their total. Counted by the
+// database over the whole period: the list above stops at 300 receipts.
+export async function getReceiptsSummary(db: SQLiteDatabase, days: number): Promise<{ count: number; total: number }> {
+  const row = await db.getFirstAsync<{ count: number; total: number | null }>(
+    `SELECT COUNT(DISTINCT receipts.id) AS count, SUM(sales.quantity * sales.price_each) AS total
+     FROM receipts
+     JOIN sales ON sales.receipt_id = receipts.id
+     WHERE receipts.created_at >= ?`,
+    periodStartUtc(days)
+  );
+  return { count: row?.count ?? 0, total: Math.round((row?.total ?? 0) * 100) / 100 };
 }
 
 // The voided receipts of the last `days` days, newest first. A basket with

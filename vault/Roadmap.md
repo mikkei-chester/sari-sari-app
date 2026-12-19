@@ -74,7 +74,7 @@ The old long version of this part: [[Roadmap history]].
 
 **2026-12-18: first ADB test of Sarry Dev; two expiry bugs fixed and checked (pulled-out pieces offered again, dates without the year). The store app (1.9.0) needs a new build to get them. Next: new Sarry Dev + store builds.**
 
-**2026-12-19: phone audit of Sarry Dev, report in [[Sarry Audit 2026-12-19]]. Built and tested on Sarry Dev: B1-B5, B20-B23, P2, P13 ([[2026-12-19]]). Still to check by hand: Counter Mode, and a barcode in view behind a receipt (B2). P1 built too: [[Home money card folds to one row]]. Next: Mikkei tries it, then picks from the rest of the report.**
+**2026-12-19: phone audit of Sarry Dev, report in [[Sarry Audit 2026-12-19]]. Built and tested on Sarry Dev: B1-B5, B20-B23, P2, P13 ([[2026-12-19]]). Still to check by hand: Counter Mode, and a barcode in view behind a receipt (B2). P1 built too: [[Home money card folds to one row]]. B6-B9 fixed in code, NOT tested on the phone yet. Next: test B6-B9 on Sarry Dev, then Mikkei picks from the rest of the report (B28 first).**
 
 ## Code map
 Moved to [[Code Map]] (2026-11-05): read its **Index** at the start of a session; open a file's Details row only when the task touches it.
