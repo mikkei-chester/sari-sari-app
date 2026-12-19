@@ -1,0 +1,40 @@
+---
+status: todo
+version: later
+---
+# Faster item names
+
+## What it does (one sentence)
+Sarry fills in or suggests an item's name when you add it, so you mostly type only the price.
+
+## Why the store needs it
+Typing names is the part of adding items that takes the most time (Mikkei, 2026-12-20). Today a scan fills in only the barcode number.
+
+## Ideas, in Claude's suggested order (nothing built or picked yet)
+1. **Name from the barcode.** A product list inside the app, so it works offline. Source to try: Open Food Facts (free, made by volunteers).
+2. **Suggestions while typing.** From the store's own items and the Essentials list (`src/essentials.ts`), shown as buttons.
+3. **Copy a similar item.** "Add another flavor" on a product: name, category and prices are copied, only the flavor changes.
+4. **Read the words on the pack** (Google ML Kit). Words become buttons to tap; never saved by itself.
+5. **Name later.** Photo and price now, names when the store is quiet (like [[Price later for products]]).
+- Works today: the microphone on the phone's keyboard, if it has one.
+
+## What we found (2026-12-20)
+**Open Food Facts**
+- It counts 9,678 products tagged Philippines. Open Beauty Facts (soap, shampoo): 467. Open Products Facts: 90.
+- Looked at 25 products only: all had a name, and they were sari-sari items (Bear Brand, SkyFlakes, Coke Mismo). The site refused a bigger sample.
+- Names are uneven: "lm chicken 55g", "bear brand (w) milk 33g". Some sizes are wrong. So: fill it in, let the owner fix it.
+- No prices.
+- License ODbL: credit "(c) Open Food Facts contributors" in the app and on the store page; a changed list that we publish must be shared under the same license. Not checked: what that means for a list inside the app. https://wiki.openfoodfacts.org/ODBL_License
+- A list inside the app sends nothing out. Asking the website for each scan would need internet and a change to [[Privacy policy and Data safety]].
+
+**Reading text (ML Kit)**
+- About 4 MB per phone type when it's inside the app, and it works offline. The small version needs Google Play services. https://developers.google.com/ml-kit/vision/text-recognition/android
+- New library + new Sarry Dev build. Not tested on real packs.
+- Later uses: expiry dates, telling lookalikes apart for Snap, supplier receipts ([[Shopping List]]).
+
+## First step
+Check about 20 real barcodes from the store against Open Food Facts. Many found → build 1. Few found → start with 2 and 3.
+
+## Done when
+- [ ] Barcode check done
+- [ ] Mikkei picks what to build
