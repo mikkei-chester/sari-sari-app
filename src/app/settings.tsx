@@ -18,6 +18,7 @@ import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
+import { ONLINE_NAMES_KEY } from "@/onlineName";
 import {
   allowNotifications,
   CLOSE_TIMES,
@@ -181,6 +182,8 @@ export default function SettingsScreen() {
   const [autoBackupAt, setAutoBackupAt] = useState<string | null>(null);
   // The Utang widget shows who owes the most by name (off unless turned on)
   const [widgetNames, setWidgetNames] = useState(false);
+  // Find a scanned item's name on the internet (src/onlineName.ts)
+  const [onlineNames, setOnlineNames] = useState(false);
 
   useEffect(() => {
     getSetting(db, "store_name")
@@ -212,6 +215,9 @@ export default function SettingsScreen() {
     getSetting(db, "auto_backup_at")
       .then(setAutoBackupAt)
       .catch((error) => console.log("Couldn't load the backup time:", error));
+    getSetting(db, ONLINE_NAMES_KEY)
+      .then((value) => setOnlineNames(value === "1"))
+      .catch((error) => console.log("Couldn't load the online names switch:", error));
     getSetting(db, "widget_show_names")
       .then((saved) => setWidgetNames(saved === "1"))
       .catch((error) => console.log("Couldn't load the widget choice:", error));
@@ -235,6 +241,13 @@ export default function SettingsScreen() {
   }
 
   // Names on the Utang widget: save, then redraw the widgets right away
+  function toggleOnlineNames(on: boolean) {
+    setOnlineNames(on);
+    setSetting(db, ONLINE_NAMES_KEY, on ? "1" : "0").catch((error) =>
+      console.log("Couldn't save the online names switch:", error)
+    );
+  }
+
   async function toggleWidgetNames(on: boolean) {
     setWidgetNames(on);
     try {
@@ -658,6 +671,23 @@ export default function SettingsScreen() {
             accessibilityLabel={t("settings.scanSound")}
           />
         </View>
+        {/* Off until the owner turns it on: it's the only thing Sarry sends out */}
+        <View style={[styles.switchRow, styles.switchRowGap]}>
+          <View style={styles.soundIcon}>
+            <SarryIcon name="add-product" size={font(26)} />
+          </View>
+          <View style={styles.switchText}>
+            <Text style={styles.switchTitle}>{t("onlineName.setting")}</Text>
+            <Text style={styles.note}>{t("onlineName.settingHint")}</Text>
+          </View>
+          <Switch
+            value={onlineNames}
+            onValueChange={toggleOnlineNames}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel={t("onlineName.setting")}
+          />
+        </View>
         {/* The Snap switches and "Not an item" photos live on their own screen
             (only where Snap can run, not Expo Go) */}
         {snapNeedsDevBuild() ? null : (
@@ -764,6 +794,8 @@ export default function SettingsScreen() {
       <Card>
         <Text style={styles.aboutText}>{t("disclaimer.about")}</Text>
         <Text style={[styles.aboutText, styles.aboutGap]}>{t("disclaimer.aboutData")}</Text>
+        {/* Their license (ODbL) asks for this credit */}
+        <Text style={[styles.aboutText, styles.aboutGap]}>{t("onlineName.credit")}</Text>
       </Card>
       {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
       <Text style={styles.version}>{t("more.version", { version: Constants.expoConfig?.version ?? "?" })}</Text>

@@ -174,6 +174,7 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 | Product page top (2026-12-20) | Photo 120 (or category cartoon) left; name 19, `Money` 34 with `fit`, stock pill right (`greenBg`, low = `redBg`, words in `text`). Nothing else up there except an expiry warning | Every product |
 | Details card (2026-12-20) | Label left, value right, no icons; green "See ›" / "Add it ›" when it opens something | Product page, under Stock |
 | Similar items (2026-12-20) | A quiet `ActionGroup` on the product page, last before Remove: "Add another flavor or size" (`add-product` cartoon) | Every product |
+| `OnlineName` (2026-12-20) | One quiet line under the name box: looking, found ("check it"), none, no connection. Green words only when it can be tapped. Never a popup, except the first question | Add Product, page 2 |
 | `NameIdeas` (2026-12-20) | Suggestion buttons under the name box: pills on `greenBg`, no border, `text` color (green on `greenBg` is too faint in dark), 40 px + hitSlop 4, at most 4 | Add Product, page 2 |
 | `ReceiptModal` | The receipt after a basket: ✓ pop, items, total, Paid by chips, sukli / QR, Share + Done | Same in Scan to sell and Counter Mode |
 | `ChangeCalculator` | "Customer gave" chips → Sukli + which bills, or Kulang | Cash only |

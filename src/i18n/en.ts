@@ -502,6 +502,25 @@ export const en = {
 
   // "Not an official receipt" lines. Sarry is a record-keeping tool, not a
   // BIR-registered POS: see vault/06 Reference/Sarry Going Public Plan 2026-11-17.md
+  // Find a scanned item's name on the internet (Add Product)
+  onlineName: {
+    link: "Find the name online",
+    askTitle: "Find names online?",
+    askMessage:
+      "Sarry asks Open Food Facts, a free product list on the internet. It sends only the barcode number, nothing about your store. Like any website, they can see your internet address. Change it anytime in Settings → Scanning.",
+    yes: "Turn on",
+    no: "No thanks",
+    looking: "Looking for the name online…",
+    none: "No name online for this barcode. Type it here.",
+    failed: "Couldn't look online. Type the name here.",
+    check: "Name from Open Food Facts. Check it, and fix it if it's wrong.",
+    use: "Use \"{{name}}\"",
+    setting: "Find names online",
+    settingHint: "When you scan a new item and there's internet. Only the barcode number is sent, to Open Food Facts.",
+    credit:
+      "Names found online come from Open Food Facts (openfoodfacts.org), made by volunteers and shared under the Open Database License (ODbL).",
+  },
+
   disclaimer: {
     saleRecord: "Sales record only, not an official receipt or invoice.",
     utangRecord: "Utang record only, not an official receipt.",
@@ -511,7 +530,7 @@ export const en = {
     about:
       "Sarry is a list and stock tool for your store. It is not a BIR-accredited POS or CAS (computerized accounting system), and it does not issue official receipts or invoices. It does not replace them: if your store is registered with the BIR, keep issuing your registered invoices and keeping your books of accounts, and ask your RDO (your BIR district office) whether the software you use must be registered. Sarry does not give tax advice.",
     aboutData:
-      "All your data stays on this phone: back it up often. Sarry is not connected to GCash, Maya or any bank or telco. It only records what you type.",
+      "Your store's data stays on this phone: back it up often. The only thing Sarry sends out by itself is a new item's barcode number, and only when \"Find names online\" is on. Sarry is not connected to GCash, Maya or any bank or telco. It only records what you type.",
   },
 
   // Price check (Scan to sell → Price check)

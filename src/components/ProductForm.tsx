@@ -13,6 +13,7 @@ import QuickModal from "@/components/QuickModal";
 import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import NameIdeas from "@/components/NameIdeas";
+import OnlineName from "@/components/OnlineName";
 import SnapPhotosCard from "@/components/SnapPhotosCard";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Chevron from "@/components/Chevron";
@@ -958,6 +959,7 @@ export default function ProductForm(props: ProductFormProps) {
               />
             </Shake>
             {badLine("name")}
+            {barcodeLocked ? <OnlineName key={barcode} barcode={barcode} name={name} onFill={changeName} /> : null}
             <NameIdeas name={name} onPick={pickIdea} />
             <Text style={[styles.label, styles.labelGap]}>{t("form.otherNames")}</Text>
             <TextInput

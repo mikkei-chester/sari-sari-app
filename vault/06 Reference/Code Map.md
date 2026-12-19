@@ -33,6 +33,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `src/stockMoves.ts`: Home's undo / restock tell that product's card (for its +1 / +N)
 - `src/tomorrowTip.ts`: the one "For tomorrow" tip on the Day closed shutter
 - `src/nameIdeas.ts` + `src/components/NameIdeas.tsx`: name suggestions in Add Product
+- `src/onlineName.ts` + `src/components/OnlineName.tsx`: a scanned item's name from the internet (the only thing Sarry sends out)
 - `src/busyHours.ts`, `src/search.ts`, `src/dates.ts`, `src/essentials.ts`: busy-hour bars, product search, date helpers, common product names
 - `src/lock.ts`: PIN, recovery code, app lock, fingerprint, Counter Mode setting
 - `src/pendingSave.ts`, `src/openBasket.ts`: saves that run after leaving a form; an unfinished basket comes back
@@ -174,6 +175,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 | `src/busyHours.ts` | `busyHourBars(perHour)`, `busiestRange(bars)`: the 2-hour blocks for the Report and Insights. `BarChart`: tap a bar for its number |
 | `src/streak.ts` + `src/streakBadges.ts` + `src/app/streak.tsx` | `getStreak`, `getStreakDetails`, `nextMilestone`, `getMissedDaysToAsk`; `/streak` page; `STREAK_BADGE_IMAGES` (5 pictures in assets/streak-badges/*.webp), `isGoldBadge`; milestones are 3, 7, 30, 100, 365. closed.ts: `setDayClosed`, `rememberClosedDays` The 7 day pills shrink to fit at Extra large (2026-12-19) |
 | Home list | `HOME_PRODUCT_LIMIT` (12) + See all → `/catalogue?chip=`; search finds all. `src/svgCache.ts`: `parsedSvg` keeps icons worked out |
+| `src/onlineName.ts` + `src/components/OnlineName.tsx` (2026-12-20) | `lookUpName(barcode)` → found / none / failed (8 s limit, remembers answers while the app is open), `canLookUp` (8, 12 or 13 digits, not a store's own code), `nameFrom(answer)` tidies the name, `ONLINE_NAMES_KEY` = setting `online_names` ("1" / "0" / nothing = never asked). `<OnlineName barcode name onFill />` under the name box in ProductForm page 2; switch in Settings → Scanning, credit in About |
 | `src/nameIdeas.ts` + `src/components/NameIdeas.tsx` (2026-12-20) | `allIdeas(products)` = own items without their size + `ESSENTIALS` + `MORE_NAMES`, no doubles; `findIdeas(ideas, typed)` = at most 4, every typed word must start a word of the name; `simple(text)` = no capitals, accents or marks. `<NameIdeas name onPick />` draws the buttons and the "You already have an item with this name" note. ProductForm (page 2 of Add only): `pickIdea`, `changeName`, `pickedIdeaRef` |
 | `src/search.ts` | `productMatches(product, searchText)`: name or any of `otherNames` contains the text (Home search, Catalogue, ProductPicker) |
 | `src/components/PaymentQr.tsx` | `<PaymentQr wallet amount size emptyText />`: my QR with the amount inside (qrph `withAmount` + react-native-qrcode-svg), else the QR picture. In `ReceiptModal` and the customer screen's big QR |

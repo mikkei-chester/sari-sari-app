@@ -37,7 +37,7 @@ Typing names is the part of adding items that takes the most time (Mikkei, 2026-
 - With internet: look up only the scanned barcode at Open Food Facts and fill in the name for the owner to fix. Without internet: the suggestions, like now. Adding never waits for it.
 - Then the 1.6 GB download isn't needed.
 - Needs: an on/off switch, credit in the app, a change to [[Privacy policy and Data safety]] (the barcode number leaves the phone).
-- NOT built. Waiting for Mikkei's yes.
+- ✓ Built 2026-12-20: [[Names from the barcode - online, only when turned on]]. Tested on Sarry Dev with 3 barcodes and with no connection, not with the camera on real items.
 
 ## First step
 Check about 20 real barcodes from the store against Open Food Facts. Many found → build 1. Few found → skip it.
@@ -47,4 +47,6 @@ Mikkei can't send barcodes now (2026-12-20), so suggestions and copying a simila
 - [ ] Barcode check done
 - [x] Name suggestions built and tested on Sarry Dev
 - [x] Copy a similar item built and tested on Sarry Dev
-- [ ] Mikkei has used the suggestions with real items
+- [x] Online name lookup built and tested on Sarry Dev
+- [ ] Mikkei has used the suggestions and the online names with real items
+- [ ] Privacy page and store answers updated with the release ([[Privacy policy and Data safety]])
