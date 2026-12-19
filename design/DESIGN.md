@@ -104,7 +104,7 @@ Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, nev
 
 ## 5. Elevation
 
-- Cards, tiles and rows: **soft shadow, no border** (`cardShadow`: color `#191C1B`, opacity 0.07, radius 12, offset 0/3, Android elevation 2).
+- Cards, tiles and rows: **soft shadow, no border** (`cardShadow`: `boxShadow` "0px 1px 4px", `#191C1B` at 12%). Not `elevation`: its shadow doesn't fade with the card ([[Empty grey boxes while a screen opens]]).
 - Borders only on things you type in or choose: inputs, search bars, unselected chips.
 - Dark mode: shadows barely show; cards stand out because `card` is lighter than `background`.
 - Sheets and modals: a dimmed backdrop (`rgba(0,0,0,0.45)`), sheet slides up from the bottom.

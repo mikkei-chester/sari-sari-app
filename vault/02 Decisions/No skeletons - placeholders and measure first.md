@@ -33,3 +33,8 @@ Restore / Start fresh clear the memory (`forgetPeeks`).
 
 ## Changed 2026-11-18: Insights reads all at once
 Insights read its 8 queries one by one (noted above as the slow one). Now `Promise.all` + one set of state, like Home / More / Report; its cards stack in ([[Stack in - remember the last load, rise in blocks]]). Test: [[Phone test 2026-11-17]].
+
+## Asked again 2026-12-19
+Mikkei: can a skeleton loader help with how pages "draw"? Recorded Sarry Dev: what looked half-drawn was mostly [[Empty grey boxes while a screen opens]] (fixed).
+Still there: Transactions and Sales records stay blank about 1 s the FIRST time after the app starts. Reading the data takes only ~50 ms; the rest is drawing the rows, and Sarry Dev draws much slower than the real app.
+So: look at it in the next store build first. Still blank for more than ~0.25 s there = give those two pages a skeleton.

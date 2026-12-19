@@ -13,7 +13,7 @@ Transactions changed only the one sale (`setSalesMethod`), not its receipt.
 ## Fix
 A sale on a receipt now uses `changeReceiptMethod`, which changes the receipt and all its sales. The question says "This changes the whole receipt R-…". One-tap sales without a receipt change alone, as before.
 
-NOT tested on the phone yet.
+Tested on Sarry Dev 2026-12-19.
 
 ## Lesson
 When the same fact is saved in two tables, change both in one place.
