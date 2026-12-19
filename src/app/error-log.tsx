@@ -34,6 +34,14 @@ export default function ErrorLogScreen() {
     }
   }
 
+  // Ask first: a cleared log can't be brought back
+  function confirmClear() {
+    sarryAlert(t("errorLog.clearTitle"), t("errorLog.clearMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("errorLog.clear"), style: "destructive", onPress: clear },
+    ]);
+  }
+
   function clear() {
     clearErrorLog();
     setList([]);
@@ -58,7 +66,7 @@ export default function ErrorLogScreen() {
           outline
           style={styles.flex1}
           disabled={list.length === 0}
-          onPress={clear}
+          onPress={confirmClear}
         />
       </View>
       <FlatList

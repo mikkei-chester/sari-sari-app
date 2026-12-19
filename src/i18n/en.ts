@@ -905,6 +905,8 @@ export const en = {
     emptyTitle: "Nothing went wrong",
     empty: "No problems written down yet.",
     couldntShare: "Couldn't share the log",
+    clearTitle: "Clear the error log?",
+    clearMessage: "The problems written here can't be brought back. Share them first if someone still needs them.",
   },
   speedTest: {
     intro: "How long things took on this phone since the app opened (the last time, in ms: 1000 ms = 1 second). Use the app a bit, then come back here.",
@@ -1010,6 +1012,8 @@ export const en = {
     typeAmountExample: "For example 10.",
     couldntMake: "Couldn't make the QR",
     tryNewScreenshot: "Try Replace with a new screenshot.",
+    removeTitle: "Delete your {{label}} QR?",
+    removeMessage: "Customers can't scan it to pay until you choose the picture again.",
   },
   scanner: {
     aim: "Put the barcode inside the frame",

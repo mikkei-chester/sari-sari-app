@@ -147,6 +147,14 @@ export default function PaymentQrScreen() {
     setShown({ label, amount, text });
   }
 
+  // Ask first: the picture is deleted for good (then the PIN, if one is set)
+  function confirmRemove(key: string, label: string) {
+    sarryAlert(t("payQr.removeTitle", { label: label }), t("payQr.removeMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("common.delete"), style: "destructive", onPress: () => askPin(() => remove(key)) },
+    ]);
+  }
+
   async function remove(key: string) {
     try {
       const old = files[key];
@@ -195,7 +203,7 @@ export default function PaymentQrScreen() {
                   color="red"
                   outline
                   accessibilityLabel={t("common.delete")}
-                  onPress={() => askPin(() => remove(wallet.key))}
+                  onPress={() => confirmRemove(wallet.key, wallet.label)}
                 />
               ) : null}
             </View>
