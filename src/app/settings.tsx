@@ -1,14 +1,13 @@
 import Constants from "expo-constants";
 import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
 
 import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
-import { CartoonIconName } from "@/icons/cartoonIcons";
-import { IconName } from "@/components/Button";
+import Button, { IconName } from "@/components/Button";
 import Card from "@/components/Card";
 import { ClosedState, closeStore, dayFromToday, getClosedState, openStore } from "@/closed";
 import { shortDate } from "@/utang";
@@ -17,6 +16,9 @@ import Input from "@/components/Input";
 import ListRow from "@/components/ListRow";
 import Money from "@/components/Money";
 import { usePinGate } from "@/components/PinGate";
+import Sheet from "@/components/Sheet";
+import StorePicture from "@/components/StorePicture";
+import ThemePicture from "@/components/ThemePicture";
 import { getSetting, setSetting } from "@/db";
 import { ONLINE_NAMES_KEY } from "@/onlineName";
 import {
@@ -31,7 +33,7 @@ import {
 import { scanOk, setScanSoundOn } from "@/feedback";
 import { saveInBackground } from "@/pendingSave";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
-import { fonts, parsePeso, radius, TextSize } from "@/theme";
+import { fonts, lightColors, parsePeso, radius, TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
 import { snapNeedsDevBuild } from "@/snap";
 import { hasWalletAccess, openWalletAccessSettings, walletWatchAvailable } from "@/walletWatch";
@@ -56,56 +58,60 @@ const THEME_CHOICES: {
   value: ThemeSetting;
   title: "settings.themeSystem" | "settings.themeLight" | "settings.themeDark";
   subtitle: "settings.themeSystemHint" | "settings.themeLightHint" | "settings.themeDarkHint";
-  icon: CartoonIconName; // Sarry's cartoon, so the choice is found by its picture too
 }[] = [
-  { value: "system", title: "settings.themeSystem", subtitle: "settings.themeSystemHint", icon: "phone" },
-  { value: "light", title: "settings.themeLight", subtitle: "settings.themeLightHint", icon: "sun" },
-  { value: "dark", title: "settings.themeDark", subtitle: "settings.themeDarkHint", icon: "close-day" },
+  { value: "system", title: "settings.themeSystem", subtitle: "settings.themeSystemHint" },
+  { value: "light", title: "settings.themeLight", subtitle: "settings.themeLightHint" },
+  { value: "dark", title: "settings.themeDark", subtitle: "settings.themeDarkHint" },
 ];
 
-// iconSize: the same "Aa" cartoon, drawn bigger for each size (a picture of the size)
+// sample: how big the price on the tile is. Always the same 4 sizes, whatever
+// text size is on now, and a bit exaggerated so the difference is easy to see.
 const TEXT_SIZE_CHOICES: {
   value: TextSize;
   title: "settings.sizeSmall" | "settings.sizeNormal" | "settings.sizeLarge" | "settings.sizeXlarge";
-  iconSize: number;
+  sample: number;
 }[] = [
-  { value: "small", title: "settings.sizeSmall", iconSize: 16 },
-  { value: "normal", title: "settings.sizeNormal", iconSize: 20 },
-  { value: "large", title: "settings.sizeLarge", iconSize: 24 },
-  { value: "xlarge", title: "settings.sizeXlarge", iconSize: 28 },
+  { value: "small", title: "settings.sizeSmall", sample: 15 },
+  { value: "normal", title: "settings.sizeNormal", sample: 19 },
+  { value: "large", title: "settings.sizeLarge", sample: 23 },
+  { value: "xlarge", title: "settings.sizeXlarge", sample: 27 },
 ];
 
-// One tile of the Look section: the cartoon on top, the word under it. The
+// The last closed day to choose, as calendar pages (days from today)
+const CLOSE_DAYS: { days: number; title: "closed.today" | "closed.tomorrowShort" | "closed.days3" | "closed.week" }[] = [
+  { days: 0, title: "closed.today" },
+  { days: 1, title: "closed.tomorrowShort" },
+  { days: 2, title: "closed.days3" },
+  { days: 6, title: "closed.week" },
+];
+
+// One tile of the Look section: a picture on top, the word under it. The
 // tiles of a row share the width equally (flex: 1), so nothing wraps and
 // nothing hides. The chosen tile has a green border, a light green fill and
 // a small tick (never color alone). Tap = choose it.
 function LookTile(props: {
   label: string;
-  icon: CartoonIconName;
-  iconSize?: number;
+  hint?: string; // read by a screen reader after the label
   chosen: boolean;
   onPress: () => void;
+  children: ReactNode; // the picture
 }) {
   const { colors, font } = useTheme();
   const styles = useStyles(makeStyles);
-  const size = font(props.iconSize ?? 28);
   return (
     <Pressable
       style={[styles.lookTile, props.chosen ? styles.lookTileOn : null]}
       onPress={props.onPress}
       accessibilityRole="button"
+      accessibilityLabel={props.hint !== undefined ? `${props.label}. ${props.hint}` : props.label}
       accessibilityState={{ selected: props.chosen }}
     >
-      {/* The same height for every tile, so the words line up even when
-          the cartoons are different sizes */}
-      <View style={styles.lookPicture}>
-        <SarryIcon name={props.icon} size={size} />
-      </View>
+      {props.children}
       <Text
         style={[styles.lookTileText, props.chosen ? styles.lookTileTextOn : null]}
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.8}
+        minimumFontScale={0.7}
       >
         {props.label}
       </Text>
@@ -372,6 +378,16 @@ export default function SettingsScreen() {
     languageChoices.push({ value: language.value, title: language.name });
   }
 
+  // Is the language sheet open?
+  const [languageOpen, setLanguageOpen] = useState(false);
+
+  // The words beside the store's picture
+  let closedTitle = t("closed.isOpen");
+  if (closedState.closed) {
+    closedTitle =
+      closedState.until !== null ? t("closed.closedUntil", { date: shortDate(closedState.until) }) : t("closed.closedNoEnd");
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <Header title={t("settings.store")} />
@@ -407,51 +423,66 @@ export default function SettingsScreen() {
         <Text style={styles.note}>{t("settings.dailyGoalHint")}</Text>
       </Card>
 
+      {/* Sarado muna: the store's picture says open or closed. Open: tap a
+          calendar page (the last closed day). Closed: open again, tell the suki. */}
       <Header title={t("closed.title")} />
       <Card>
-        <Text style={styles.note}>{t("closed.hint")}</Text>
+        <View style={styles.storeRow}>
+          <StorePicture
+            closed={closedState.closed}
+            sign={closedState.closed ? t("closed.signClosed") : t("closed.signOpen")}
+            width={124}
+          />
+          <View style={styles.switchText}>
+            <Text style={styles.switchTitle}>{closedTitle}</Text>
+            <Text style={styles.storeNote}>{closedState.closed ? t("closed.bannerSub") : t("closed.pick")}</Text>
+          </View>
+        </View>
         {closedState.closed ? (
-          <View style={styles.closedBox}>
-            <Text style={styles.switchTitle}>
-              {closedState.until !== null ? t("closed.closedUntil", { date: shortDate(closedState.until) }) : t("closed.closedNoEnd")}
-            </Text>
-            <View style={styles.hourRow}>
-              <Pressable style={[styles.hourChip, styles.hourChipOn]} onPress={() => setClosed(null, true)} accessibilityRole="button">
-                <Text style={[styles.hourText, styles.hourTextOn]}>{t("closed.openNow")}</Text>
-              </Pressable>
-              <Pressable style={styles.hourChip} onPress={() => tellSuki(closedState.until)} accessibilityRole="button">
-                <Text style={styles.hourText}>{t("closed.tellSuki")}</Text>
-              </Pressable>
-            </View>
+          <View style={styles.closedButtons}>
+            <Button title={t("closed.openNow")} color="green" onPress={() => setClosed(null, true)} />
+            <Button title={t("closed.tellSuki")} color="green" outline onPress={() => tellSuki(closedState.until)} />
           </View>
         ) : (
-          <View style={styles.closedBox}>
-            <Text style={styles.note}>{t("closed.closeFor")}</Text>
-            <View style={styles.hourRow}>
-              {(
-                [
-                  { label: t("closed.today"), days: 0 },
-                  { label: t("closed.tomorrow"), days: 1 },
-                  { label: t("closed.days3"), days: 2 },
-                  { label: t("closed.week"), days: 6 },
-                  { label: t("closed.noEnd"), days: -1 },
-                ] as const
-              ).map((choice) => (
-                <Pressable
-                  key={choice.days}
-                  style={styles.hourChip}
-                  onPress={() => setClosed(choice.days < 0 ? null : dayFromToday(choice.days), false)}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.hourText}>{choice.label}</Text>
-                </Pressable>
-              ))}
+          <>
+            <View style={styles.dayRow}>
+              {CLOSE_DAYS.map((choice) => {
+                const lastDay = dayFromToday(choice.days); // "2026-12-21"
+                const date = new Date(lastDay + "T00:00:00");
+                return (
+                  <Pressable
+                    key={choice.days}
+                    style={({ pressed }) => [styles.dayPage, pressed ? styles.pressed : null]}
+                    onPress={() => setClosed(lastDay, false)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("closed.closeUntil", { date: shortDate(lastDay) })}
+                  >
+                    <View style={styles.dayTop}>
+                      <Text style={styles.dayWeekday}>
+                        {date.toLocaleDateString("en-PH", { weekday: "short" }).toUpperCase()}
+                      </Text>
+                    </View>
+                    <Text style={styles.dayNumber}>{date.getDate()}</Text>
+                    <Text style={styles.dayLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                      {t(choice.title)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
-          </View>
+            <Pressable
+              style={({ pressed }) => [styles.noEndButton, pressed ? styles.pressed : null]}
+              onPress={() => setClosed(null, false)}
+              accessibilityRole="button"
+            >
+              <SarryIcon name="home" size={font(22)} />
+              <Text style={styles.noEndText}>{t("closed.noEnd")}</Text>
+            </Pressable>
+          </>
         )}
       </Card>
 
-      {/* Look: theme, text size (with the sample right under it) and language, as chips */}
+      {/* Look: theme, text size (each choice is a picture of itself, with a sample right under) and language */}
       <Header title={t("settings.look")} />
       <Card>
         <Text style={styles.lookLabel}>{t("settings.theme")}</Text>
@@ -460,10 +491,12 @@ export default function SettingsScreen() {
             <LookTile
               key={choice.value}
               label={t(choice.title)}
-              icon={choice.icon}
+              hint={t(choice.subtitle)}
               chosen={themeSetting === choice.value}
               onPress={() => setThemeSetting(choice.value)}
-            />
+            >
+              <ThemePicture theme={choice.value} />
+            </LookTile>
           ))}
         </View>
         {/* The words that explain the chosen one */}
@@ -477,41 +510,36 @@ export default function SettingsScreen() {
             <LookTile
               key={choice.value}
               label={t(choice.title)}
-              icon="text-size"
-              iconSize={choice.iconSize}
               chosen={textSize === choice.value}
               onPress={() => setTextSize(choice.value)}
-            />
+            >
+              <View style={styles.lookPicture}>
+                <Text style={[styles.sizeSample, { fontSize: choice.sample }]}>₱20</Text>
+              </View>
+            </LookTile>
           ))}
         </View>
         {/* A sample, so you can see the size right where you choose it */}
         <View style={styles.sampleBox}>
-          <Text style={styles.sampleLabel}>{t("settings.previewLabel")}</Text>
-          <Money value={1250.5} size={30} color={colors.green} />
-          <Text style={styles.sampleText}>{t("settings.previewText")}</Text>
+          <SarryIcon name="cat-drinks" size={font(32)} />
+          <View style={styles.switchText}>
+            <Text style={styles.switchTitle}>{t("settings.previewText")}</Text>
+            <Text style={styles.storeNote}>{t("settings.previewLabel")}</Text>
+          </View>
+          <Money value={20} size={20} color={colors.green} />
         </View>
 
-        <Text style={[styles.lookLabel, styles.lookGap]}>{t("settings.language")}</Text>
-        <View style={styles.hourRow}>
-          {languageChoices.map((choice) => {
-            const chosen = languageSetting === choice.value;
-            return (
-              <Pressable
-                key={choice.value}
-                style={[styles.lookChip, chosen ? styles.hourChipOn : null]}
-                onPress={() => setLanguageSetting(choice.value)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: chosen }}
-              >
-                <Text style={[styles.lookChipText, chosen ? styles.hourTextOn : null]}>{choice.title}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {/* Tagalog and Bisaya aren't translated yet (src/i18n/tl.ts, ceb.ts are empty): say so */}
-        <View style={[styles.noteRow, styles.lookNote]}>
-          <Icon name="info-outline" size={font(16)} color={colors.textMuted} />
-          <Text style={styles.note}>{t("settings.translationNote")}</Text>
+        {/* One row: Tagalog and Bisaya aren't translated yet, so a whole list
+            here would be too much. Tap = the list in a sheet. */}
+        <View style={styles.languageRow}>
+          <ListRow
+            icon="language-outline"
+            tone="green"
+            title={t("settings.language")}
+            subtitle={languageChoices.find((choice) => choice.value === languageSetting)?.title}
+            onPress={() => setLanguageOpen(true)}
+            last
+          />
         </View>
       </Card>
 
@@ -800,6 +828,26 @@ export default function SettingsScreen() {
       {/* Which version this phone has (from app.json), e.g. "Sarry 1.6.0" */}
       <Text style={styles.version}>{t("more.version", { version: Constants.expoConfig?.version ?? "?" })}</Text>
       {pinModal}
+
+      <Sheet visible={languageOpen} title={t("settings.language")} onClose={() => setLanguageOpen(false)}>
+        {languageChoices.map((choice, index) => (
+          <ListRow
+            key={choice.value}
+            title={choice.title}
+            right={check(languageSetting === choice.value)}
+            onPress={() => {
+              setLanguageSetting(choice.value);
+              setLanguageOpen(false);
+            }}
+            last={index === languageChoices.length - 1}
+          />
+        ))}
+        {/* src/i18n/tl.ts and ceb.ts are still empty: say so */}
+        <View style={[styles.noteRow, styles.lookNote]}>
+          <Icon name="info-outline" size={font(16)} color={colors.textMuted} />
+          <Text style={styles.note}>{t("settings.translationNote")}</Text>
+        </View>
+      </Sheet>
     </ScrollView>
   );
 }
@@ -829,9 +877,77 @@ function makeStyles({ colors, font }: Theme) {
     homeProductsLabel: {
       marginTop: 10,
     },
-    closedBox: {
-      gap: 6,
+    // ── Sarado muna ──
+    storeRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    storeNote: {
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+      marginTop: 2,
+    },
+    closedButtons: {
+      gap: 8,
+      marginTop: 14,
+    },
+    dayRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 14,
+    },
+    // A calendar page: a red top with the weekday, the day, and what it means
+    dayPage: {
+      flex: 1,
+      alignItems: "center",
+      paddingBottom: 8,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
+      overflow: "hidden", // the red top gets the rounded corners too
+    },
+    dayTop: {
+      alignSelf: "stretch",
+      alignItems: "center",
+      paddingVertical: 3,
+      // The light red in dark mode too: white words are too faint on the dark set's red
+      backgroundColor: lightColors.red,
+    },
+    dayWeekday: {
+      fontSize: font(11),
+      fontFamily: fonts.label,
+      color: colors.white,
+    },
+    dayNumber: {
+      fontSize: font(21),
+      fontFamily: fonts.title,
+      color: colors.text,
+      marginTop: 2,
+    },
+    dayLabel: {
+      fontSize: font(12),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+      paddingHorizontal: 3,
+    },
+    noEndButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      minHeight: 48,
       marginTop: 8,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greyBg,
+    },
+    noEndText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
+    },
+    pressed: {
+      opacity: 0.6,
     },
     hourRow: {
       flexDirection: "row",
@@ -859,7 +975,7 @@ function makeStyles({ colors, font }: Theme) {
     hourTextOn: {
       color: colors.white,
     },
-    // The Look chips (theme, text size, language): bigger than the hour chips, easy to tap
+    // ── Look ──
     lookLabel: {
       fontSize: font(14),
       fontFamily: fonts.label,
@@ -871,22 +987,6 @@ function makeStyles({ colors, font }: Theme) {
     lookNote: {
       marginTop: 6,
     },
-    lookChip: {
-      minHeight: 44,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 8,
-      paddingHorizontal: 14,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    lookChipText: {
-      fontSize: font(14),
-      fontFamily: fonts.label,
-      color: colors.text,
-    },
     // The tiles of the Look section (theme, text size): equal widths in one row
     lookRow: {
       flexDirection: "row",
@@ -897,9 +997,8 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       alignItems: "center",
       gap: 6,
-      paddingVertical: 10,
-      paddingHorizontal: 4,
-      minHeight: 72,
+      padding: 5,
+      paddingBottom: 8,
       borderRadius: radius.medium,
       borderWidth: 1.5,
       borderColor: colors.border,
@@ -908,11 +1007,15 @@ function makeStyles({ colors, font }: Theme) {
       borderColor: colors.green,
       backgroundColor: colors.greenBg,
     },
-    // A fixed-height box for the cartoon (so the words line up)
+    // A fixed-height box for the sample price (so the words line up)
     lookPicture: {
-      minHeight: 36,
+      height: 42,
       alignItems: "center",
       justifyContent: "center",
+    },
+    sizeSample: {
+      fontFamily: fonts.money,
+      color: colors.text,
     },
     lookTileText: {
       fontSize: font(13),
@@ -920,13 +1023,13 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.text,
     },
     lookTileTextOn: {
-      color: colors.green,
+      fontFamily: fonts.title, // bold + the tick: green words are too faint on this tint
     },
     // The small green tick in the corner of the chosen tile
     lookTick: {
       position: "absolute",
-      top: 5,
-      right: 5,
+      top: -6, // on the corner, so it doesn't cover the picture
+      right: -5,
       width: 18,
       height: 18,
       borderRadius: 9,
@@ -934,7 +1037,15 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       justifyContent: "center",
     },
+    languageRow: {
+      marginTop: 12,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
     sampleBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
       marginTop: 12,
       padding: 12,
       borderRadius: radius.medium,
@@ -975,15 +1086,6 @@ function makeStyles({ colors, font }: Theme) {
     screen: {
       padding: 16,
       paddingBottom: 40,
-    },
-    sampleLabel: {
-      fontSize: font(14),
-      color: colors.textMuted,
-    },
-    sampleText: {
-      fontSize: font(16),
-      color: colors.text,
-      marginTop: 6,
     },
     noteRow: {
       flexDirection: "row",

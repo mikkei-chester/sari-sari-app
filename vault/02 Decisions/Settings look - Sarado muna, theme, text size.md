@@ -1,6 +1,6 @@
 ---
 date: 2026-12-20
-status: waiting for Mikkei's pick
+status: decided
 ---
 # Settings look - Sarado muna, theme, text size
 
@@ -14,4 +14,11 @@ Mikkei (2026-12-20): doesn't like the pills in Sarado muna, and the theme and te
 The sign says OPEN, not BUKAS: "bukas" also means tomorrow.
 
 ## Decision
-Not picked yet. Claude's pick: A, with B's one-row Language (Tagalog and Bisaya aren't ready, so four rows is a lot).
+**A**, picked by Mikkei on 2026-12-20, with B's one-row Language (Tagalog and Bisaya aren't ready, so four rows is a lot).
+
+## Why
+You see each choice before tapping it, and closing the store stays one tap.
+
+## Small changes while building
+- The text size tile says "Extra", not "Extra large": the long word shrank and didn't line up.
+- The awning's second stripe is pale green, because white vanished on the white card.

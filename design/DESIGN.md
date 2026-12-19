@@ -171,6 +171,8 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 | `Gradient` | Green or purple gradient | Hero cards only (money card, balance card, receipt background) |
 | `Money` | Bold peso amount | See Typography |
 | `ProgressBar` | Thin bar that slides to its value | Utang paid, daily goal |
+| Choice tiles with a picture (2026-12-20) | Settings → Look: the tile shows the choice itself (a tiny screen, a price in that size), 1.5 border, chosen = green border, `greenBg`, bold `text` word and a tick on the corner. Not pills | Theme, text size |
+| Calendar day (2026-12-20) | Red top with the weekday (light red in dark mode too, for white words), big day number, what it means under it, on `greyBg` | Sarado muna |
 | Product page top (2026-12-20) | Photo 120 (or category cartoon) left; name 19, `Money` 34 with `fit`, stock pill right (`greenBg`, low = `redBg`, words in `text`). Nothing else up there except an expiry warning | Every product |
 | Details card (2026-12-20) | Label left, value right, no icons; green "See ›" / "Add it ›" when it opens something | Product page, under Stock |
 | Similar items (2026-12-20) | A quiet `ActionGroup` on the product page, last before Remove: "Add another flavor or size" (`add-product` cartoon) | Every product |

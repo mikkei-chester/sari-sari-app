@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-20
-last_commit: Folded money card numbers line up, branch feature/1.9
+last_commit: Settings design A, branch feature/1.9
 ---
 # Roadmap & Checkpoint
 
