@@ -7,6 +7,7 @@ type: audit
 > **Fixed later the same day and tested on Sarry Dev:** B1-B5, B20-B23, P1, P2, P13, B6-B9 and B28 (B7, the small QR, is not tested: Sarry Dev has no QR saved) (B2 only partly: see [[Camera kept scanning behind the receipt]]). See [[2026-12-19]].
 
 > **Batch 1, fixed and tested on Sarry Dev:** B14, B15 (a double tap could also stock bought items twice), B18 (deleting a QR is not tested: none saved there).
+> **Batch 2, fixed and tested on Sarry Dev:** B10, B11, B12, B25, B27, P14 (tap area 48; the buttons still look 34). B26 waits for Mikkei's OK.
 
 Checked on the phone (Infinix, Sarry Dev over ADB) and by reading code. No code was changed. The [[Sarry Audit 2026-11-02|earlier audit]] is separate.
 Two Claude sessions did this: pass 1 (most screens) and pass 2 (selling, receipt, customer, Edit, Welcome, troubleshooting pages). This is the one merged report.
