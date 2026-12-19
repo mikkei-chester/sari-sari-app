@@ -35,6 +35,8 @@ updated: 2026-12-13
 | 22 | **New widgets: Sales trend first** (Mikkei 2026-12-13) | [ ] Mikkei picks from Gemini's gallery `assets/stuff/widget-ideas/widget_ideas_preview.png` (Claude: A for all three); build Sales trend (read-only: big total, vs the same day last week, 14-day curve) as a new widget + test on Sarry Dev. Cash vs utang (eye button) and Quick-sell favorites WAIT for a database step first: WAL + busy_timeout on the app and the widget connection, an Undo, and a 02 Decisions note (a widget write today could hit "database is locked") | [[Home screen widget]], [[2026-12-13]] |
 
 ## Parked (not a conversation yet)
+- Read the words on a pack (ML Kit), and "name later": [[Faster item names]] (2026-12-20)
+- Remove Train Snap photos from an item with a factory barcode: its page hides Snap photos (2026-12-20)
 - Snap: mark doubtful own photos on the Snap photos card (`doubtfulOwnPhotos` is ready, 2026-11-11)
 - Home "N products have no price yet · Set prices" line (today only in Catalogue), so Price later items don't get forgotten (2026-11-18)
 **Mikkei's "something big" on 2026-11-02 (not known yet: ask first).** Bundle prices (3 for ₱25), price history, profit per product, expiry dates, "Help & words" screen
