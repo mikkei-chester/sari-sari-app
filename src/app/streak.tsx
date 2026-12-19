@@ -334,10 +334,12 @@ function makeStyles({ colors, font }: Theme) {
       alignSelf: "stretch",
       flexDirection: "row",
       justifyContent: "space-between",
+      gap: 3,
       marginTop: 14,
     },
     weekPill: {
       width: font(38),
+      flexShrink: 1, // Extra large: 7 pills get narrower instead of leaving the card
       paddingVertical: 8,
       borderRadius: font(19),
       alignItems: "center",
