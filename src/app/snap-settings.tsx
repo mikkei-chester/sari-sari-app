@@ -1,8 +1,10 @@
+import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
+import Button from "@/components/Button";
 import Card from "@/components/Card";
 import NothingPhotosCard from "@/components/NothingPhotosCard";
 import SnapCheckupCard from "@/components/SnapCheckupCard";
@@ -101,6 +103,20 @@ export default function SnapSettingsScreen() {
         )}
       </Card>
 
+      {/* The game: show tricky sides, teach Snap when it's wrong */}
+      {snapNeedsDevBuild() ? null : (
+        <Card style={styles.nothingCard}>
+          <Text style={styles.switchTitle}>{t("titles.trainSnap")}</Text>
+          <Text style={styles.note}>{t("trainSnap.cardHint")}</Text>
+          <Button
+            title={t("trainSnap.open")}
+            color="green"
+            style={styles.playButton}
+            onPress={() => router.push("/train-snap")}
+          />
+        </Card>
+      )}
+
       {/* What Snap should ignore (empty counter, hand, face) */}
       {snapNeedsDevBuild() ? null : <NothingPhotosCard style={styles.nothingCard} onCount={setNothingCount} />}
 
@@ -120,6 +136,9 @@ function makeStyles({ colors, font }: Theme) {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
+    },
+    playButton: {
+      marginTop: 12,
     },
     switchRowGap: {
       marginTop: 14,

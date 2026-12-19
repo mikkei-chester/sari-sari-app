@@ -525,6 +525,18 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     );
   `);
 
+  // v21: Train Snap's dots. One row = one side of an item that Snap guessed
+  // right in the game (src/app/train-snap.tsx), as its 1024 numbers, so the
+  // same side can't count twice. Dots never let Snap sell by itself.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS snap_dots (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      embedding BLOB NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
   // A new install starts with NO products (no sample ones): the store adds
   // its own (Add, Scan, or Essentials). Phones that already have products
   // keep them, nothing is deleted here.
@@ -822,6 +834,7 @@ export async function deleteAllProducts(db: SQLiteDatabase) {
       "shopping_trips",
       "snap_photos",
       "snap_trust",
+      "snap_dots",
       "price_changes",
       "products",
     ]) {
@@ -3864,6 +3877,22 @@ export async function setSnapTrust(db: SQLiteDatabase, productId: number, rightP
   );
 }
 
+// ─── Train Snap's dots (snap_dots) ──────────────────────────────────
+
+export type SnapDot = {
+  productId: number;
+  embedding: Uint8Array; // bytes from embeddingToBytes in src/snap.ts
+};
+
+// Every side Snap has proven, oldest first
+export async function getSnapDots(db: SQLiteDatabase): Promise<SnapDot[]> {
+  return await db.getAllAsync<SnapDot>("SELECT product_id AS productId, embedding FROM snap_dots ORDER BY id");
+}
+
+export async function addSnapDot(db: SQLiteDatabase, productId: number, embedding: Uint8Array) {
+  await db.runAsync("INSERT INTO snap_dots (product_id, embedding) VALUES (?, ?)", productId, embedding);
+}
+
 // Removes the row only. The file stays, so Undo can put the row back.
 export async function deleteNothingPhoto(db: SQLiteDatabase, id: number) {
   await db.runAsync("DELETE FROM snap_nothing WHERE id = ?", id);
@@ -3972,6 +4001,7 @@ export async function removeTestProducts(db: SQLiteDatabase) {
       "shopping_trip_items",
       "snap_photos",
       "snap_trust",
+      "snap_dots",
       "price_changes",
     ]) {
       await db.runAsync(`DELETE FROM ${table} WHERE product_id IN (${ids})`, TEST_PRODUCT_MARK);
