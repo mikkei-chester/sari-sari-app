@@ -1,4 +1,4 @@
-// The rules of Train Snap (the "Fool Snap" game), without camera or database,
+// The rules of Train Snap, without camera or database,
 // so they're easy to check. The screen is src/app/train-snap.tsx.
 
 // An item is "trained" after Snap got this many DIFFERENT sides right

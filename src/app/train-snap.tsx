@@ -2,7 +2,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -52,11 +52,11 @@ type GameItem = {
 //   right  → a new side proven, the item got a dot
 //   same   → right, but this side was already proven
 //   unsure → the right item, but Snap wasn't sure: worth teaching
-//   fooled → another item, or no item at all (said = null)
+//   wrong  → another item, or no item at all (said = null)
 //   taught → you taught it this side
 type Answer = {
-  kind: "right" | "same" | "unsure" | "fooled" | "taught";
-  said: string | null; // the other item Snap named (only for "fooled")
+  kind: "right" | "same" | "unsure" | "wrong" | "taught";
+  said: string | null; // the other item Snap named (only for "wrong")
 };
 
 // What the camera waits for: a new item, another side of this one, or the
@@ -66,8 +66,8 @@ type WaitFor = "item" | "otherSide" | "retry";
 type Screen = "home" | "camera" | "end";
 
 // "Train Snap" (/train-snap, from Snap settings): a short game. Sarry asks for
-// an item, you show any side of it, Snap guesses. Right on a new side = a dot;
-// wrong = you fooled it, and one tap teaches it that side.
+// an item, you show any side of it, Snap guesses. Right on a new side = a dot
+// and a green frame around it; wrong = one tap teaches it that side.
 //
 // Rules that keep the dots honest:
 //   - Snap guesses BEFORE it gets the picture to learn from
@@ -92,7 +92,7 @@ export default function TrainSnapScreen() {
   const [answer, setAnswer] = useState<Answer | null>(null); // null = waiting for the item
   const [seenUri, setSeenUri] = useState<string | null>(null); // the picture Snap looked at
   const [provenCount, setProvenCount] = useState(0); // this round
-  const [fooledCount, setFooledCount] = useState(0);
+  const [wrongCount, setWrongCount] = useState(0);
   const [taughtCount, setTaughtCount] = useState(0);
 
   const guideRef = useRef(new SnapPhotoGuide());
@@ -169,10 +169,10 @@ export default function TrainSnapScreen() {
     setStatus(what === "otherSide" ? "same" : "empty");
   }
 
-  // "Try again": that picture was bad, so it doesn't count as fooling Snap
+  // "Try again": that picture was bad, so it doesn't count as Snap's mistake
   function tryAgain() {
-    if (answer !== null && answer.kind === "fooled") {
-      setFooledCount((count) => count - 1);
+    if (answer !== null && answer.kind === "wrong") {
+      setWrongCount((count) => count - 1);
     }
     waitFor("retry");
   }
@@ -181,7 +181,7 @@ export default function TrainSnapScreen() {
     setRound(ids);
     setIndex(0);
     setProvenCount(0);
-    setFooledCount(0);
+    setWrongCount(0);
     setTaughtCount(0);
     taughtRef.current = [];
     waitFor("item");
@@ -201,11 +201,11 @@ export default function TrainSnapScreen() {
   // Snap's guess for the item Sarry asked for
   async function judge(item: GameItem, result: SnapResult, look: CameraLook): Promise<Answer> {
     if (result.nothing || result.choices.length === 0) {
-      return { kind: "fooled", said: null }; // it saw no item
+      return { kind: "wrong", said: null }; // it saw no item
     }
     const top = result.choices[0].product;
     if (top.id !== item.id) {
-      return { kind: "fooled", said: top.name };
+      return { kind: "wrong", said: top.name };
     }
     if (!result.sure) {
       return { kind: "unsure", said: null };
@@ -245,8 +245,8 @@ export default function TrainSnapScreen() {
           setSeenUri(snapPreviewUri(result));
           if (judged.kind === "right") {
             setProvenCount((count) => count + 1);
-          } else if (judged.kind === "fooled") {
-            setFooledCount((count) => count + 1);
+          } else if (judged.kind === "wrong") {
+            setWrongCount((count) => count + 1);
           }
           scanOk();
           setAnswer(judged);
@@ -294,6 +294,15 @@ export default function TrainSnapScreen() {
     return t("snapGuide.waitItem");
   }
 
+  // The tag on the picture: what SNAP thinks it is. A "?" when it isn't sure
+  // or was wrong. Only a right answer gets the green frame.
+  function tagText(shown: Answer, item: GameItem): string {
+    if (shown.kind === "wrong") {
+      return shown.said === null ? t("trainSnap.tagNothing") : shown.said + "?";
+    }
+    return shown.kind === "unsure" ? item.product.name + "?" : item.product.name;
+  }
+
   // The card after a guess: its words and which Sarry
   function answerWords(shown: Answer, item: GameItem): { title: string; text: string; pose: MascotPose } {
     const name = item.product.name;
@@ -319,7 +328,7 @@ export default function TrainSnapScreen() {
       return { title: t("trainSnap.taught"), text: t("trainSnap.taughtHint", { name: name }), pose: "happy" };
     }
     return {
-      title: shown.said === null ? t("trainSnap.fooledNothing") : t("trainSnap.fooled", { name: shown.said }),
+      title: shown.said === null ? t("trainSnap.wrongNothing") : t("trainSnap.wrong", { name: shown.said }),
       text: t("trainSnap.teachAsk", { name: name }),
       pose: "investigating",
     };
@@ -376,7 +385,7 @@ export default function TrainSnapScreen() {
           <View style={styles.startRow}>
             <Mascot pose="hello" size={72} />
             <View style={styles.flex1}>
-              <Text style={styles.title}>{t("trainSnap.canYou")}</Text>
+              <Text style={styles.title}>{t("trainSnap.helpSnap")}</Text>
               <Text style={styles.body}>{t("trainSnap.how")}</Text>
             </View>
           </View>
@@ -402,7 +411,7 @@ export default function TrainSnapScreen() {
         </View>
         <Card>
           <Text style={styles.body}>{t("trainSnap.provenCount", { count: provenCount })}</Text>
-          <Text style={styles.body}>{t("trainSnap.fooledCount", { count: fooledCount })}</Text>
+          <Text style={styles.body}>{t("trainSnap.wrongCount", { count: wrongCount })}</Text>
           <Text style={styles.body}>{t("trainSnap.taughtCount", { count: taughtCount })}</Text>
         </Card>
         <View style={styles.gap} />
@@ -425,7 +434,7 @@ export default function TrainSnapScreen() {
     return null; // can't happen: the round only has items from the list
   }
   const words = answer !== null ? answerWords(answer, current) : null;
-  const canTeach = answer !== null && (answer.kind === "fooled" || answer.kind === "unsure");
+  const canTeach = answer !== null && (answer.kind === "wrong" || answer.kind === "unsure");
 
   return (
     <View style={styles.cameraPage}>
@@ -445,17 +454,12 @@ export default function TrainSnapScreen() {
           handsFree={true}
           paused={answer !== null}
           pillLabel={t("snapCapture.takeNow")}
+          snapped={
+            answer !== null && seenUri !== null
+              ? { uri: seenUri, label: tagText(answer, current), known: answer.kind === "right" || answer.kind === "same" }
+              : null
+          }
         />
-        {answer !== null && seenUri !== null ? (
-          <View style={styles.seenBox}>
-            <Image
-              source={{ uri: seenUri }}
-              style={styles.seen}
-              resizeMode="contain"
-              accessibilityLabel={t("snapResults.whatSnapSaw")}
-            />
-          </View>
-        ) : null}
       </View>
 
       {words === null ? (
@@ -594,21 +598,6 @@ function makeStyles({ colors, font }: Theme) {
       flex: 1,
       borderRadius: radius.large,
       overflow: "hidden",
-    },
-    // Covers the whole camera: top, right, bottom and left are all 0
-    seenBox: {
-      position: "absolute",
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.greyBg,
-    },
-    seen: {
-      width: "100%",
-      height: "100%",
     },
     status: {
       marginTop: 10,
