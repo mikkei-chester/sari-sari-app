@@ -106,7 +106,7 @@ const FIELD_STEP: Record<FieldName, Step> = { name: 2, price: 2, cost: 2, packSe
 // line and a "bought by the pack" helper, compact category chips, a compact
 // stock card, and the Save button fixed at the bottom of the screen.
 export default function ProductForm(props: ProductFormProps) {
-  const { colors, font, simpleMode } = useTheme();
+  const { colors, font, simpleMode, textSize } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   // Room for the phone's own bottom bar under the Save button
@@ -732,6 +732,35 @@ export default function ProductForm(props: ProductFormProps) {
   const canAddTyped =
     searchText !== "" && !allCategories.some((name) => name.toLowerCase() === searchText);
 
+  // Edit: the barcode label, box and scan button. Normally beside the photo; at
+  // Extra large text 13 digits don't fit there, so it gets the full width below.
+  const barcodeBelow = textSize === "xlarge";
+  const barcodeField = (
+    <>
+      <Text style={[styles.label, styles.labelGap]}>{t("form.barcodeOptional")}</Text>
+      <View style={styles.inputRow}>
+        <TextInput
+          style={[styles.input, styles.flex1, styles.inputWithButton]}
+          placeholder={t("form.barcodePlaceholder")}
+          placeholderTextColor={colors.textMuted}
+          keyboardType="number-pad"
+          value={barcode}
+          onChangeText={setBarcode}
+          accessibilityLabel={t("form.barcode")}
+        />
+        <Pressable
+          style={styles.scanButton}
+          onPress={() => setScannerOpen(true)}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={t("form.scan")}
+        >
+          <SarryIcon name="scan" size={font(26)} />
+        </Pressable>
+      </View>
+    </>
+  );
+
   return (
     <KeyboardSafe>
       <ScrollView ref={scrollRef} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
@@ -949,29 +978,10 @@ export default function ProductForm(props: ProductFormProps) {
                 />
               </Shake>
               {badLine("name")}
-              <Text style={[styles.label, styles.labelGap]}>{t("form.barcodeOptional")}</Text>
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={[styles.input, styles.flex1, styles.inputWithButton]}
-                  placeholder={t("form.barcodePlaceholder")}
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="number-pad"
-                  value={barcode}
-                  onChangeText={setBarcode}
-                  accessibilityLabel={t("form.barcode")}
-                />
-                <Pressable
-                  style={styles.scanButton}
-                  onPress={() => setScannerOpen(true)}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("form.scan")}
-                >
-                  <SarryIcon name="scan" size={font(26)} />
-                </Pressable>
-              </View>
+              {barcodeBelow ? null : barcodeField}
             </View>
           </View>
+          {barcodeBelow ? barcodeField : null}
           {/* Other names: full width under the photo row */}
           <Text style={[styles.label, styles.labelGap]}>{t("form.otherNames")}</Text>
           <TextInput
@@ -1569,7 +1579,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     scanButton: {
       width: 44,
-      height: 42,
+      minHeight: 42, // as tall as the box next to it, also with bigger text
       borderTopRightRadius: radius.small + 2,
       borderBottomRightRadius: radius.small + 2,
       backgroundColor: colors.greenBg, // soft tint, so the cartoon's green frame shows

@@ -904,22 +904,30 @@ export default function CustomerScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("customer.details")}
             >
-              <Icon name="phone" size={font(16)} color={colors.textSoft} />
-              <Text style={styles.detailsText} numberOfLines={1}>
-                {customer.phone !== null ? customer.phone : t("customer.addPhone")}
-              </Text>
-              <Icon name="shield" size={font(16)} color={colors.textSoft} />
-              <Text
-                style={[
-                  styles.detailsText,
-                  isOverLimit(balance, 0, customer.utangLimit) ? { color: colors.red } : null,
-                ]}
-                numberOfLines={1}
-              >
-                {customer.utangLimit !== null
-                  ? t("customer.limitShort", { limit: formatPeso(customer.utangLimit) })
-                  : t("customer.noLimit")}
-              </Text>
+              {/* Side by side; the limit goes to a second line when the text
+                  is too big for both (flexWrap) */}
+              <View style={styles.detailsItems}>
+                <View style={styles.detailsItem}>
+                  <Icon name="phone" size={font(16)} color={colors.textSoft} />
+                  <Text style={styles.detailsText} numberOfLines={1}>
+                    {customer.phone !== null ? customer.phone : t("customer.addPhone")}
+                  </Text>
+                </View>
+                <View style={styles.detailsItem}>
+                  <Icon name="shield" size={font(16)} color={colors.textSoft} />
+                  <Text
+                    style={[
+                      styles.detailsText,
+                      isOverLimit(balance, 0, customer.utangLimit) ? { color: colors.red } : null,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {customer.utangLimit !== null
+                      ? t("customer.limitShort", { limit: formatPeso(customer.utangLimit) })
+                      : t("customer.noLimit")}
+                  </Text>
+                </View>
+              </View>
               <Text style={styles.detailsEdit}>{t("customer.edit")} ›</Text>
             </Pressable>
 
@@ -1364,6 +1372,20 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 12,
       borderRadius: radius.medium,
       backgroundColor: colors.card,
+    },
+    detailsItems: {
+      flex: 1,
+      flexDirection: "row",
+      flexWrap: "wrap",
+      columnGap: 6,
+      rowGap: 8,
+    },
+    // One icon + its text: they stay together
+    detailsItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      maxWidth: "100%",
     },
     detailsPressed: {
       opacity: 0.7,
