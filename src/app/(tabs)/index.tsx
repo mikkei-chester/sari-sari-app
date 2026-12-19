@@ -820,22 +820,67 @@ function goalPercent(sold: number, goal: number): number {
 
 // One number on the folded money card: a small label, the amount under it.
 // A long amount gets smaller letters instead of being cut off.
-function FoldedNumber(props: { label: string; amount: string; badge?: string }) {
+type FoldedItem = { label: string; amount: string; badge?: string };
+
+// About how wide a bold amount is, in font sizes: a digit 0.62, a comma or
+// dot 0.3, the peso sign and the hidden dots 0.75
+function amountWidth(amount: string): number {
+  let width = 0;
+  for (const letter of amount) {
+    if (letter >= "0" && letter <= "9") {
+      width += 0.62;
+    } else if (letter === "," || letter === ".") {
+      width += 0.3;
+    } else {
+      width += 0.75;
+    }
+  }
+  return width;
+}
+
+// Cash, sales and utang on the folded money card. All three share ONE text
+// size, the biggest that fits: when each one shrank by itself, ₱0.00 stayed
+// big next to a small ₱2,430.00 and they didn't line up.
+function FoldedNumbers({ items }: { items: FoldedItem[] }) {
+  const { font } = useTheme();
   const styles = useStyles(makeStyles);
+  const [room, setRoom] = useState(0); // the row's width, known after it's drawn once
+
+  // Would everything fit at this size? A long label (with "2 due") counts too.
+  function fits(size: number): boolean {
+    let needed = FOLDED_GAP * (items.length - 1);
+    for (const item of items) {
+      const labelWidth = (item.label.length + (item.badge ?? "").length) * 0.6 * font(11) + (item.badge !== undefined ? 16 : 0);
+      needed += Math.max(amountWidth(item.amount) * size, labelWidth);
+    }
+    return needed <= room;
+  }
+  let size = font(15);
+  while (room > 0 && size > 9 && !fits(size)) {
+    size -= 0.5;
+  }
+
   return (
-    <View style={styles.miniHalf}>
-      <View style={styles.miniLabelRow}>
-        <Text style={[styles.miniLabel, styles.flexShrink]} numberOfLines={1}>
-          {props.label}
-        </Text>
-        {props.badge !== undefined ? <Text style={styles.dueBadge}>{props.badge}</Text> : null}
-      </View>
-      <Text style={styles.foldedAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-        {props.amount}
-      </Text>
+    <View style={styles.foldedItems} onLayout={(e) => setRoom(e.nativeEvent.layout.width - 6)}>
+      {items.map((item) => (
+        <View key={item.label} style={styles.foldedItem}>
+          <View style={styles.miniLabelRow}>
+            <Text style={[styles.miniLabel, styles.flexShrink]} numberOfLines={1}>
+              {item.label}
+            </Text>
+            {item.badge !== undefined ? <Text style={styles.dueBadge}>{item.badge}</Text> : null}
+          </View>
+          <Text style={[styles.foldedAmount, { fontSize: size }]} numberOfLines={1}>
+            {item.amount}
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
+
+// The space between two numbers on the folded card
+const FOLDED_GAP = 10;
 
 export default function Index() {
   const { colors, font, simpleMode, textSize } = useTheme();
@@ -2378,12 +2423,16 @@ export default function Index() {
                       utang: shownPeso(utangTotal),
                     })}
                   >
-                    <FoldedNumber label={t("home.foldedCash")} amount={shownPeso(today.cashExpected)} />
-                    <FoldedNumber label={t("home.foldedSales")} amount={shownPeso(today.pesos)} />
-                    <FoldedNumber
-                      label={t("home.foldedUtang")}
-                      amount={shownPeso(utangTotal)}
-                      badge={peopleOld > 0 ? t("home.dueCount", { count: peopleOld }) : undefined}
+                    <FoldedNumbers
+                      items={[
+                        { label: t("home.foldedCash"), amount: shownPeso(today.cashExpected) },
+                        { label: t("home.foldedSales"), amount: shownPeso(today.pesos) },
+                        {
+                          label: t("home.foldedUtang"),
+                          amount: shownPeso(utangTotal),
+                          badge: peopleOld > 0 ? t("home.dueCount", { count: peopleOld }) : undefined,
+                        },
+                      ]}
                     />
                   </Pressable>
                   <Pressable
@@ -3252,11 +3301,17 @@ function makeStyles({ colors, font }: Theme) {
     // The three numbers share the room; tapping any of them opens the card
     foldedNumbers: {
       flex: 1,
-      flexDirection: "row",
-      gap: 8,
       paddingVertical: 5, // the whole row is 44+ to tap
-      // Top, not center: a long amount shrinks, and its label slid down
-      alignItems: "flex-start",
+    },
+    // Each number is as wide as it needs; the rest of the room goes between
+    foldedItems: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      gap: FOLDED_GAP,
+      paddingRight: 6, // before the eye
+    },
+    foldedItem: {
+      flexShrink: 1,
     },
     // 36 wide to look at, 44+ to tap (hitSlop)
     foldedButton: {
@@ -3266,8 +3321,8 @@ function makeStyles({ colors, font }: Theme) {
       justifyContent: "center",
     },
     foldedAmount: {
-      fontSize: font(15),
-      fontFamily: fonts.money,
+      fontFamily: fonts.money, // its size comes from FoldedNumbers
+      fontVariant: ["tabular-nums"],
       color: colors.white,
     },
     foldedGoal: {
