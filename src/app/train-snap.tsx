@@ -1,9 +1,10 @@
 import { useSQLiteContext } from "expo-sqlite";
-import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Button from "@/components/Button";
 import Card from "@/components/Card";
@@ -11,6 +12,7 @@ import EmptyState from "@/components/EmptyState";
 import Mascot, { MascotPose } from "@/components/Mascot";
 import ProgressBar from "@/components/ProgressBar";
 import SideDots from "@/components/SideDots";
+import SnapShelf from "@/components/SnapShelf";
 import { addSnapDot, getAllProducts, getSnapDots, getSnapPhotoCounts, Product } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { saleDone, scanOk } from "@/feedback";
@@ -33,7 +35,7 @@ import {
   SnapResult,
   teachSnap,
 } from "@/snap";
-import { fonts, radius } from "@/theme";
+import { cardShadow, fonts, radius } from "@/theme";
 import { DOTS_FULL, isNewSide, pickRound } from "@/trainSnap";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -76,6 +78,7 @@ export default function TrainSnapScreen() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const db = useSQLiteContext();
+  const insets = useSafeAreaInsets(); // Start stays above the phone's own buttons
 
   const [items, setItems] = useState<GameItem[] | null>(null); // null = still loading
   const [screen, setScreen] = useState<Screen>("home");
@@ -97,39 +100,43 @@ export default function TrainSnapScreen() {
   // The sides taught in this round (their numbers)
   const taughtRef = useRef<Float32Array[]>([]);
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const [products, counts, saved] = await Promise.all([
-          getAllProducts(db),
-          getSnapPhotoCounts(db),
-          getSnapDots(db),
-        ]);
-        const list: GameItem[] = [];
-        for (const product of products) {
-          const photos = counts[product.id] ?? 0;
-          // Items with a factory barcode don't need Snap, unless they already have photos
-          const noFactoryCode = product.barcode === null || product.barcode === "" || isStoreCode(product.barcode);
-          if (!noFactoryCode && photos === 0) {
-            continue;
-          }
-          const proven: Float32Array[] = [];
-          for (const dot of saved) {
-            const view = dot.productId === product.id ? bytesToEmbedding(dot.embedding) : null;
-            if (view !== null) {
-              proven.push(view);
+  // Read the items each time this screen is shown: after holding an item and
+  // adding photos on its page, the shelf must be right again
+  useFocusEffect(
+    useCallback(() => {
+      async function load() {
+        try {
+          const [products, counts, saved] = await Promise.all([
+            getAllProducts(db),
+            getSnapPhotoCounts(db),
+            getSnapDots(db),
+          ]);
+          const list: GameItem[] = [];
+          for (const product of products) {
+            const photos = counts[product.id] ?? 0;
+            // Items with a factory barcode don't need Snap, unless they already have photos
+            const noFactoryCode = product.barcode === null || product.barcode === "" || isStoreCode(product.barcode);
+            if (!noFactoryCode && photos === 0) {
+              continue;
             }
+            const proven: Float32Array[] = [];
+            for (const dot of saved) {
+              const view = dot.productId === product.id ? bytesToEmbedding(dot.embedding) : null;
+              if (view !== null) {
+                proven.push(view);
+              }
+            }
+            list.push({ id: product.id, product: product, photos: photos, proven: proven, dots: proven.length });
           }
-          list.push({ id: product.id, product: product, photos: photos, proven: proven, dots: proven.length });
+          setItems(list);
+        } catch (error) {
+          sarryAlert(t("trainSnap.couldntLoad"), String(error));
+          setItems([]);
         }
-        setItems(list);
-      } catch (error) {
-        sarryAlert(t("trainSnap.couldntLoad"), String(error));
-        setItems([]);
       }
-    }
-    load();
-  }, []);
+      load();
+    }, [])
+  );
 
   const all = items ?? [];
   const trained = all.filter((item) => item.dots >= DOTS_FULL).length;
@@ -342,17 +349,29 @@ export default function TrainSnapScreen() {
     </Card>
   );
 
-  // ─── Start ───
+  // ─── Start: the shelf, and Start at the bottom ───
   if (screen === "home") {
     return (
-      <ScrollView contentContainerStyle={styles.page}>
-        {progress}
-        <View style={styles.center}>
-          <Mascot pose="hello" size={150} />
-        </View>
-        <Card>
-          <Text style={styles.title}>{t("trainSnap.canYou")}</Text>
-          <Text style={styles.body}>{t("trainSnap.how")}</Text>
+      <View style={styles.homePage}>
+        <SnapShelf
+          items={items}
+          header={
+            <View style={styles.homeTop}>
+              {progress}
+              <Text style={styles.shelfHint}>{t("trainSnap.shelfHint")}</Text>
+            </View>
+          }
+          onTrain={(id) => startRound([id])}
+          onOpen={(id) => router.push({ pathname: "/product/[id]", params: { id: id } })}
+        />
+        <View style={[styles.startBox, { paddingBottom: 12 + insets.bottom }]}>
+          <View style={styles.startRow}>
+            <Mascot pose="hello" size={72} />
+            <View style={styles.flex1}>
+              <Text style={styles.title}>{t("trainSnap.canYou")}</Text>
+              <Text style={styles.body}>{t("trainSnap.how")}</Text>
+            </View>
+          </View>
           <Button
             title={t("trainSnap.start")}
             color="green"
@@ -360,8 +379,8 @@ export default function TrainSnapScreen() {
             style={styles.startButton}
             onPress={() => startRound(pickRound(items).map((item) => item.id))}
           />
-        </Card>
-      </ScrollView>
+        </View>
+      </View>
     );
   }
 
@@ -381,7 +400,7 @@ export default function TrainSnapScreen() {
         <View style={styles.gap} />
         {progress}
         <View style={styles.buttonRow}>
-          <Button title={t("trainSnap.close")} color="grey" outline style={styles.flex1} onPress={() => router.back()} />
+          <Button title={t("trainSnap.close")} color="grey" outline style={styles.flex1} onPress={() => setScreen("home")} />
           <Button
             title={t("trainSnap.again")}
             color="green"
@@ -512,8 +531,34 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.body,
       color: colors.textSoft,
     },
+    homePage: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    homeTop: {
+      marginBottom: 10,
+    },
+    shelfHint: {
+      marginTop: 10,
+      fontSize: font(13),
+      fontFamily: fonts.body,
+      color: colors.textSoft,
+    },
+    startBox: {
+      padding: 16,
+      paddingTop: 12,
+      backgroundColor: colors.card,
+      borderTopLeftRadius: radius.large,
+      borderTopRightRadius: radius.large,
+      ...cardShadow,
+    },
+    startRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
     startButton: {
-      marginTop: 14,
+      marginTop: 10,
     },
     buttonRow: {
       flexDirection: "row",

@@ -1,16 +1,17 @@
 ---
-status: todo
+status: doing
 ---
 # Train Snap
 
-Mikkei, 2026-12-19: a gamified way for Snap to learn, for store owners. Design only, waits for Mikkei's pick.
+Mikkei, 2026-12-19: a gamified way for Snap to learn, for store owners. Built the same day: Settings → Snap → Train Snap → Play ([[Train Snap - game plus shelf]]).
 
 ## The idea
 Sarry asks for an item, you show any side, Snap guesses.
 - Right on a new side: the item gets a dot. 3 different sides right = "Snap knows it".
 - Wrong: you fooled it, and one tap teaches it that side.
 
-## Two directions (`design/train-snap/index.html`, playable)
+## The two directions in the mockup; both got built, B is the opening screen
+Mockup: `design/train-snap/index.html` (playable)
 - **A. Fool Snap** (Claude's pick): Start, 5 items chosen by Sarry, result.
 - **B. Fill the shelf**: a shelf of items, tap one to train it.
 
@@ -21,7 +22,9 @@ Sarry asks for an item, you show any side, Snap guesses.
 - Opens from Snap settings, never on a selling screen.
 
 ## Done when
-- [ ] Mikkei picked A or B
+- [x] Mikkei picked: both, the game first, then the shelf
 - [ ] Baseline score from the guided check-up ([[Snap that calibrates itself]])
-- [ ] First version built and tested
+- [x] First version built and tested on Sarry Dev (not with real items)
+- [ ] Mikkei plays a round with real items; check that turning an item gives a dot and the same side doesn't (`SAME_SIDE` 0.85 is a guess)
+- [ ] Product page also shows ●●○, but for right picks at the counter: make the two clearly different
 - [ ] Check-up score compared after a few rounds

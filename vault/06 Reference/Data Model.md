@@ -161,6 +161,7 @@ Prices change. Saving the price at the time of sale keeps old sales totals corre
 - v17: `snap_photos.learned` INTEGER 0/1 (1 = kept by Snap after a sale, max 7 per product). Indexes (2026-10-28): `idx_sales_sold_at`, `idx_sales_product`, `idx_utang_entries_customer`, `idx_utang_payments_customer`, `idx_snap_photos_product`.
 - v18: `snap_nothing` (id, file, embedding BLOB, created_at): "Not an item" photos Snap ignores (empty counter, hand, face). In backups (photos too).
 - v19: `snap_trust` (product_id PK, right_picks): Snap's right picks in a row per product; `EARN_PICKS` (5) = sells without a tap.
+- v21: `snap_dots` (id, product_id, embedding BLOB, created_at): Train Snap's dots, one row per side of an item Snap guessed right. Never used for selling.
 - v20: `products.pack_price REAL` (NULL = no whole-pack price): a whole pack sold as one. `sellPack` saves 1 sale of `pack_size` pieces at `pack_price / pack_size` each ([[Sell a whole pack]]).
 - v16: `snap_photos.embedding` BLOB (the model's 1024 numbers as 4096 bytes, NULL = not read yet).
 
