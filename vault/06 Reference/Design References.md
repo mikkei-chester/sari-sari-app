@@ -104,3 +104,18 @@ Mikkei sent two images and asked whether the widgets can be "more aesthetic". **
 
 ## 2026-12-18: Hevy widget picker preview
 Mikkei's screenshot of Hevy's "Chart and stats" widget in the Android widget picker: the preview is a filled-in example (calendar + stats), not an empty box. Sarry's preview pictures are already made (`assets/widget-previews/`); they only show after a new native build.
+
+## 2026-12-19 · Two reels Mikkei saved (UI/UX)
+- [theecommguy, 10 transitions](https://www.instagram.com/p/Dg_YniKNg2k/): toggle squash, hold to confirm, magnetic button, tab pill glide, skeleton handoff, button to progress, origin-aware menu, search expand, velocity tilt, liquid heart. For Sarry, hold to confirm (deletes, restore) and origin-aware menu fit; the springy ones do not.
+- [charles.unemployed, design sites](https://www.instagram.com/p/Dg2l9ayRAdp/): arcoty.pe (fonts), screensdesign.com (app screens), iconly.design (app icons), bencho.dev (interactive components), collectui.com (UI examples), motionsites.ai, inspora.design. Sites not opened yet.
+
+
+## 2026-12-19 · Four more reels Mikkei saved
+Selling the app (more for the website than the app's screens):
+- [arshan.adili, 9 carousels that sell your app](https://www.instagram.com/p/Dg9CeAmSagD/): step by step, before and after, mistakes list, myth vs truth, this vs that, teardown, checklist, tools I use, how we built it.
+- [apbuiltit, App Store screenshots in 20 seconds](https://www.instagram.com/p/DhElteMpIJe/): one brand-colour background flowing across all screens; the app in one sentence, then main function, then most shareable feature, then what competitors lack; one sentence each, phones at angles, pieces of the screen popping out, a few decorations.
+- For Sarry: one idea per screenshot, show the real app, one look across the set. Test data only, never the real store's.
+
+Computer vision, for the Snap idea (captions read, videos not watched through):
+- [chrisoh.zip, how to start learning computer vision](https://www.instagram.com/p/DhFC75EqKHi/): the links are sent to people who comment.
+- [chrisoh.zip, autoresearch](https://www.instagram.com/p/DgOwWFnq19B/): a loop where AI tests changes to a model and keeps what works. It needs a score to judge by.
