@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
 
@@ -28,6 +28,7 @@ import {
   planReminders,
 } from "@/notify";
 import { scanOk, setScanSoundOn } from "@/feedback";
+import { saveInBackground } from "@/pendingSave";
 import { LanguageSetting, LANGUAGES } from "@/i18n";
 import { fonts, parsePeso, radius, TextSize } from "@/theme";
 import { Theme, ThemeSetting, useStyles, useTheme } from "@/useTheme";
@@ -153,6 +154,10 @@ export default function SettingsScreen() {
   const [storeName, setStoreName] = useState("");
   // Today's sales goal, as typed ("" = no goal)
   const [goalText, setGoalText] = useState("");
+  // What was typed in those two boxes but not saved yet (null = nothing).
+  // A ref, so the code that runs when you leave the screen sees the newest text.
+  const unsavedName = useRef<string | null>(null);
+  const unsavedGoal = useRef<string | null>(null);
   // Beep on a good scan (the vibration is always on)
   const [soundOn, setSoundOn] = useState(true);
   // Snap: sell by itself when Sarry is very sure (off by default)
@@ -299,22 +304,42 @@ export default function SettingsScreen() {
 
   // Empty, 0 or not a number → no goal (the bar on Home hides)
   function saveGoal() {
-    const goal = parsePeso(goalText); // "1,000" works too
+    const typed = unsavedGoal.current;
+    if (typed === null) {
+      return; // nothing new to save
+    }
+    unsavedGoal.current = null;
+    const goal = parsePeso(typed); // "1,000" works too
     let toSave: string | null = null;
-    if (goalText.trim() !== "" && !Number.isNaN(goal) && goal > 0) {
+    if (typed.trim() !== "" && !Number.isNaN(goal) && goal > 0) {
       toSave = String(goal);
     } else {
       setGoalText("");
     }
-    setSetting(db, "daily_goal", toSave).catch((error) => console.log("Couldn't save the goal:", error));
+    saveInBackground(() => setSetting(db, "daily_goal", toSave));
   }
 
   function saveStoreName() {
-    const clean = storeName.trim();
-    setSetting(db, "store_name", clean === "" ? null : clean).catch((error) =>
-      console.log("Couldn't save the store name:", error)
-    );
+    const typed = unsavedName.current;
+    if (typed === null) {
+      return; // nothing new to save
+    }
+    unsavedName.current = null;
+    const clean = typed.trim();
+    saveInBackground(() => setSetting(db, "store_name", clean === "" ? null : clean));
   }
+
+  // Android's Back can close this screen while the cursor is still in a box.
+  // Then onBlur never runs, so save here too. The function we RETURN runs when
+  // you leave the screen, just before the next screen loads its data.
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        saveStoreName();
+        saveGoal();
+      };
+    }, [])
+  );
   const { t } = useTranslation();
 
   // A ✓ on the chosen row
@@ -342,7 +367,10 @@ export default function SettingsScreen() {
           label={t("settings.storeName")}
           placeholder={t("settings.storeNamePlaceholder")}
           value={storeName}
-          onChangeText={setStoreName}
+          onChangeText={(text) => {
+            setStoreName(text);
+            unsavedName.current = text;
+          }}
           onBlur={saveStoreName}
           onSubmitEditing={saveStoreName}
           returnKeyType="done"
@@ -354,7 +382,10 @@ export default function SettingsScreen() {
           placeholder="2000"
           keyboardType="number-pad"
           value={goalText}
-          onChangeText={setGoalText}
+          onChangeText={(text) => {
+            setGoalText(text);
+            unsavedGoal.current = text;
+          }}
           onBlur={saveGoal}
           onSubmitEditing={saveGoal}
           returnKeyType="done"

@@ -15,6 +15,7 @@ import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting, se
 import { getSetupSteps, SetupStep } from "@/setupChecklist";
 import { daysSince, localDateText } from "@/dates";
 import { hasPin, isLockEnabled } from "@/lock";
+import { waitForSaves } from "@/pendingSave";
 import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -53,6 +54,7 @@ export default function MoreScreen() {
   async function load() {
     const started = Date.now(); // load time → the Expo terminal
     try {
+      await waitForSaves(); // a new store name from Settings may still be saving
       const [today, customers, products, backupAt, pin, lock, store, setupHiddenText, hideText] = await Promise.all([
         getSalesTotals(db, 1),
         getCustomersWithBalance(db),
