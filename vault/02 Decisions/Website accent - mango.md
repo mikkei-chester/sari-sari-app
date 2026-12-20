@@ -17,7 +17,7 @@ Mango (Mikkei's pick). Each color has one job:
 - **Purple:** only for utang.
 - **Cream `#FFF4DF`:** the quiet background between the bands.
 
-Status: live (2026-12-20, `dea43e8`).
+Status: live (2026-12-20, `dea43e8`). Later the same day the top of the page became dark green: [[Website first screen - dark green]].
 
 ## Why
 One accent used in big areas is remembered; many strong colors are not. Changes the "yellow only for buttons and small highlights" rule in [[Website palette A - one green, warm paper]]. The notebook idea stays: [[Website look - the notebook beside the app]].

@@ -36,6 +36,8 @@ Mikkei: the page was bland and the utang wasn't tappable. Colors: [[Website acce
 - [x] New lower half: switches that change the phone, drawn install steps, questions in 3 cards, your store's name on the phone
 - [x] The day story's phones show on small screens too
 - [x] Mikkei looked at it; live (2026-12-20, `dea43e8`)
+- [x] Dark green first screen and a widgets part built ([[Website first screen - dark green]])
+- [x] First screen and widgets live (2026-12-20, `155a238`)
 - [ ] Mikkei tries it on a real phone
 
 ## Things to tap (2026-12-20)
