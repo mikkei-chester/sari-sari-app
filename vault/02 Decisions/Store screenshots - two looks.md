@@ -19,5 +19,14 @@ Both use the website's made-up store pictures, and follow the App Store screensh
 ## The upload files (`design/store/google-play/`)
 Six screenshots (1080 x 1920) and `feature-graphic.png` (1024 x 500), with an Android status bar. Rebuild with `python design/store/build.py`.
 
+## The screens (`design/store/screens/`)
+Retaken 2026-12-20 from Sarry Dev (1.9.0) with a made-up store, "Rosa's Store". The status bar is painted out and a half-scrolled box on Welcome is painted over.
+
+To retake after the app changes:
+1. Copy Sarry Dev's database out (`adb exec-out run-as com.mikkei.sarry.dev cat files/SQLite/sari-sari.db`), fill a copy with made-up rows, copy it in with the app closed, and put the original back after.
+2. `adb shell wm size 1080x2400` and `wm density 480` for sharp pictures; `wm size reset`, `wm density reset` after.
+3. Dev menu: turn "Tools button" off, and on again after.
+4. The "Tissue, tap to scan the next item" card only shows after a real scan. It was captured with a temporary `setScanning(false)` after `sellOne` in `handleAgain` (`src/app/sell.tsx`), removed right after.
+
 ## Before uploading
-Compare the screens with the release build. They are the website's made-up sample pictures, not the app itself: Scan to Sell, Sold and Welcome are older (2026-11-09) and enlarged, so a little soft. To replace one, give the build a fresh picture with made-up data.
+Retake them if a release build changes any of these screens.

@@ -1,10 +1,11 @@
 # Builds the Google Play pictures (look A, "one green ribbon"):
 #   python design/store/build.py
 # Writes google-play/1..6 (1080 x 1920) and feature-graphic.png (1024 x 500).
-# Screens: made-up store data from the website folder. Needs Node + Playwright, Pillow, Chrome.
-import io, os, shutil, subprocess, sys, tempfile
+# screens/: Sarry Dev screenshots with made-up store data, 1080 x 2400, taken
+# 2026-12-20. Fonts and the icon come from the website folder. Needs Pillow and Chrome.
+import shutil, subprocess, tempfile
 from pathlib import Path
-from PIL import Image, ImageFilter
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 SITE = Path("D:/Projects/sari-sari-website/website")
@@ -16,26 +17,18 @@ work = Path(tempfile.mkdtemp(prefix="sarry-store-"))
 for f in (SITE / "fonts").glob("*.woff2"):
     shutil.copy(f, work)
 shutil.copy(SITE / "icons/logo/sarry-app-icon.png", work / "icon.png")
-subprocess.run(["node", str(HERE / "sharp-screens.mjs"), str(work)], check=True)
-# These three only exist as 540 pictures of an earlier version: enlarge them
-for name in ("scan-to-sell", "sold", "welcome"):
-    im = Image.open(SITE / "screens" / (name + ".webp")).convert("RGB")
-    im.resize((1080, 2400), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2)).save(work / (name + ".png"))
-# Paint over the drawn status bar; an Android one is put on top in the page
-for name in ("home", "scan-to-sell", "utang", "welcome", "sold", "sales-report"):
-    im = Image.open(work / (name + ".png")).convert("RGB")
-    im.paste(im.crop((0, 104, 1080, 105)).resize((1080, 104)), (0, 0))
-    im.save(work / (name + ".png"))
+for f in (HERE / "screens").glob("*.png"):
+    shutil.copy(f, work)
 
 K = 720 / 540  # how big the screen is drawn inside the phone
 #  file name, screen, small line, big line, pop-out crop (x, y, w, h) on a 540-wide screen
 P = [
-    ("1-listahan", "home", "Your listahan,", "on your phone", (20, 388, 500, 360)),
-    ("2-scan", "scan-to-sell", "Scan it.", "It's sold.", (24, 760, 492, 213)),
-    ("3-utang", "utang", "Know who", "still owes you", (24, 487, 492, 128)),
+    ("1-listahan", "home", "Your listahan,", "on your phone", (23, 364, 494, 348)),
+    ("2-scan", "scan-to-sell", "Scan it.", "It's sold.", (24, 759, 492, 213)),
+    ("3-utang", "utang", "Know who", "still owes you", (21, 511, 498, 121)),
     ("4-offline", "welcome", "No internet,", "no account", None),
-    ("5-sukli", "sold", "Sukli,", "counted for you", (58, 776, 426, 136)),
-    ("6-tubo", "sales-report", "See today's", "tubo", (26, 377, 492, 331)),
+    ("5-sukli", "sold", "Sukli,", "counted for you", (57, 776, 426, 135)),
+    ("6-tubo", "sales-report", "See today's", "tubo", (20, 418, 500, 319)),
 ]
 
 def statusbar(color):
@@ -57,7 +50,7 @@ def pop(screen, crop, top, k, rot):
     cy = top + 16 + (y + h / 2) * K  # the middle of that card on the phone
     return (f'<div class=pop style="left:{540 - W / 2:.0f}px;top:{cy - H / 2:.0f}px;width:{W:.0f}px;height:{H:.0f}px;'
             f'background-image:url({screen}.png);background-size:{540 * k:.0f}px {1200 * k:.0f}px;'
-            f'background-position:{-x * k:.0f}px {-y * k:.0f}px;transform:rotate({rot}deg)"></div>')
+            f'background-position:{-x * k:.0f}px {-y * k:.0f}px;transform:rotate({rot}deg);border-radius:{58 if screen in ("home", "sales-report") else 44}px"></div>')
 
 fonts = "".join(f"@font-face{{font-family:J;src:url({f}.woff2){r}}}" for f, r in
                 [("jakarta-latin", ""), ("jakarta-peso", ";unicode-range:U+20B1")])
@@ -69,7 +62,7 @@ h1{position:absolute;left:0;right:0;text-align:center;margin:0;white-space:nowra
 .ph{position:absolute;left:164px;width:752px;padding:16px;border-radius:96px;background:#121512;box-shadow:0 60px 110px #0007}
 .screen{position:relative;width:720px;height:1600px;border-radius:80px;overflow:hidden}
 .screen img{display:block;width:720px;height:1600px}.bar{position:absolute;left:0;top:0}
-.pop{position:absolute;background-repeat:no-repeat;border-radius:44px;box-shadow:0 40px 90px #0008}"""
+.pop{position:absolute;background-repeat:no-repeat;box-shadow:0 40px 90px #0008}"""
 
 def background(width, height, waves):
     return (f'<svg class=bg width={width} height={height}><defs><linearGradient id=g x1=0 y1=0 x2=0 y2=1>'
