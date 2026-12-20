@@ -23,3 +23,6 @@ Images in WebP at the size shown; lazy load everything below the first screen; p
 
 ## Not opened yet
 From the reels: arcoty.pe (fonts), screensdesign.com, iconly.design, bencho.dev, collectui.com, motionsites.ai, libraries.dev.
+
+## Round 2 (same day, bolder)
+Mikkei found the site bland and not tappable enough, so more colour is allowed. The note and screenshots are in the website chat's shared notes folder, `website-redesign/references-round-2/`. Top three: Wise (whole colour bands), Lista (yellow band behind the phone), tabs you can tap inside a phone. Recommended accents: the app's own purple, orange and mango beside the green.
