@@ -119,3 +119,12 @@ Selling the app (more for the website than the app's screens):
 Computer vision, for the Snap idea (captions read, videos not watched through):
 - [chrisoh.zip, how to start learning computer vision](https://www.instagram.com/p/DhFC75EqKHi/): the links are sent to people who comment.
 - [chrisoh.zip, autoresearch](https://www.instagram.com/p/DgOwWFnq19B/): a loop where AI tests changes to a model and keeps what works. It needs a score to judge by.
+
+## 2026-12-20 · Reels in Mikkei's Instagram chat (website, UI, Claude)
+Read from the thumbnails only; nothing was opened or watched.
+- theecommguy, a second set of 10 transitions: dark mode wipe, number odometer, text decode, drag lift, avatar fan-out, toast stack, swipe actions, checkmark draw and more.
+- bendoescareer: 5 app design rules (chunking, inline validation, progressive disclosure), 5 UI principles (law of closure, Zeigarnik effect), a list of UX and animation principles (end on a win).
+- charles.unemployed: "10 UI libraries to kill AI slop", and a "designing with AI" video.
+- softwarebyjoe: 10 ways to speed up your website (list not readable).
+- pierredelcourr: examples of website designs.
+- "5 New Claude Skills" (skill names not readable).
