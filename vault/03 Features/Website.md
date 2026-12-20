@@ -6,10 +6,10 @@ status: doing
 One page that shows store owners what Sarry does and how to install it. Part 5 of [[Polish and launch plan]]. Decision: [[Website - plain HTML with Impeccable and Playwright]].
 
 ## What's on it (`website/index.html`)
-Store-front hero ([[Website look - tindahan window hero]]: sign board, awning, window with the app, counter) + 4-feature strip → one day at the store (6 AM shopping list, 10 AM selling + Snap "coming soon" + GCash/Maya, 2 PM utang, 9 PM close the day) → green band "records stay on your phone" → easy for everyone (text size, dark, photos, languages) → Get Sarry (3 install steps) → Questions → footer. Plus `privacy.html` (needed for the Play Store: no data sent, camera only).
+The listahan beside the app ([[Website look - the notebook beside the app]]) → four owner questions, each with a notebook slip and the app → one day at the store (6 AM, 10 AM, 2 PM, 5 PM, 9 PM) → "Made behind a real counter" → Try Sarry (join the test + 3 install steps) → Questions → closing band → footer. Plus `privacy.html` and `404.html`. Design rules: `website/DESIGN.md` on the `website` branch. The older boxes below describe parts that are gone (shelf, jars, demo).
 
 ## How to look at it
-Double-click `website/index.html`. Icons: `node website/scripts/make-icons.mjs` remakes them from the app's cartoon icons.
+Double-click `index.html` in `D:\Projects\sari-sari-website\website` (the `website` branch; the copy in the app folder is old). Icons: `node website/scripts/make-icons.mjs` remakes them from the app's cartoon icons.
 
 ## Done when
 - [x] Audience decided: store owners (+ anyone curious)
@@ -27,3 +27,16 @@ Double-click `website/index.html`. Icons: `node website/scripts/make-icons.mjs` 
 - [x] GCash, load and expenses on the page (2026-11-18): a 5 PM moment "Load and GCash" (sheet, wallet + load SIM balances, expenses, sample cash-in slip), clock 6 / 10 / 2 / 5 / 9. Pushed and deployed 2026-11-18 (with the 11-14 sentence check + Facebook contact, Mikkei OK'd). Widgets, Monthly report, Expiry dates wait until 1.9 ships
 - [ ] Visit counts: Cloudflare Web Analytics (no cookies). Needs the site token from the Cloudflare dashboard (Web Analytics → Add a site → the workers.dev address); then the script on every page + a "This website" part on the privacy page
 - [ ] Tagalog version (later)
+- [x] Notebook redesign (2026-12-20): built, pushed and live (`090af8a`, `1ebc341`); the day story's amounts match the app pictures (`47b7b92`)
+
+## Things to tap (2026-12-20)
+The idea: you tap, the notebook writes it. Short motion, no loops, made-up data, fine without JavaScript.
+- [x] 1. "How much is it all?": tap a photo, the slip writes the line, the total changes, the stock goes down
+- [x] 2. First screen: tap a name, it gets crossed out; the app's total, count and list follow (paid ones go last, like in the app)
+- [x] 3. "What do I need to buy?": − and + change the total to spend; a tick crosses the item out in the app and the notebook
+- [x] 4. "How much did I earn today?": tap the ???, the pen writes the puhunan, then the tubo (2,140 − 1,594 − 60 = 486)
+- [x] 5. Clear pressed, hover and keyboard looks on every button, link and question
+- [x] Pushed and live (2026-12-20, `ca71afe`)
+- [ ] Mikkei tries all of it on a real phone
+
+Checked in Chrome at 320, 390, 1000 and 1440 px, with reduced motion and without JavaScript. Not on a real phone.
