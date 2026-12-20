@@ -1,0 +1,1704 @@
+/* The app inside the phones (phone.js draws it). Sizes are the app's own points: the screen is
+   360 wide, and phone.js scales it to fit the frame. Colors are the app's light and dark sets
+   (src/theme.ts in the app). --size is the app's text size setting: 0.9, 1, 1.15 or 1.3. */
+
+.app {
+  --size: 1;
+  --app-green: #1b7f4b;
+  --app-green-to: #0f5c35;
+  --app-green-from: #23995a;
+  --app-blue: #1e6fd9;
+  --app-red: #d93636;
+  --app-purple: #7b3fb8;
+  --app-purple-from: #9356d6;
+  --app-purple-to: #5b2696;
+  --app-orange: #b85406;
+  --green-bg: #e8f5ee;
+  --blue-bg: #ebf3fd;
+  --red-bg: #fdebeb;
+  --purple-bg: #f3eafd;
+  --yellow-bg: #fef3da;
+  --grey-bg: #eef0ef;
+  --ink: #191c1b;
+  --soft: #5e6360;
+  --app-border: #d9d5ca;
+  --divider: #ece9e2;
+  --app-bg: #f8f5ef;
+  --app-card: #ffffff;
+  --glow: #c6e7d3;
+  --glow-purple: #e9dcf6;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 360px;
+  height: 782px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: var(--app-bg);
+  color: var(--ink);
+  font: 400 calc(14px * var(--size)) / 1.35 var(--font-body);
+  text-align: left;
+}
+
+.app.is-dark {
+  --app-green: #4fc58a;
+  --app-green-from: #2fa067;
+  --app-green-to: #145a37;
+  --app-blue: #7db1f7;
+  --app-red: #f08585;
+  --app-purple: #c39bf0;
+  --app-purple-from: #a86ce4;
+  --app-purple-to: #5e2f94;
+  --app-orange: #f39243;
+  --green-bg: #1d3a2b;
+  --blue-bg: #1d2e45;
+  --red-bg: #432526;
+  --purple-bg: #33284a;
+  --yellow-bg: #3d3320;
+  --grey-bg: #2c302e;
+  --ink: #f0f4f1;
+  --soft: #b4beb8;
+  --app-border: #454c48;
+  --divider: #363b39;
+  --app-bg: #161918;
+  --app-card: #262a28;
+  --glow: #25513b;
+  --glow-purple: #3a2c55;
+}
+
+/* ---------- Plain start: the page's own text styles don't reach in here ----------
+   :where() counts as nothing, so every rule below can change these. */
+
+:where(.app) :where(p, b, strong, small, em, i, span, div, button) {
+  margin: 0;
+  font-style: normal;
+}
+
+:where(.app) button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(.app) b {
+  font-weight: 600;
+}
+
+:where(.app) small {
+  display: block;
+  color: var(--soft);
+  font-size: calc(12.5px * var(--size));
+}
+
+:where(.app) strong {
+  font-family: var(--font-title);
+  font-weight: 700;
+}
+
+:where(.app) img {
+  flex: none;
+  object-fit: contain;
+}
+
+:where(.app) svg {
+  flex: none;
+}
+
+.app button:focus-visible {
+  outline: 3px solid var(--app-blue);
+  outline-offset: 2px;
+}
+
+.phone .screen:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 12px;
+}
+
+/* The phone's own bar: the time and the battery */
+.status {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 2px 20px 0;
+  font: 600 13px/1 var(--font-title);
+}
+
+.status i {
+  width: 22px;
+  height: 11px;
+  border-radius: 3.5px;
+  background: currentColor;
+}
+
+.view {
+  position: absolute;
+  inset: 28px 0 0;
+}
+
+/* ---------- Shared parts ---------- */
+
+/* Scrolls only after the phone is used, so it never stops someone who is scrolling the page */
+.scroll {
+  position: absolute;
+  inset: 0;
+  padding: 0 16px 24px;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+
+.is-used .scroll {
+  overflow-y: auto;
+}
+
+.app .tab-page {
+  padding-top: 12px;
+  padding-bottom: 104px;
+}
+
+.app .under-bar {
+  top: 60px;
+}
+
+/* The soft color at the top of a screen goes up behind the status bar */
+.glow {
+  position: absolute;
+  inset: -28px 0 auto;
+  height: 358px;
+  background: linear-gradient(var(--glow) 15%, var(--app-bg));
+}
+
+.glow.is-purple {
+  background: linear-gradient(var(--glow-purple) 10%, var(--app-bg));
+}
+
+.app .between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app .with-mark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.app .caps {
+  font: 600 calc(12px * var(--size)) / 1.3 var(--font-title);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.app .hint {
+  color: var(--soft);
+  font-size: calc(13px * var(--size));
+}
+
+.app .hint.is-empty {
+  padding: 24px 0;
+  text-align: center;
+}
+
+.app .hint.is-right {
+  text-align: right;
+}
+
+.app .is-green {
+  color: var(--app-green);
+}
+
+.app .is-purple {
+  color: var(--app-purple);
+}
+
+.app .is-low {
+  color: var(--app-red);
+}
+
+.card {
+  border-radius: 12px;
+  background: var(--app-card);
+  box-shadow: 0 3px 12px rgba(25, 28, 27, 0.07);
+}
+
+.app .round {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font: 700 15px/1 var(--font-title);
+}
+
+.app :is(.round, .tile-icon, .shop-nav button).is-purple { background: var(--purple-bg); color: var(--app-purple); }
+.app :is(.round, .tile-icon, .shop-nav button).is-blue { background: var(--blue-bg); color: var(--app-blue); }
+.app :is(.round, .tile-icon, .shop-nav button).is-green { background: var(--green-bg); color: var(--app-green); }
+.app :is(.round, .tile-icon, .shop-nav button).is-yellow { background: var(--yellow-bg); }
+.app :is(.round, .tile-icon, .shop-nav button).is-red { background: var(--red-bg); }
+.app :is(.round, .tile-icon, .shop-nav button).is-grey { background: var(--grey-bg); }
+
+.app .disc {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+/* Buttons */
+.app .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 12px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font: 600 calc(15px * var(--size)) / 1.2 var(--font-title);
+  text-align: center;
+}
+
+.app .btn.is-big { min-height: 54px; }
+.app .btn.is-small { min-height: 44px; padding: 4px 6px; border-radius: 10px; font-size: calc(14px * var(--size)); }
+.app .btn.is-green { background: linear-gradient(150deg, #1f8c52, #0f5c35); color: #ffffff; }
+.app .btn.is-purple { background: linear-gradient(150deg, #8d50d0, #5b2696); color: #ffffff; }
+.app .btn.is-white { background: #ffffff; color: #1b7f4b; }
+.app .btn.is-done { background: var(--green-bg); color: var(--app-green); }
+.app .btn:is(.is-blue-line, .is-purple-line, .is-green-line, .is-grey-line) { background: var(--app-card); box-shadow: inset 0 0 0 1.5px currentColor; }
+.app .btn.is-blue-line { color: var(--app-blue); }
+.app .btn.is-purple-line { color: var(--app-purple); }
+.app .btn.is-green-line { color: var(--app-green); }
+.app .btn.is-grey-line { color: var(--soft); }
+.app .btn.is-off { opacity: 0.45; }
+
+.two,
+.three,
+.side-by-side {
+  display: flex;
+  gap: 8px;
+}
+
+.two > *,
+.three > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.side-by-side .btn {
+  width: auto;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.side-by-side .is-wide {
+  flex: 1;
+}
+
+/* Green and purple money cards */
+.money-card {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle 110px at calc(100% - 40px) 20px, rgba(255, 255, 255, 0.07) 99%, transparent),
+    linear-gradient(150deg, var(--app-green-from), var(--app-green-to));
+  box-shadow: 0 6px 16px rgba(15, 92, 53, 0.25);
+  color: #ffffff;
+}
+
+.app .money-card.is-purple {
+  background:
+    radial-gradient(circle 110px at calc(100% - 40px) 20px, rgba(255, 255, 255, 0.07) 99%, transparent),
+    linear-gradient(150deg, var(--app-purple-from), var(--app-purple-to));
+  box-shadow: 0 6px 16px rgba(91, 38, 150, 0.25);
+  color: #ffffff;
+}
+
+.money-card .between {
+  flex-wrap: wrap;
+}
+
+.app .money-card small {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.app .big {
+  font-size: calc(30px * var(--size));
+  line-height: 1.25;
+}
+
+.app .cents {
+  font-size: 0.55em;
+}
+
+.app .glass {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 11px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18);
+  font: 600 calc(13px * var(--size)) / 1.2 var(--font-title);
+}
+
+.app .glass.is-tall {
+  justify-self: start;
+  min-height: 42px;
+  margin-top: 8px;
+  padding: 4px 14px;
+}
+
+.glass-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.app .glass-box b {
+  display: block;
+  font: 700 calc(17px * var(--size)) / 1.4 var(--font-title);
+}
+
+.money-card .two {
+  margin-top: 8px;
+}
+
+/* Sarry and her speech bubble */
+.says {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 12px;
+}
+
+.app .bubble {
+  position: relative;
+  flex: 1;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--app-card);
+}
+
+.bubble::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 18px;
+  width: 12px;
+  height: 12px;
+  border: solid var(--ink);
+  border-width: 0 0 2px 2px;
+  background: var(--app-card);
+  transform: rotate(45deg);
+}
+
+.app .bubble b {
+  color: var(--app-green);
+  font-family: var(--font-title);
+  font-weight: 700;
+}
+
+.app .bubble .is-ink {
+  color: var(--ink);
+}
+
+/* Search, chips, Today / 7 days / 30 days */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  margin-top: 12px;
+  padding: 0 6px 0 14px;
+  border-radius: 12px;
+  background: var(--app-card);
+  box-shadow: 0 3px 12px rgba(25, 28, 27, 0.07);
+}
+
+.app .search .ph {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 50px;
+  color: var(--soft);
+  font-size: calc(15px * var(--size));
+}
+
+.app .find {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--green-bg);
+  box-shadow: inset 0 0 0 1.5px var(--app-green);
+  color: var(--app-green);
+  font: 600 calc(14px * var(--size)) / 1 var(--font-title);
+}
+
+.chips,
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.pills {
+  justify-content: center;
+}
+
+.pills.is-left {
+  justify-content: flex-start;
+}
+
+.app .chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--app-card);
+  box-shadow: inset 0 0 0 1px var(--app-border);
+  color: var(--soft);
+  font: 600 calc(13.5px * var(--size)) / 1 var(--font-title);
+}
+
+.chips .chip {
+  padding: 0 11px;
+}
+
+.app .chips .chip.is-on {
+  background: #7b3fb8;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.app .pills .chip.is-on {
+  background: #1b7f4b;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.seg {
+  display: flex;
+  margin-bottom: 8px;
+  border-radius: 99px;
+  background: var(--grey-bg);
+}
+
+.app .seg > * {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 6px;
+  border-radius: 99px;
+  color: var(--soft);
+  font: 600 calc(13.5px * var(--size)) / 1.1 var(--font-title);
+  text-align: center;
+}
+
+.app .seg > .is-on {
+  background: #1b7f4b;
+  color: #ffffff;
+}
+
+/* Top bar with the back arrow */
+.back-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 56px;
+  padding: 0 14px 0 4px;
+}
+
+.app .back {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.app .back-bar .t {
+  flex: 1;
+  font: 700 calc(19px * var(--size)) / 1.2 var(--font-title);
+}
+
+.back-bar .t:first-child {
+  padding-left: 12px;
+}
+
+.app :is(.past, .exit) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--green-bg);
+  color: var(--app-green);
+  font: 600 calc(13px * var(--size)) / 1 var(--font-title);
+}
+
+.app .page-title {
+  padding-bottom: 14px;
+  font: 700 calc(21px * var(--size)) / 1.25 var(--font-title);
+}
+
+/* Tabs at the bottom */
+.tabs {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  display: flex;
+  height: 78px;
+  padding: 0 6px 12px;
+  background: var(--app-card);
+  box-shadow: 0 -2px 12px rgba(25, 28, 27, 0.08);
+}
+
+.app .tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: 6px 4px 4px;
+  border-radius: 99px;
+  color: var(--soft);
+  font: 600 11px/1.2 var(--font-title);
+}
+
+.tab:not(.is-lit, .tab-scan) img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.app .tab.is-lit {
+  background: var(--green-bg);
+  color: var(--app-green);
+}
+
+.app .tab-scan {
+  justify-content: flex-end;
+  color: var(--app-green);
+}
+
+.app .scan-ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border: 4px solid var(--app-bg);
+  border-radius: 50%;
+  background: linear-gradient(160deg, #23995a, #0f5c35);
+  box-shadow: 0 6px 10px rgba(27, 127, 75, 0.35);
+}
+
+.app .scan-ring span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+/* ---------- Home ---------- */
+
+.app .home-scroll {
+  padding: 6px 14px 150px;
+}
+
+.home-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.app .store-name {
+  max-width: 250px;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: calc(13px * var(--size));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app.is-dark .home-top > div > img {
+  filter: brightness(1.6);
+}
+
+.app .bell {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--app-card);
+  box-shadow: 0 3px 12px rgba(25, 28, 27, 0.07);
+}
+
+.bell i {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d93636;
+}
+
+.halves {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.app .half {
+  flex: 1;
+}
+
+.app .half b {
+  display: block;
+  font: 700 calc(15px * var(--size)) / 1.5 var(--font-title);
+}
+
+.app .goal {
+  margin-top: 6px;
+  font-size: calc(12.5px * var(--size));
+}
+
+.goal-bar,
+.share-bar {
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.goal-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #f6b93b;
+}
+
+.tiles,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Three in a row; two when the text is large, so no word is cut off */
+.tiles {
+  grid-template-columns: repeat(auto-fit, minmax(calc(104px * var(--size)), 1fr));
+}
+
+.app .tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 4px 5px;
+  border-radius: 14px;
+  background: var(--app-card);
+  box-shadow: 0 3px 12px rgba(25, 28, 27, 0.07);
+  font: 600 calc(12px * var(--size)) / 1.15 var(--font-title);
+}
+
+.app .tile-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.tile span:nth-child(2) {
+  min-width: 0;
+}
+
+.app .count {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  border-radius: 99px;
+  background: #d93636;
+  color: #ffffff;
+  font: 700 12px/1 var(--font-title);
+}
+
+.app .inventory {
+  margin-top: 20px;
+  color: var(--soft);
+}
+
+.app .product-card {
+  padding: 6px 6px 9px;
+  border-radius: 12px;
+  background: var(--app-card);
+  box-shadow: 0 3px 12px rgba(25, 28, 27, 0.07);
+}
+
+.app .product-card .photo {
+  display: block;
+  width: 100%;
+  height: 68px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.app .product-card :is(b, strong, small) {
+  display: block;
+  margin: 3px 3px 0;
+}
+
+.app .product-card b {
+  margin-top: 7px;
+  overflow: hidden;
+  font-size: calc(13.5px * var(--size));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app .product-card strong {
+  color: var(--app-green);
+  font-size: calc(15px * var(--size));
+}
+
+.app .product-card .is-low {
+  color: var(--app-red);
+}
+
+.reminder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px;
+}
+
+.app .reminder .caps {
+  color: var(--app-purple);
+  font-size: calc(11.5px * var(--size));
+}
+
+.reminder b {
+  display: block;
+}
+
+.app .open {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #7b3fb8;
+  color: #ffffff;
+  font: 600 calc(14px * var(--size)) / 1 var(--font-title);
+}
+
+.strip {
+  position: absolute;
+  inset: auto 0 78px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 8px 0 16px;
+  border-radius: 18px 18px 0 0;
+  background: var(--app-card);
+  box-shadow: 0 -2px 12px rgba(25, 28, 27, 0.12);
+}
+
+.app .strip > span {
+  max-width: 130px;
+  overflow: hidden;
+  font-size: calc(13px * var(--size));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app .undo {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 48px;
+  padding: 0 12px;
+  color: var(--app-blue);
+  font: 600 calc(13px * var(--size)) / 1 var(--font-title);
+}
+
+/* ---------- Utang ---------- */
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding-right: 10px;
+}
+
+.app .person-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 0 12px 12px;
+}
+
+.person-open b {
+  font-size: calc(16px * var(--size));
+}
+
+.app .person-open strong {
+  color: var(--app-purple);
+  font-size: calc(16px * var(--size));
+}
+
+.app .person-open .between {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.app .share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.share > i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--grey-bg);
+}
+
+.share i i {
+  display: block;
+  height: 100%;
+  background: var(--app-purple);
+}
+
+.app .paid {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--green-bg);
+  color: var(--app-green);
+  font: 600 calc(12px * var(--size)) / 1.3 var(--font-title);
+}
+
+.app .history-title {
+  margin: 18px 4px 4px;
+  color: var(--soft);
+}
+
+.app .day-title {
+  margin: 8px 0 6px 4px;
+  color: var(--soft);
+  letter-spacing: 0.6px;
+}
+
+.entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.app .arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 10px 2px 0;
+  border-radius: 50%;
+  background: #7b3fb8;
+  color: #ffffff;
+}
+
+.app .is-paid .arrow {
+  background: #1b7f4b;
+}
+
+.entry .card {
+  flex: 1;
+  padding: 10px 13px;
+}
+
+.entry.is-paid p {
+  color: var(--app-green);
+  font-weight: 600;
+}
+
+.app .entry em {
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--green-bg);
+  color: var(--app-green);
+}
+
+/* ---------- Scan to Sell, Counter Mode, Sold ---------- */
+
+.modes {
+  display: flex;
+  border-radius: 99px;
+  background: var(--grey-bg);
+}
+
+.app .mode {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 99px;
+  color: var(--soft);
+  font: 600 calc(14px * var(--size)) / 1 var(--font-title);
+}
+
+.app .mode.is-on {
+  background: #1b7f4b;
+  color: #ffffff;
+}
+
+.mode.is-on img {
+  padding: 2px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.app .camera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 232px;
+  margin-top: 12px;
+  border-radius: 18px;
+  background: var(--app-card);
+  box-shadow: inset 0 0 0 2.5px var(--app-green), 0 3px 12px rgba(25, 28, 27, 0.07);
+  text-align: center;
+}
+
+.app .aim {
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--green-bg);
+}
+
+.app .found {
+  position: relative;
+}
+
+.app .found .photo {
+  display: block;
+  width: 112px;
+  height: 92px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.found i {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid var(--app-card);
+  border-radius: 50%;
+  background: #1b7f4b;
+  color: #ffffff;
+}
+
+.app .note {
+  width: fit-content;
+  margin: 10px auto;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: var(--green-bg);
+  color: var(--app-green);
+  font: 600 calc(13px * var(--size)) / 1.3 var(--font-title);
+  text-align: center;
+}
+
+.basket {
+  padding: 14px;
+}
+
+.app .basket > .between > strong {
+  color: var(--app-green);
+  font-size: calc(28px * var(--size));
+  line-height: 1.2;
+}
+
+/* Two lines fit; more scroll, so the buttons stay where they are */
+.basket-lines {
+  height: 88px;
+  margin-top: 8px;
+  overflow-y: auto;
+  border-top: 1px solid var(--divider);
+  scrollbar-width: thin;
+}
+
+.app .basket-lines .hint {
+  padding: 12px 0;
+}
+
+.basket-line {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.basket-line span {
+  flex: 1;
+}
+
+.app .take-off {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  margin-right: -8px;
+  color: var(--soft);
+}
+
+.basket .two,
+.basket .three {
+  margin-top: 8px;
+}
+
+.app .basket .btn {
+  margin-top: 0;
+}
+
+.app .sold-page {
+  top: -28px;
+  padding: 84px 20px 24px;
+  background: linear-gradient(160deg, #23995a, #0f5c35);
+}
+
+.receipt {
+  position: relative;
+  padding: 46px 18px 18px;
+  border-radius: 18px;
+  background: var(--app-card);
+}
+
+.app .sold-check {
+  position: absolute;
+  left: 50%;
+  top: -34px;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  border: 4px solid #1b7f4b;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #1b7f4b;
+}
+
+.app .middle {
+  text-align: center;
+}
+
+.app .middle img {
+  margin: 8px auto;
+}
+
+.app .sold-title {
+  font: 700 calc(22px * var(--size)) / 1.3 var(--font-title);
+  text-align: center;
+}
+
+.receipt-lines {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 12px 0;
+  border: solid var(--divider);
+  border-width: 1px 0;
+}
+
+.app .total {
+  margin-bottom: 10px;
+}
+
+.app .total strong {
+  color: var(--app-green);
+  font-size: calc(27px * var(--size));
+}
+
+.app .receipt .pills {
+  margin: 8px 0 10px;
+}
+
+.sukli {
+  min-height: 84px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--green-bg);
+  color: var(--app-green);
+}
+
+.app .sukli strong {
+  font-size: calc(20px * var(--size));
+}
+
+.coins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.coins i {
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--app-card);
+  color: var(--ink);
+  font: 600 calc(13px * var(--size)) / 1.2 var(--font-title);
+}
+
+.app .sold-page > .two .btn.is-green {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+}
+
+/* ---------- Report ---------- */
+
+.how-paid {
+  margin-top: 12px;
+  padding: 14px 16px;
+}
+
+.paid-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 12px 0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}
+
+.legend small i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.app .legend b {
+  margin-left: 16px;
+  font: 700 calc(16px * var(--size)) / 1.4 var(--font-title);
+}
+
+.app .link-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 10px;
+  padding: 0 14px;
+}
+
+/* ---------- Low stock, shopping list, GCash and load, More ---------- */
+
+.low-row,
+.buy-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px;
+}
+
+.low-row b,
+.buy-row b {
+  font-size: calc(16px * var(--size));
+}
+
+.app .low-row em {
+  color: var(--app-red);
+  font-weight: 600;
+}
+
+.app .low-row .btn {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 4px 12px 4px 8px;
+}
+
+.money-card.is-row {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+
+.app .spend-disc {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.money-card.is-row strong {
+  display: block;
+}
+
+.shop-nav {
+  margin: 12px 0;
+}
+
+.app .shop-nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 46px;
+  border-radius: 12px;
+  color: var(--ink);
+  font: 600 calc(12.5px * var(--size)) / 1.1 var(--font-title);
+}
+
+.buy-row {
+  gap: 7px;
+  padding: 10px 8px;
+}
+
+.app .tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 48px;
+}
+
+.tick i {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 2px solid #8a938e;
+  border-radius: 50%;
+  color: #ffffff;
+}
+
+.is-bought .tick i {
+  border-color: #1b7f4b;
+  background: #1b7f4b;
+}
+
+.is-bought b {
+  text-decoration: line-through;
+}
+
+.app .buy-row .photo {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.app .each {
+  color: var(--app-green);
+  font-weight: 600;
+}
+
+.buy-row strong {
+  min-width: 22px;
+  text-align: center;
+}
+
+.app .step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--grey-bg);
+}
+
+.app .step.is-more {
+  background: var(--green-bg);
+  color: var(--app-green);
+}
+
+.app .group {
+  margin: 14px 2px 6px;
+  color: var(--soft);
+  font-weight: 600;
+}
+
+.under-bar .group:first-child {
+  margin-top: 0;
+}
+
+.app .wallet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.wallet:last-child {
+  border-bottom: 0;
+}
+
+.wallet .is-low {
+  color: var(--app-orange);
+}
+
+.wallet > svg {
+  color: var(--soft);
+}
+
+.card + .seg {
+  margin-top: 14px;
+}
+
+.earned {
+  display: flex;
+  margin-top: 12px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+}
+
+.earned div {
+  flex: 1;
+}
+
+.app .earned b {
+  font: 700 calc(18px * var(--size)) / 1.4 var(--font-title);
+}
+
+.store-card {
+  padding: 14px;
+}
+
+.app .store-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--green-bg);
+}
+
+.store-card b {
+  font: 700 calc(17px * var(--size)) / 1.3 var(--font-title);
+}
+
+.stats {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--grey-bg);
+}
+
+.stats div {
+  flex: 1;
+  min-width: 0;
+}
+
+.app .stats small {
+  font-size: calc(11px * var(--size));
+}
+
+.app .stats b {
+  font-size: calc(13.5px * var(--size));
+}
+
+.app .store-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--grey-bg);
+  font: 600 calc(13px * var(--size)) / 1.2 var(--font-title);
+}
+
+/* ---------- Sheets and messages ---------- */
+
+.app .shade {
+  position: absolute;
+  inset: -28px 0 0;
+  z-index: 5;
+  background: rgba(10, 16, 13, 0.5);
+  cursor: default;
+}
+
+.sheet {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 6;
+  max-height: 92%;
+  padding: 16px 16px 30px;
+  overflow-y: auto;
+  border-radius: 22px 22px 0 0;
+  background: var(--app-bg);
+}
+
+.sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.app .sheet-top b {
+  font: 700 calc(19px * var(--size)) / 1.25 var(--font-title);
+}
+
+.app .sheet-close {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--app-card);
+  box-shadow: inset 0 0 0 1px var(--app-border);
+  color: var(--soft);
+  font: 600 calc(14px * var(--size)) / 1 var(--font-title);
+}
+
+.sheet > .between {
+  min-height: 34px;
+}
+
+.amounts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.app .amounts .btn {
+  min-height: 54px;
+  margin: 0;
+}
+
+.app .big-check {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin: 4px auto 8px;
+  border-radius: 50%;
+  background: #1b7f4b;
+  color: #ffffff;
+}
+
+.sheet .still {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--app-border);
+}
+
+.app .still strong {
+  color: var(--app-purple);
+  font-size: calc(24px * var(--size));
+}
+
+.share-bar {
+  background: var(--grey-bg);
+}
+
+.share-bar i {
+  display: block;
+  height: 100%;
+  background: #1b7f4b;
+}
+
+.sheet .wallet {
+  margin-bottom: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--app-card);
+}
+
+.app .sms-text {
+  padding: 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--app-card);
+}
+
+.app .toast {
+  position: absolute;
+  inset: 14px 14px auto;
+  z-index: 9;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: #0c3a24;
+  box-shadow: 0 8px 22px rgba(10, 21, 16, 0.3);
+  color: #ffffff;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.app .toast.is-shown {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ---------- Motion: short, once, and only if the person allows it ---------- */
+
+/* The tilted phones in the day story stand up straight once you use them */
+.day .phone.phone.is-used {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .day .phone {
+    transition: transform 200ms var(--ease-out);
+  }
+}
+
+@media (hover: hover) {
+  .app button:hover {
+    filter: brightness(0.97);
+  }
+
+  .app.is-dark button:hover {
+    filter: brightness(1.12);
+  }
+}
+
+.app button:active {
+  filter: brightness(0.9);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app .toast {
+    transform: translateY(-10px);
+    transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 160ms;
+  }
+
+  .app .toast.is-shown {
+    transform: none;
+  }
+
+  .from-right { animation: from-right 200ms var(--ease-out); }
+  .from-left { animation: from-left 200ms var(--ease-out); }
+  .view.fade { animation: fade-in 160ms ease-out; }
+  .sheet.is-new { animation: sheet-up 220ms var(--ease-out); }
+  .entry.is-new .card { animation: new-line 900ms ease-out; }
+}
+
+/* A tap on an empty spot: the buttons light up for a moment (a color, so it's fine for everyone) */
+.show-taps button:not(.shade) {
+  animation: show-tap 1000ms ease-out;
+}
+
+@keyframes from-right {
+  from { opacity: 0.3; transform: translateX(80px); }
+}
+
+@keyframes from-left {
+  from { opacity: 0.3; transform: translateX(-80px); }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(60%); }
+}
+
+@keyframes new-line {
+  from { background: #fbe2a6; }
+}
+
+@keyframes show-tap {
+  0%, 60% { box-shadow: 0 0 0 3px #f6b93b; }
+  100% { box-shadow: 0 0 0 3px rgba(246, 185, 59, 0); }
+}
+
+/* Sarry steps aside while you use the phone she stands in front of */
+.motion .phone.is-used ~ .moment-sarry.seen {
+  opacity: 0;
+  pointer-events: none;
+}

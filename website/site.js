@@ -1,14 +1,12 @@
 // The website's small interactive parts. Plain JavaScript, no libraries.
-//  1. The listahan notebook (2 PM): tap a name to mark it paid.
-//  2. The day story: a sky that goes from sunrise to night as you scroll.
-//  3. Sarry (from Mikkei's video) plays her move when she scrolls into view or is tapped.
-//  4. Phones: a "Join the test" button stays at the bottom while you read.
-//  5. The closing band: Sarry celebrates when you reach for the button.
-//  6. "How much is it all?": tap a product photo and the notebook slip writes it down.
-//  7. The first screen: tap a name in the notebook to cross it out, and the phone's total follows.
-//  8. "What do I need to buy?": - and + change the total, a tick crosses the item out.
-//  9. "How much did I earn today?": tap the ??? and the pen writes the answer.
-// Everything still reads fine without this file; it only adds the taps and motion.
+//  1. The day story: a sky that goes from sunrise to night as you scroll.
+//  2. Sarry (from Mikkei's video) plays her move when she scrolls into view or is tapped.
+//  3. Phones: a "Join the test" button stays at the bottom while you read.
+//  4. "How much is it all?": tap a product photo and the notebook slip writes it down.
+//  5. "What do I need to buy?": - and + change the total, a tick crosses the item out.
+//  6. "How much did I earn today?": tap the ??? and the pen writes the answer.
+// The app inside the phones, and the notebooks that follow it, are in phone.js.
+// Everything still reads fine without these files; they only add the taps and motion.
 
 // People who turned on "reduce motion" in their phone or computer get no animations
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -19,22 +17,6 @@ const hasMouse = window.matchMedia("(hover: hover)").matches;
 if (!reduceMotion) {
   // styles.css only animates things under html.motion
   document.documentElement.classList.add("motion");
-}
-
-// Sarry's move files, downloaded once and kept in memory (used by parts 3 and 5)
-const moveFiles = {};
-
-// How long each of Sarry's moves lasts, in ms (printed by scripts/make-sarry-moves.py)
-const moveLengths = {
-  hello: 913, point: 913, think: 996, magnify: 830, write: 996, celebrate: 996, money: 830, search: 913,
-  box: 1079, clipboard: 1079, key: 830, receipt: 996, scanner: 913, sleep: 2075, worried: 996
-};
-
-// Give a Sarry a different move: the next play uses it
-function setMove(sarry, move) {
-  sarry.dataset.anim = "images/sarry/" + move + ".webp";
-  sarry.dataset.end = "images/sarry/" + move + "-end.webp";
-  sarry.dataset.ms = moveLengths[move];
 }
 
 function clamp01(n) {
@@ -71,34 +53,7 @@ function countPesos(element, newAmount) {
   }
 }
 
-// ---------- 1. The listahan notebook ----------
-
-document.querySelectorAll(".notebook button").forEach(function (row) {
-  row.addEventListener("click", function () {
-    const paid = row.getAttribute("aria-pressed") !== "true";
-    row.setAttribute("aria-pressed", paid ? "true" : "false");
-    row.querySelector("strong").textContent = paid ? "Paid" : row.dataset.amount;
-    updateListahanTotal();
-  });
-});
-
-// The "Still owed" line adds up the names that aren't paid yet
-function updateListahanTotal() {
-  const totalText = document.querySelector(".notebook-total strong");
-  if (!totalText) {
-    return;
-  }
-  let total = 0;
-  document.querySelectorAll(".notebook button").forEach(function (row) {
-    if (row.getAttribute("aria-pressed") !== "true") {
-      // "₱120.00" -> 120
-      total = total + Number(row.dataset.amount.replace("₱", "").replace(",", ""));
-    }
-  });
-  totalText.textContent = "₱" + total.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-// ---------- 2. The day story ----------
+// ---------- 1. The day story ----------
 
 const day = document.querySelector("#day");
 
@@ -285,7 +240,7 @@ if (day && canObserve) {
   }
 }
 
-// ---------- 3. Sarry plays her move ----------
+// ---------- 2. Sarry plays her move ----------
 
 // Every Sarry comes from Mikkei's video (cut by scripts/key-sarry-video.py) in three files:
 // a still of the start, the move itself, and a still of the end.
@@ -300,6 +255,7 @@ const sarrys = document.querySelectorAll(".sarry-pop");
 // The move files, downloaded once and kept in memory, so replays cost no data.
 // (An animated picture only restarts when it gets a new address, so every replay
 // makes a fresh "blob:" address for the same downloaded file.)
+const moveFiles = {};
 
 function getMove(url) {
   if (!moveFiles[url]) {
@@ -310,20 +266,16 @@ function getMove(url) {
   return moveFiles[url];
 }
 
-function playSarry(sarry, restart) {
-  if (sarry.dataset.playing === "yes" && !restart) {
+function playSarry(sarry) {
+  if (sarry.dataset.playing === "yes") {
     return; // already moving: let her finish first
   }
-  // restart (the closing band's button): stop the move she's in and start the new one
-  clearTimeout(sarry.endTimer);
   sarry.dataset.playing = "yes";
   sarry.classList.add("seen");
-  const playId = (Number(sarry.dataset.playId) || 0) + 1;
-  sarry.dataset.playId = playId;
 
   // When the move is over, the end still takes over
   function finish(address) {
-    sarry.endTimer = setTimeout(function () {
+    setTimeout(function () {
       sarry.src = sarry.dataset.end;
       if (address) {
         URL.revokeObjectURL(address); // free the memory for this play
@@ -333,9 +285,6 @@ function playSarry(sarry, restart) {
   }
 
   getMove(sarry.dataset.anim).then(function (blob) {
-    if (Number(sarry.dataset.playId) !== playId) {
-      return; // a newer play started while this file was loading
-    }
     const address = URL.createObjectURL(blob);
     sarry.src = address;
     finish(address);
@@ -417,7 +366,7 @@ if (!reduceMotion && canObserve) {
   });
 }
 
-// ---------- 4. The bottom button on phones ----------
+// ---------- 3. The bottom button on phones ----------
 
 // Shown after the hero, hidden again once "Try Sarry" or the closing band is on screen,
 // so it never sits on top of the same button.
@@ -425,13 +374,8 @@ const stickyGet = document.querySelector(".sticky-get");
 
 if (stickyGet && canObserve) {
   const hero = document.querySelector(".hero");
-  // Hidden where the same button is already on screen, and over the parts you can tap (6 and 8)
-  const targets = [
-    document.querySelector(".shelf-demo"),
-    document.querySelector(".list-demo"),
-    document.querySelector("#get"),
-    document.querySelector(".section-cta")
-  ];
+  // Hidden where the same button is already on screen, and over everything you can tap
+  const targets = document.querySelectorAll(".shelf-demo, .list-demo, .phone, .try-switches, #get, .section-cta");
   let heroVisible = true;
   let targetVisible = false;
   const visibleTargets = new Set();
@@ -457,50 +401,11 @@ if (stickyGet && canObserve) {
     updateSticky();
   });
   targets.forEach(function (target) {
-    if (target) {
-      watchTargets.observe(target);
-    }
+    watchTargets.observe(target);
   });
 }
 
-// ---------- 5. The closing band: Sarry celebrates with the button ----------
-
-// She stands still, pointing at the words, and scrolling doesn't move her. She only celebrates
-// when someone reaches for the button: mouse on it, keyboard on it, or a finger pressing it.
-const ctaButton = document.querySelector(".cta .pill");
-const ctaSarry = document.querySelector(".cta-sarry");
-
-if (ctaButton && ctaSarry && !reduceMotion) {
-  function celebrate() {
-    setMove(ctaSarry, "celebrate");
-    playSarry(ctaSarry, true);
-  }
-
-  function backToPointing() {
-    setMove(ctaSarry, "point");
-    // If she's still jumping, the end of the jump picks up the pointing pose by itself
-    if (ctaSarry.dataset.playing !== "yes") {
-      ctaSarry.src = ctaSarry.dataset.end;
-    }
-  }
-
-  ctaButton.addEventListener("mouseenter", celebrate);
-  ctaButton.addEventListener("mouseleave", backToPointing);
-  ctaButton.addEventListener("focus", function () {
-    // Only the keyboard: a mouse click or a tap also "focuses" the button
-    if (ctaButton.matches(":focus-visible")) {
-      celebrate();
-    }
-  });
-  ctaButton.addEventListener("blur", backToPointing);
-  ctaButton.addEventListener("pointerdown", function (event) {
-    if (event.pointerType === "touch") {
-      celebrate();
-    }
-  });
-}
-
-// ---------- 6. "How much is it all?": tap a photo, the slip writes it ----------
+// ---------- 4. "How much is it all?": tap a photo, the slip writes it ----------
 
 const slip = document.querySelector(".slip-sale");
 const products = document.querySelectorAll(".product");
@@ -597,72 +502,7 @@ if (slip && products.length > 0) {
   document.querySelector(".shelf-foot").hidden = false;
 }
 
-// ---------- 7. The first screen: cross out a name, the phone's total follows ----------
-
-const noteNames = document.querySelectorAll(".note-name");
-const liveUtang = document.querySelector(".live-utang");
-
-if (liveUtang && noteNames.length > 0) {
-  const liveList = liveUtang.querySelector(".live-list");
-  const picture = document.querySelector(".hero-phone .screen > img");
-
-  function updatePhone() {
-    let total = 0;
-    let owing = 0;
-    noteNames.forEach(function (row) {
-      if (row.getAttribute("aria-pressed") === "false") {
-        total = total + Number(row.dataset.amount);
-        owing = owing + 1;
-      }
-    });
-    const people = owing === 1 ? "1 person owes the store" : owing + " people owe the store";
-    countPesos(liveUtang.querySelector(".live-total-pesos"), total);
-    liveUtang.querySelector(".live-owing span").textContent = people;
-    liveUtang.querySelector(".live-chip").textContent = "Paid up (" + (noteNames.length - owing) + ")";
-
-    const words = "₱" + total + " still owed. " + people + ".";
-    document.querySelector(".hero-spoken").textContent = words;
-    picture.alt = "The same utang list in Sarry: " + words;
-  }
-
-  // Like in the app: the ones who still owe come first, biggest utang on top, the paid ones last
-  function sortPhone() {
-    const rows = Array.from(liveList.children);
-    const amounts = {};
-    noteNames.forEach(function (row) {
-      const paid = row.getAttribute("aria-pressed") === "true";
-      amounts[row.dataset.name] = paid ? 0 : Number(row.dataset.amount);
-    });
-    rows.sort(function (a, b) {
-      return amounts[b.dataset.name] - amounts[a.dataset.name];
-    });
-    liveList.append(...rows);
-  }
-
-  noteNames.forEach(function (row) {
-    row.addEventListener("click", function () {
-      const paid = row.getAttribute("aria-pressed") !== "true";
-      // Ate Joy starts crossed out by an animation in styles.css; from here the taps decide
-      row.classList.remove("is-paid");
-      row.setAttribute("aria-pressed", paid ? "true" : "false");
-
-      liveUtang.hidden = false;
-      const person = liveList.querySelector("[data-name='" + row.dataset.name + "']");
-      person.classList.toggle("is-paid-up", paid);
-      sortPhone();
-      updatePhone();
-      // Only the tapped person fades in
-      liveList.querySelectorAll(".is-new").forEach(function (old) {
-        old.classList.remove("is-new");
-      });
-      person.classList.add("is-new");
-    });
-  });
-
-  document.querySelector(".hero-tap").hidden = false;
-}
-
-// ---------- 8. "What do I need to buy?": the shopping list ----------
+// ---------- 5. "What do I need to buy?": the shopping list ----------
 
 const listDemo = document.querySelector(".list-demo");
 
@@ -717,7 +557,7 @@ if (listDemo) {
   listDemo.querySelector(".shelf-foot").hidden = false;
 }
 
-// ---------- 9. "How much did I earn today?": the pen writes the answer ----------
+// ---------- 6. "How much did I earn today?": the pen writes the answer ----------
 
 const tubo = document.querySelector(".tubo");
 
