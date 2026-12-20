@@ -6,7 +6,7 @@ status: doing
 One page that shows store owners what Sarry does and how to install it. Part 5 of [[Polish and launch plan]]. Decision: [[Website - plain HTML with Impeccable and Playwright]].
 
 ## What's on it (`website/index.html`)
-The listahan beside the app ([[Website look - the notebook beside the app]]) → four owner questions, each with a notebook slip and the app → one day at the store (6 AM, 10 AM, 2 PM, 5 PM, 9 PM) → "Made behind a real counter" → Try Sarry (join the test + 3 install steps) → Questions → closing band → footer. Plus `privacy.html` and `404.html`. Design rules: `website/DESIGN.md` on the `website` branch. The older boxes below describe parts that are gone (shelf, jars, demo).
+The listahan beside the app ([[Website look - the notebook beside the app]]) → four owner questions, each a colored panel with a notebook slip and the app → one day at the store (6 AM, 10 AM, 2 PM, 5 PM, 9 PM) → "Made behind a real counter" → Try Sarry (join the test + 3 install steps) → Questions → closing band → footer. Plus `privacy.html` and `404.html`. Design rules: `website/DESIGN.md` on the `website` branch. The older boxes below describe parts that are gone (shelf, jars, demo).
 
 ## How to look at it
 Double-click `index.html` in `D:\Projects\sari-sari-website\website` (the `website` branch; the copy in the app folder is old). Icons: `node website/scripts/make-icons.mjs` remakes them from the app's cartoon icons.
@@ -28,6 +28,15 @@ Double-click `index.html` in `D:\Projects\sari-sari-website\website` (the `websi
 - [ ] Visit counts: Cloudflare Web Analytics (no cookies). Needs the site token from the Cloudflare dashboard (Web Analytics → Add a site → the workers.dev address); then the script on every page + a "This website" part on the privacy page
 - [ ] Tagalog version (later)
 - [x] Notebook redesign (2026-12-20): built, pushed and live (`090af8a`, `1ebc341`); the day story's amounts match the app pictures (`47b7b92`)
+
+## The phones work (2026-12-20)
+Mikkei: the page was bland and the utang wasn't tappable. Colors: [[Website accent - mango]].
+- [x] Green and mango bands, cream between, four colored question panels
+- [x] Every phone is the app with made-up data; a bayad or a sale shows in every phone and notebook (`phone.js`, `phone.css`)
+- [x] New lower half: switches that change the phone, drawn install steps, questions in 3 cards, your store's name on the phone
+- [x] The day story's phones show on small screens too
+- [x] Mikkei looked at it; live (2026-12-20, `dea43e8`)
+- [ ] Mikkei tries it on a real phone
 
 ## Things to tap (2026-12-20)
 The idea: you tap, the notebook writes it. Short motion, no loops, made-up data, fine without JavaScript.
