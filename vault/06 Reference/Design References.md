@@ -128,3 +128,9 @@ Read from the thumbnails only; nothing was opened or watched.
 - softwarebyjoe: 10 ways to speed up your website (list not readable).
 - pierredelcourr: examples of website designs.
 - "5 New Claude Skills" (skill names not readable).
+
+Then the key ones were opened and watched (same day):
+- [apbuiltit, store screenshots](https://www.instagram.com/p/DhElteMpIJe/): the caption matches the 2026-12-19 note below.
+- [nocode.joshua, 5 Claude skills](https://www.instagram.com/p/Dg7kVGohINU/): Antialgorithm, AI Studio by Scrolltide, Visualize, Claude Shorts, Sprite Stacking. None installed.
+- [softwarebyjoe, website speed](https://www.instagram.com/p/DhH2Z0CRs-K/): see [[Website references 2026-12-20]].
+- [charles.unemployed, UI libraries](https://www.instagram.com/p/DhI2acER___/): motionsites.ai, horizonx.so, libraries.dev, bencho.dev, boardui.com, beui.dev, transitions.dev, uiarc.dev, kobra.systems, evilcharts.com.
