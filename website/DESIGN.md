@@ -101,9 +101,10 @@ The real app screens carry the page. Sarry appears only in the day story and the
 ## Colors
 Each color has one job.
 
+- **The first screen is dark green** (dark green edges, Sarry green glow at the bottom), everything in the middle: notebook, phone, widgets. It was all mango for a day: too bright.
 - **Sarry green** is the main color: "Made behind a real counter", the closing band, the first question panel, links.
-- **Mango** is the one accent: the whole first screen, the whole "Try Sarry" band, the picked choice on a switch, and the main button on green.
-- **Dark green** is the main button and the headline on mango, and the last question panel. **Deep green** (#0F4D2E) is the footer and the privacy and 404 pages.
+- **Mango** is the one accent: a few words and the button in the first screen, the whole "Try Sarry" band, the picked choice on a switch, and the main button on green.
+- **Dark green** is the main button on mango, and the last question panel. **Deep green** (#0F4D2E) is the footer and the privacy and 404 pages.
 - **Purple** is only for utang, like in the app.
 - **Cream** is the quiet background between the bands, with **white** cards on it.
 - **Pen blue** (#23408E) is only for handwriting. Ruled lines are #CBD9E6 and the margin line is #E3A09A.
@@ -141,6 +142,7 @@ Soft, tinted shadows only, with an offset: `--shadow` for cards, `--shadow-phone
 - **Notebook page and slips:** ruled paper with a red margin line. The names and amounts must match the app picture beside them, and must be made up.
 - **Tappable slip** ("How much is it all?"): the app's product cards as real buttons; a tap writes a line on the slip, changes the total and takes one off the stock. The slip keeps room for every product, so nothing moves while you tap. Without JavaScript it stays a filled-in example.
 - **The phones are the app** (`phone.js`, `phone.css`): every phone can be used, with made-up data. All phones and notebooks share ONE store, so a bayad on one shows everywhere. The screens are copied by hand from `scripts/render-website-screens/screens.html` (points on a 360-wide screen, scaled to the frame): if a screen changes in the app, change it in both. A part of the app that isn't built here says so when tapped; nothing is dead. A phone scrolls inside only after it's tapped, so it never traps the page. With the keyboard each one is a single stop until you press Enter.
+- **Widgets** (`widgets` in `phone.js`): the app's home screen widgets, drawn once and used twice, beside the first phone (a tap opens that screen on it) and on the phone in "See the store without opening the app", where the list adds and removes them. Names stay hidden on the Utang one, like in the app. `screens/widgets.webp` is the picture for no JavaScript.
 - **Tappable utang names** (first screen, "Who still owes me?", 2 PM): tap to cross out (paid in full), tap again to undo.
 - **Tappable shopping list** ("What do I need to buy?"): − and + change the total, a tick crosses the item out in the app and in the notebook.
 - **The ???** ("How much did I earn today?"): tap it and the pen writes the puhunan, then the tubo.

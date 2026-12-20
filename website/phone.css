@@ -1702,3 +1702,218 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* ---------- The widgets (on the phone's home screen, and beside the phone in the first screen) ---------- */
+
+.widget {
+  display: block;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 24px;
+  background: #ffffff;
+  color: #14201a;
+  font: 600 14px/1.3 var(--font-title);
+  text-align: left;
+  cursor: pointer;
+}
+
+.widget:disabled {
+  cursor: default;
+}
+
+.widget small {
+  display: block;
+  color: #55625b;
+  font: 500 13px/1.35 var(--font-body);
+}
+
+.widget b {
+  display: block;
+  font: 800 26px/1.2 var(--font-title);
+  letter-spacing: -0.02em;
+}
+
+.widget b.is-purple {
+  color: var(--purple);
+}
+
+.widget b.is-small {
+  font-size: 17px;
+  letter-spacing: 0;
+}
+
+.widget em {
+  color: #8a4300;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.widget-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.widget-row em,
+.widget .ring {
+  margin-left: auto;
+}
+
+/* How far today is toward the store's goal */
+.widget .ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #f1f9f4 78%, transparent 80%),
+    conic-gradient(var(--green) var(--percent), #cfe6d9 0);
+}
+
+.widget .ring img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.widget .bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  color: #55625b;
+  font-size: 12px;
+  text-align: center;
+}
+
+.widget .bars span {
+  flex: 1;
+}
+
+.widget .bars i {
+  display: block;
+  margin-bottom: 3px;
+  border-radius: 5px;
+  background: #8fcfaa;
+}
+
+.widget .bars span:last-child i {
+  background: var(--green);
+}
+
+.widget-goods {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.widget-goods > span {
+  flex: 0 1 96px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.widget-goods img {
+  display: block;
+  width: 100%;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.widget-goods em {
+  display: block;
+}
+
+.widget[data-widget="today"],
+.widget.is-today-widget {
+  background: #f1f9f4;
+}
+
+/* The phone's own home screen */
+.app.is-desk {
+  background: linear-gradient(#fff0cf, #f6c65b);
+  color: var(--dark);
+}
+
+.app .desk {
+  padding: 18px 14px 100px;
+  background: none;
+}
+
+.desk-clock {
+  margin: 0 0 16px;
+  font: 700 50px/1 var(--font-title);
+  text-align: center;
+}
+
+.desk-clock small {
+  margin-top: 4px;
+  color: inherit;
+  font-size: 14px;
+}
+
+.desk-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.desk-cards .is-today-widget,
+.desk-cards .is-low-widget,
+.desk-cards .is-expiring-widget {
+  grid-column: span 2;
+}
+
+.desk-cards .is-utang-widget,
+.desk-cards .is-scan-widget {
+  padding: 12px;
+}
+
+.desk-cards .is-utang-widget b {
+  font-size: 22px;
+}
+
+.desk-cards .is-scan-widget {
+  background: var(--green);
+  color: #ffffff;
+}
+
+.desk-cards .is-scan-widget b {
+  font-size: 17px;
+  letter-spacing: 0;
+}
+
+.desk-cards .round {
+  background: #ffffff;
+}
+
+.dock {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  left: 14px;
+  display: flex;
+  justify-content: space-around;
+  padding: 10px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.dock i,
+.dock img {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+}
+
+.dock i {
+  background: rgba(255, 255, 255, 0.8);
+}

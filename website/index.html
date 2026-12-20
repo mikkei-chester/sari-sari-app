@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sarry: the sari-sari store app</title>
   <meta name="description" content="Sarry is an Android app for sari-sari stores. Sell in one tap, keep track of utang, and see what's running low. Works without internet.">
-  <meta name="theme-color" content="#f6b93b">
+  <meta name="theme-color" content="#0c3a24">
   <link rel="icon" href="images/favicon.png">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <meta property="og:type" content="website">
@@ -26,17 +26,17 @@
   <!-- Keyboard users: jump past the nav (shows only when focused) -->
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="site-head on-paper">
+  <header class="site-head">
     <div class="wrap site-head-inner">
       <a href="index.html" class="site-logo" aria-label="Sarry home">
-        <img src="icons/logo/sarry-logo-light.webp" alt="Sarry" width="134" height="44">
+        <img src="icons/logo/sarry-logo-white.webp" alt="Sarry" width="134" height="44">
       </a>
       <nav class="site-nav" aria-label="Main">
         <a href="#features">What it does</a>
         <a href="#day">A day with Sarry</a>
         <a href="#questions">Questions</a>
       </nav>
-      <a class="pill pill-dark pill-small" href="#get">Join the test</a>
+      <a class="pill pill-yellow pill-small" href="#get">Join the test</a>
     </div>
   </header>
 
@@ -48,13 +48,13 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <h1 id="hero-title" class="hero-title">The listahan you already keep, now on your phone</h1>
+          <h1 id="hero-title" class="hero-title">The listahan you already keep, <span>now on your phone</span></h1>
           <p class="hero-note">Sarry is an Android app for sari-sari stores. It keeps your sales, utang and stock, even without internet.</p>
           <div class="hero-actions">
-            <a class="pill pill-dark pill-big" href="https://www.facebook.com/profile.php?id=61596296861885" target="_blank" rel="noopener">Join the test on Facebook</a>
+            <a class="pill pill-yellow pill-big" href="https://www.facebook.com/profile.php?id=61596296861885" target="_blank" rel="noopener">Join the test on Facebook</a>
             <a class="text-link" href="#features">See what it does</a>
           </div>
-          <p class="hero-status">A few stores are testing it now. The download comes next.</p>
+          <p class="hero-tap" hidden>The phone below works. Tap Aling Nena, then Bayad.</p>
         </div>
 
         <div class="hero-stage">
@@ -73,7 +73,12 @@
               <img src="screens/utang.webp" alt="The same utang list in Sarry: Aling Nena owes ₱415.00, Mang Ben owes ₱280.00, ₱695.00 in all. Ate Joy has paid." width="540" height="1200" fetchpriority="high">
             </div>
           </div>
-          <p class="hero-tap" hidden>The phone works. Tap Aling Nena, then Bayad.</p>
+
+          <!-- Sarry's home screen widgets. phone.js fills in today's numbers; a tap opens that
+               screen on the phone beside them. -->
+          <button type="button" class="widget hero-widget" data-widget="today" data-screen="home" disabled><span class="widget-row"><span><small>Today</small><b>₱2,140</b><small>38 sold · 71%</small></span></span></button>
+          <button type="button" class="widget hero-widget" data-widget="utang" data-screen="utang" disabled><span class="widget-row"><img src="icons/utang.svg" width="28" height="28" alt=""><span><small>Utang owed</small><b class="is-purple">₱695</b></span></span></button>
+          <button type="button" class="widget hero-widget" data-widget="low" data-screen="low" disabled><small>Low stock · 2</small><span class="widget-goods"><span><img src="images/products/egg.webp" alt="">Egg<em>8 left</em></span><span><img src="images/products/sugar.webp" alt="">Sugar<em>5 left</em></span></span></button>
           <p class="for-screen-readers hero-spoken" role="status"></p>
         </div>
       </div>
@@ -473,6 +478,30 @@
           </li>
 
         </ol>
+      </div>
+    </section>
+
+    <!-- The home screen widgets. The list puts them on the phone or takes them off (phone.js). -->
+    <section class="section" id="widgets" aria-labelledby="widgets-title">
+      <div class="wrap widgets-grid">
+        <div>
+          <h2 id="widgets-title" class="section-title">See the store without opening the app</h2>
+          <p class="widgets-intro">Put Sarry on your phone's home screen. Today's sales, the utang total and what's running low are there as soon as you unlock it.</p>
+          <div class="widget-list" role="group" aria-label="Widgets on the phone" hidden>
+            <button type="button" value="today" aria-pressed="true"><img src="icons/report.svg" width="32" height="32" alt=""><span>Today's sales<i> and your goal</i></span></button>
+            <button type="button" value="utang" aria-pressed="true"><img src="icons/utang.svg" width="32" height="32" alt=""><span>Utang total<i>, names hidden</i></span></button>
+            <button type="button" value="scan" aria-pressed="true"><img src="icons/scan.svg" width="32" height="32" alt=""><span>Scan to sell<i> in one tap</i></span></button>
+            <button type="button" value="low" aria-pressed="true"><img src="icons/low-stock.svg" width="32" height="32" alt="">Low stock</button>
+            <button type="button" value="expiring" aria-pressed="false"><img src="icons/calendar.svg" width="32" height="32" alt="">Expiring soon</button>
+          </div>
+          <p class="widgets-hint" hidden>Tap to add or remove one, then tap it on the phone.</p>
+        </div>
+        <div class="widgets-stage">
+          <div class="phone widgets-phone" data-phone="desk">
+            <div class="screen"><img src="screens/widgets.webp" alt="A phone's home screen with Sarry's widgets: ₱2,140 sold today, ₱695 utang owed, a Scan to sell button, and 2 products low on stock" width="540" height="1179" loading="lazy"></div>
+          </div>
+          <button type="button" class="text-link to-desk" hidden>Back to the widgets</button>
+        </div>
       </div>
     </section>
 

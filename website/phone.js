@@ -186,6 +186,11 @@ function peso(amount) {
   return "₱" + amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// The widgets have no room for cents: ₱2,140
+function roundPeso(amount) {
+  return "₱" + Math.round(amount).toLocaleString("en-US");
+}
+
 // Big amounts have small cents, like in the app: ₱1,860.50
 function bigPeso(amount) {
   const parts = peso(amount).split(".");
@@ -292,11 +297,65 @@ function listRow(action, arg, picture, title, words, right) {
   return button("wallet", action, arg, `${picture}<span class="grow"><b>${title}</b>${words ? `<small>${words}</small>` : ""}</span>${right}`);
 }
 
+// ---------- The widgets: small Sarry cards for the phone's own home screen ----------
+// Also used beside the phone at the top of the page, so they always show the same numbers.
+
+const widgetNames = ["today", "utang", "scan", "low", "expiring"]; // their order on the phone
+
+// Which screen a widget opens
+const widgetOpens = { today: "home", utang: "utang", scan: "scan", low: "low" };
+
+const widgets = {
+  today: function () {
+    const percent = Math.min(100, Math.round(store.sales / 3000 * 100));
+    // The last seven days; today is the dark bar at the end
+    const bars = [["M", 45], ["T", 60], ["W", 30], ["T", 75], ["F", 50], ["S", 68], ["S", 100]].map(function (day) {
+      return `<span><i style="height:${day[1] * 0.3}px"></i>${day[0]}</span>`;
+    });
+    return `<span class="widget-row"><span><small>Today</small><b>${roundPeso(store.sales)}</b><small>${store.itemsSold} sold · ${percent}%</small></span>
+      <span class="ring" style="--percent:${percent}%"><img src="images/sarry/app-counting.webp" width="44" height="44" alt=""></span></span>
+      <span class="bars" aria-hidden="true">${bars.join("")}</span>`;
+  },
+  utang: function () {
+    const count = whoOwes(store).length;
+    return `<span class="widget-row">${icon("utang", 28)}<span><small>Utang owed</small><b class="is-purple">${roundPeso(totalUtang(store))}</b><small>${count === 1 ? "1 customer" : count + " customers"}</small></span></span>`;
+  },
+  scan: function () {
+    return `<span class="widget-row">${round("white", icon("scan", 26))}<b>Scan to sell</b></span>`;
+  },
+  low: function () {
+    const low = lowStock(store);
+    const goods = low.slice(0, 3).map(function (product) {
+      const left = product.left === 0 ? "Sold out" : product.left + " left";
+      return `<span>${photo(product.id)}${product.name}<em>${left}</em></span>`;
+    });
+    if (low.length === 0) {
+      return "<small>Low stock</small><b class=\"is-small\">Stock is fine</b>";
+    }
+    return `<small>Low stock · ${low.length}</small><span class="widget-goods">${goods.join("")}</span>`;
+  },
+  expiring: function () {
+    return `<span class="widget-row">${icon("calendar", 28)}<span><small>Expiring soon · 1</small><b class="is-small">4 Hard Crackers</b></span><em>Fri, Dec 18</em></span>`;
+  }
+};
+
 function round(tint, inside) {
   return `<span class="round is-${tint}">${inside}</span>`;
 }
 
 const screens = {
+  // The phone's own home screen, before any app is open
+  desk: function (phone) {
+    const cards = widgetNames.filter(function (name) {
+      return phone.widgets.includes(name);
+    }).map(function (name) {
+      const look = "widget is-" + name + "-widget";
+      return name === "expiring" ? appOnly(look, "Expiry dates", widgets.expiring()) : button(look, "go", widgetOpens[name], widgets[name]());
+    });
+    return `<div class="scroll desk"><p class="desk-clock">9:41<small>Sunday, December 13</small></p>
+      <div class="desk-cards">${cards.join("")}</div></div>
+      <div class="dock"><i></i><i></i>${button("", "go", "home", `<img src="icons/logo/sarry-app-icon-96.webp" width="54" height="54" alt="">`, "Open Sarry")}<i></i></div>`;
+  },
   home: function (phone) {
     const shop = phone.store;
     const low = lowStock(shop).length;
@@ -1061,6 +1120,7 @@ const taps = {
 const phones = [];
 
 const screenNames = {
+  desk: "its home screen widgets",
   home: "Home", utang: "Utang", person: "Aling Nena's utang", scan: "Scan to Sell", sold: "a finished sale",
   report: "Sales Report", low: "Low Stock", shop: "Shopping list", load: "GCash and load", more: "More"
 };
@@ -1071,6 +1131,7 @@ function drawEverything() {
     phone.draw();
   });
   drawNotebooks();
+  drawWidgets();
 }
 
 function startPhone(frame) {
@@ -1104,6 +1165,7 @@ function startPhone(frame) {
     bayadWith: "Cash",
     lastBayad: 0,
     counter: false,
+    widgets: ["today", "utang", "scan", "low"], // on the phone's home screen
     scanMode: "sell",
     basket: [],
     lastScanned: "",
@@ -1170,6 +1232,7 @@ function startPhone(frame) {
       view.innerHTML = html;
       view.className = "view " + phone.move;
       app.classList.toggle("is-dark", phone.look === "dark");
+      app.classList.toggle("is-desk", phone.screen === "desk");
       app.style.setProperty("--size", phone.textSize);
 
       const scroll = view.querySelector(".scroll");
@@ -1346,6 +1409,73 @@ noteRows.forEach(function (row) {
 });
 
 document.querySelector(".hero-tap").hidden = false;
+
+// ---------- The widgets ----------
+
+// At the top of the page: the same cards beside the phone. A tap opens that screen on it.
+const heroWidgets = document.querySelectorAll(".hero-widget");
+const heroPhone = document.querySelector(".hero-phone").sarry;
+
+heroWidgets.forEach(function (card) {
+  card.disabled = false;
+  card.addEventListener("click", function () {
+    heroPhone.wake();
+    heroPhone.goTo(card.dataset.screen);
+    heroPhone.draw();
+  });
+});
+
+// "See the store without opening the app": the list puts a widget on the phone or takes it off
+const widgetsPhone = document.querySelector(".widgets-phone");
+const widgetList = document.querySelector(".widget-list");
+const toDesk = document.querySelector(".to-desk");
+
+function drawWidgets() {
+  heroWidgets.forEach(function (card) {
+    card.innerHTML = widgets[card.dataset.widget]();
+  });
+  if (widgetsPhone.sarry) {
+    toDesk.hidden = widgetsPhone.sarry.screen === "desk";
+  }
+}
+
+function showDesk() {
+  const phone = widgetsPhone.sarry || startPhone(widgetsPhone);
+  if (phone.screen !== "desk") {
+    phone.startOver("desk");
+  }
+  return phone;
+}
+
+widgetList.hidden = false;
+document.querySelector(".widgets-hint").hidden = false;
+
+widgetList.addEventListener("click", function (event) {
+  const tapped = event.target.closest("button");
+  if (!tapped) {
+    return;
+  }
+  const phone = showDesk();
+  const isOn = phone.widgets.includes(tapped.value);
+  if (isOn) {
+    phone.widgets = phone.widgets.filter(function (name) {
+      return name !== tapped.value;
+    });
+  } else {
+    phone.widgets.push(tapped.value);
+  }
+  tapped.setAttribute("aria-pressed", isOn ? "false" : "true");
+  phone.draw();
+  drawWidgets();
+});
+
+toDesk.addEventListener("click", function () {
+  showDesk().draw();
+  drawWidgets();
+  widgetsPhone.querySelector(".screen button").focus({ preventScroll: true });
+});
+
+drawWidgets();
 
 // ---------- "Made behind a real counter": the three switches ----------
 

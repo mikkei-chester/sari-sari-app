@@ -1786,12 +1786,6 @@ summary {
   font-size: 17px;
 }
 
-/* The top bar on the light page */
-.on-paper .site-nav a {
-  color: var(--text);
-  opacity: 1;
-}
-
 /* Title on the left, a short intro on the right */
 .head-split {
   display: grid;
@@ -1805,32 +1799,35 @@ summary {
 
 /* ---------- First screen ---------- */
 
+/* Dark green with everything in the middle. Mango only on the button and a few words.
+   The phone stands on the bottom edge: phone.js fits the app into the height it has here. */
 .hero {
-  padding: 104px 0 72px;
-  overflow-x: clip;
-  background: var(--yellow);
-  color: var(--dark);
-}
-
-.hero .text-link {
-  color: var(--dark);
-}
-
-.hero-grid {
-  display: grid;
-  gap: 32px;
+  padding: 108px 0 0;
+  overflow: hidden;
+  background: radial-gradient(90% 70% at 50% 100%, var(--green), var(--green-deep) 55%, var(--dark));
+  color: #ffffff;
+  text-align: center;
 }
 
 .hero-title {
-  font-size: clamp(2.5rem, 5.2vw, 4.4rem);
+  max-width: 940px;
+  margin-inline: auto;
+  color: var(--page);
+  font-size: clamp(2.4rem, 5vw, 4.5rem);
   font-weight: 800;
   line-height: 1.06;
   letter-spacing: -0.04em;
 }
 
+.hero-title span {
+  color: var(--yellow);
+}
+
 .hero-note {
-  max-width: 36ch;
-  margin-top: 20px;
+  max-width: 52ch;
+  margin: 18px auto 0;
+  text-wrap: balance;
+  color: #dcebe2;
   font-size: 19px;
 }
 
@@ -1838,30 +1835,48 @@ summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 8px 28px;
   margin-top: 26px;
 }
 
-.hero-status {
-  margin-top: 12px;
-  font-size: 16px;
-}
-
-/* The notebook page and the phone. On small screens the page lies on top with only its first
-   lines showing, so the phone below it stays big enough to use. */
 .hero-stage {
   position: relative;
-  width: 100%;
-  max-width: 340px;
-  margin: 0 auto;
-  padding-top: 214px;
+  height: 500px;
+  margin-top: 32px;
 }
 
-.hero-phone {
+.phone.hero-phone {
   position: relative;
-  width: min(300px, 100vw - 32px);
+  z-index: 2;
+  width: min(280px, 100vw - 72px);
   max-width: none;
+  height: 100%;
   margin: 0 auto;
+  padding-bottom: 0;
+  aspect-ratio: auto;
+  border-radius: 38px 38px 0 0;
+}
+
+.hero-phone .screen {
+  border-radius: 30px 30px 0 0;
+}
+
+.hero-widget {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: calc(50% + 160px);
+  width: 206px;
+  box-shadow: 0 22px 44px -16px rgba(0, 0, 0, 0.5);
+}
+
+.motion .hero-widget {
+  transition: transform 150ms var(--ease-out);
+}
+
+.hero-widget:active {
+  transform: scale(0.97);
 }
 
 .pen {
@@ -1874,21 +1889,23 @@ summary {
 .page-of-notes {
   /* --row is the height of one ruled line. 44px: the names can be tapped. */
   --row: 44px;
+  /* On small screens it looks out from behind the phone */
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 236px;
+  left: calc(50% - 206px);
+  top: 70px;
+  width: 260px;
+  height: 250px;
   padding: 8px 24px 0 42px;
   border-radius: 3px;
   background:
     linear-gradient(90deg, transparent 27px, var(--note-margin) 27px 28.5px, transparent 28.5px),
     repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--note-line) calc(var(--row) - 1px) var(--row)),
     var(--note-paper);
-  box-shadow: 0 14px 30px -14px rgba(60, 50, 30, 0.45);
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.5);
   font-size: 17px;
   line-height: var(--row);
-  transform: rotate(-2.5deg);
+  text-align: left;
+  transform: rotate(-7deg);
 }
 
 .page-of-notes p {
@@ -1954,10 +1971,9 @@ summary {
 }
 
 .hero-tap {
-  margin-top: 14px;
+  margin-top: 16px;
+  color: #dcebe2;
   font-size: 16px;
-  font-weight: 600;
-  text-align: center;
 }
 
 .hero-tap[hidden] {
@@ -2002,75 +2018,74 @@ summary {
   }
 }
 
-@media (min-width: 900px) {
-  .hero {
-    padding: 112px 0 88px;
-  }
-
-  .hero-grid {
-    grid-template-columns: 1.05fr 1fr;
-    align-items: start;
-    gap: 40px;
-  }
-
-  .hero-copy {
-    padding-top: 60px;
-  }
-}
-
-/* The notebook beside the phone needs a wide screen */
-@media (min-width: 1200px) {
-  .hero-grid {
-    align-items: center;
-  }
-
-  .hero-copy {
-    padding-top: 0;
-  }
-
+/* Room for the notebook on the left and the widgets on the right */
+@media (min-width: 760px) {
   .hero-stage {
-    max-width: 560px;
-    height: 640px;
-    margin: 0 0 0 auto;
-    padding: 0;
+    height: 520px;
+    margin-top: 36px;
   }
 
-  .hero-phone {
-    position: absolute;
-    right: 0;
-    top: 0;
+  .hero-widget {
+    display: block;
   }
+
+  .hero-widget[data-widget="today"] { top: 24px; }
+  .hero-widget[data-widget="utang"] { top: 206px; }
+  .hero-widget[data-widget="low"] { top: 322px; }
 
   .page-of-notes {
-    --row: 46px;
-    left: -32px;
+    left: calc(50% - 372px);
     top: 40px;
-    width: 380px;
-    height: 552px;
-    padding: 42px 0 0 60px;
-    background:
-      linear-gradient(90deg, transparent 46px, var(--note-margin) 46px 47.5px, transparent 47.5px),
-      repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--note-line) calc(var(--row) - 1px) var(--row)),
-      var(--note-paper);
-    font-size: 24px;
+    width: 300px;
+    height: 560px;
+    padding-left: 38px;
+    transform: rotate(-5deg);
   }
 
   .page-of-notes p {
-    width: 188px;
+    width: 182px;
   }
 
   .page-of-notes p:nth-child(n + 5) {
     display: flex;
   }
+}
 
-  /* Under the notebook, beside the phone */
-  .hero-tap {
-    position: absolute;
-    left: -10px;
-    top: 606px;
-    width: 250px;
-    margin: 0;
-    text-align: left;
+@media (min-width: 1120px) {
+  .phone.hero-phone {
+    width: 320px;
+  }
+
+  .hero-widget {
+    left: calc(50% + 192px);
+    width: 270px;
+  }
+
+  .hero-widget[data-widget="utang"] {
+    left: calc(50% + 262px);
+    width: 256px;
+  }
+
+  .hero-widget[data-widget="low"] {
+    left: calc(50% + 208px);
+  }
+
+  .page-of-notes {
+    --row: 46px;
+    left: calc(50% - 506px);
+    width: 380px;
+    height: 600px;
+    padding: 42px 0 0 64px;
+    background:
+      linear-gradient(90deg, transparent 46px, var(--note-margin) 46px 47.5px, transparent 47.5px),
+      repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--note-line) calc(var(--row) - 1px) var(--row)),
+      var(--note-paper);
+    font-size: 24px;
+    transform: rotate(-6deg);
+  }
+
+  .page-of-notes p {
+    width: 240px;
   }
 }
 
@@ -3127,7 +3142,7 @@ summary {
   outline-color: var(--green-deep);
 }
 
-:is(.section-cta, .site-footer, .ask:not(:nth-child(3)), #records, .lost, .site-head:not(.on-paper), .sky.is-night, .sky[data-sky="night"]:not(.is-scrolling)) :focus-visible {
+:is(.hero, .section-cta, .site-footer, .ask:not(:nth-child(3)), #records, .lost, .site-head, .sky.is-night, .sky[data-sky="night"]:not(.is-scrolling)) :focus-visible {
   outline-color: #ffffff;
 }
 
@@ -3156,10 +3171,6 @@ summary {
 
 .text-link:active,
 .new-slip:active {
-  opacity: 0.65;
-}
-
-.on-paper .site-nav a:active {
   opacity: 0.65;
 }
 
@@ -3222,5 +3233,165 @@ summary {
 @media (hover: none) {
   .pill-yellow:hover:not(:active) {
     background: var(--yellow);
+  }
+}
+
+/* ---------- The widgets: choose which ones are on the phone's home screen ---------- */
+
+#widgets {
+  background: #dcebe2;
+}
+
+.widgets-grid {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+}
+
+.widgets-intro {
+  max-width: 40ch;
+  margin-top: 12px;
+  font-size: 18px;
+}
+
+/* On small screens: short pills, so the list and the phone are in view together */
+.widget-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.widget-list i {
+  display: none;
+  font-style: normal;
+}
+
+.widget-list[hidden] {
+  display: none;
+}
+
+.widget-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 4px 14px 4px 10px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.4);
+  color: var(--text);
+  font: 600 16px/1.3 var(--font-title);
+  text-align: left;
+  cursor: pointer;
+}
+
+.motion .widget-list button {
+  transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+.widget-list button:active {
+  transform: scale(0.98);
+}
+
+.widget-list button[aria-pressed="true"] {
+  border-color: var(--green);
+  background: #ffffff;
+}
+
+.widget-list img {
+  width: 26px;
+  height: 26px;
+}
+
+/* On wide screens: rows with a little switch at the end */
+.widget-list button::after {
+  content: "";
+  display: none;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin-left: auto;
+  border-radius: 13px;
+  background:
+    radial-gradient(circle at 13px 50%, #ffffff 9px, transparent 9.5px),
+    #7d8c84;
+}
+
+.widget-list button[aria-pressed="true"]::after {
+  background:
+    radial-gradient(circle at 31px 50%, #ffffff 9px, transparent 9.5px),
+    var(--green);
+}
+
+.widgets-hint {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+.widgets-stage {
+  display: grid;
+  justify-items: center;
+}
+
+.widgets-phone {
+  width: min(310px, 100vw - 32px);
+  max-width: none;
+}
+
+.to-desk {
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: var(--dark);
+  font: 600 16px/1.3 var(--font-title);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.to-desk:hover {
+  color: var(--green);
+}
+
+.to-desk[hidden] {
+  display: block;
+  visibility: hidden; /* keeps its place, so nothing jumps */
+}
+
+@media (min-width: 900px) {
+  .widgets-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .widget-list {
+    display: grid;
+    max-width: 440px;
+    margin-top: 24px;
+  }
+
+  .widget-list i {
+    display: inline;
+  }
+
+  .widget-list button {
+    gap: 14px;
+    min-height: 58px;
+    padding: 8px 16px;
+    font-size: 17px;
+  }
+
+  .widget-list button[aria-pressed="true"] {
+    border-color: transparent;
+  }
+
+  .widget-list button::after {
+    display: block;
+  }
+
+  .widget-list img {
+    width: 32px;
+    height: 32px;
   }
 }
