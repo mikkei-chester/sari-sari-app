@@ -1620,6 +1620,7 @@ a {
   .utang-side .moment-sarry {
     width: 92px;
     height: 92px;
+    max-width: none; /* a little wider than her column, so she isn't squeezed */
     margin: 0 0 0 -8px;
   }
 
