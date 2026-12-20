@@ -4,6 +4,10 @@
 //  3. Sarry (from Mikkei's video) plays her move when she scrolls into view or is tapped.
 //  4. Phones: a "Join the test" button stays at the bottom while you read.
 //  5. The closing band: Sarry celebrates when you reach for the button.
+//  6. "How much is it all?": tap a product photo and the notebook slip writes it down.
+//  7. The first screen: tap a name in the notebook to cross it out, and the phone's total follows.
+//  8. "What do I need to buy?": - and + change the total, a tick crosses the item out.
+//  9. "How much did I earn today?": tap the ??? and the pen writes the answer.
 // Everything still reads fine without this file; it only adds the taps and motion.
 
 // People who turned on "reduce motion" in their phone or computer get no animations
@@ -35,6 +39,36 @@ function setMove(sarry, move) {
 
 function clamp01(n) {
   return Math.min(1, Math.max(0, n));
+}
+
+// Count a peso amount up or down to its new value, like the app does ("₱695" -> "₱280").
+// The old value is kept on the element, so tapping fast carries on from what is shown.
+function countPesos(element, newAmount) {
+  const oldAmount = Number(element.textContent.replace("₱", "").replace(",", ""));
+  const startedAt = performance.now();
+  const countId = (Number(element.dataset.countId) || 0) + 1;
+  element.dataset.countId = countId;
+
+  function show(amount) {
+    element.textContent = "₱" + amount.toLocaleString("en-PH");
+  }
+
+  function step(now) {
+    if (Number(element.dataset.countId) !== countId) {
+      return; // a newer tap took over
+    }
+    const t = clamp01((now - startedAt) / 280);
+    show(Math.round(oldAmount + (newAmount - oldAmount) * t));
+    if (t < 1) {
+      requestAnimationFrame(step);
+    }
+  }
+
+  if (reduceMotion) {
+    show(newAmount);
+  } else {
+    requestAnimationFrame(step);
+  }
 }
 
 // ---------- 1. The listahan notebook ----------
@@ -391,8 +425,10 @@ const stickyGet = document.querySelector(".sticky-get");
 
 if (stickyGet && canObserve) {
   const hero = document.querySelector(".hero");
-  // Hidden where the same button is already on screen
+  // Hidden where the same button is already on screen, and over the parts you can tap (6 and 8)
   const targets = [
+    document.querySelector(".shelf-demo"),
+    document.querySelector(".list-demo"),
     document.querySelector("#get"),
     document.querySelector(".section-cta")
   ];
@@ -464,3 +500,236 @@ if (ctaButton && ctaSarry && !reduceMotion) {
   });
 }
 
+// ---------- 6. "How much is it all?": tap a photo, the slip writes it ----------
+
+const slip = document.querySelector(".slip-sale");
+const products = document.querySelectorAll(".product");
+
+if (slip && products.length > 0) {
+  const spoken = document.querySelector(".shelf-demo [role='status']");
+
+  // What's on the slip, in the order it was written. It starts as the example in index.html.
+  let sale = [
+    { name: "egg", price: 10, count: 2 },
+    { name: "sugar", price: 5, count: 3 },
+    { name: "crackers", price: 6, count: 2 }
+  ];
+
+  function saleTotal() {
+    let total = 0;
+    sale.forEach(function (line) {
+      total = total + line.price * line.count;
+    });
+    return total;
+  }
+
+  // One line of the slip: the words on the left (if any), the amount on the right
+  function addSlipLine(words, amount, isNew) {
+    const row = document.createElement("li");
+    if (words === "") {
+      row.className = "sum";
+      row.textContent = amount;
+    } else {
+      const left = document.createElement("span");
+      const right = document.createElement("span");
+      left.textContent = words;
+      right.textContent = amount;
+      row.append(left, right);
+    }
+    if (isNew) {
+      row.classList.add("is-new");
+    }
+    slip.append(row);
+  }
+
+  // Write the whole slip again. Only the tapped line and the total are "new" (they animate).
+  function writeSlip(tappedName) {
+    slip.replaceChildren();
+    sale.forEach(function (line) {
+      addSlipLine(line.count + " " + line.name, line.price * line.count, line.name === tappedName);
+    });
+    if (sale.length > 0) {
+      addSlipLine("", saleTotal(), true);
+    }
+  }
+
+  function showLeft(product, left) {
+    const text = product.querySelector(".product-left");
+    product.dataset.now = left;
+    text.textContent = left === 0 ? "Sold out" : left + " left";
+    text.classList.toggle("is-low", left <= 5);
+    // aria-disabled, not disabled: a disabled button would drop the keyboard's place on the page
+    product.setAttribute("aria-disabled", left === 0 ? "true" : "false");
+  }
+
+  products.forEach(function (product) {
+    showLeft(product, Number(product.dataset.left));
+    product.addEventListener("click", function () {
+      const left = Number(product.dataset.now);
+      if (left === 0) {
+        return;
+      }
+      const name = product.dataset.name;
+      let line = sale.find(function (item) {
+        return item.name === name;
+      });
+      if (!line) {
+        line = { name: name, price: Number(product.dataset.price), count: 0 };
+        sale.push(line);
+      }
+      line.count = line.count + 1;
+      showLeft(product, left - 1);
+      writeSlip(name);
+      spoken.textContent = line.count + " " + name + ". Total ₱" + saleTotal();
+    });
+  });
+
+  // A clean slip, and the shelf is full again
+  document.querySelector(".new-slip").addEventListener("click", function () {
+    sale = [];
+    writeSlip("");
+    products.forEach(function (product) {
+      showLeft(product, Number(product.dataset.left));
+    });
+    spoken.textContent = "New slip";
+  });
+
+  document.querySelector(".shelf-foot").hidden = false;
+}
+
+// ---------- 7. The first screen: cross out a name, the phone's total follows ----------
+
+const noteNames = document.querySelectorAll(".note-name");
+const liveUtang = document.querySelector(".live-utang");
+
+if (liveUtang && noteNames.length > 0) {
+  const liveList = liveUtang.querySelector(".live-list");
+  const picture = document.querySelector(".hero-phone .screen > img");
+
+  function updatePhone() {
+    let total = 0;
+    let owing = 0;
+    noteNames.forEach(function (row) {
+      if (row.getAttribute("aria-pressed") === "false") {
+        total = total + Number(row.dataset.amount);
+        owing = owing + 1;
+      }
+    });
+    const people = owing === 1 ? "1 person owes the store" : owing + " people owe the store";
+    countPesos(liveUtang.querySelector(".live-total-pesos"), total);
+    liveUtang.querySelector(".live-owing span").textContent = people;
+    liveUtang.querySelector(".live-chip").textContent = "Paid up (" + (noteNames.length - owing) + ")";
+
+    const words = "₱" + total + " still owed. " + people + ".";
+    document.querySelector(".hero-spoken").textContent = words;
+    picture.alt = "The same utang list in Sarry: " + words;
+  }
+
+  // Like in the app: the ones who still owe come first, biggest utang on top, the paid ones last
+  function sortPhone() {
+    const rows = Array.from(liveList.children);
+    const amounts = {};
+    noteNames.forEach(function (row) {
+      const paid = row.getAttribute("aria-pressed") === "true";
+      amounts[row.dataset.name] = paid ? 0 : Number(row.dataset.amount);
+    });
+    rows.sort(function (a, b) {
+      return amounts[b.dataset.name] - amounts[a.dataset.name];
+    });
+    liveList.append(...rows);
+  }
+
+  noteNames.forEach(function (row) {
+    row.addEventListener("click", function () {
+      const paid = row.getAttribute("aria-pressed") !== "true";
+      // Ate Joy starts crossed out by an animation in styles.css; from here the taps decide
+      row.classList.remove("is-paid");
+      row.setAttribute("aria-pressed", paid ? "true" : "false");
+
+      liveUtang.hidden = false;
+      const person = liveList.querySelector("[data-name='" + row.dataset.name + "']");
+      person.classList.toggle("is-paid-up", paid);
+      sortPhone();
+      updatePhone();
+      // Only the tapped person fades in
+      liveList.querySelectorAll(".is-new").forEach(function (old) {
+        old.classList.remove("is-new");
+      });
+      person.classList.add("is-new");
+    });
+  });
+
+  document.querySelector(".hero-tap").hidden = false;
+}
+
+// ---------- 8. "What do I need to buy?": the shopping list ----------
+
+const listDemo = document.querySelector(".list-demo");
+
+if (listDemo) {
+  const buyRows = listDemo.querySelectorAll(".buy");
+
+  function updateSpend() {
+    let total = 0;
+    let left = 0;
+    buyRows.forEach(function (row) {
+      if (!row.classList.contains("is-bought")) {
+        total = total + Number(row.dataset.price) * Number(row.dataset.count);
+        left = left + 1;
+      }
+    });
+    const leftWords = left === 1 ? "1 item left to buy" : left + " items left to buy";
+    countPesos(listDemo.querySelector(".spend-pesos"), total);
+    listDemo.querySelector(".spend-left").textContent = leftWords;
+    listDemo.querySelector("[role='status']").textContent = "₱" + total + " to spend. " + leftWords + ".";
+  }
+
+  buyRows.forEach(function (row) {
+    const less = row.querySelector(".less");
+    const tick = row.querySelector(".buy-tick");
+
+    function changeCount(by) {
+      // Never below 1 (like the app) or past 99, so the number always fits
+      const count = Math.min(99, Math.max(1, Number(row.dataset.count) + by));
+      row.dataset.count = count;
+      row.querySelector(".stepper strong").textContent = count;
+      row.querySelector(".buy-done").textContent = "× " + count;
+      less.setAttribute("aria-disabled", count === 1 ? "true" : "false");
+      updateSpend();
+    }
+
+    less.addEventListener("click", function () {
+      changeCount(-1);
+    });
+    row.querySelector(".more").addEventListener("click", function () {
+      changeCount(1);
+    });
+    tick.addEventListener("click", function () {
+      const bought = tick.getAttribute("aria-pressed") !== "true";
+      tick.setAttribute("aria-pressed", bought ? "true" : "false");
+      row.classList.toggle("is-bought", bought);
+      // The same item in the notebook gets crossed out too
+      document.querySelector(".slip [data-name='" + row.dataset.name + "']").classList.toggle("is-bought", bought);
+      updateSpend();
+    });
+  });
+
+  listDemo.querySelector(".shelf-foot").hidden = false;
+}
+
+// ---------- 9. "How much did I earn today?": the pen writes the answer ----------
+
+const tubo = document.querySelector(".tubo");
+
+if (tubo) {
+  tubo.addEventListener("click", function () {
+    const answered = tubo.getAttribute("aria-pressed") !== "true";
+    tubo.setAttribute("aria-pressed", answered ? "true" : "false");
+    // The puhunan first, then the tubo: 2,140 - 1,594 - 60 = 486. Tap again to hide both.
+    tubo.closest(".slip").querySelectorAll(".unknown").forEach(function (amount) {
+      amount.textContent = answered ? amount.dataset.answer : "???";
+      amount.classList.toggle("is-new", answered);
+    });
+  });
+  document.querySelector(".tubo-hint").hidden = false;
+}

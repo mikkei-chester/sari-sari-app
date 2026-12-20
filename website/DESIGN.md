@@ -137,6 +137,11 @@ Soft, tinted shadows only, with an offset: `--shadow` for cards, `--shadow-phone
 ## Components
 - **Main button:** yellow pill, ink text, 52px tall (56px in the main spots). Presses down to 97%. One action on the whole page: "Join the test on Facebook", until the download link exists.
 - **Notebook page and slips:** ruled paper with a red margin line. The names and amounts must match the app picture beside them, and must be made up.
+- **Tappable slip** ("How much is it all?"): the app's product cards as real buttons; a tap writes a line on the slip, changes the total and takes one off the stock. The slip keeps room for every product, so nothing moves while you tap. Without JavaScript it stays a filled-in example.
+- **Tappable utang page** (first screen): tap a name to cross it out; the phone's total, count and list follow, sorted like the app. The phone is a picture until the first tap, then `.live-utang` draws the changing parts on top in the picture's own points. If the Utang screen in `screens.html` changes, change `.live-utang` too.
+- **Tappable shopping list** ("What do I need to buy?"): − and + change the total, a tick crosses the item out in the app and in the notebook.
+- **The ???** ("How much did I earn today?"): tap it and the pen writes the puhunan, then the tubo.
+- **Pressed, pointed at, keyboard:** mouse = a small color change, pressing = darker or smaller at once, keyboard = a 3px ring (deep green on light parts, white on green and night parts, pen blue in the notebook).
 - **Close-ups:** `screens/close-*.webp`, parts of real screens at 3x, made by `scripts/render-website-screens/render.mjs`.
 - **Phone frame:** dark rounded frame around a real app screenshot. Screens are built by `scripts/make-website-screens.py`, which paints a plain 9:41 status bar and removes private details.
 - **Sarry:** the only illustrated character. Her moves are small animated pictures in `images/sarry/` that play once (a few repeat while on screen). Tap her to replay.

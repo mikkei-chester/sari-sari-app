@@ -1797,7 +1797,7 @@ summary {
 /* ---------- First screen ---------- */
 
 .hero {
-  padding: 104px 0 24px;
+  padding: 104px 0 56px;
   overflow-x: clip;
 }
 
@@ -1865,7 +1865,8 @@ summary {
 }
 
 .page-of-notes {
-  --row: 36px;
+  /* 44px: the names can be tapped */
+  --row: 44px;
   position: absolute;
   left: -16px;
   top: 22px;
@@ -1898,8 +1899,24 @@ summary {
   -webkit-text-stroke-width: 0.8px;
 }
 
+/* The names are buttons that look like handwriting */
+.note-name {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 /* Paid: one pen stroke through the line */
-.is-paid::after {
+.note-name::after {
   content: "";
   position: absolute;
   left: -4px;
@@ -1908,8 +1925,266 @@ summary {
   height: 2px;
   border-radius: 2px;
   background: currentColor;
-  transform: rotate(-1.5deg);
+  transform: rotate(-1.5deg) scaleX(0);
   transform-origin: left center;
+}
+
+.motion .note-name::after {
+  transition: transform 240ms var(--ease-out);
+}
+
+.note-name[aria-pressed="true"]::after {
+  transform: rotate(-1.5deg) scaleX(1);
+}
+
+/* ---------- The phone's utang list, once a name is tapped ----------
+   Drawn on top of the picture, in the picture's own points: 1 point = the screen's width / 360. */
+.live-utang {
+  --u: calc(100cqw / 360);
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  color: #191c1b;
+  line-height: 1.21;
+}
+
+.live-utang[hidden] {
+  display: none;
+}
+
+.live-utang ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-card {
+  position: absolute;
+  left: calc(16 * var(--u));
+  top: calc(87 * var(--u));
+  width: calc(328 * var(--u));
+  height: calc(115 * var(--u));
+  padding: calc(18 * var(--u)) calc(16 * var(--u));
+  border-radius: calc(18 * var(--u));
+  overflow: hidden;
+  background:
+    radial-gradient(circle calc(110 * var(--u)) at calc(288 * var(--u)) calc(20 * var(--u)), rgba(255, 255, 255, 0.07) 99%, transparent),
+    linear-gradient(150deg, #9356d6, #5b2696);
+  color: #ffffff;
+}
+
+.live-label {
+  font: 600 calc(11.5 * var(--u)) / 1.26 var(--font-title);
+  letter-spacing: calc(1 * var(--u));
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
+.live-total {
+  margin-top: calc(4 * var(--u));
+  font: 700 calc(30 * var(--u)) / 1.26 var(--font-title);
+}
+
+.live-total small {
+  font-size: 0.55em;
+}
+
+.live-owing {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  margin-top: calc(6 * var(--u));
+  font-size: calc(13.5 * var(--u));
+}
+
+.live-owing svg {
+  width: calc(16 * var(--u));
+}
+
+.live-chip {
+  position: absolute;
+  left: calc(245 * var(--u));
+  top: calc(276 * var(--u));
+  height: calc(36 * var(--u));
+  padding: 0 calc(15 * var(--u));
+  border-radius: 999px;
+  background: #e8f5ee;
+  color: #1b7f4b;
+  font: 600 calc(13.5 * var(--u)) / calc(36 * var(--u)) var(--font-title);
+  white-space: nowrap;
+}
+
+/* Covers the picture's own list, down to the tab bar */
+.live-under {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(322 * var(--u));
+  height: calc(370 * var(--u));
+  padding: calc(2 * var(--u)) calc(16 * var(--u));
+  background: #f8f5ef;
+}
+
+.live-person {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  margin-bottom: calc(8 * var(--u));
+  padding: calc(12 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: #ffffff;
+  box-shadow: 0 calc(3 * var(--u)) calc(12 * var(--u)) rgba(25, 28, 27, 0.07);
+}
+
+.live-avatar,
+.live-chat {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.live-avatar {
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  font: 700 calc(15 * var(--u)) / 1 var(--font-title);
+}
+
+.live-avatar.is-purple {
+  background: #f3eafd;
+  color: #7b3fb8;
+}
+
+.live-avatar.is-blue {
+  background: #ebf3fd;
+  color: #1e6fd9;
+}
+
+.live-avatar.is-green {
+  background: #e8f5ee;
+  color: #1b7f4b;
+}
+
+.live-chat {
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+  background: #ebf3fd;
+}
+
+.phone .screen .live-chat img {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+
+.live-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: calc(16 * var(--u));
+  min-height: calc(21 * var(--u));
+}
+
+.live-row b {
+  font-weight: 600;
+}
+
+.live-row .live-amount {
+  font-family: var(--font-title);
+  font-weight: 700;
+  color: #7b3fb8;
+}
+
+.live-since,
+.live-share,
+.live-hint {
+  color: #7d8380;
+  font-size: calc(12.5 * var(--u));
+  line-height: 1.4;
+}
+
+.live-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(8 * var(--u));
+  font-size: calc(13 * var(--u));
+}
+
+.phone .screen .live-hint img {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+.live-since {
+  margin-top: calc(1 * var(--u));
+}
+
+.live-share {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  margin-top: calc(6 * var(--u));
+  font-size: calc(12 * var(--u));
+}
+
+.live-share > i {
+  flex: 1;
+  height: calc(5 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: #eef0ef;
+}
+
+.live-share > i > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #7b3fb8;
+}
+
+.live-paid {
+  display: none;
+  padding: calc(3 * var(--u)) calc(10 * var(--u));
+  border-radius: 999px;
+  background: #e8f5ee;
+  color: #1b7f4b;
+  font: 600 calc(12 * var(--u)) / 1.26 var(--font-title);
+}
+
+/* Paid up: just the name and the green "paid", like in the app */
+.live-person.is-paid-up {
+  grid-template-columns: auto 1fr;
+}
+
+.is-paid-up .live-paid {
+  display: block;
+}
+
+.is-paid-up :is(.live-amount, .live-since, .live-share, .live-chat) {
+  display: none;
+}
+
+.motion .live-person.is-new {
+  animation: fade-in 200ms var(--ease-out) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hero-tap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin-top: 12px;
+  color: var(--text-soft);
+  font-size: 16px;
+  text-align: center;
+}
+
+.hero-tap[hidden] {
+  display: none;
 }
 
 /* When the page opens, the lines get written in once, then Ate Joy is crossed out */
@@ -1998,6 +2273,14 @@ summary {
   .page-of-notes p {
     width: 188px;
   }
+
+  /* Under the notebook, beside the phone */
+  .hero-tap {
+    left: -10px;
+    right: auto;
+    top: 606px;
+    margin: 0;
+  }
 }
 
 /* ---------- The four questions: notebook, then Sarry ---------- */
@@ -2075,13 +2358,425 @@ summary {
   border-radius: 18px;
 }
 
-/* Phones: one row of products is enough to get the idea, and the page stays shorter */
-@media (max-width: 899px) {
-  .ask:first-child .close-up {
-    aspect-ratio: 1080 / 462;
-    object-fit: cover;
-    object-position: top;
+/* The first question can be tapped: photos on one side, the slip that gets written on the other.
+   The slip always has room for all six products and the total, so nothing moves while you tap. */
+.slip-sale {
+  min-height: calc(var(--row) * 7);
+}
+
+.products {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--mist);
+  list-style: none;
+}
+
+.product {
+  display: block;
+  width: 100%;
+  padding: 6px 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+}
+
+.product:active {
+  transform: scale(0.96);
+}
+
+.product img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.product span {
+  display: block;
+  padding: 0 4px;
+}
+
+.product-name {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.product .product-price {
+  color: var(--green);
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.product-left {
+  color: var(--text-soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.product .is-low {
+  color: #b42424;
+}
+
+/* Sold out: still there, but it can't be tapped */
+.product[aria-disabled="true"] {
+  box-shadow: none;
+  cursor: default;
+}
+
+.product[aria-disabled="true"]:active {
+  transform: none;
+}
+
+.product[aria-disabled="true"] img {
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .product:not([aria-disabled="true"]):hover {
+    box-shadow: 0 0 0 2px var(--green), var(--shadow);
   }
+}
+
+.shelf-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--text-soft);
+}
+
+.shelf-foot[hidden] {
+  display: none;
+}
+
+.new-slip {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font: 600 16px/1.4 var(--font-body);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.new-slip:hover {
+  color: var(--green-deep);
+}
+
+/* The line you just tapped gets written in again */
+.motion .slip-sale .is-new {
+  animation: write-in 220ms linear both;
+}
+
+/* ---------- "What do I need to buy?": the app's shopping list ---------- */
+
+.list-demo {
+  container-type: inline-size;
+}
+
+.spend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 18px;
+  background: linear-gradient(150deg, #1d8650, var(--green-deep));
+  color: #ffffff;
+}
+
+.spend-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.spend-label {
+  font: 600 14px/1.3 var(--font-title);
+}
+
+.spend-total {
+  font: 700 30px/1.2 var(--font-title);
+}
+
+.spend-total small {
+  font-size: 0.55em;
+}
+
+.spend-left {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.to-buy {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 92px;
+  padding: 10px 10px 10px 4px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: var(--shadow);
+}
+
+.buy > img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+/* Small phones: the photo makes room for the words */
+@container (max-width: 330px) {
+  .buy > img {
+    display: none;
+  }
+}
+
+.buy-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.buy-text .buy-name {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.buy-text .buy-price {
+  color: var(--green);
+  font-family: var(--font-title);
+  font-weight: 600;
+}
+
+.buy button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* The round tick: a ring, then a green circle with a check */
+.buy-tick span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #7d8780;
+  border-radius: 50%;
+}
+
+.buy-tick span::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin-top: -3px;
+  border: solid #ffffff;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(42deg);
+  opacity: 0;
+}
+
+.buy-tick[aria-pressed="true"] span {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.buy-tick[aria-pressed="true"] span::after {
+  opacity: 1;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+}
+
+.stepper strong {
+  width: 30px;
+  font: 700 17px/1 var(--font-title);
+  text-align: center;
+}
+
+.stepper button {
+  border-radius: 12px;
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.stepper button:active {
+  transform: scale(0.92);
+}
+
+.stepper .less {
+  background: #eef0ef;
+  fill: #5e6360;
+}
+
+.stepper .more {
+  background: #e3f2e9;
+  fill: var(--green);
+}
+
+.stepper svg {
+  width: 22px;
+}
+
+.stepper [aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.buy-done {
+  display: none;
+  padding-right: 8px;
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+/* Bought: a line through the name here, and a pen stroke in the notebook */
+.buy-name span,
+.slip [data-name] span {
+  position: relative;
+}
+
+.buy-name span::after,
+.slip [data-name] span::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 52%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.motion .buy-name span::after,
+.motion .slip [data-name] span::after {
+  transition: transform 240ms var(--ease-out);
+}
+
+.is-bought .buy-name span::after,
+.slip .is-bought span::after {
+  transform: scaleX(1);
+}
+
+.buy.is-bought .buy-name {
+  color: var(--text-soft);
+}
+
+.buy.is-bought .stepper {
+  display: none;
+}
+
+.buy.is-bought .buy-done {
+  display: block;
+}
+
+/* ---------- "How much did I earn today?": tap the ??? ---------- */
+
+.tubo {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  height: var(--row);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The line is 38px; this makes the part you can tap 44px */
+.slip li:has(.tubo) {
+  position: relative;
+}
+
+.tubo::after {
+  content: "";
+  position: absolute;
+  inset: -3px -20px;
+}
+
+.motion .unknown.is-new {
+  animation: write-in 260ms linear both;
+}
+
+.motion .tubo .unknown.is-new {
+  animation-delay: 260ms;
+}
+
+.tubo-hint {
+  margin-top: -8px;
+  color: var(--text-soft);
+  font-size: 16px;
+}
+
+.tubo-hint[hidden] {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .tubo-hint {
+    grid-column: 3;
+    margin-top: -32px;
+  }
+}
+
+/* Read out loud by screen readers, not shown */
+.for-screen-readers {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (min-width: 900px) {
@@ -2308,4 +3003,102 @@ summary {
 /* The brand green is a little too light to read on the mint band, so links there are deep green */
 #main #records .text-link {
   color: var(--green-deep);
+}
+
+/* ---------- Pressed, pointed at, and keyboard looks, the same idea everywhere ----------
+   Mouse: a small change of color. Pressing: darker or smaller, at once.
+   Keyboard: a dark ring on the light parts, a white ring on the green and night parts
+   (the old yellow ring was too faint on paper). */
+
+:focus-visible {
+  outline-color: var(--green-deep);
+}
+
+:is(.section-cta, .site-footer, .lost, .site-head:not(.on-paper), .sky.is-night, .sky[data-sky="night"]:not(.is-scrolling)) :focus-visible {
+  outline-color: #ffffff;
+}
+
+/* These sit on their own white or yellow paper, so the ring stays dark at night too */
+.sky .notebook :focus-visible {
+  outline-color: var(--green-deep);
+}
+
+.page-of-notes :focus-visible,
+.slip :focus-visible {
+  outline-color: var(--pen-blue);
+}
+
+.pill-yellow:active {
+  background: #dd9d26;
+}
+
+.text-link:active,
+.new-slip:active {
+  opacity: 0.65;
+}
+
+.on-paper .site-nav a:active {
+  color: var(--green);
+}
+
+.site-footer nav a:active {
+  color: var(--yellow);
+}
+
+.faq summary {
+  transition: color 150ms var(--ease-out);
+}
+
+.faq summary:active {
+  color: var(--green);
+}
+
+.note-name:active,
+.tubo:active,
+.notebook button:active {
+  background: rgba(35, 64, 142, 0.14);
+}
+
+.buy-tick:active span {
+  background: #cfe6d7;
+}
+
+@media (hover: hover) {
+  .pill-yellow:hover:not(:active) {
+    box-shadow: 0 4px 14px rgba(43, 31, 26, 0.18);
+  }
+
+  .text-link:hover,
+  .new-slip:hover {
+    text-decoration-thickness: 3px;
+  }
+
+  .faq summary:hover {
+    color: var(--green);
+  }
+
+  .note-name:hover:not(:active),
+  .tubo:hover:not(:active),
+  .notebook button:hover:not(:active) {
+    background: rgba(35, 64, 142, 0.07);
+  }
+
+  .stepper .less:hover:not([aria-disabled="true"]) {
+    background: #dfe3e1;
+  }
+
+  .stepper .more:hover {
+    background: #cbe7d6;
+  }
+
+  .buy-tick[aria-pressed="false"]:hover span {
+    border-color: var(--green);
+  }
+}
+
+/* On a phone the "mouse" look would stay on after a tap */
+@media (hover: none) {
+  .pill-yellow:hover:not(:active) {
+    background: var(--yellow);
+  }
 }

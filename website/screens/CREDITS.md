@@ -1,6 +1,6 @@
 # Photo credits
 
-Used in the phone screenshots here and in the try-it demo (`website/images/products/`).
+Used in the phone screenshots here and in the "How much is it all?" and "What do I need to buy?" product photos (`website/images/products/`).
 
 The phone screenshots in this folder are real Sarry screens. To keep the store owner's own photos and numbers private, the product photos were replaced with these free photos from Wikimedia Commons (resized and cropped), and the money amounts and names are made up.
 

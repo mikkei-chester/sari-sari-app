@@ -55,11 +55,11 @@
         </div>
 
         <div class="hero-stage">
-          <div class="page-of-notes pen" aria-hidden="true">
+          <div class="page-of-notes pen">
             <p class="note-title">Utang</p>
-            <p><span>Aling Nena</span><span>415</span></p>
-            <p><span>Mang Ben</span><span>280</span></p>
-            <p class="is-paid"><span>Ate Joy</span><span>60</span></p>
+            <p><button type="button" class="note-name" aria-pressed="false" data-name="Aling Nena" data-amount="415"><span>Aling Nena</span><span>415</span></button></p>
+            <p><button type="button" class="note-name" aria-pressed="false" data-name="Mang Ben" data-amount="280"><span>Mang Ben</span><span>280</span></button></p>
+            <p><button type="button" class="note-name is-paid" aria-pressed="true" data-name="Ate Joy" data-amount="60"><span>Ate Joy</span><span>60</span></button></p>
             <p></p>
             <p class="note-title">Bibilhin</p>
             <p><span>Itlog</span><span>30</span></p>
@@ -67,9 +67,54 @@
           </div>
           <div class="phone hero-phone">
             <div class="screen">
-              <img src="screens/utang.webp" alt="The same utang list in Sarry: Aling Nena owes ₱415.00, Mang Ben owes ₱280.00, ₱695.00 in all" width="540" height="1200" fetchpriority="high">
+              <img src="screens/utang.webp" alt="The same utang list in Sarry: Aling Nena owes ₱415.00, Mang Ben owes ₱280.00, ₱695.00 in all. Ate Joy has paid." width="540" height="1200" fetchpriority="high">
+              <!-- The parts of the picture that change, drawn again in HTML on top of it. Hidden
+                   until the first tap (site.js, part 7), so the picture is all that has to load.
+                   Sizes are in the picture's own points (360 wide): see .live-utang in styles.css. -->
+              <div class="live-utang" aria-hidden="true" hidden>
+                <div class="live-card">
+                  <p class="live-label">Utang outside</p>
+                  <p class="live-total"><span class="live-total-pesos">₱695</span><small>.00</small></p>
+                  <p class="live-owing"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 100-6 3 3 0 000 6zm-8 0a3 3 0 100-6 3 3 0 000 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1c1.2.8 2 2 2 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z" fill="#fff"/></svg><span>2 people owe the store</span></p>
+                </div>
+                <p class="live-chip">Paid up (1)</p>
+                <div class="live-under">
+                <ul class="live-list">
+                  <li class="live-person" data-name="Aling Nena">
+                    <span class="live-avatar is-purple">AN</span>
+                    <div>
+                      <p class="live-row"><b>Aling Nena</b><b class="live-amount">₱415.00</b><span class="live-paid">✓ paid</span></p>
+                      <p class="live-since">since Dec 2 · 11 days</p>
+                      <p class="live-share"><i><i style="width: 40%"></i></i>40% paid</p>
+                    </div>
+                    <span class="live-chat"><img src="icons/remind.svg" alt=""></span>
+                  </li>
+                  <li class="live-person" data-name="Mang Ben">
+                    <span class="live-avatar is-blue">MB</span>
+                    <div>
+                      <p class="live-row"><b>Mang Ben</b><b class="live-amount">₱280.00</b><span class="live-paid">✓ paid</span></p>
+                      <p class="live-since">since Dec 10 · 3 days</p>
+                      <p class="live-share"><i><i style="width: 0%"></i></i>0% paid</p>
+                    </div>
+                    <span class="live-chat"><img src="icons/remind.svg" alt=""></span>
+                  </li>
+                  <li class="live-person is-paid-up" data-name="Ate Joy">
+                    <span class="live-avatar is-green">AJ</span>
+                    <div>
+                      <p class="live-row"><b>Ate Joy</b><b class="live-amount">₱60.00</b><span class="live-paid">✓ paid</span></p>
+                      <p class="live-since">since Dec 8 · 5 days</p>
+                      <p class="live-share"><i><i style="width: 0%"></i></i>0% paid</p>
+                    </div>
+                    <span class="live-chat"><img src="icons/remind.svg" alt=""></span>
+                  </li>
+                </ul>
+                <p class="live-hint"><img src="icons/remind.svg" alt="">Tap the chat button on a person to send a polite reminder by SMS or chat.</p>
+                </div>
+              </div>
             </div>
           </div>
+          <p class="hero-tap" hidden>Tap a name when they pay.</p>
+          <p class="for-screen-readers hero-spoken" role="status"></p>
         </div>
       </div>
     </section>
@@ -88,13 +133,71 @@
               <h3>How much is it all?</h3>
               <p>Tap the product's photo or scan its barcode. Sarry adds it up, works out the sukli, and takes it off your stock.</p>
             </div>
-            <ul class="slip pen" aria-label="In the notebook">
+            <!-- Tap a photo and the slip writes it down (site.js, part 6). Without JavaScript
+                 it's a filled-in example. -->
+            <ul class="slip slip-sale pen" aria-label="In the notebook">
               <li><span>2 egg</span><span>20</span></li>
               <li><span>3 sugar</span><span>15</span></li>
               <li><span>2 crackers</span><span>12</span></li>
               <li class="sum">47</li>
             </ul>
-            <img class="close-up" src="screens/close-sell.webp" alt="Product photos with prices and how many are left. Tap one to sell it." width="1080" height="918" loading="lazy">
+            <div class="shelf-demo">
+              <ul class="products" aria-label="Products in Sarry">
+                <li>
+                  <button type="button" class="product" data-name="egg" data-price="10" data-left="35">
+                    <img src="images/products/egg.webp" alt="" width="240" height="180" loading="lazy">
+                    <span class="product-name">Egg</span>
+                    <span class="product-price">₱10.00</span>
+                    <span class="product-left">35 left</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="product" data-name="flour" data-price="5" data-left="18">
+                    <img src="images/products/flour.webp" alt="" width="240" height="180" loading="lazy">
+                    <span class="product-name">Flour</span>
+                    <span class="product-price">₱5.00</span>
+                    <span class="product-left">18 left</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="product" data-name="crackers" data-price="6" data-left="13">
+                    <img src="images/products/crackers.webp" alt="" width="240" height="180" loading="lazy">
+                    <span class="product-name">Crackers</span>
+                    <span class="product-price">₱6.00</span>
+                    <span class="product-left">13 left</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="product" data-name="salt" data-price="5" data-left="12">
+                    <img src="images/products/salt.webp" alt="" width="240" height="180" loading="lazy">
+                    <span class="product-name">Salt</span>
+                    <span class="product-price">₱5.00</span>
+                    <span class="product-left">12 left</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="product" data-name="sugar" data-price="5" data-left="5">
+                    <img src="images/products/sugar.webp" alt="" width="240" height="180" loading="lazy">
+                    <span class="product-name">Sugar</span>
+                    <span class="product-price">₱5.00</span>
+                    <span class="product-left is-low">5 left</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="product" data-name="tissue" data-price="12" data-left="6">
+                    <img src="images/products/tissue.webp" alt="" width="240" height="180" loading="lazy">
+                    <span class="product-name">Tissue</span>
+                    <span class="product-price">₱12.00</span>
+                    <span class="product-left">6 left</span>
+                  </button>
+                </li>
+              </ul>
+              <div class="shelf-foot" hidden>
+                <p>Tap a photo to sell one.</p>
+                <button type="button" class="new-slip">New slip</button>
+              </div>
+              <p class="for-screen-readers" role="status"></p>
+            </div>
           </li>
           <li class="ask">
             <div class="ask-text">
@@ -114,11 +217,58 @@
               <p>Sarry counts your stock as you sell. What's running low goes on the shopping list, with how much you'll spend.</p>
             </div>
             <ul class="slip pen" aria-label="In the notebook">
-              <li>Sugar, konti na</li>
-              <li>Egg??</li>
+              <li data-name="sugar"><span>Sugar, konti na</span></li>
+              <li data-name="egg"><span>Egg??</span></li>
               <li>check ang sabon</li>
             </ul>
-            <img class="close-up" src="screens/close-list.webp" alt="A shopping list: 30 eggs, with 8 left on the shelf, and 5 sugar, with 5 left." width="1080" height="498" loading="lazy">
+            <!-- The app's shopping list: − and + change the total, a tick crosses the item out here
+                 and in the notebook (site.js, part 8) -->
+            <div class="list-demo">
+              <div class="spend">
+                <span class="spend-icon"><img src="icons/shopping-list.svg" alt="" width="30" height="30"></span>
+                <div>
+                  <p class="spend-label">Total to spend</p>
+                  <p class="spend-total"><span class="spend-pesos">₱340</span><small>.00</small></p>
+                  <p class="spend-left">2 items left to buy</p>
+                </div>
+              </div>
+              <ul class="to-buy" aria-label="Shopping list in Sarry">
+                <li class="buy" data-name="egg" data-price="8" data-count="30">
+                  <button type="button" class="buy-tick" aria-pressed="false" aria-label="Egg, bought"><span></span></button>
+                  <img src="images/products/egg.webp" alt="" width="240" height="180" loading="lazy">
+                  <div class="buy-text">
+                    <p class="buy-name"><span>Egg</span></p>
+                    <p>8 on the shelf</p>
+                    <p class="buy-price">₱8.00 each</p>
+                  </div>
+                  <div class="stepper">
+                    <button type="button" class="less" aria-label="Less egg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H5v-2h14z"/></svg></button>
+                    <strong>30</strong>
+                    <button type="button" class="more" aria-label="More egg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button>
+                  </div>
+                  <span class="buy-done">× 30</span>
+                </li>
+                <li class="buy" data-name="sugar" data-price="20" data-count="5">
+                  <button type="button" class="buy-tick" aria-pressed="false" aria-label="Sugar, bought"><span></span></button>
+                  <img src="images/products/sugar.webp" alt="" width="240" height="180" loading="lazy">
+                  <div class="buy-text">
+                    <p class="buy-name"><span>Sugar</span></p>
+                    <p>5 on the shelf</p>
+                    <p class="buy-price">₱20.00 each</p>
+                  </div>
+                  <div class="stepper">
+                    <button type="button" class="less" aria-label="Less sugar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H5v-2h14z"/></svg></button>
+                    <strong>5</strong>
+                    <button type="button" class="more" aria-label="More sugar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button>
+                  </div>
+                  <span class="buy-done">× 5</span>
+                </li>
+              </ul>
+              <div class="shelf-foot" hidden>
+                <p>Tap + or −, or tick what you bought.</p>
+              </div>
+              <p class="for-screen-readers" role="status"></p>
+            </div>
           </li>
           <li class="ask">
             <div class="ask-text">
@@ -127,10 +277,12 @@
             </div>
             <ul class="slip pen" aria-label="In the notebook">
               <li><span>Benta</span><span>2,140</span></li>
+              <li><span>puhunan</span><span class="unknown" data-answer="1,594">???</span></li>
               <li><span>gastos</span><span>60</span></li>
-              <li><span>tubo</span><span>???</span></li>
+              <li><button type="button" class="tubo" aria-pressed="false"><span>tubo</span><span class="unknown" data-answer="486">???</span></button></li>
             </ul>
             <img class="close-up" src="screens/close-report.webp" alt="Net tubo ₱486.00 after ₱60.00 expenses. Total sales ₱2,140.00, cash in drawer ₱1,860.50." width="1080" height="690" loading="lazy">
+            <p class="tubo-hint" hidden>Tap the ??? for the answer Sarry gives you.</p>
           </li>
         </ul>
       </div>
