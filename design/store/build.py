@@ -19,6 +19,8 @@ for f in (SITE / "fonts").glob("*.woff2"):
 shutil.copy(SITE / "icons/logo/sarry-app-icon.png", work / "icon.png")
 for f in (HERE / "screens").glob("*.png"):
     shutil.copy(f, work)
+for f in (HERE.parent / "stickers").glob("sarry-*.png"):
+    shutil.copy(f, work)  # made by design/stickers/make_stickers.py
 
 K = 720 / 540  # how big the screen is drawn inside the phone
 #  file name, screen, small line, big line, pop-out crop (x, y, w, h) on a 540-wide screen
@@ -29,6 +31,15 @@ P = [
     ("4-offline", "welcome", "No internet,", "no account", None),
     ("5-sukli", "sold", "Sukli,", "counted for you", (57, 776, 426, 135)),
     ("6-tubo", "sales-report", "See today's", "tubo", (20, 418, 500, 319)),
+]
+# Sarry sticker on each picture: pose, left, top (inside its 1080-wide picture), height, tilt
+STICKERS = [
+    ("sarry-pointing", 40, 1530, 380, -7),
+    ("sarry-scanning", 770, 660, 380, 7),
+    ("sarry-listahan", 40, 1530, 380, -7),
+    ("sarry-locking", 760, 1530, 380, 7),
+    ("sarry-cash", 10, 1170, 350, -7),
+    ("sarry-celebrate", 780, 1590, 330, 7),
 ]
 
 def statusbar(color):
@@ -62,6 +73,7 @@ h1{position:absolute;left:0;right:0;text-align:center;margin:0;white-space:nowra
 .ph{position:absolute;left:164px;width:752px;padding:16px;border-radius:96px;background:#121512;box-shadow:0 60px 110px #0007}
 .screen{position:relative;width:720px;height:1600px;border-radius:80px;overflow:hidden}
 .screen img{display:block;width:720px;height:1600px}.bar{position:absolute;left:0;top:0}
+.st{position:absolute;z-index:3;filter:drop-shadow(0 18px 28px #0006)}
 .pop{position:absolute;background-repeat:no-repeat;box-shadow:0 40px 90px #0008}"""
 
 def background(width, height, waves):
@@ -90,7 +102,9 @@ for i, (_, screen, small, big, crop) in enumerate(P):
     top = 560 if i % 2 == 0 else 500
     parts.append(f'<div class=p style="left:{i * 1080}px"><h1 class=s>{small}</h1><h1 class=b>{big}</h1>'
                  + phone(screen, f"top:{top}px;transform:rotate({tilt[i]}deg)")
-                 + (pop(screen, crop, top, 1.86, -tilt[i] * 0.6) if crop else "") + "</div>")
+                 + (pop(screen, crop, top, 1.86, -tilt[i] * 0.6) if crop else "")
+                 + '<img class=st src={0}.png style="left:{1}px;top:{2}px;height:{3}px;transform:rotate({4}deg)">'.format(*STICKERS[i])
+                 + "</div>")
 wide = shoot("six", "".join(parts), 6480, 1920)
 assert wide.size == (6480, 1920), wide.size
 for i, row in enumerate(P):
