@@ -20,7 +20,7 @@ updated: 2026-12-21
   - [ ] ~10 real items: say what feels slow
 - [x] Privacy wording: app line changed, website privacy page + FAQ committed on `website`, **push with the 1.10 APK** ([[Privacy policy and Data safety]]); Data safety form + store credit wait for a Play listing
 - [ ] Commit leftover notes; decide on the untracked `eslint.config.js`
-- [ ] Version 1.10.0 / versionCode 15, store build, install over the store app, test pass
+- [ ] Version 1.10.0 / versionCode 15, store build, install over the store app, test pass (2026-12-21: bumped `98662f0`, EAS preview APK built with the store key: https://expo.dev/accounts/mikkei/projects/sari-sari-app/builds/eececd0b-fbbd-467c-bebd-46505f2c9841, 81 MB, copied to Downloads. NOT installed yet, real-item checks not done)
 
 # 1.11 features (planned 2026-11-17 as 1.10, all rows kept)
 
