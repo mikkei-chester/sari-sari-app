@@ -18,6 +18,8 @@ for f in (SITE / "fonts").glob("*.woff2"):
     shutil.copy(f, work)
 for f in (HERE / "screens").glob("*.png"):
     shutil.copy(f, work)
+for f in (HERE.parent / "stickers").glob("sarry-*.png"):
+    shutil.copy(f, work)  # made by design/stickers/make_stickers.py
 
 W, H = 1080, 1350
 K = 720 / 540  # how big the screen is drawn inside the phone
@@ -27,6 +29,12 @@ P = [
     ("1-train-snap", "train-snap", "Show it 3 sides,", "Snap remembers it", (24, 486, 492, 204)),
     ("2-name-online", "online-name", "Scan a new item,", "the name is there", (21, 209, 498, 356)),
     ("3-price-changes", "price-changes", "Puhunan went up?", "Sarry remembers", (0, 790, 540, 380)),
+]
+# Sarry sticker on each: pose, left, top, height, tilt
+STICKERS = [
+    ("sarry-scanning", 18, 455, 400, -8),
+    ("sarry-investigating", 24, 1010, 330, -7),
+    ("sarry-listahan", 860, 1020, 320, 8),
 ]
 
 fonts = "".join(f"@font-face{{font-family:J;src:url({f}.woff2){r}}}" for f, r in
@@ -40,6 +48,7 @@ h1{position:absolute;left:0;right:0;text-align:center;margin:0;white-space:nowra
 .ph{position:absolute;left:229px;transform-origin:top left;width:752px;padding:16px;border-radius:96px;background:#121512;box-shadow:0 60px 110px #0007;z-index:1}
 .screen{position:relative;width:720px;height:1600px;border-radius:80px;overflow:hidden}
 .screen img{display:block;width:720px;height:1600px}.bar{position:absolute;left:0;top:0}
+.st{position:absolute;z-index:3;filter:drop-shadow(0 18px 28px #0006)}
 .pop{position:absolute;background-repeat:no-repeat;box-shadow:0 40px 90px #0008;z-index:2}"""
 
 def statusbar(color):
@@ -84,6 +93,8 @@ for i, (name, screen, small, big, crop) in enumerate(P):
             + f'<div class=ph style="top:{top}px;transform:rotate({tilt[i]}deg) scale({S})"><div class=screen>'
             + f'<img src={screen}.png>{statusbar("#17201b")}</div></div>'
             + pop(screen, crop, top, 1.7, -tilt[i] * 0.6))
+    pose, left, stop, height, rot = STICKERS[i]
+    html += f'<img class=st src={pose}.png style="left:{left}px;top:{stop}px;height:{height}px;transform:rotate({rot}deg)">'
     picture = shoot(name, html)
     assert picture.size == (W, H), picture.size
     picture.save(OUT / (name + ".png"))
