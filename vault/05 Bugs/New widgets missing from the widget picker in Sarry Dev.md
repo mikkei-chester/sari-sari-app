@@ -1,5 +1,5 @@
 ---
-status: open
+status: fixed
 date: 2026-11-15
 ---
 # New widgets missing from the widget picker in Sarry Dev
@@ -28,3 +28,6 @@ Without adb: Settings → Apps → Sarry Dev → "Last updated" (before 11-14 23
 
 ## Lesson
 Widgets are native: only the installed build's manifest counts, never JS reloads. Bump versionCode for every build you install over another, or Android may keep the old one. See [[Home screen widget]], [[Widget placed but blank]].
+
+## 2026-12-21
+`dumpsys appwidget` lists all 8 Sarry Dev widgets, so the receivers are there. What Mikkei sees in the picker is the Sarry icon instead of a picture: the preview pictures (`assets/widget-previews/`, `previewImage` in app.json) were added on 2026-12-13, after both installed builds (Sarry Dev 2026-11-14, store 1.9.0 2026-11-19). The 1.10 build brings them: check the picker then.

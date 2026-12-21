@@ -27,3 +27,6 @@ Found by reading the code (2026-11-10), not yet seen on the phone: **the home sc
 Two parts of the app opening "the same" database can share one connection without knowing it. Anything that runs outside the screens (widget, background task) gets its own connection. See [[Code that runs while the app is closed]].
 
 Related: [[Widget placed but blank]], [[Roadmap]]
+
+## 2026-12-21
+Mikkei hasn't seen "Couldn't save" since, with 6 store-app widgets on the home screen since 1.9.0 (2026-11-19), but hasn't checked on purpose. Claude can't run the test alone: it needs a Sarry Dev widget placed on the home screen, and Claude only looks at the home screen. Next: Mikkei places one Sarry Dev Today widget, then Claude resizes nothing, just adds products with Snap photos in Sarry Dev while the widget refreshes.
