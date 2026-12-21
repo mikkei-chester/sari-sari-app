@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-13
+updated: 2026-12-21
 ---
 # Conversations
 
@@ -35,8 +35,14 @@ updated: 2026-12-13
 | 22 | **New widgets: Sales trend first** (Mikkei 2026-12-13) | [ ] Mikkei picks from Gemini's gallery `assets/stuff/widget-ideas/widget_ideas_preview.png` (Claude: A for all three); build Sales trend (read-only: big total, vs the same day last week, 14-day curve) as a new widget + test on Sarry Dev. Cash vs utang (eye button) and Quick-sell favorites WAIT for a database step first: WAL + busy_timeout on the app and the widget connection, an Undo, and a 02 Decisions note (a widget write today could hit "database is locked") | [[Home screen widget]], [[2026-12-13]] |
 | 23 | **Website redesign** (Mikkei 2026-12-20: some parts could be better) | [x] Notebook look picked, built, live ✓ (2026-12-20). [x] Things to tap: all 5 live ✓. [ ] Mikkei tries them on a real phone | [[Website]], [[Website look - the notebook beside the app]] |
 | 24 | **Release mock-ups** (Mikkei 2026-12-20) | [ ] Phone mock-ups with a short line each, for Google Play, Facebook and the website, made-up store data only; 2 looks first, Mikkei picks. No finished mock-ups found in the project, only the website's plain phone screens. **2026-12-20: A picked; upload files in `design/store/google-play/`. Screens retaken from Sarry Dev 2026-12-20. Left: upload to Play** | [[Polish and launch plan]], [[Release on Google Play]] |
+| 25 | **Facebook posts: what's new in 1.9** (Mikkei 2026-12-20, maybe Monday 12-21 or later) | [ ] List what changed in 1.9.0, only what is really in the 1.9.0 build (work after 2026-11-19 needs a new store build first, or say "coming soon"); posts drafted; Mikkei approves the words and pictures; posted on the Facebook page. Pictures: Google Drive, SARRY / Sarry posting kit | [[Facebook page look - same as the website]], [[Roadmap]], dev logs since 1.8.0 |
+| 26 | **Small website changes** (Mikkei 2026-12-20) | [ ] Ask Mikkei which small changes (not listed yet); made, checked, live | [[Website]] |
+| 27 | **1.10 clean-up build** (Mikkei 2026-12-21) ▶ | [x] Scope: built work + bug fixes + privacy wording, features to 1.11. [x] Not-found fix, 5 bugs closed, Counter Mode, privacy wording (2026-12-21). [ ] Mikkei's real-item checks (barcode behind the receipt, Train Snap, outline, ~10 items). [ ] 1.10.0 / versionCode 15, build, install over the store app, test pass. [ ] Push the `website` branch with the APK | [[Version 1.10 plan]], [[Version 1.10 is a clean-up build]], [[Privacy policy and Data safety]] |
 
 ## Parked (not a conversation yet)
+- The widget's top line cuts long names short ("Test Dustbin is sold ...") (2026-12-21)
+- Receipt and Add Product stay lifted ~1 s after the keyboard closes (`keyboardDidHide` late) (2026-12-21)
+- Product picker: + at the stock limit looks tappable and says nothing (2026-12-21)
 - Read the words on a pack (ML Kit), and "name later": [[Faster item names]] (2026-12-20)
 - Remove Train Snap photos from an item with a factory barcode: its page hides Snap photos (2026-12-20)
 - Snap: mark doubtful own photos on the Snap photos card (`doubtfulOwnPhotos` is ready, 2026-11-11)
