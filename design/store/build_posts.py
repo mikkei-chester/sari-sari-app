@@ -1,4 +1,4 @@
-# Builds the Facebook post pictures for "Bago sa Sarry 1.10" (same look as the Google Play ones):
+# Builds the Facebook post pictures for "New in Sarry 1.10" (same look as the Google Play ones):
 #   python design/store/build_posts.py
 # Writes design/facebook/1.10/*.png (1080 x 1350, the 4:5 size Facebook shows biggest in the feed).
 # screens/: Sarry Dev screenshots with a made-up "Rosa's Store", 1080 x 2400, taken 2026-12-21.
@@ -79,7 +79,7 @@ tilt = [-4, 3, -3]
 for i, (name, screen, small, big, crop) in enumerate(P):
     top = 410
     html = (f"<style>{css}</style>" + background()
-            + '<div class=tag><span>BAGO SA SARRY 1.10</span></div>'
+            + '<div class=tag><span>NEW IN SARRY 1.10</span></div>'
             + f"<h1 class=s>{small}</h1><h1 class=b>{big}</h1>"
             + f'<div class=ph style="top:{top}px;transform:rotate({tilt[i]}deg) scale({S})"><div class=screen>'
             + f'<img src={screen}.png>{statusbar("#17201b")}</div></div>'

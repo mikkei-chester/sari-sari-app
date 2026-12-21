@@ -32,4 +32,4 @@ To retake after the app changes:
 Retake them if a release build changes any of these screens.
 
 ## Facebook posts (2026-12-21)
-Same look for the feature posts, 1080 x 1350 (4:5) with a yellow "BAGO SA SARRY 1.10" tag and the phone a bit smaller: `python design/store/build_posts.py` → `design/facebook/1.10/`. Screens `train-snap`, `online-name`, `price-changes` taken 2026-12-21 the same way (steps 1-3 above); the store has real-looking items (Itlog, Asukal 1/4 kilo, Coke Mismo from its barcode) so the posts look like a real store. Pictures with the sugar, flour or salt photo need the photo credit line.
+Same look for the feature posts, 1080 x 1350 (4:5) with a yellow "NEW IN SARRY 1.10" tag and the phone a bit smaller: `python design/store/build_posts.py` → `design/facebook/1.10/`. Screens `train-snap`, `online-name`, `price-changes` taken 2026-12-21 the same way (steps 1-3 above); the store has real-looking items (Itlog, Asukal 1/4 kilo, Coke Mismo from its barcode) so the posts look like a real store. Pictures with the sugar, flour or salt photo need the photo credit line.
