@@ -1,6 +1,6 @@
 ---
 date: 2026-11-10
-status: open
+status: fixed
 ---
 # Couldn't save - NativeDatabase.prepareAsync NullPointerException
 
@@ -30,3 +30,5 @@ Related: [[Widget placed but blank]], [[Roadmap]]
 
 ## 2026-12-21
 Mikkei hasn't seen "Couldn't save" since, with 6 store-app widgets on the home screen since 1.9.0 (2026-11-19), but hasn't checked on purpose. Claude can't run the test alone: it needs a Sarry Dev widget placed on the home screen, and Claude only looks at the home screen. Next: Mikkei places one Sarry Dev Today widget, then Claude resizes nothing, just adds products with Snap photos in Sarry Dev while the widget refreshes.
+
+**Tested 2026-12-21 (Claude, adb, Sarry Dev + Metro):** placed a Sarry Dev Today widget, sold the test Wallet twice (widget redraws), added "Test Dustbin" with 3 Snap photos through all 3 steps, sold once more. Saved every time, no popup, no `prepareAsync` / `NullPointerException` / `database is locked` in logcat, same app process; the widget showed ₱30 · 3 sold · 3 low, same as the app. Resizing the widget was not tried.
