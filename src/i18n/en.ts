@@ -438,7 +438,7 @@ export const en = {
     fullTitle: "Everything",
     fullText: "Also reports, puhunan, tubo and expenses.",
     needsNote: "Change it anytime in Settings → Simple mode.",
-    dataText: "No account and no internet needed. Everything stays on this phone, so a lost phone loses the store too: back it up to Google Drive once a week.",
+    dataText: "No account and no internet needed. Your store's data stays on this phone, so a lost phone loses the store too: back it up to Google Drive once a week.",
     addTitle: "Add what you sell",
     addText: "Start with your best sellers. You can add more anytime from Home.",
     scanFirst: "Scan your first item",

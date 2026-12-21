@@ -25,6 +25,12 @@ Also there: "everything stays on your phone" → "your store's data stays on you
 
 **Store page:** credit "Names found online come from Open Food Facts, under the Open Database License (ODbL)".
 
+## Done 2026-12-21 (Mikkei approved the words)
+- App: Welcome's `dataText` now says "Your store's data stays on this phone" (ships in 1.10).
+- Website (`D:/Projects/sari-sari-website`, branch `website`): privacy page "What Sarry sends", short version line and page description, plus the FAQ "Do I need internet or load?". **Committed, NOT pushed:** push (it auto-deploys) on the day the 1.10 APK goes on the website, and set "Last updated" to that day first.
+- What the lookup sends (checked in `src/onlineName.ts`): the barcode, and the header `Sarry/<version> (Android; <Sarry's Facebook page>)`.
+- Play Store Data safety form and store page credit: no Play listing yet, still to do then. The app already credits Open Food Facts.
+
 ## Done when
-- [ ] Privacy page, Data safety form and store page changed with the build that has online names
+- [ ] Privacy page, Data safety form and store page changed with the build that has online names (privacy page + FAQ ready, push with 1.10; Data safety + store page when there's a Play listing)
 - [ ] Decided after real use in the store (or when users ask)
