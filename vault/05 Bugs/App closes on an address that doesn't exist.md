@@ -1,6 +1,6 @@
 ---
 date: 2026-12-19
-status: open
+status: fixed
 ---
 # App closes on an address that doesn't exist
 
@@ -12,8 +12,8 @@ Not found yet. Seen 3 times on 2026-12-19, about a second after opening the link
 - A guess, not checked: the app's screens are thrown away for expo-router's "not found" page, the database closes, and a query that is still running then reads memory that is gone.
 - Opening a real screen by link and pressing Back, 12 times: no crash.
 
-## Fix
-None yet. An idea to test: our own `src/app/+not-found.tsx` that goes to Home.
+## Fix (built and tested on Sarry Dev 2026-12-21: 3 tries, stays on Home, no crash)
+`src/app/+not-found.tsx` sends any unknown address straight to Home with `<Redirect href="/" />`. Test on Sarry Dev: open `sarisariapp-dev://home` 3 times; the app should land on Home and not close. If it still closes, the guess in Cause is wrong: read `adb logcat` again.
 
 ## Lesson
 Owners don't type addresses, so this is unlikely in the store. Check the links made by the widgets and notifications all point to real screens.

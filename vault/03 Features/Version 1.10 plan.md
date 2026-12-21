@@ -1,9 +1,23 @@
 ---
-status: todo
+status: doing
 version: 1.10
-updated: 2026-11-17
+updated: 2026-12-21
 ---
-# Version 1.10 plan (all rows kept, 2026-11-17)
+# Version 1.10 plan
+
+> **Changed 2026-12-21 (Mikkei): 1.10.0 is a clean-up build.** It ships what was built since 1.9.0, the open bugs
+> fixed or closed, and the privacy wording. The 6 features below move to **1.11** ([[Version 1.10 is a clean-up build]]).
+
+## 1.10 clean-up checklist
+- [x] Fix [[App closes on an address that doesn't exist]] (`+not-found.tsx`, tested on Sarry Dev 2026-12-21)
+- [ ] Close the bug notes whose fix is built but not confirmed: [[Play Protect blocks APK with notification listener]], [[Widget placed but blank]], [[Couldn't save - NativeDatabase.prepareAsync NullPointerException]], [[New widgets missing from the widget picker in Sarry Dev]], [[Keyboard covered the Other amount on the receipt]], [[Snap sells things it shouldn't without Not an item photos]]
+- [ ] Mark the dev-only warnings as harmless: [[Can't perform a React state update on a component that hasn't mounted yet]], [[The screen (tabs) was removed natively]], [[Couldn't keep the draft - database is locked]], [[Cannot find native module ExpoScreenCapture]]
+- [ ] Mikkei's Sarry Dev checks: Counter Mode, barcode behind a receipt (B2), Train Snap with real items, the outline stays or goes, ~10 real items (what feels slow)
+- [ ] Privacy page, Data safety form, Open Food Facts credit ([[Privacy policy and Data safety]])
+- [ ] Commit leftover notes; decide on the untracked `eslint.config.js`
+- [ ] Version 1.10.0 / versionCode 15, store build, install over the store app, test pass
+
+# 1.11 features (planned 2026-11-17 as 1.10, all rows kept)
 
 Theme: **ready for a store that isn't ours.** 1.10.0 is the first build for other owners
 ([[Sarry Going Public Plan 2026-11-17]]), so it bundles "learn it alone" + "trust it with real money".
