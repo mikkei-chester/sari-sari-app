@@ -12,7 +12,12 @@ updated: 2026-12-21
 - [x] Fix [[App closes on an address that doesn't exist]] (`+not-found.tsx`, tested on Sarry Dev 2026-12-21)
 - [ ] Close the bug notes whose fix is built but not confirmed (2026-12-21: Widget placed but blank and New widgets missing closed; Play Protect now "Install anyway", check the message on 1.10; Couldn't save tested and closed; Keyboard on the receipt tested and closed (a 1 s lift after the keyboard closes is left); new: [[Widget looks tiny sometimes]]): [[Play Protect blocks APK with notification listener]], [[Widget placed but blank]], [[Couldn't save - NativeDatabase.prepareAsync NullPointerException]], [[New widgets missing from the widget picker in Sarry Dev]], [[Keyboard covered the Other amount on the receipt]], [[Snap sells things it shouldn't without Not an item photos]]
 - [ ] Mark the dev-only warnings as harmless: [[Can't perform a React state update on a component that hasn't mounted yet]], [[The screen (tabs) was removed natively]], [[Couldn't keep the draft - database is locked]], [[Cannot find native module ExpoScreenCapture]]
-- [ ] Mikkei's Sarry Dev checks: Counter Mode, barcode behind a receipt (B2), Train Snap with real items, the outline stays or goes, ~10 real items (what feels slow)
+- [ ] Mikkei's Sarry Dev checks (2026-12-21: Claude can't do these: PIN, or real items in front of the camera):
+  - [ ] Counter Mode: set a PIN in Sarry Dev, start Counter Mode, sell 1 item, open Sukli; exit with the PIN
+  - [ ] B2: Scan to sell, add an item, Done (receipt open), hold a product's barcode in front of the camera ~3 s: nothing is added; Done, then the same barcode adds it ([[Camera kept scanning behind the receipt]])
+  - [ ] Train Snap with real items + Snap sells only with 2+ Not an item photos ([[Snap sells things it shouldn't without Not an item photos]])
+  - [ ] The outline around the item: keep or remove
+  - [ ] ~10 real items: say what feels slow
 - [x] Privacy wording: app line changed, website privacy page + FAQ committed on `website`, **push with the 1.10 APK** ([[Privacy policy and Data safety]]); Data safety form + store credit wait for a Play listing
 - [ ] Commit leftover notes; decide on the untracked `eslint.config.js`
 - [ ] Version 1.10.0 / versionCode 15, store build, install over the store app, test pass
