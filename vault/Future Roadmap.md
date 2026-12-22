@@ -21,6 +21,11 @@ Write: date · who · what they said · which screen. Then turn it into a fix or
 - [[Utang reminders and credit limit]]: Gets utang paid back without awkward talks, and stops one customer from owing too much.
 - [[Shareable receipt image]]: A receipt picture looks more trustworthy in chat than plain text.
 
+## Noted to do next time (Mikkei, 2026-12-22)
+No tester feedback yet: getting it is still the open step ([[APK download for limited testers]]). See [[Feedback 2026-12-22]].
+- **iOS (iPhone) support:** asked on Facebook. Android only now. To check before starting: Apple developer account (paid yearly), how to build from Windows (Expo's cloud build), and that the home screen widgets are Android only.
+- **Different screen sizes:** small phones, large phones and tablets. Now portrait phones are what Sarry is designed for.
+
 ## Later
 - [[Snap to identify]]: point the camera at a no-barcode item, Sarry shows the 3 closest products to confirm (on-device, offline, never auto-sells). Needs a development build; about +8–20 MB.
 - [[Expiry dates]]: Stops selling expired goods and losing money on things that went bad.
