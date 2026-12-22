@@ -1144,7 +1144,7 @@ export default function ProductForm(props: ProductFormProps) {
           </Pressable>
           {packOpen ? (
             <Animated.View entering={FadeIn.duration(200)} style={styles.packBox}>
-              {/* "It comes in a (case) box pack dozen bundle" */}
+              {/* "It comes in a (case) box pack tie dozen bundle" */}
               <Text style={styles.label}>{t("form.packName")}</Text>
               <View style={styles.packNames}>
                 {PACK_NAMES.map((name) => (
