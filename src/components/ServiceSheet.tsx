@@ -11,7 +11,16 @@ import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
 import WalletBadge from "@/components/WalletBadge";
 import AmountChips from "@/components/AmountChips";
-import { addService, getSetting, getWalletBalances, setSetting, setWalletBalance, WalletBalance } from "@/db";
+import {
+  addService,
+  getServicesWithDetails,
+  getSetting,
+  getWalletBalances,
+  ServiceRow,
+  setSetting,
+  setWalletBalance,
+  WalletBalance,
+} from "@/db";
 import { saleDone } from "@/feedback";
 import {
   DEFAULT_FEE_PER_500,
@@ -32,6 +41,7 @@ import {
   ServiceKind,
   ServiceWallet,
 } from "@/services";
+import { findSameReference, NO_DETAILS, ServiceDetails } from "@/serviceDetails";
 import { fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -88,6 +98,12 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const [balanceError, setBalanceError] = useState<string | null>(null);
   // Where load comes from: GCash / Maya / the load SIM (the last one used)
   const [loadWallet, setLoadWallet] = useState<ServiceWallet>("gcash");
+  // Name, number, reference, note (cash-in / cash-out only). Hidden behind one
+  // line, so a quick cash-in stays as short as before.
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [details, setDetails] = useState<ServiceDetails>(NO_DETAILS);
+  // Old records with details, to warn when a reference is used twice
+  const [pastRecords, setPastRecords] = useState<ServiceRow[]>([]);
 
   // Open: start clean (Cash-in, GCash), or filled in from a notification.
   // The fee fills in from the rule as if the amount had been typed.
@@ -102,6 +118,8 @@ export default function ServiceSheet(props: ServiceSheetProps) {
       setBalanceEditing(false);
       setBalanceText("");
       setBalanceError(null);
+      setDetailsOpen(false);
+      setDetails(NO_DETAILS);
       setOpen(true);
       // Fresh balances each time (sales and bayad move them too)
       getWalletBalances(db)
@@ -192,6 +210,24 @@ export default function ServiceSheet(props: ServiceSheetProps) {
       setFeeText(fee > 0 ? String(fee) : "");
     }
   }
+
+  // One box changed: copy the four, then replace that one.
+  // `keyof ServiceDetails` = one of its field names ("reference", "note"...)
+  function changeDetail(field: keyof ServiceDetails, text: string) {
+    setDetails((before) => ({ ...before, [field]: text }));
+  }
+
+  // "+ Name, number, reference, note": show the boxes, and read the old
+  // records for the reused reference warning
+  function openDetails() {
+    setDetailsOpen(true);
+    getServicesWithDetails(db)
+      .then(setPastRecords)
+      .catch((error) => console.log("Couldn't load the old records:", error));
+  }
+
+  // Was this reference number saved before? (a warning only, Save still works)
+  const sameReference = findSameReference(pastRecords, details.reference);
 
   // Worked out while typing
   const amount = parsePeso(amountText);
@@ -289,7 +325,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
       if (showBalanceBox && typedOk) {
         await setWalletBalance(db, wallet, typedBalance);
       }
-      const id = await addService(db, kind, wallet, amount, fee);
+      const id = await addService(db, kind, wallet, amount, fee, kind === "load" ? undefined : details);
       if (kind === "load") {
         // The markup typed now is the one to start with next time, and so is
         // where the load came from
@@ -501,6 +537,53 @@ export default function ServiceSheet(props: ServiceSheetProps) {
         <Text style={[styles.rule, { color: colors.red }]}>{t("services.feeTooBig")}</Text>
       ) : null}
 
+      {/* Who it was, for the record. All optional. */}
+      {kind === "load" ? null : !detailsOpen ? (
+        <Pressable onPress={openDetails} style={styles.detailsLink} accessibilityRole="button">
+          <Text style={styles.balanceLink}>+ {t("services.addDetails")} ›</Text>
+        </Pressable>
+      ) : (
+        <View style={styles.details}>
+          <Input
+            label={t("services.personName")}
+            value={details.customerName}
+            onChangeText={(text) => changeDetail("customerName", text)}
+            autoCapitalize="words"
+            maxLength={60}
+          />
+          <Input
+            label={t("services.personNumber")}
+            value={details.customerNumber}
+            onChangeText={(text) => changeDetail("customerNumber", text)}
+            keyboardType="phone-pad"
+            maxLength={20}
+          />
+          <Input
+            label={t("services.refNumber")}
+            value={details.reference}
+            onChangeText={(text) => changeDetail("reference", text)}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={40}
+          />
+          {sameReference !== null ? (
+            <Text style={[styles.balanceLine, { color: colors.orange }]}>
+              {t("services.refUsed", {
+                kind: sameReference.kind === "cashin" ? t("services.cashin") : t("services.cashout"),
+                amount: formatPeso(sameReference.amount),
+                at: sameReference.at.slice(0, 16),
+              })}
+            </Text>
+          ) : null}
+          <Input
+            label={t("services.personNote")}
+            value={details.note}
+            onChangeText={(text) => changeDetail("note", text)}
+            maxLength={200}
+          />
+        </View>
+      )}
+
       <Button
         title={t("services.save")}
         cartoon="phone"
@@ -620,6 +703,16 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(13),
       fontFamily: fonts.body,
       color: colors.textSoft,
+    },
+    // A full 48 px line to tap
+    detailsLink: {
+      minHeight: 48,
+      justifyContent: "center",
+      marginTop: 6,
+    },
+    details: {
+      gap: 10,
+      marginTop: 12,
     },
     saveButton: {
       marginTop: 14,

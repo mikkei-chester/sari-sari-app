@@ -22,5 +22,7 @@ Planned by Opus from [[Feedback 2026-12-22]], by reading the code. Nothing was r
 | 9 | Helper accounts: **not yet** | M-L | helper name on sales (a label, not security) | voids, bayad, GCash need it too | Same phone? What must helpers not see? |
 | 10 | Internet / second phone: **not yet** | very large | server, logins ([[Local SQLite, no server]]) | restoring on a 2nd phone is a copy, not sync | For safety, viewing from away, or two sellers? |
 
+Item 1 built 2026-12-23, not phone-tested ([[GCash and load services]] step 6). Questions for the owners: [[Owner questions 2026-12-23]].
+
 ## Every database change
 Add in `setUpDatabase` (check `PRAGMA table_info`, then `ALTER TABLE`), empty by default. Back up the store phone first; test restoring an old backup.

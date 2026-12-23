@@ -36,6 +36,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `src/components/StorePicture.tsx`, `ThemePicture.tsx`: the little pictures in Settings
 - `src/onlineName.ts` + `src/components/OnlineName.tsx`: a scanned item's name from the internet (the only thing Sarry sends out)
 - `src/busyHours.ts`, `src/search.ts`, `src/dates.ts`, `src/essentials.ts`: busy-hour bars, product search, date helpers, common product names
+- `src/serviceDetails.ts`: the name / number / reference / note of a GCash cash-in or cash-out: search and the reused-reference check
 - `src/lock.ts`: PIN, recovery code, app lock, fingerprint, Counter Mode setting
 - `src/pendingSave.ts`, `src/openBasket.ts`: saves that run after leaving a form; an unfinished basket comes back
 - `src/errorLog.ts`, `src/speedLog.ts`: problems and load times the app writes down
@@ -182,6 +183,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 | `src/onlineName.ts` + `src/components/OnlineName.tsx` (2026-12-20) | `lookUpName(barcode)` → found / none / failed (8 s limit, remembers answers while the app is open), `canLookUp` (8, 12 or 13 digits, not a store's own code), `nameFrom(answer)` tidies the name, `ONLINE_NAMES_KEY` = setting `online_names` ("1" / "0" / nothing = never asked). `<OnlineName barcode name onFill />` under the name box in ProductForm page 2; switch in Settings → Scanning, credit in About |
 | `src/nameIdeas.ts` + `src/components/NameIdeas.tsx` (2026-12-20) | `allIdeas(products)` = own items without their size + `ESSENTIALS` + `MORE_NAMES`, no doubles; `findIdeas(ideas, typed)` = at most 4, every typed word must start a word of the name; `simple(text)` = no capitals, accents or marks. `<NameIdeas name onPick />` draws the buttons and the "You already have an item with this name" note. ProductForm (page 2 of Add only): `pickIdea`, `changeName`, `pickedIdeaRef` |
 | `src/search.ts` | `productMatches(product, searchText)`: name or any of `otherNames` contains the text (Home search, Catalogue, ProductPicker) |
+| `src/serviceDetails.ts` | `ServiceDetails` / `SavedDetails`, `compact` (no spaces or dashes), `matchesSearch`, `findSameReference` (pure, no database). Used by `ServiceSheet` (boxes behind "+ Name, number, reference, note", cash-in / cash-out only) and `services.tsx` (search box over all dates); `db.ts`: `services` + `customer_name`, `customer_number`, `reference`, `note` (v23), `addService(..., details?)`, `getServicesWithDetails` |
 | `src/components/PaymentQr.tsx` | `<PaymentQr wallet amount size emptyText />`: my QR with the amount inside (qrph `withAmount` + react-native-qrcode-svg), else the QR picture. In `ReceiptModal` and the customer screen's big QR |
 | `src/qrph.ts` | QR Ph text (GCash / Maya): `readQrPh(text)` → `QrPhResult` (union: ok + pieces, or reason; checksum must match), `withAmount(text, amount)` → new text with piece 54 + `01`=`12` + new CRC-16 checksum, or null |
 | `src/app/essentials.tsx` | `/essentials`: starter catalog (SectionList by category), tap → Add form prefilled |

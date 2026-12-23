@@ -54,6 +54,14 @@ Code: `src/services.ts` (`feeFor`, `moneyMoves`), db `services` table (`drawer_c
 - [x] Own-named wallets (2026-11-06): "Other wallet" in the picker, `custom_N` + `wallets.name`, rename from the wallet's balance box. Left: remove a wallet (needs a rule for its old services)
 - [x] Tested on the phone (dark + light, Extra large, scroll, set a balance, add a SIM and a wallet, a named wallet + rename, the Load chips) (tested 2026-11-12)
 
+**Step 6: record who it was (2026-12-23, branch `feature/1.11-gcash-details`)** (asked by a store owner, [[Feedback 2026-12-22]]; layout: [[GCash details - behind one line]])
+- [x] Cash-in / cash-out: optional Name, Mobile number, Reference no., Note behind "+ Name, number, reference, note"
+- [x] Orange warning when the reference was saved before (Save still works)
+- [x] History: rows show them; a search box (all dates) once any record has them
+- [x] Database code checked on a PC SQLite database from the 1.10 table shape
+- [ ] Tested on the phone: old records still there, save with and without details, keyboard covers nothing, search, warning, dark + Extra large
+- [ ] Before it ships: the privacy page says GCash records can hold a name and number
+
 ## Open
 - The tile is in the More sheet: Home shows 5 tiles + More. Ask Mikkei whether it should replace one on Home.
 - Fee paid by GCash instead of cash (the customer sends amount + fee): not handled yet.
