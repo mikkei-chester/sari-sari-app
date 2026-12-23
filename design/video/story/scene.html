@@ -2,23 +2,10 @@
 <style>
 @font-face{font-family:J;src:url(jakarta-latin.woff2);font-weight:200 800}
 @font-face{font-family:J;src:url(jakarta-peso.woff2);font-weight:200 800;unicode-range:U+20B1}
-body{margin:0;width:1080px;height:1920px;position:relative;overflow:hidden;background:#f1e6cf;font-family:J}
-canvas{position:absolute;inset:0;width:1080px;height:1920px}
-#back{filter:blur(9px);transform:scale(1.03)}
-#shade{position:absolute;inset:0;background:linear-gradient(#fbf6eaf2 0,#fbf6eae0 22%,#fbf6ea00 40%)}
-.evening #shade{background:linear-gradient(#2a1608ee 0,#2a1608cc 22%,#2a160800 42%)}
-#words{position:absolute;top:210px;left:60px;right:60px;text-align:center;font-weight:800;font-size:104px;line-height:1.12;letter-spacing:-3px;color:#0c4a2b}
-.evening #words{color:#fff}
-#words div+div{color:#1f8c53}.evening #words div+div{color:#f6b93b}
-#foot{display:none;position:absolute;left:0;right:0;bottom:0;height:430px;background:#1f8c53;color:#fff}
-.end #foot{display:block}#foot img{position:absolute;left:70px;bottom:90px;height:420px}
-#foot b{position:absolute;left:450px;top:45px;font-size:140px;font-weight:800;letter-spacing:-5px}
-#foot span{position:absolute;left:456px;top:215px;font-size:44px;font-weight:600;line-height:1.3}
-#ready{display:none}
+@font-face{font-family:I;src:url(inter-latin.woff2);font-weight:100 900}
+@font-face{font-family:I;src:url(inter-peso.woff2);font-weight:100 900;unicode-range:U+20B1}
+body{margin:0}
 </style>
 <script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
-<canvas id="back" width="1080" height="1920"></canvas><div id="shade"></div><canvas id="front" width="1080" height="1920"></canvas>
-<div id="words"></div>
-<div id="foot"><img src="sarry-hello.png"><b>Sarry</b><span>Works without internet.<br>Free to try, for Android.</span></div>
-<div id="ready"></div>
-<script type="module" src="scene.js"></script>
+<canvas id="film" width="1080" height="1920"></canvas>
+<script type="module" src="film.js"></script>
