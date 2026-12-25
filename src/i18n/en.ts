@@ -506,6 +506,10 @@ export const en = {
     couldntSaveMethod: "Couldn't save the payment method",
     couldntSaveCash: "Couldn't save the cash amount",
     couldntShare: "Couldn't share",
+    // Share asks which: a picture of a paper slip, or the same words as text
+    shareAsTitle: "Share the sale",
+    sharePicture: "Picture",
+    shareAsText: "Text",
     savedWhere: "Saved in More → Sales records",
     recordNo: "Record no. {{number}}",
     // What a shared sale starts with (the text sent by Messenger / SMS)

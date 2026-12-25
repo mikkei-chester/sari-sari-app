@@ -19,7 +19,7 @@ Write: date · who · what they said · which screen. Then turn it into a fix or
 - [[End-of-day close]]: Shows at night if the drawer money matches the sales, and gives the family one summary to read.
 - [[Bilihin list]]: Shopping for the store gets faster and nothing gets forgotten at the supplier.
 - [[Utang reminders and credit limit]]: Gets utang paid back without awkward talks, and stops one customer from owing too much.
-- [[Shareable receipt image]]: A receipt picture looks more trustworthy in chat than plain text.
+- [[Shareable receipt image]]: Built 2026-12-25 after a user asked; needs the phone test.
 
 ## Noted to do next time (Mikkei, 2026-12-22)
 No tester feedback yet: getting it is still the open step ([[APK download for limited testers]]). See [[Feedback 2026-12-22]].

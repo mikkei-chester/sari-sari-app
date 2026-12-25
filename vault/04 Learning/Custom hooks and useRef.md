@@ -29,6 +29,7 @@ const { askPin, pinModal } = usePinGate();
 
 ## Where I used it in the app
 - `src/components/PinGate.tsx`, used by the product screen, main list (Restore), customer screen and expenses ([[Roadmap]] v5 helper lock)
+- `src/components/useShareSale.tsx` (2026-12-25): `{ shareSale, slipDrawing }`, the same pattern. Its ref points at a drawing to ask it for its picture.
 
 ## Gotchas
 - Hooks only inside components or other hooks, always called in the same order (not inside `if`).
