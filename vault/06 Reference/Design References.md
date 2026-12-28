@@ -137,4 +137,4 @@ Then the key ones were opened and watched (same day):
 
 ## 2026-12-28: onboarding and Transactions screenshots
 - Mikkei wants the first-time setup redesigned. Seen on page 2: the scroll bar runs over the buttons, the last card is cut off, and it takes scrolling to read.
-- Two ideas: `design/onboarding/ideas.png` (A: same 2 pages, tidied; B: one question per page). No pick yet.
+- Two ideas: `design/onboarding/side-by-side.png` (A: same 2 pages, tidied; B: one question per page). No pick yet.
