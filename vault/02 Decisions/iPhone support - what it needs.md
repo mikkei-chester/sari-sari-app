@@ -11,4 +11,4 @@ date: 2026-12-28
 3. A cloud build (EAS), because Windows can't build for iPhone. Testers install through TestFlight; there is no APK on iPhone.
 4. A test pass: camera, Snap, popups with the keyboard, backup, sounds.
 **Not on iPhone:** the home screen widgets (their library is Android only).
-**Decision:** open. Suggested: after 1.11 is out.
+**Decision:** parked (Mikkei, 2026-12-28): no budget for the Apple account and no iPhone to test on. Android only for now. The settings stay in; they change nothing on Android.
