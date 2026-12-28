@@ -53,6 +53,7 @@ import {
   snapNeedsDevBuild,
   MIN_NOTHING_PHOTOS,
 } from "@/snap";
+import { snapSellsItself } from "@/snapSelling";
 // The live camera, if this build has it (null = the older BarcodeScanner)
 import { LiveScanner } from "@/liveCamera";
 
@@ -167,8 +168,8 @@ export default function SellScreen() {
   // photo, then the best 3 products (null = sheet closed)
   const [snapLooking, setSnapLooking] = useState(false);
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
-  // Settings → "Snap sells by itself when sure" (on unless turned off)
-  const [snapAuto, setSnapAuto] = useState(true);
+  // May Snap sell without a tap? Never since 1.11 (src/snapSelling.ts)
+  const [snapAuto, setSnapAuto] = useState(false);
   // How many "Not an item" photos there are (Snap asks first with fewer than MIN_NOTHING_PHOTOS)
   const [nothingCount, setNothingCount] = useState(0);
   // The sheet from the message pill's Snap switches
@@ -211,11 +212,10 @@ export default function SellScreen() {
       return;
     }
     prepareSnap(db).catch(() => {});
-    // "Snap sells items it knows": ON unless turned off (since 2026-10-29,
-    // 810589d: only items with 3 right picks in a row sell by themselves).
-    // Since 2026-11-05 it also needs "Not an item" photos (snap.ts resultFor).
+    // Snap never sells without a tap since 1.11 (src/snapSelling.ts), also on
+    // a phone where the old switch was saved as on.
     getSetting(db, "snap_sells_itself")
-      .then((saved) => setSnapAuto(saved !== "0"))
+      .then((saved) => setSnapAuto(snapSellsItself(saved)))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
@@ -988,9 +988,7 @@ export default function SellScreen() {
   } else if (showSnapMode && message === t("price.scanHint")) {
     shownMessage = handsFree ? t("snap.hintPriceLooking") : t("snap.hintPriceTap");
   }
-  // Snap really sells by itself only with the switch on AND enough Not an item photos
   const hasNothingPhotos = nothingCount >= MIN_NOTHING_PHOTOS;
-  const sellsItself = snapAuto && hasNothingPhotos;
 
   // One line under Snap's best guess about learning it (or null)
   function snapHint(result: SnapResult): string | null {
@@ -1090,10 +1088,7 @@ export default function SellScreen() {
       <SnapModeSheet
         visible={snapModeOpen}
         handsFree={handsFree}
-        sellsItself={snapAuto}
-        hasNothingPhotos={hasNothingPhotos}
         onHandsFree={setHandsFree}
-        onSellsItself={setSnapAuto}
         onClose={() => setSnapModeOpen(false)}
       />
 

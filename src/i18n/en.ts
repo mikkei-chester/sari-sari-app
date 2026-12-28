@@ -1081,7 +1081,7 @@ export const en = {
     addProduct: "Add product",
   },
   // Here Snap "remembers" an item (3 sides). "Snap knows" is kept for the
-  // counter: 3 right picks, and then it may sell by itself.
+  // counter: 3 right picks in a row (it still asks before selling).
   trainSnap: {
     tileSub: "Teach items",
     trainThis: "Train this item",
@@ -1183,7 +1183,7 @@ export const en = {
   },
   snapNothing: {
     title: "Not an item ({{count}} of {{max}})",
-    hint: "Show Snap what to ignore: the empty counter, your hand and your face. Take them where you sell. Snap sells by itself only with {{min}} or more.",
+    hint: "Show Snap what to ignore: the empty counter, your hand and your face. Take them where you sell, {{min}} or more.",
   },
   snapCheckup: {
     title: "Snap check-up",
@@ -1283,14 +1283,14 @@ export const en = {
     removed: "Photo removed",
     couldntSave: "Couldn't save the photo",
     learnedHint: "Not this item (a hand, a face)? Tap the photo to remove it.",
-    knows: "Snap knows this item ✓ With \"Sell items Snap knows\" on (and {{min}} or more Not an item photos), it sells it without asking.",
-    asks: "Snap still asks: {{count}} of {{needed}} right picks.",
+    knows: "Snap knows this item ✓ It shows it first, and you tap it to sell.",
+    asks: "Snap is still learning it: {{count}} of {{needed}} right picks.",
     knowsShort: "Snap knows it ✓",
     learningShort: "Snap: {{count}} of {{needed}} right picks",
-    learnedIt: "Snap learned {{name}} ✓ Next time it can sell it by itself.",
+    learnedIt: "Snap learned {{name}} ✓ Next time it shows it first.",
     oneMore_one: "1 more right pick and Snap knows {{name}}.",
     oneMore: "{{count}} more right picks and Snap knows {{name}}.",
-    knowsNeedsNothing: "Snap knows it. To sell it by itself, Snap needs at least {{min}} \"Not an item\" photos (Settings → Scanning): the empty counter, your hand and your face.",
+    knowsNeedsNothing: "Snap knows it. Add at least {{min}} \"Not an item\" photos too (Settings → Snap): the empty counter, your hand and your face.",
     hintLooking: "Hold an item still, or scan a barcode.",
     hintTap: "Scan a barcode, or tap Snap.",
     hintPriceLooking: "Hold an item still, or scan it. Nothing is sold.",
@@ -1298,9 +1298,6 @@ export const en = {
     modeTitle: "How Snap works now",
     modeLooking: "Snap is looking: hold an item without a barcode in the box, no tap needed.",
     modeTap: "Snap looks only when you tap the Snap button.",
-    modeSells: "Items Snap knows (3 right picks in a row) are sold without asking. Undo is always there.",
-    modeAsks: "Snap always shows its choices; you tap the right one.",
-    modeAsksNoNothing: "Snap asks first until there are at least {{min}} \"Not an item\" photos (Settings → Scanning): the empty counter, your hand and your face. So a hand or a face is never sold.",
     modeMore: "More in Settings → Scanning",
     seeLearned: "See them",
     hideLearned: "Hide them",
@@ -1689,7 +1686,7 @@ export const en = {
   settings: {
     look: "Look",
     snapRow: "Snap",
-    snapRowHint: "Hands-free, selling by itself, and what to ignore",
+    snapRowHint: "Hands-free, the game, and what to ignore",
     safetyData: "Safety and data",
     help: "Help",
     theme: "Theme",
@@ -1751,9 +1748,8 @@ export const en = {
     handsFreeHint: "Snap keeps looking: put an item without a barcode in the box, no tap needed. Uses a bit more battery.",
     snapDetails: "Show Snap details",
     snapDetailsHint: "For testing: scores, light and speed under the camera, and Snap test in More.",
-    snapAuto: "Sell items Snap knows without asking",
-    snapAutoHint: "Snap asks first. After 3 right picks in a row, it sells that item by itself. Undo or None makes it ask again.",
-    snapAutoNeedsNothing: "Waiting: add at least {{min}} \"Not an item\" photos below: the empty counter, your hand and your face. Until then Snap always asks, so a hand or a face is never sold.",
+    snapAsks: "Snap always asks you first",
+    snapAsksHint: "It shows its best 3. Nothing is sold until you tap the right one.",
     backup: "Backup",
     lastAutoBackup: "Last automatic backup: {{when}}",
     noAutoBackup: "No automatic backup yet: open Backup",

@@ -15,10 +15,8 @@ import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // "Not an item": photos of what Snap should IGNORE (the empty counter, a
 // hand, a face). A view that looks more like these than like any product
-// is never sold. Same look as SnapPhotosCard.
-// onCount: told how many photos there are after each change (Settings
-// uses it: Snap only sells by itself once there are MIN_NOTHING_PHOTOS)
-export default function NothingPhotosCard(props: { style?: StyleProp<ViewStyle>; onCount?: (count: number) => void }) {
+// is never offered. Same look as SnapPhotosCard.
+export default function NothingPhotosCard(props: { style?: StyleProp<ViewStyle> }) {
   const { font } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
@@ -29,7 +27,6 @@ export default function NothingPhotosCard(props: { style?: StyleProp<ViewStyle>;
     try {
       const saved = await getNothingPhotos(db);
       setPhotos(saved);
-      props.onCount?.(saved.length);
     } catch (error) {
       console.log("Couldn't load the Not an item photos:", error);
     }

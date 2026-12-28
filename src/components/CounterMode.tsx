@@ -28,7 +28,6 @@ import { afterSale } from "@/celebrate";
 import {
   countStock,
   getActiveProductByBarcode,
-  getNothingPhotos,
   getProductById,
   getSetting,
   PAYMENT_METHODS,
@@ -66,8 +65,8 @@ import {
   scoresNote,
   SnapResult,
   snapNeedsDevBuild,
-  MIN_NOTHING_PHOTOS,
 } from "@/snap";
+import { snapSellsItself } from "@/snapSelling";
 // The live camera, if this build has it (null = the older BarcodeScanner)
 import { LiveScanner } from "@/liveCamera";
 import { useOpenBasket } from "@/openBasket";
@@ -149,12 +148,11 @@ export default function CounterMode() {
   // until the sheet closes. snapResult = the best 3 products (null = closed).
   const [snapPaused, setSnapPaused] = useState(false);
   const [snapResult, setSnapResult] = useState<SnapResult | null>(null);
-  // Settings → "Snap sells by itself when sure" (on unless turned off)
-  const [snapAuto, setSnapAuto] = useState(true);
+  // May Snap sell without a tap? Never since 1.11 (src/snapSelling.ts)
+  const [snapAuto, setSnapAuto] = useState(false);
   // Settings → "Hands-free Snap" (on unless turned off), and its watcher
   const [handsFree, setHandsFree] = useState(false);
   const [snapModeOpen, setSnapModeOpen] = useState(false); // the Snap switches (tap the message pill)
-  const [nothingCount, setNothingCount] = useState(0); // "Not an item" photos (Snap asks first with fewer than MIN_NOTHING_PHOTOS)
   const [snapLooking, setSnapLooking] = useState(false); // a Snap is being read (shimmer + hourglass)
   // Show the Snap details (scores, light, speed) under the camera? (testing)
   const [showDetails, setShowDetails] = useState(false);
@@ -189,18 +187,14 @@ export default function CounterMode() {
       return;
     }
     prepareSnap(db).catch(() => {});
-    // "Snap sells items it knows": ON unless turned off (since 2026-10-29,
-    // 810589d: only items with 3 right picks in a row sell by themselves).
-    // Since 2026-11-05 it also needs "Not an item" photos (snap.ts resultFor).
+    // Snap never sells without a tap since 1.11 (src/snapSelling.ts), also on
+    // a phone where the old switch was saved as on.
     getSetting(db, "snap_sells_itself")
-      .then((saved) => setSnapAuto(saved !== "0"))
+      .then((saved) => setSnapAuto(snapSellsItself(saved)))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
-    getNothingPhotos(db)
-      .then((photos) => setNothingCount(photos.length))
-      .catch((error) => console.log("Couldn't count the Not an item photos:", error));
     // Snap details under the camera: Sarry Dev only, and only when turned on
     // (Settings → Scanning). A ref too: the frame code reads it many times a second.
     getSetting(db, "snap_details")
@@ -903,10 +897,7 @@ export default function CounterMode() {
       <SnapModeSheet
         visible={snapModeOpen}
         handsFree={handsFree}
-        sellsItself={snapAuto}
-        hasNothingPhotos={nothingCount >= MIN_NOTHING_PHOTOS}
         onHandsFree={setHandsFree}
-        onSellsItself={setSnapAuto}
         onClose={() => setSnapModeOpen(false)}
       />
 

@@ -9,7 +9,7 @@ import Card from "@/components/Card";
 import NothingPhotosCard from "@/components/NothingPhotosCard";
 import SnapCheckupCard from "@/components/SnapCheckupCard";
 import { getSetting, setSetting } from "@/db";
-import { MIN_NOTHING_PHOTOS, snapNeedsDevBuild } from "@/snap";
+import { snapNeedsDevBuild } from "@/snap";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -22,18 +22,11 @@ export default function SnapSettingsScreen() {
   const db = useSQLiteContext();
 
   const [handsFree, setHandsFree] = useState(true);
-  const [snapAuto, setSnapAuto] = useState(true);
   const [snapDetails, setSnapDetails] = useState(false); // Sarry Dev: Snap details + Snap test
-  // How many "Not an item" photos there are (null = not counted yet)
-  const [nothingCount, setNothingCount] = useState<number | null>(null);
 
   useEffect(() => {
     getSetting(db, "snap_hands_free")
       .then((saved) => setHandsFree(saved !== "0"))
-      .catch((error) => console.log("Couldn't load the Snap choice:", error));
-    // "Snap sells items it knows": ON unless turned off. It also needs "Not an item" photos.
-    getSetting(db, "snap_sells_itself")
-      .then((saved) => setSnapAuto(saved !== "0"))
       .catch((error) => console.log("Couldn't load the Snap choice:", error));
     getSetting(db, "snap_details")
       .then((saved) => setSnapDetails(saved === "1"))
@@ -65,24 +58,10 @@ export default function SnapSettingsScreen() {
 
         <View style={[styles.switchRow, styles.switchRowGap]}>
           <View style={styles.switchText}>
-            <Text style={styles.switchTitle}>{t("settings.snapAuto")}</Text>
-            <Text style={styles.note}>{t("settings.snapAutoHint")}</Text>
-            {/* On, but too few photos to compare a hand or the counter with:
-                Snap keeps asking until there are MIN_NOTHING_PHOTOS "Not an
-                item" photos. Hidden while not counted yet (null). */}
-            {snapAuto && nothingCount !== null && nothingCount < MIN_NOTHING_PHOTOS ? (
-              <Text style={[styles.note, { color: colors.orange }]}>
-                {t("settings.snapAutoNeedsNothing", { min: MIN_NOTHING_PHOTOS })}
-              </Text>
-            ) : null}
+            {/* No switch since 1.11: Snap never sells by itself (src/snapSelling.ts) */}
+            <Text style={styles.switchTitle}>{t("settings.snapAsks")}</Text>
+            <Text style={styles.note}>{t("settings.snapAsksHint")}</Text>
           </View>
-          <Switch
-            value={snapAuto}
-            onValueChange={(on) => save("snap_sells_itself", setSnapAuto, on)}
-            trackColor={{ false: colors.border, true: colors.green }}
-            thumbColor={colors.white}
-            accessibilityLabel={t("settings.snapAuto")}
-          />
         </View>
 
         {/* For testing Snap: Sarry Dev only (__DEV__ is false in the real app) */}
@@ -118,7 +97,7 @@ export default function SnapSettingsScreen() {
       )}
 
       {/* What Snap should ignore (empty counter, hand, face) */}
-      {snapNeedsDevBuild() ? null : <NothingPhotosCard style={styles.nothingCard} onCount={setNothingCount} />}
+      {snapNeedsDevBuild() ? null : <NothingPhotosCard style={styles.nothingCard} />}
 
       {/* Snap check-up: the photo coach for every item at once (step 7, part 1) */}
       {snapNeedsDevBuild() ? null : <SnapCheckupCard style={styles.nothingCard} />}

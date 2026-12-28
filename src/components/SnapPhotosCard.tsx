@@ -31,7 +31,6 @@ import {
   PhotoAdvice,
   saveSnapEmbedding,
   snapNeedsDevBuild,
-  MIN_NOTHING_PHOTOS,
 } from "@/snap";
 import { fonts, radius } from "@/theme";
 import { showUndo } from "@/undo";
@@ -63,7 +62,7 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
   // face) can be seen and removed
   const [learned, setLearned] = useState<SnapPhoto[]>([]);
   const learnedCount = learned.length;
-  // Right picks in a row (EARN_PICKS = Snap sells it by itself)
+  // Right picks in a row (EARN_PICKS = Snap knows it)
   const [rightPicks, setRightPicks] = useState(0);
   // The photo coach: are the photos good, or what to fix (null = nothing to say)
   const [advice, setAdvice] = useState<PhotoAdvice | null>(null);
@@ -284,7 +283,7 @@ export default function SnapPhotosCard(props: SnapPhotosCardProps) {
       ) : null}
       {productId !== null && shown.length > 0 ? (
         <Text style={styles.small}>
-          {rightPicks >= EARN_PICKS ? t("snap.knows", { min: MIN_NOTHING_PHOTOS }) : t("snap.asks", { count: rightPicks, needed: EARN_PICKS })}
+          {rightPicks >= EARN_PICKS ? t("snap.knows") : t("snap.asks", { count: rightPicks, needed: EARN_PICKS })}
         </Text>
       ) : null}
       {learnedCount > 0 ? (
