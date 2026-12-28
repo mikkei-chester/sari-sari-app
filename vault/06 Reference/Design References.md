@@ -143,3 +143,4 @@ Then the key ones were opened and watched (same day):
   - [Headspace](https://goodux.appcues.com/blog/headspaces-mindful-onboarding-sequence): one question per page, a soft curved hill, picture cards.
   - [Card Budget and others](https://screensdesign.com/explore/screens/onboarding/): small icons floating around one main picture.
 - Our version: `design/onboarding/b-improved.png` (B before and after). Left out: Duolingo's thick button edges, faces on the answer cards. Mikkei said yes (2026-12-28), with products instead of icons, animation and Add an item: built, `design/onboarding/built.png` ([[Onboarding - one question per page]]).
+- 2026-12-28: Mikkei doesn't quite like the style yet and made 4 new product pictures with GPT (chichirya keso, kape 3-in-1, sardinas sa kamatis, pancit canton): hand-drawn, soft paper texture, made-up packs. In `assets/products/`. The originals stay in `sarry_pics/pics/` (not in git).
