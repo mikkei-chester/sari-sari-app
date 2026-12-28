@@ -21,6 +21,8 @@ const ok = await askYesNo("Add anyway?");
 
 ## Where I used it
 `src/confirm.ts` → the utang limit warning ([[Customer phone and utang limit]]).
+`src/components/useShareSale.tsx` → `takePicture`: `toDataURL(callback)` wrapped in a Promise, with a
+`setTimeout` that calls `reject` after 8 s, so a picture that never comes shows an error.
 
 ## Gotchas
 - If no button is tapped (popup dismissed), the Promise must still resolve, or the `await` waits forever → `onDismiss: () => resolve(false)`.

@@ -7,7 +7,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -27,7 +26,7 @@ import Gradient from "@/components/Gradient";
 import PaymentQr from "@/components/PaymentQr";
 import { changeReceiptMethod, PAYMENT_METHODS, PaymentMethod, receiptNumber, setReceiptCashGiven } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
-import { saleRecordText } from "@/saleRecord";
+import { useShareSale } from "@/components/useShareSale";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -156,13 +155,16 @@ export default function ReceiptModal(props: ReceiptModalProps) {
     }
   }
 
+  // Share asks Picture or Text (src/components/useShareSale.tsx)
+  const { shareSale, slipDrawing } = useShareSale();
+
   const receiptRef = props.receiptId !== null ? receiptNumber(props.receiptId) : "";
   const methodName = PAYMENT_METHODS.find((m) => m.method === method)?.label ?? method;
 
-  // Send the sale as text (Messenger, SMS...): a sales record, not an
-  // official receipt. The text itself is made in src/saleRecord.ts.
-  async function shareReceipt() {
-    const message = saleRecordText({
+  // Send the sale (Messenger, SMS...): a sales record, not an official
+  // receipt. The words are made in src/saleRecord.ts.
+  function shareReceipt() {
+    shareSale({
       time: props.time,
       lines: props.lines,
       total: props.total,
@@ -171,11 +173,6 @@ export default function ReceiptModal(props: ReceiptModalProps) {
       cashGiven: method === "cash" ? cashGiven : null,
       number: receiptRef,
     });
-    try {
-      await Share.share({ message: message });
-    } catch (error) {
-      sarryAlert(t("receipt.couldntShare"), String(error));
-    }
   }
 
   return (
@@ -307,6 +304,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
             )}
           </View>
         </KeyboardAvoidingView>
+        {slipDrawing}
       </Gradient>
       </Animated.View>
     </Modal>

@@ -16,7 +16,15 @@ import Sheet from "@/components/Sheet";
 import SlidingSegment from "@/components/SlidingSegment";
 import Money from "@/components/Money";
 import WalletBadge from "@/components/WalletBadge";
-import { deleteService, getServices, getWalletBalances, ServiceRow, setWalletBalance, WalletBalance } from "@/db";
+import {
+  deleteService,
+  getServices,
+  getServicesWithDetails,
+  getWalletBalances,
+  ServiceRow,
+  setWalletBalance,
+  WalletBalance,
+} from "@/db";
 import { sarryAlert, sarryError } from "@/dialog";
 import { listFade } from "@/motion";
 import {
@@ -29,6 +37,7 @@ import {
   walletName,
   walletsInOrder,
 } from "@/services";
+import { matchesSearch } from "@/serviceDetails";
 import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -49,6 +58,9 @@ export default function ServicesScreen() {
 
   const [days, setDays] = useState(1);
   const [rows, setRows] = useState<ServiceRow[]>([]);
+  // Every record with a name / number / reference / note, any date (for search)
+  const [detailed, setDetailed] = useState<ServiceRow[]>([]);
+  const [searchText, setSearchText] = useState("");
   const [balances, setBalances] = useState<Record<string, WalletBalance>>({});
   const [loaded, setLoaded] = useState(false); // false until the balances are read (so "Not set" doesn't flash)
   const [pickingLoad, setPickingLoad] = useState(false); // the "Which load SIM?" sheet
@@ -64,6 +76,7 @@ export default function ServicesScreen() {
   async function load(period: number) {
     try {
       setRows(await getServices(db, period));
+      setDetailed(await getServicesWithDetails(db));
       setBalances(await getWalletBalances(db));
       setLoaded(true);
     } catch (error) {
@@ -189,6 +202,33 @@ export default function ServicesScreen() {
     }, [days])
   );
 
+  // While something is typed in the search box, the list shows the matches from
+  // ALL dates, and the wallets and totals step aside
+  const searching = detailed.length > 0 && searchText.trim() !== "";
+  const shownRows = searching ? detailed.filter((row) => matchesSearch(row, searchText)) : rows;
+
+  // The lines under a row: date and earnings, then who it was, then the note
+  function rowText(row: ServiceRow): string {
+    const lines = [`${row.at.slice(0, 16)} · ${t("services.youEarn", { amount: formatPeso(row.fee) })}`];
+    const who: string[] = [];
+    if (row.customerName !== null) {
+      who.push(row.customerName);
+    }
+    if (row.customerNumber !== null) {
+      who.push(row.customerNumber);
+    }
+    if (row.reference !== null) {
+      who.push(t("services.refShort", { reference: row.reference }));
+    }
+    if (who.length > 0) {
+      lines.push(who.join(" · "));
+    }
+    if (row.note !== null) {
+      lines.push(row.note);
+    }
+    return lines.join("\n"); // "\n" = a new line
+  }
+
   // The totals of what's shown
   let earned = 0;
   let drawer = 0;
@@ -230,87 +270,120 @@ export default function ServicesScreen() {
   // so the WHOLE screen scrolls, not just the history at the bottom.
   const header = (
     <View style={styles.header}>
-      {/* The wallets: what each has now. Tap = type the real balance. */}
-      <Text style={styles.sectionTitle}>{t("services.walletsTitle")}</Text>
-      <Card style={styles.group}>
-        {shownMoney.map((id, i) => renderWalletRow(id, i, false))}
-        {/* The other e-wallets wait behind one row until the owner sets their balance */}
-        <ListRow
-          leading={<WalletBadge wallet="custom_0" size={42} />}
-          title={t("services.addWallet")}
-          subtitle={t("services.addWalletSub")}
-          onPress={() => setPickingWallet(true)}
-          last
+      {/* Search by name, number, reference or note. Only once there's something to find. */}
+      {detailed.length > 0 ? (
+        <Input
+          placeholder={t("services.search")}
+          accessibilityLabel={t("services.search")}
+          value={searchText}
+          onChangeText={setSearchText}
+          autoCorrect={false}
+          right={
+            searchText !== "" ? (
+              <Pressable
+                onPress={() => setSearchText("")}
+                hitSlop={14}
+                accessibilityRole="button"
+                accessibilityLabel={t("services.clearSearch")}
+              >
+                <Icon name="close" size={font(20)} color={colors.textMuted} />
+              </Pressable>
+            ) : null
+          }
         />
-      </Card>
+      ) : null}
 
-      {/* Load: one balance per SIM provider; unused ones stay hidden behind one row */}
-      <Text style={styles.sectionTitle}>{t("services.loadTitle")}</Text>
-      <Card style={styles.group}>
-        {shownLoad.map((id, i) => renderWalletRow(id, i + shownMoney.length, i === shownLoad.length - 1 && hiddenLoad.length === 0))}
-        {hiddenLoad.length > 0 ? (
-          <ListRow
-            leading={
-              <View style={styles.addCircle}>
-                <Icon name="add" size={font(22)} color={colors.blue} />
-              </View>
-            }
-            title={t("services.addLoad")}
-            subtitle={t("services.addLoadSub")}
-            onPress={() => setPickingLoad(true)}
-            last
-          />
-        ) : null}
-      </Card>
+      {searching ? (
+        <Text style={styles.hint}>{t("services.searchCount", { count: shownRows.length })}</Text>
+      ) : (
+        <>
+          {/* The wallets: what each has now. Tap = type the real balance. */}
+          <Text style={styles.sectionTitle}>{t("services.walletsTitle")}</Text>
+          <Card style={styles.group}>
+            {shownMoney.map((id, i) => renderWalletRow(id, i, false))}
+            {/* The other e-wallets wait behind one row until the owner sets their balance */}
+            <ListRow
+              leading={<WalletBadge wallet="custom_0" size={42} />}
+              title={t("services.addWallet")}
+              subtitle={t("services.addWalletSub")}
+              onPress={() => setPickingWallet(true)}
+              last
+            />
+          </Card>
 
-      <View style={styles.segmentWrap}>
-        <SlidingSegment
-          options={[
-            { value: 1, label: t("report.today") },
-            { value: 7, label: t("report.week") },
-            { value: 30, label: t("report.month") },
-          ]}
-          value={days}
-          onChange={setDays}
-          thumbColor={colors.green}
-          textColor={colors.textSoft}
-          textOnColor={colors.white}
-          radius={999}
-          minHeight={34}
-        />
-      </View>
+          {/* Load: one balance per SIM provider; unused ones stay hidden behind one row */}
+          <Text style={styles.sectionTitle}>{t("services.loadTitle")}</Text>
+          <Card style={styles.group}>
+            {shownLoad.map((id, i) => renderWalletRow(id, i + shownMoney.length, i === shownLoad.length - 1 && hiddenLoad.length === 0))}
+            {hiddenLoad.length > 0 ? (
+              <ListRow
+                leading={
+                  <View style={styles.addCircle}>
+                    <Icon name="add" size={font(22)} color={colors.blue} />
+                  </View>
+                }
+                title={t("services.addLoad")}
+                subtitle={t("services.addLoadSub")}
+                onPress={() => setPickingLoad(true)}
+                last
+              />
+            ) : null}
+          </Card>
 
-      {/* What the period adds up to */}
-      <Card style={styles.totals}>
-        <View style={styles.totalItem}>
-          <Text style={styles.totalLabel}>{t("services.historyEarned")}</Text>
-          <Text style={[styles.totalValue, { color: colors.green }]}>{formatPeso(earned)}</Text>
-        </View>
-        <View style={styles.totalItem}>
-          <Text style={styles.totalLabel}>{t("services.historyDrawer")}</Text>
-          <Text style={styles.totalValue}>
-            {drawer >= 0 ? "+" : "−"}
-            {formatPeso(Math.abs(drawer))}
-          </Text>
-        </View>
-      </Card>
+          <View style={styles.segmentWrap}>
+            <SlidingSegment
+              options={[
+                { value: 1, label: t("report.today") },
+                { value: 7, label: t("report.week") },
+                { value: 30, label: t("report.month") },
+              ]}
+              value={days}
+              onChange={setDays}
+              thumbColor={colors.green}
+              textColor={colors.textSoft}
+              textOnColor={colors.white}
+              radius={999}
+              minHeight={34}
+            />
+          </View>
 
-      <Text style={styles.hint}>{t("services.historyHint")}</Text>
+          {/* What the period adds up to */}
+          <Card style={styles.totals}>
+            <View style={styles.totalItem}>
+              <Text style={styles.totalLabel}>{t("services.historyEarned")}</Text>
+              <Text style={[styles.totalValue, { color: colors.green }]}>{formatPeso(earned)}</Text>
+            </View>
+            <View style={styles.totalItem}>
+              <Text style={styles.totalLabel}>{t("services.historyDrawer")}</Text>
+              <Text style={styles.totalValue}>
+                {drawer >= 0 ? "+" : "−"}
+                {formatPeso(Math.abs(drawer))}
+              </Text>
+            </View>
+          </Card>
+
+          <Text style={styles.hint}>{t("services.historyHint")}</Text>
+        </>
+      )}
     </View>
   );
 
   return (
     <View style={styles.screen}>
       <FlatList
-        data={rows}
+        data={shownRows}
+        // A tap on a row works while the keyboard is still open
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(row) => String(row.id)}
         contentContainerStyle={styles.list}
         ListHeaderComponent={header}
         // "No history yet" only once we know (never during the first read)
         ListEmptyComponent={
-          loaded ? (
+          !loaded ? null : searching ? (
+            <EmptyState icon="search-outline" mascot="cash" title={t("services.searchEmpty")} message={t("services.searchEmptyText")} />
+          ) : (
             <EmptyState icon="receipt-outline" mascot="cash" title={t("services.historyEmpty")} message={t("services.historyEmptyText")} />
-          ) : null
+          )
         }
         renderItem={({ item, index }) => (
           <Card style={styles.rowCard}>
@@ -318,7 +391,7 @@ export default function ServicesScreen() {
               icon="phone-portrait-outline"
               tone={item.kind === "cashout" ? "orange" : "blue"}
               title={`${kindText(item)} · ${formatPeso(item.amount)}`}
-              subtitle={`${item.at.slice(0, 16)} · ${t("services.youEarn", { amount: formatPeso(item.fee) })}`}
+              subtitle={rowText(item)}
               right={
                 <Text style={styles.rowDrawer}>
                   {item.drawerChange >= 0 ? "+" : "−"}
@@ -326,7 +399,7 @@ export default function ServicesScreen() {
                 </Text>
               }
               onPress={() => askPin(() => confirmDelete(item))}
-              last={index === rows.length - 1}
+              last={index === shownRows.length - 1}
             />
           </Card>
         )}

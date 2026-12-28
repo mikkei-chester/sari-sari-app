@@ -6,6 +6,7 @@ import { snapLibraryChanged } from "@/snapLibraryVersion";
 import { localDayStartUtc, MonthText, monthBoundsUtc, periodStartUtc } from "@/dateBounds";
 import { findUnpaidEntries } from "@/utang";
 import { moneyMoves, ServiceKind, ServiceWallet } from "@/services";
+import { SavedDetails, ServiceDetails } from "@/serviceDetails";
 
 // Transaction queue: expo-sqlite lets two transactions start at the same time,
 // so two fast taps could run two sell() calls on top of each other.
@@ -486,6 +487,15 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     );
     CREATE INDEX IF NOT EXISTS idx_price_changes_product ON price_changes (product_id);
   `);
+
+  // v23 (1.11): what the store writes down for a GCash / Maya cash-in or
+  // cash-out: who, their number, the reference number, a note. NULL = empty.
+  const serviceCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(services)");
+  for (const name of ["customer_name", "customer_number", "reference", "note"]) {
+    if (!serviceCols.some((column) => column.name === name)) {
+      await db.execAsync(`ALTER TABLE services ADD COLUMN ${name} TEXT`);
+    }
+  }
 
   // Indexes: like the index at the back of a book, SQLite finds rows by
   // these columns without reading the whole table (Home totals, reports,
@@ -2199,29 +2209,44 @@ export type Expense = {
 
 // ─── GCash / Maya / load services (src/services.ts) ────────────────
 
+// An empty box is saved as NULL
+function emptyToNull(text: string): string | null {
+  const trimmed = text.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
 // Save one service. Gives back its id (for UNDO).
+// `details?` = may be left out (load has no details).
 export async function addService(
   db: SQLiteDatabase,
   kind: ServiceKind,
   wallet: ServiceWallet,
   amount: number,
-  fee: number
+  fee: number,
+  details?: ServiceDetails
 ): Promise<number> {
   const moves = moneyMoves(kind, amount, fee);
   const result = await db.runAsync(
-    "INSERT INTO services (kind, wallet, amount, fee, drawer_change, wallet_change) VALUES (?, ?, ?, ?, ?, ?)",
+    `INSERT INTO services (kind, wallet, amount, fee, drawer_change, wallet_change,
+                           customer_name, customer_number, reference, note)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     kind,
     wallet,
     amount,
     fee,
     Math.round(moves.drawer * 100) / 100,
-    Math.round(moves.wallet * 100) / 100
+    Math.round(moves.wallet * 100) / 100,
+    emptyToNull(details?.customerName ?? ""),
+    emptyToNull(details?.customerNumber ?? ""),
+    emptyToNull(details?.reference ?? ""),
+    emptyToNull(details?.note ?? "")
   );
   return result.lastInsertRowId;
 }
 
-// One saved service, for the history screen (src/app/services.tsx)
-export type ServiceRow = {
+// One saved service, for the history screen (src/app/services.tsx).
+// `& SavedDetails` = it also has the four detail fields.
+export type ServiceRow = SavedDetails & {
   id: number;
   kind: ServiceKind;
   wallet: ServiceWallet;
@@ -2231,32 +2256,33 @@ export type ServiceRow = {
   at: string; // local time, e.g. "2026-11-03 14:05:00"
 };
 
+// The columns both lists below read, named like ServiceRow's fields
+const SERVICE_COLUMNS = `
+  id, kind, wallet, amount, fee, drawer_change AS drawerChange,
+  datetime(done_at, 'localtime') AS at,
+  customer_name AS customerName, customer_number AS customerNumber, reference, note`;
+
 // The services of the last `days` days (1 = today), newest first
 export async function getServices(db: SQLiteDatabase, days: number): Promise<ServiceRow[]> {
-  const rows = await db.getAllAsync<{
-    id: number;
-    kind: ServiceKind;
-    wallet: ServiceWallet;
-    amount: number;
-    fee: number;
-    drawer_change: number;
-    at: string;
-  }>(
-    `SELECT id, kind, wallet, amount, fee, drawer_change, datetime(done_at, 'localtime') AS at
+  return db.getAllAsync<ServiceRow>(
+    `SELECT ${SERVICE_COLUMNS}
      FROM services
      WHERE date(done_at, 'localtime') >= date('now', 'localtime', ?)
      ORDER BY id DESC`,
     periodStart(days)
   );
-  return rows.map((row) => ({
-    id: row.id,
-    kind: row.kind,
-    wallet: row.wallet,
-    amount: row.amount,
-    fee: row.fee,
-    drawerChange: row.drawer_change,
-    at: row.at,
-  }));
+}
+
+// Every service (any date) with something written down, newest first: the
+// history's search looks here, and so does the reused reference warning
+export async function getServicesWithDetails(db: SQLiteDatabase): Promise<ServiceRow[]> {
+  return db.getAllAsync<ServiceRow>(
+    `SELECT ${SERVICE_COLUMNS}
+     FROM services
+     WHERE customer_name IS NOT NULL OR customer_number IS NOT NULL
+        OR reference IS NOT NULL OR note IS NOT NULL
+     ORDER BY id DESC`
+  );
 }
 
 // UNDO after saving a service (or a mistake)

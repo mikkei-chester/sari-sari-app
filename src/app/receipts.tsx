@@ -2,7 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import Badge from "@/components/Badge";
@@ -13,6 +13,7 @@ import SarryIcon from "@/components/SarryIcon";
 import PressableScale from "@/components/PressableScale";
 import { usePinGate } from "@/components/PinGate";
 import Sheet from "@/components/Sheet";
+import { useShareSale } from "@/components/useShareSale";
 import {
   changeReceiptMethod,
   getReceiptLines,
@@ -29,7 +30,6 @@ import {
   voidReceipt,
 } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
-import { saleRecordText } from "@/saleRecord";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 import { dayTitle } from "@/dates";
@@ -66,6 +66,8 @@ export default function ReceiptsScreen() {
   const db = useSQLiteContext();
   // Voiding needs the owner PIN (if one is set)
   const { askPin, pinModal } = usePinGate();
+  // Share asks Picture or Text (src/components/useShareSale.tsx)
+  const { shareSale, slipDrawing } = useShareSale();
 
   const [days, setDays] = useState(1); // 1 = today, 7, 30
   // The receipts as last seen, so the page never slides in empty (null =
@@ -128,25 +130,21 @@ export default function ReceiptsScreen() {
     }
   }
 
-  async function shareReceipt() {
+  function shareReceipt() {
     if (open === null) {
       return;
     }
-    // The same text as the sale sheet's Share (src/saleRecord.ts): a sales
+    // The same words as the sale sheet's Share (src/saleRecord.ts): a sales
     // record with the "not an official receipt" line at the end
-    const message = saleRecordText({
+    shareSale({
       time: open.at.slice(0, 16),
       lines: lines.map((line) => ({ count: line.quantity, name: line.name, price: line.priceEach })),
       total: open.total,
       paidBy: open.customerName !== null ? t("receipts.utangOf", { name: open.customerName }) : methodLabel(open.method),
       cashGiven: open.cashGiven,
       number: receiptNumber(open.id),
+      utang: open.customerName !== null,
     });
-    try {
-      await Share.share({ message: message });
-    } catch (error) {
-      sarryError(error);
-    }
   }
 
   function confirmVoid() {
@@ -268,11 +266,12 @@ export default function ReceiptsScreen() {
         }}
       />
 
-      {/* One receipt */}
+      {/* One receipt. `scroll`: a sale with many items pushed Share off screen */}
       <Sheet
         visible={open !== null}
         title={open !== null ? receiptNumber(open.id) : ""}
         onClose={() => setOpen(null)}
+        scroll
       >
         {open !== null ? (
           <View>
@@ -347,6 +346,7 @@ export default function ReceiptsScreen() {
               </View>
               </View>
             )}
+            {slipDrawing}
           </View>
         ) : null}
       </Sheet>

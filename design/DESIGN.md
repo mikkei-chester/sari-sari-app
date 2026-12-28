@@ -179,6 +179,7 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 | `OnlineName` (2026-12-20) | One quiet line under the name box: looking, found ("check it"), none, no connection. Green words only when it can be tapped. Never a popup, except the first question | Add Product, page 2 |
 | `NameIdeas` (2026-12-20) | Suggestion buttons under the name box: pills on `greenBg`, no border, `text` color (green on `greenBg` is too faint in dark), 40 px + hitSlop 4, at most 4 | Add Product, page 2 |
 | `ReceiptModal` | The receipt after a basket: ✓ pop, items, total, Paid by chips, sukli / QR, Share + Done | Same in Scan to sell and Counter Mode |
+| Sale slip (picture, `useShareSale`, 2026-12-25) | Share → Picture or Text. The picture: white paper with a torn bottom edge on `greenBg`, store name, items left / amounts right (long names wrap, indented), total 28 green, BAYAD stamp (UTANG purple), Salamat po!, record no., "not an official receipt". Always light colors, fixed sizes, no dark mode or text-size setting | Sales only; never call it a receipt or invoice |
 | `ChangeCalculator` | "Customer gave" chips → Sukli + which bills, or Kulang | Cash only |
 | `ProductPicker` | Pick products + quantities (sell / restock, `preselect`, pcs ⇄ pack) | — |
 
