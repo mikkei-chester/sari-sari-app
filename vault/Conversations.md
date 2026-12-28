@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-21
+updated: 2026-12-28
 ---
 # Conversations
 
@@ -39,6 +39,7 @@ updated: 2026-12-21
 | 26 | **Small website changes** (Mikkei 2026-12-20) | [ ] Ask Mikkei which small changes (not listed yet); made, checked, live | [[Website]] |
 | 27 | **1.10 clean-up build** (Mikkei 2026-12-21) ▶ | [x] Scope: built work + bug fixes + privacy wording, features to 1.11. [x] Not-found fix, 5 bugs closed, Counter Mode, privacy wording (2026-12-21). [ ] Mikkei's real-item checks (barcode behind the receipt, Train Snap, outline, ~10 items). [x] 1.10.0 / versionCode 15 built (EAS, 2026-12-21). [ ] Install over the store app (back up first), test pass. [ ] Push the `website` branch with the APK | [[Version 1.10 plan]], [[Version 1.10 is a clean-up build]], [[Privacy policy and Data safety]] |
 | 28 | **GCash record details** (store owners, 2026-12-23) | [x] Built on `feature/1.11-gcash-details`, database code checked on the PC; owner questions drafted. [ ] Phone test (step 6 in [[GCash and load services]]) after 1.10.0 is installed | [[GCash and load services]], [[Suggestions plan 2026-12-22]] |
+| 29 | **1.11 phone test and release** (planned Mon 2027-01-04) | [x] All five features built (2026-12-28); [ ] every box of the phone test ticked or fixed; [ ] built (1.11.0 / 16), installed, tester message sent | [[Version 1.11]], [[GitHub repo is public]] |
 
 ## Parked (not a conversation yet)
 - The widget's top line cuts long names short ("Test Dustbin is sold ...") (2026-12-21)

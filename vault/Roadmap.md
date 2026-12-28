@@ -1,6 +1,6 @@
 ---
-updated: 2026-12-21
-last_commit: 98662f0 Version 1.10.0, branch feature/1.9
+updated: 2026-12-28
+last_commit: 761a5e2 Utang privacy, branch feature/1.11
 ---
 # Roadmap & Checkpoint
 
@@ -68,6 +68,7 @@ last_commit: 98662f0 Version 1.10.0, branch feature/1.9
 **2026-12-21: 1.10.0 is now a clean-up build (Mikkei): what's built since 1.9.0 + bugs fixed/closed + privacy wording; the 6 planned features move to 1.11. First fix built and tested on Sarry Dev: `+not-found.tsx`. Checklist in [[Version 1.10 plan]].**
 **2026-12-21 later: closed by testing on Sarry Dev (adb): unknown address, Couldn't save (with a widget), receipt keyboard, blank widget, missing widgets; Counter Mode checked; privacy wording done (website part committed on `website`, push with the APK).**
 **2026-12-21 evening: 1.10.0 / versionCode 15 APK built on EAS (store key), feature log in Google Docs (SARRY: "Sarry 1.10.0 - What's new"). Not installed yet.**
+**2026-12-28: 1.10.0 merged into `main` and pushed. 1.11 built on `feature/1.11` (local only until [[GitHub repo is public]] is decided): Kuha, GCash check, report a problem, utang privacy, Snap never sells itself, package updates. NOT tested on the phone yet. The ▶ step below is still first; then the phone test in [[Version 1.11]] ([[Conversations]] row 29).**
 **▶ Next: [[Conversations]] row 27: install 1.10.0 over the store app (back up first), Mikkei's real-item checks, then limited testers, then the APK + website push. (When Mikkei asks what's next, rows 25-26 first.) Earlier ▶ (2026-12-20, Mikkei: "maybe Monday or sometime", so from 2026-12-21; no fixed date). When Mikkei asks what's next, bring these up first:** 1. [[Conversations]] row 25: Facebook page posts about what's new in Sarry 1.9. 2. [[Conversations]] row 26: small website changes (ask Mikkei which ones). Version: the installed app is 1.9.0; [[Version 1.10 plan]] is only a plan so far.
 **After those (from 2026-12-13): [[Conversations]] row 20 Widget checks on the phone (short, do first), then pick one: row 21 Streak badges, Duolingo style (Pinterest with Mikkei) · row 22 New widgets, Sales trend first · row 15 Insights cards (pick Gemini's icons first). Still open from before: rows 12 lock screen and 14 `pushOnce` wait for Mikkei's pick; APK-only checks on the installed 1.9.0 (part 4 of [[Phone test 2026-11-17]], fresh-install first run, second-phone restore, sizes into [[Phase 6 - APK Size Trim]]).** Gemini (Antigravity) works in parallel: assets + phone checks on Sarry Dev; Claude owns `src/`.
 **Not tested on the phone yet:** today's fixes from [[UX audit 2026-10-31]] (only the camera side columns were seen on the phone), most of the Snap work since step 2, the Home / scan-screen polish, restock + pack features.

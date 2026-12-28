@@ -24,6 +24,8 @@ updated: 2026-12-21
 
 # 1.11 features (planned 2026-11-17 as 1.10, all rows kept)
 
+> **2026-12-28:** rows 2-6 are built, see [[Version 1.11]]. Row 1 (Practice store) moved to 1.12 (Mikkei).
+
 Theme: **ready for a store that isn't ours.** 1.10.0 is the first build for other owners
 ([[Sarry Going Public Plan 2026-11-17]]), so it bundles "learn it alone" + "trust it with real money".
 **1.9.0 ships first** (the [[Expiry dates]] test pass, then [[Price change history]]); nothing here starts before that.

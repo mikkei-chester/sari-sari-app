@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -95,6 +95,9 @@ export default function ProductDetailScreen() {
   const [taking, setTaking] = useState(false);
   const [takeText, setTakeText] = useState("1");
   const [takeBad, setTakeBad] = useState<{ message: string; count: number } | null>(null);
+  // True while a take is being saved, so a double tap takes only once.
+  // A ref, not state: it changes at once, without waiting for a redraw.
+  const takeSavingRef = useRef(false);
   // Already "loaded" when we have a peeked product to draw; the real read
   // below still runs and replaces it
   const [loaded, setLoaded] = useState(peeked !== null);
@@ -367,7 +370,8 @@ export default function ProductDetailScreen() {
   }
 
   async function handleSaveTake() {
-    if (product === null) {
+    // `!taking`: a second tap while the sheet closes, it's already saved
+    if (product === null || !taking || takeSavingRef.current) {
       return;
     }
     const pieces = parseCount(takeText);
@@ -375,6 +379,7 @@ export default function ProductDetailScreen() {
       setTakeBad((before) => ({ message: t("kuha.bad", { max: product.stock }), count: before === null ? 1 : before.count + 1 }));
       return;
     }
+    takeSavingRef.current = true;
     try {
       const takeId = await takeForHome(db, id, pieces);
       setTaking(false);
@@ -386,6 +391,7 @@ export default function ProductDetailScreen() {
     } catch (error) {
       sarryAlert(t("kuha.couldntSave"), String(error));
     }
+    takeSavingRef.current = false;
   }
 
   // Restock this product: the picker opens with it picked (suggested amount)

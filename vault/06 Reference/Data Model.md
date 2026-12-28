@@ -167,3 +167,8 @@ Prices change. Saving the price at the time of sale keeps old sales totals corre
 
 ## v13: promise to pay
 - `customers.promise_date` TEXT (local date "2026-10-25", NULL = none), `customers.promise_note` TEXT ("sahod day").
+
+## v24 (1.11, 2026-12-28)
+- `receipts.wallet_seen` INTEGER: did the owner see the GCash / Maya payment? 0 = not yet, 1 = seen, NULL = never asked (cash, utang, sales before 1.11). See [[GCash check starts at Not yet]].
+- `customers.deleted_at` TEXT (NULL = in use): a deleted, paid-up customer; the row stays without the name. See [[Deleting a paid customer keeps the peso rows]].
+- `pull_outs.reason` can be 'own_use' (kuha sa tindahan) besides 'expired'. See [[Kuha sa tindahan uses pull_outs]].
