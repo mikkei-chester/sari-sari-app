@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { peekCustomerScreen, rememberCustomerScreen } from "@/peek";
+import { forgetCustomer, peekCustomerScreen, rememberCustomerScreen } from "@/peek";
 import QRCode from "react-native-qrcode-svg";
 
 import {
@@ -14,6 +14,7 @@ import {
   addUtangEntry,
   Customer,
   deleteHistoryItem,
+  deletePaidCustomer,
   getCustomerById,
   getSetting,
   getUtangHistory,
@@ -754,6 +755,37 @@ export default function CustomerScreen() {
     }
   }
 
+  // "Delete this customer" (in Details): only when they paid everything.
+  // The sheet closes first, so the PIN and the question aren't under it.
+  function askDelete() {
+    if (customer === null) {
+      return;
+    }
+    if (balance !== 0) {
+      sarryAlert(t("customer.cantDeleteTitle"), t("customer.cantDeleteText", { name: customer.name }));
+      return;
+    }
+    const name = customer.name;
+    setSheet(null);
+    askPin(() =>
+      sarryAlert(t("customer.deleteTitle", { name: name }), t("customer.deleteText"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("customer.deleteYes"), style: "destructive", onPress: deleteCustomer },
+      ])
+    );
+  }
+
+  async function deleteCustomer() {
+    try {
+      await deletePaidCustomer(db, id);
+      forgetCustomer(id);
+      router.back();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      sarryAlert(t("customer.couldntDelete"), message);
+    }
+  }
+
   if (!loaded) {
     return null;
   }
@@ -1236,6 +1268,10 @@ export default function CustomerScreen() {
         />
         <Text style={styles.hint}>{t("customer.limitHint")}</Text>
         <Button title={t("customer.saveDetails")} color="green" size="big" onPress={saveDetails} />
+        {/* A quiet red link, away from Save */}
+        <Pressable style={styles.deleteLink} onPress={askDelete} hitSlop={8} accessibilityRole="button">
+          <Text style={styles.deleteText}>{t("customer.deleteLink")}</Text>
+        </Pressable>
       </Sheet>
 
       <Sheet visible={sheet === "utang"} title={t("customer.addUtang")} onClose={() => setSheet(null)} scroll>
@@ -1316,6 +1352,17 @@ export default function CustomerScreen() {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
+    deleteLink: {
+      alignSelf: "center",
+      justifyContent: "center",
+      minHeight: 48,
+      marginTop: 12,
+    },
+    deleteText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.red,
+    },
     hiddenQr: {
       position: "absolute", // drawn off the screen, never seen
       left: -10000,

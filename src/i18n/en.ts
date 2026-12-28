@@ -2025,6 +2025,9 @@ export const en = {
   },
 
   utang: {
+    // Shown once, after the first customer is added (src/utangPrivacy.ts)
+    privacyTitle: "Dito lang sa phone mo",
+    privacyText: "Names, phone numbers and utang stay on this phone. They leave it only when you share them or back up your store. Once someone has paid everything, you can delete them: open the customer, then Phone & utang limit.",
     credit: "Credit: they paid extra",
     creditShort: "credit {{amount}}",
     creditHint: "It comes off their next utang. Or give it back in cash.",
@@ -2078,6 +2081,13 @@ export const en = {
     summaryOwes: "Still owes: {{amount}}",
     summaryRecent: "Recent:",
     details: "Phone & utang limit",
+    deleteLink: "Delete this customer",
+    deleteTitle: "Delete {{name}}?",
+    deleteText: "Their name, phone number and notes are erased and can't be brought back. Old peso amounts stay in your reports, without the name. Backups you made before, and GCash records you typed the name in, still have it.",
+    deleteYes: "Delete",
+    couldntDelete: "Couldn't delete the customer",
+    cantDeleteTitle: "The balance isn't ₱0 yet",
+    cantDeleteText: "You can delete {{name}} once the balance is ₱0.",
     addPhone: "Add phone number",
     phone: "Phone number",
     phoneHint: "Reminders and utang summaries then open SMS to this number.",

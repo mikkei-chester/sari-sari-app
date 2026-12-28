@@ -24,6 +24,7 @@ import ScreenTip, { useTipShowing } from "@/components/ScreenTip";
 import { addCustomer, CustomerWithBalance, getCustomersWithBalance } from "@/db";
 import { cardShadow, Colors, fonts, formatPeso, radius, tabBarClearance } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { showUtangPrivacyOnce } from "@/utangPrivacy";
 import { promiseDateLabel, promiseStatus } from "@/promise";
 import { daysOld, OLD_UTANG_DAYS, payerBadge, shortDate, smsLink } from "@/utang";
 import { sarryAlert, sarryError } from "@/dialog";
@@ -125,6 +126,7 @@ export default function CustomersScreen() {
       setNewName("");
       setAddOpen(false);
       await loadCustomers();
+      await showUtangPrivacyOnce(db); // the first customer only
     } catch (error) {
       // Show just the message ("... is already on the list.")
       const message = error instanceof Error ? error.message : String(error);

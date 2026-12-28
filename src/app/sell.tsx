@@ -54,6 +54,7 @@ import {
   MIN_NOTHING_PHOTOS,
 } from "@/snap";
 import { snapSellsItself } from "@/snapSelling";
+import { showUtangPrivacyOnce } from "@/utangPrivacy";
 // The live camera, if this build has it (null = the older BarcodeScanner)
 import { LiveScanner } from "@/liveCamera";
 
@@ -809,6 +810,7 @@ export default function SellScreen() {
     savingRef.current = false;
     if (added !== undefined) {
       await putOnUtang(added);
+      await showUtangPrivacyOnce(db); // the first customer only, after the sale is saved
     }
   }
 

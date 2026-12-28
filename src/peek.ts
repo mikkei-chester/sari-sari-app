@@ -33,6 +33,11 @@ export function rememberCustomerScreen(customer: Customer, history: HistoryItem[
   customers.set(customer.id, { customer: customer, history: history });
 }
 
+// A deleted customer: their name must not stay in memory either
+export function forgetCustomer(id: number) {
+  customers.delete(id);
+}
+
 export function peekCustomerScreen(id: number): CustomerScreen | null {
   return customers.get(id) ?? null;
 }
