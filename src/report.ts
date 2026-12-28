@@ -12,13 +12,13 @@ export type ReportKind = "problem" | "idea";
 export type PhoneInfo = {
   version: string; // Sarry's version, "1.11.0"
   build: string; // the build number, "16"
-  android: string; // "15"
+  system: string; // "Android 15" or "iOS 26.1"
   model: string; // "Infinix X6851"
 };
 
 // One line that says which Sarry and which phone
 export function phoneLine(phone: PhoneInfo): string {
-  return `Sarry ${phone.version} (${phone.build}) · Android ${phone.android} · ${phone.model}`;
+  return `Sarry ${phone.version} (${phone.build}) · ${phone.system} · ${phone.model}`;
 }
 
 export function reportMessage(kind: ReportKind, phone: PhoneInfo): string {

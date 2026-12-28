@@ -8,7 +8,12 @@
     "scheme": "sarisariapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.mikkei.sarry",
+      "buildNumber": "16",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -155,7 +160,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Sarry uses the camera to scan barcodes.",
+          "cameraPermission": "Sarry uses the camera to scan barcodes and recognize items.",
+          "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],
@@ -185,6 +191,7 @@
         "expo-audio",
         {
           "recordAudioAndroid": false,
+          "microphonePermission": false,
           "enableBackgroundPlayback": false
         }
       ],

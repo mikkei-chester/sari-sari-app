@@ -7,17 +7,20 @@ import { messengerLink, PAGE_LINK, PhoneInfo, ReportKind, reportMessage } from "
 
 // Which Sarry and which phone, for the message
 export function thisPhone(): PhoneInfo {
-  let android = "?";
+  let system = "?";
   let model = "?";
   // Only Android has Release ("15") and Model ("Infinix X6851")
   if (Platform.OS === "android") {
-    android = Platform.constants.Release;
+    system = `Android ${Platform.constants.Release}`;
     model = Platform.constants.Model;
+  } else if (Platform.OS === "ios") {
+    system = `iOS ${Platform.Version}`;
+    model = Platform.constants.interfaceIdiom === "pad" ? "iPad" : "iPhone";
   }
   return {
     version: Constants.expoConfig?.version ?? "?",
     build: String(Constants.expoConfig?.android?.versionCode ?? "?"),
-    android: android,
+    system: system,
     model: model,
   };
 }
