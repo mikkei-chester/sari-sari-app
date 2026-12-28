@@ -14,4 +14,5 @@ status: decided
 - Going back slides in from the left. Text is 14 or bigger.
 **Why:** easy to read and tap, and it looks like a sari-sari store.
 ChatGPT's review (2026-12-28) said ready to test. Taken: Simple instead of Just selling, a shorter and bigger backup note, a message when saving fails, checked for screen readers. Not taken: "Skip setup" (tight on the awning), "Type it in".
+Update 2026-12-28 (Mikkei said yes): the last page shows sabon, then kape and toyo, so it doesn't repeat the same packs and shows Sarry isn't only for food. Softdrink replaces kape when its picture is ready.
 Same 3 pages as [[Onboarding - one question per page]].

@@ -146,3 +146,4 @@ Then the key ones were opened and watched (same day):
 - 2026-12-28: of the two new looks (`design/onboarding/new-look.png`) Mikkei likes D (big color blocks), with the store feel of C mixed in: [[Onboarding look - color blocks in the store]].
 - 2026-12-28 · Mikkei’s six-screen setup comparison. Keep the original art, colors and layout in both themes. Only the wording changed in [[First-time setup]].
 - 2026-12-28: Mikkei doesn't quite like the style yet and made 4 new product pictures with GPT (chichirya keso, kape 3-in-1, sardinas sa kamatis, pancit canton): hand-drawn, soft paper texture, made-up packs. In `assets/products/`. The originals stay in `sarry_pics/pics/` (not in git).
+- 2026-12-28: Mikkei made sabon, toyo and softdrink with GPT to match. Sabon and toyo are used on the last setup page. The softdrink looks like a vitamin jar: to redo as a slim bottle.

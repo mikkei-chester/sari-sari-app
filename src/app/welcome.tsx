@@ -42,6 +42,8 @@ const PRODUCTS = {
   kape: { picture: require("../../assets/products/kape.png"), ratio: 0.73 },
   sardinas: { picture: require("../../assets/products/sardinas.png"), ratio: 0.68 },
   pancit: { picture: require("../../assets/products/pancit.png"), ratio: 1.3 },
+  sabon: { picture: require("../../assets/products/sabon.png"), ratio: 1.24 },
+  toyo: { picture: require("../../assets/products/toyo.png"), ratio: 0.36 },
 };
 
 const COUNTER = 26; // how tall the wooden counter in front of Sarry is
@@ -333,7 +335,7 @@ export default function WelcomeScreen() {
               <Animated.View entering={stackIn(2)}>
                 <PressableScale style={[styles.block, styles.row, styles.yellow]} onPress={() => finish(typeIt)}>
                   <View style={styles.thinPlank} />
-                  <Pack name="pancit" height={66} style={styles.packRow} />
+                  <Pack name="sabon" height={62} style={styles.packRow} />
                   <Text style={styles.rowTitle}>{t("welcome.typeTitle")}</Text>
                   <Text style={styles.blockText}>{t("welcome.typeText")}</Text>
                 </PressableScale>
@@ -342,7 +344,7 @@ export default function WelcomeScreen() {
                 <PressableScale style={[styles.block, styles.row, styles.mint]} onPress={() => finish("/essentials")}>
                   <View style={styles.thinPlank} />
                   <Pack name="kape" height={70} style={styles.packRowBehind} />
-                  <Pack name="chichirya" height={70} style={styles.packRow} />
+                  <Pack name="toyo" height={76} style={styles.packRowSlim} />
                   <Text style={styles.rowTitle}>{t("welcome.commonTitle")}</Text>
                   <Text style={styles.blockText}>{t("welcome.commonText")}</Text>
                 </PressableScale>
@@ -525,6 +527,7 @@ function makeStyles({ colors, font }: Theme) {
     thinPlank: { position: "absolute", left: 0, right: 0, bottom: 0, height: 8, backgroundColor: colors.woodLight },
     packRow: { position: "absolute", right: -6, bottom: 6 },
     packRowBehind: { position: "absolute", right: 56, bottom: 6 },
+    packRowSlim: { position: "absolute", right: 18, bottom: 6 }, // a slim bottle: all of it shows
     data: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4 },
     dataText: { fontSize: font(15), lineHeight: font(21), fontFamily: fonts.body, color: colors.textSoft },
     how: {
