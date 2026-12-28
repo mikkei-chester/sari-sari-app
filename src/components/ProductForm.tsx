@@ -51,6 +51,9 @@ type ProductFormProps = {
   startName?: string;
   startCategory?: string;
   startLoose?: boolean; // true = Track stock starts OFF
+  // Add in pages: open on page 2 (name and price), for "Add an item" by typing.
+  // Back then leaves, instead of opening the camera page.
+  startTyping?: boolean;
   // Optional: "Add another flavor or size" (Add only): the item to copy. Its
   // name, category, prices, pack and stock settings are filled in. NOT its
   // barcode, photo, stock or other names: those belong to the old one.
@@ -133,7 +136,8 @@ export default function ProductForm(props: ProductFormProps) {
   // Add Product in pages: which page (1-3), and how page 1 finds the item:
   // "scan" = the barcode camera, "snap" = Snap photos (no barcode, or both)
   const steps = props.steps === true;
-  const [step, setStep] = useState<Step>(1);
+  const firstStep: Step = props.startTyping === true ? 2 : 1;
+  const [step, setStep] = useState<Step>(firstStep);
   const [findMode, setFindMode] = useState<"scan" | "snap">("scan");
   // A new number = a fresh barcode camera (it pauses after reading one code)
   const [scanKey, setScanKey] = useState(0);
@@ -441,7 +445,7 @@ export default function ProductForm(props: ProductFormProps) {
   const [leaveAction, setLeaveAction] = useState<NavigationAction | null>(null);
   const changed = formNow !== formAtStart.current;
   // Pages: Back (the phone's, or ←) goes to the page before first
-  const onLaterPage = steps && step > 1;
+  const onLaterPage = steps && step > firstStep;
   usePreventRemove((changed || onLaterPage) && !saving && leaveAction === null, ({ data }) => {
     if (onLaterPage) {
       moveTo((step - 1) as Step);
@@ -814,9 +818,9 @@ export default function ProductForm(props: ProductFormProps) {
         {steps ? (
           <View style={styles.stepHeader}>
             <Text style={styles.stepText}>
-              {t("form.stepOf", { step: step })} · {step === 1 ? t("form.stepFind") : step === 2 ? t("form.stepName") : t("form.stepStock")}
+              {t("form.stepOf", { step: Math.max(1, step - firstStep + 1), total: 4 - firstStep })} · {step === 1 ? t("form.stepFind") : step === 2 ? t("form.stepName") : t("form.stepStock")}
             </Text>
-            <StepBar count={3} step={step} />
+            <StepBar count={4 - firstStep} step={Math.max(1, step - firstStep + 1)} />
           </View>
         ) : null}
 
@@ -1367,7 +1371,7 @@ export default function ProductForm(props: ProductFormProps) {
       <View style={[styles.saveBar, { paddingBottom: 10 + insets.bottom }]}>
         {steps ? (
           <View style={styles.stepButtons}>
-            {step > 1 ? (
+            {step > firstStep ? (
               <Button
                 title={t("form.back")}
                 mIcon="arrow-back"

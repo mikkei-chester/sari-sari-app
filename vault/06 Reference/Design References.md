@@ -142,4 +142,4 @@ Then the key ones were opened and watched (same day):
   - [Duolingo](https://goodux.appcues.com/blog/duolingo-user-onboarding): progress bar with a back arrow, the mascot asks in a speech bubble, pictures on the answers.
   - [Headspace](https://goodux.appcues.com/blog/headspaces-mindful-onboarding-sequence): one question per page, a soft curved hill, picture cards.
   - [Card Budget and others](https://screensdesign.com/explore/screens/onboarding/): small icons floating around one main picture.
-- Our version: `design/onboarding/b-improved.png` (B before and after). Left out: Duolingo's thick button edges, faces on the answer cards. Waiting for Mikkei's OK to build.
+- Our version: `design/onboarding/b-improved.png` (B before and after). Left out: Duolingo's thick button edges, faces on the answer cards. Mikkei said yes (2026-12-28), with products instead of icons, animation and Add an item: built, `design/onboarding/built.png` ([[Onboarding - one question per page]]).

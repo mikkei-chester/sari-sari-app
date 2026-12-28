@@ -13,6 +13,7 @@ import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 // The Scan screen can open "/add?barcode=4800..." to fill the barcode in.
 // The Shopping list opens "/add?shoppingId=7&name=...&cost=...&stock=..." for
 // a new thing that was bought: saving also ticks that list row as stocked.
+// The first-time setup opens "/add?typeIt=1" to start at the name, no camera.
 // A product's page opens "/add?copyId=12" to add another flavor of it.
 export default function AddProductScreen() {
   const db = useSQLiteContext();
@@ -29,6 +30,7 @@ export default function AddProductScreen() {
     cost?: string;
     stock?: string;
     copyId?: string;
+    typeIt?: string;
   }>();
 
   // The item to copy. The form fills its boxes only once, when it first
@@ -105,6 +107,7 @@ export default function AddProductScreen() {
       startName={params.name}
       startCategory={params.category}
       startLoose={params.loose === "1"}
+      startTyping={params.typeIt === "1"}
       copyFrom={copyFrom ?? undefined}
       startCost={params.cost}
       startStock={params.stock}

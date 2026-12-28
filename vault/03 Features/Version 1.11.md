@@ -24,6 +24,7 @@ Everything below is built and passes the PC checks (`npm test`, `npx tsc --noEmi
 | Tablets, unfolded and very small phones | the whole app | "Tablets and unfolded phones" |
 | iPhone settings only, no build | `app.json`, `app.config.js` | "iPhone settings" |
 | Readable dates, tidier Transactions popup | Transactions, Sales records, GCash & load, Shopping trips, customer, product | "Dates people can read" |
+| New first-time setup (3 pages) + Add an item by typing | first open; Settings → Setup guide | "New first-time setup" |
 
 To undo one part: `git revert <its commit>`. The tables and rules are in one commit before the screens; they can stay.
 
@@ -40,6 +41,8 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [ ] GCash & load: name, number and reference saved on a record; Share a sale: Picture and Text
 - [ ] The "tie" pack price
 - [ ] Transactions: tap a sale: Change payment, Void sale, Close stand one under the other, each on one line, and Sarry is happy. Void still asks first, with worried Sarry. Dates read "Dec 22, 2026 · 2:50 AM"
+- [ ] Setup guide (Settings): 3 pages, light and dark. Typing the store name: the box stays above the keyboard. The phone's Back goes one page back. The products pop in once, smoothly
+- [ ] Setup guide → Add an item: opens at the name, no camera; Back leaves. Scan a barcode and Pick common items still work
 - [ ] Starting cash: open Home's money card, add ₱500: the drawer goes up by 500, Sales don't. Same number in Report and More. Close the day starts with 500 in the box. Next day it's asked again
 - [ ] Cash-out bigger than today's cash, no starting cash: the folded card says "Below ₱0? Add this morning's cash"
 - [ ] Fee ranges: up to 250 = 5, up to 500 = 10. Then 250 → 5, 251 → 10, 501 → the ₱500 rule. Remove the ranges = as before
@@ -65,6 +68,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - **GCash records can hold more:** the name, number and reference number.
 - **Share a sale as a picture** or as text.
 - **Report a problem** in More → Help & fixes. It opens Messenger; nothing is sent until you press Send.
+- **A friendlier first setup**, one question at a time.
 - **Starting cash.** Type this morning's cash on Home, so the drawer is right even after a big cash-out.
 - **Your own GCash fees.** For example ₱5 up to ₱250 and ₱10 up to ₱500.
 - **Remove a wallet** you don't use.

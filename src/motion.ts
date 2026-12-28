@@ -46,3 +46,15 @@ export function listFade(index: number) {
   }
   return FadeInDown.delay(index * 25).duration(200);
 }
+
+// The same pop, but waiting its turn: things that arrive one after another
+// (the products around Sarry on the welcome page). A new Keyframe each time,
+// because setting a delay on the shared popIn would change it everywhere.
+export function popInAfter(delayMs: number) {
+  return new Keyframe({
+    0: { opacity: 0, transform: [{ scale: 0.6 }] },
+    100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.out(Easing.cubic) },
+  })
+    .duration(MOVE_MS)
+    .delay(delayMs);
+}

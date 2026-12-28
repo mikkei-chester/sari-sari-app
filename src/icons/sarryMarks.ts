@@ -121,6 +121,7 @@ export const SARRY_MARKS: Record<string, string> = {
 
   // ── Arrows ──
   "chevron-right": `<path d="M9.5 5.5L16 12L9.5 18.5" ${ST}/>`,
+  "arrow-back": `<path d="M19.5 12H5M11 6L5 12L11 18" ${ST}/>`,
   "arrow-forward": `<path d="M4.5 12H19M13 6L19 12L13 18" ${ST}/>`,
   "arrow-upward": `<path d="M12 19.5V5M6 11L12 5L18 11" ${ST}/>`,
   "arrow-downward": `<path d="M12 4.5V19M6 13L12 19L18 13" ${ST}/>`,
