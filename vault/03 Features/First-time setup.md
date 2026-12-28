@@ -14,6 +14,10 @@ Release item 7 ([[Release 1.2.0 - Ready for the store]]). `src/app/welcome.tsx`:
 - Finish or Skip saves the store name (if typed) and `setup_done = 1`.
 - Reopen: Settings → Lock & PIN card → **Setup guide**.
 
+## 2026-12-28 · Three pages on 1.11
+- [x] Clarify the store description, Simple mode, weekly backup and Type it in. Keep [[Onboarding look - color blocks in the store]].
+- [ ] Check wrapping in Sarry Dev in both themes with normal and extra-large text.
+
 ## Done when
 - [x] 4 steps, skippable, reopenable from Settings
 - [ ] Tested on the phone (fresh install: clear Expo Go's data, or Settings → Setup guide)

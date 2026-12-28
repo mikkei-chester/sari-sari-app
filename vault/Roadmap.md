@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-28
-last_commit: iPhone settings, branch feature/1.11
+last_commit: 0ceabb7 Three-page setup, branch feature/1.11
 ---
 # Roadmap & Checkpoint
 
@@ -9,6 +9,7 @@ last_commit: iPhone settings, branch feature/1.11
 > **Update it after every finished step** (tick the box, move the ▶ marker, fix the code map).
 
 ## Where we are
+- [x] 2026-12-28 · [[First-time setup]] wording updated on 1.11. Phone check pending.
 **Version:** 1.8.0 / versionCode 12 (2026-11-08). Play Protect blocked the last APK, so the GCash notification helper is switched off for now ([[Play Protect blocks APK with notification listener]]); next: build a new APK and check it installs. Branch `feature/1.8`. Last shipped: 1.5.0.
 **2026-11-09: 1.8.0 APK built, Snap model works on it (bug fixed); Play Protect blocked the first build, a second one was made (install result not noted yet). Audits by 4 agents (security, speed, size, utang) and the safe fixes built (transaction queue, indexes, recovery-code throttle, allowBackup off, backup privacy, error log scrub, Home loads less) plus streak badges simplified to 5: see [[2026-11-09]]. NOT tested on the phone yet. Batch B built too (date filters use the index via `src/dateBounds.ts`, wallet balances in 4 queries, automatic backup photo limit). Recents cover built too (`expo-screen-capture`, Security switch, needs the new build). Next: phone test, then one new APK. 32-bit (armeabi-v7a) dropped 2026-11-17.**
 **2026-11-02: Mikkei's test feedback (6 points), all built, Add Item in 3 steps too (with a draft; restock has a draft too): Loose tag fix, Snap count, page slides + background saving (`src/pendingSave.ts`), streak week row, calmer product screen. NONE tested on the phone yet. See [[iOS principles, not the iOS look]].**
