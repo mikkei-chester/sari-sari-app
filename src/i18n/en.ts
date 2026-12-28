@@ -1121,6 +1121,16 @@ export const en = {
     blackTitle: "Camera is black?",
     blackHint: "If you see only black, switch this on. Sarry then shows the camera another way.",
   },
+  // Starting cash: the money in the drawer before the first sale today
+  drawerStart: {
+    title: "Starting cash",
+    hint: "The cash in the drawer before your first sale today. Sarry adds it to the drawer. It's not counted as a sale.",
+    label: "Cash in the drawer this morning",
+    bad: "Type the amount (0 or more).",
+    add: "+ Add this morning's cash",
+    line: "Starting cash {{amount}}",
+    below: "Below ₱0? Add this morning's cash",
+  },
   find: {
     aim: "Point the camera at a barcode",
     aimSnap: "Point at a barcode, or tap Snap for an item without one",
@@ -1535,7 +1545,7 @@ export const en = {
     invalidCountMessage: "Type how much cash is in the drawer now.",
     numbersTitle: "What the numbers mean",
     numbersSales: "Everything customers bought, cash or utang.",
-    numbersCash: "The money that should be in the drawer, not counting your starting change.",
+    numbersCash: "The money that should be in the drawer. Today it also counts the starting cash you typed.",
     numbersCashSum: "Sales − utang − GCash / Maya + utang paid in cash − drawer expenses",
     numbersTubo: "What the store really earned.",
     numbersTuboSum: "Price − puhunan − expenses",

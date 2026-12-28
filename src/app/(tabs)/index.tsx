@@ -65,6 +65,7 @@ import FloatUp from "@/components/FloatUp";
 import UnseenPayments from "@/components/UnseenPayments";
 import WalletInbox from "@/components/WalletInbox";
 import WalletLine from "@/components/WalletLine";
+import DrawerStartSheet from "@/components/DrawerStartSheet";
 import RollText from "@/components/RollText";
 import {
   CustomerWithBalance,
@@ -94,6 +95,7 @@ import {
   undoSale,
   deleteService,
   getWalletBalances,
+  readDrawerStart,
   WalletBalance,
 } from "@/db";
 import { HOME_TILES, pickHomeTools, readHomeTools } from "@/homeTools";
@@ -906,6 +908,9 @@ export default function Index() {
   // The money card: folded to one row (false) or open (true). Saved in settings.
   const [moneyOpen, setMoneyOpen] = useState(false);
   // What each wallet has (GCash, Maya, Load SIM), for the money card's line
+  // This morning's cash in the drawer (null = not typed today)
+  const [drawerStart, setDrawerStart] = useState<number | null>(null);
+  const [drawerStartOpen, setDrawerStartOpen] = useState(false);
   const [walletBalances, setWalletBalances] = useState<Record<string, WalletBalance>>({});
   // Categories that products use (for the chips), and the chosen one (null = all)
   const [categories, setCategories] = useState<string[]>([]);
@@ -1122,6 +1127,7 @@ export default function Index() {
           "home_show_tiles",
           "home_sort",
           "home_tools",
+          "drawer_start",
         ]),
       ]);
       // Alerts reuse the products and customers we just loaded (no second fetch)
@@ -1153,6 +1159,7 @@ export default function Index() {
       setClosedState(closed);
       setStreak(streakDays);
       setWalletBalances(wallets);
+      setDrawerStart(readDrawerStart(settingsMap["drawer_start"] ?? null));
       askAboutMissedDays(); // no await: Home doesn't wait for it
       setSalesRank(rank);
       setHideMoney(hideText === "1");
@@ -2092,6 +2099,9 @@ export default function Index() {
   const deferredSearch = useDeferredValue(search);
   const searchText = deferredSearch.trim().toLowerCase();
   const isSearching = searchText !== "";
+  // What's in the drawer now: this morning's cash + today's cash
+  const cashToday = today !== null ? today.cashExpected : 0;
+  const drawerNow = Math.round((cashToday + (drawerStart ?? 0)) * 100) / 100;
   let chipProducts = products;
   if (!isSearching && filter === "low") {
     chipProducts = lowProducts;
@@ -2419,14 +2429,14 @@ export default function Index() {
                     onPress={toggleMoneyOpen}
                     accessibilityRole="button"
                     accessibilityLabel={t("home.openMoneyCard", {
-                      cash: shownPeso(today.cashExpected),
+                      cash: shownPeso(drawerNow),
                       sales: shownPeso(today.pesos),
                       utang: shownPeso(utangTotal),
                     })}
                   >
                     <FoldedNumbers
                       items={[
-                        { label: t("home.foldedCash"), amount: shownPeso(today.cashExpected) },
+                        { label: t("home.foldedCash"), amount: shownPeso(drawerNow) },
                         { label: t("home.foldedSales"), amount: shownPeso(today.pesos) },
                         {
                           label: t("home.foldedUtang"),
@@ -2455,6 +2465,12 @@ export default function Index() {
                     <Icon name="expand-more" size={font(22)} color={colors.white} />
                   </Pressable>
                 </View>
+                {/* Below ₱0 can't be right: this morning's cash wasn't typed */}
+                {drawerNow < 0 && !hideMoney ? (
+                  <Pressable onPress={() => setDrawerStartOpen(true)} hitSlop={8} style={styles.startLink} accessibilityRole="button">
+                    <Text style={styles.startLinkText}>{t("drawerStart.below")} ›</Text>
+                  </Pressable>
+                ) : null}
                 {/* Only when a wallet needs a top-up */}
                 {hasLowWallet(walletBalances) ? (
                   <WalletLine compact balances={walletBalances} hidden={hideMoney} textStyle={styles.walletLine} />
@@ -2507,7 +2523,7 @@ export default function Index() {
               </View>
 
               <View style={styles.moneyMainRow}>
-                <Money value={today.cashExpected} size={30} color={colors.white} countUp smallCents hidden={hideMoney} />
+                <Money value={drawerNow} size={30} color={colors.white} countUp smallCents hidden={hideMoney} />
                 {/* Close the day lives on the Report screen (not in Simple mode) */}
                 {simpleMode ? null : (
                 <Pressable
@@ -2522,6 +2538,12 @@ export default function Index() {
                 </Pressable>
                 )}
               </View>
+              {/* What was in the drawer before the first sale. It's counted in above */}
+              <Pressable onPress={() => setDrawerStartOpen(true)} hitSlop={8} style={styles.startLink} accessibilityRole="button">
+                <Text style={styles.startLinkText}>
+                  {drawerStart !== null ? t("drawerStart.line", { amount: shownPeso(drawerStart) }) : t("drawerStart.add")} ›
+                </Text>
+              </Pressable>
               {/* The wallets: "GCash ₱1,500 · Load SIM ₱80" (only ones set) */}
               <WalletLine compact balances={walletBalances} hidden={hideMoney} textStyle={styles.walletLine} />
 
@@ -3138,6 +3160,11 @@ export default function Index() {
         openRef={openMoreRef}
       />
       {/* GCash & load: saved → the drawer reloads, with UNDO */}
+      <DrawerStartSheet
+        visible={drawerStartOpen}
+        onClose={() => setDrawerStartOpen(false)}
+        onSaved={setDrawerStart}
+      />
       <ServiceSheet
         openRef={openServicesRef}
         onSaved={(serviceId, message) => {
@@ -3387,6 +3414,16 @@ function makeStyles({ colors, font }: Theme) {
       justifyContent: "space-between",
       gap: 8,
       marginTop: 4,
+    },
+    startLink: {
+      alignSelf: "flex-start",
+      marginTop: 4,
+      paddingVertical: 4,
+    },
+    startLinkText: {
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.white,
     },
     walletLine: {
       marginTop: 4,

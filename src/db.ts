@@ -3,6 +3,7 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
 import { snapLibraryChanged } from "@/snapLibraryVersion";
+import { localDateText } from "@/dates";
 import { localDayStartUtc, MonthText, monthBoundsUtc, periodStartUtc } from "@/dateBounds";
 import { findUnpaidEntries } from "@/utang";
 import { moneyMoves, ServiceKind, ServiceWallet } from "@/services";
@@ -2202,6 +2203,34 @@ export async function getTodayDrawerCount(db: SQLiteDatabase): Promise<DrawerCou
     difference: Math.round((row.counted - row.starting_change - row.expected) * 100) / 100,
     countedAt: row.counted_at,
   };
+}
+
+// Today's starting cash: what was in the drawer before the first sale. Home
+// adds it, so a cash-out in the morning doesn't show a drawer below ₱0.
+// Kept in settings with its day; tomorrow it no longer counts.
+// null = not typed today.
+export async function getDrawerStart(db: SQLiteDatabase): Promise<number | null> {
+  return readDrawerStart(await getSetting(db, "drawer_start"));
+}
+
+export async function setDrawerStart(db: SQLiteDatabase, amount: number) {
+  await setSetting(db, "drawer_start", JSON.stringify({ day: localDateText(new Date()), amount: amount }));
+}
+
+// The saved text → today's amount, or null (another day, or not readable)
+export function readDrawerStart(saved: string | null): number | null {
+  if (saved === null) {
+    return null;
+  }
+  try {
+    const start = JSON.parse(saved);
+    if (start.day === localDateText(new Date()) && typeof start.amount === "number") {
+      return start.amount;
+    }
+  } catch {
+    // not readable: the same as not typed
+  }
+  return null;
 }
 
 // The starting change used last time, to fill the box in (usually the same every day).

@@ -11,7 +11,7 @@ import { usePinGate } from "@/components/PinGate";
 import SarryIcon from "@/components/SarryIcon";
 import PressableScale from "@/components/PressableScale";
 import ProgressBar from "@/components/ProgressBar";
-import { getAllProducts, getCustomersWithBalance, getSalesTotals, getSetting, setSetting } from "@/db";
+import { getAllProducts, getCustomersWithBalance, getDrawerStart, getSalesTotals, getSetting, setSetting } from "@/db";
 import { getSetupSteps, SetupStep } from "@/setupChecklist";
 import { daysSince, localDateText } from "@/dates";
 import { hasPin, isLockEnabled } from "@/lock";
@@ -55,7 +55,7 @@ export default function MoreScreen() {
     const started = Date.now(); // load time → the Expo terminal
     try {
       await waitForSaves(); // a new store name from Settings may still be saving
-      const [today, customers, products, backupAt, pin, lock, store, setupHiddenText, hideText] = await Promise.all([
+      const [today, customers, products, backupAt, pin, lock, store, setupHiddenText, hideText, drawerStart] = await Promise.all([
         getSalesTotals(db, 1),
         getCustomersWithBalance(db),
         getAllProducts(db),
@@ -65,6 +65,7 @@ export default function MoreScreen() {
         getSetting(db, "store_name"),
         getSetting(db, "setup_card_hidden"),
         getSetting(db, "hide_money"),
+        getDrawerStart(db),
       ]);
       // The checklist needs the product list, so it runs after it was read
       const steps = await getSetupSteps(db, products);
@@ -75,7 +76,7 @@ export default function MoreScreen() {
         }
       }
       setSalesToday(today.pesos);
-      setDrawerCash(today.cashExpected);
+      setDrawerCash(today.cashExpected + (drawerStart ?? 0));
       setHideMoney(hideText === "1");
       setUtangTotal(total);
       setLowCount(products.filter((p) => p.trackStock && p.stock <= p.lowStockLevel).length);

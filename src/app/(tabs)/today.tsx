@@ -6,6 +6,7 @@ import { FlatList, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, Vi
 
 import {
   DrawerCount,
+  getDrawerStart,
   getLastStartingChange,
   getSetting,
   getSalesByProduct,
@@ -16,6 +17,7 @@ import {
   getTodayDrawerCount,
   ProductSales,
   saveDrawerCount,
+  setDrawerStart,
   SalesTotals,
   getWalletBalances,
   WalletBalance,
@@ -125,6 +127,8 @@ export default function TodayScreen() {
   const countRef = useRef<TextInput>(null); // the "count the cash" box in that form
   // Today's expected cash for the close form (never the 7 / 30 day total)
   const [closeCash, setCloseCash] = useState(0);
+  // This morning's cash in the drawer (null = not typed today)
+  const [drawerStart, setDrawerStartShown] = useState<number | null>(null);
   // Opened from Home's evening card (/today?close=1): open the form right away
   const params = useLocalSearchParams<{ close?: string }>();
   // One Sarry at a time: her report line waits until the first-time tip is closed
@@ -162,13 +166,14 @@ export default function TodayScreen() {
       // All at once (Promise.all), then shown together = one redraw. Before,
       // the totals showed first and the charts / best-sellers popped in after
       // (also when switching Today / 7 days / 30 days).
-      const [loadedTotals, loadedByProduct, loadedWeek, loadedClosing, loadedWeekProducts] = await Promise.all([
+      const [loadedTotals, loadedByProduct, loadedWeek, loadedClosing, loadedWeekProducts, loadedStart] = await Promise.all([
         getSalesTotals(db, days),
         getSalesByProduct(db, days),
         loadWeek(),
         getTodayDrawerCount(db),
         // Today only: the week's best-sellers, for when today has no sales yet
         days === 1 ? getSalesByProduct(db, 7) : Promise.resolve([] as ProductSales[]),
+        getDrawerStart(db),
       ]);
       if (myNumber !== loadNumber.current) {
         return; // a newer load started while this one was reading
@@ -178,6 +183,7 @@ export default function TodayScreen() {
       setWeek(loadedWeek);
       setClosing(loadedClosing);
       setWeekProducts(loadedWeekProducts);
+      setDrawerStartShown(loadedStart);
       try {
         // await = wait for the database. Only today has these two lines.
         const loadedSukli = days === 1 ? await getDaySukliSummary(db, localDateText(new Date())) : null;
@@ -235,6 +241,8 @@ export default function TodayScreen() {
     day: "numeric",
   });
   const isToday = days === 1;
+  // This morning's cash counts in the drawer, but only for today
+  const startToday = isToday && drawerStart !== null ? drawerStart : 0;
   // First thing in the morning: today has nothing yet. The big zeros say
   // nothing, so the two small tiles wait for the first sale.
   const quietDay = isToday && totals.pesos === 0 && totals.expenses === 0 && totals.cashExpected === 0;
@@ -279,7 +287,7 @@ export default function TodayScreen() {
       lines.push(t("summary.tubo", { amount: formatPeso(totals.netProfit) }));
     }
     lines.push("");
-    lines.push(t("summary.drawer", { amount: formatPeso(totals.cashExpected) }));
+    lines.push(t("summary.drawer", { amount: formatPeso(totals.cashExpected + startToday) }));
     if (isToday && closing !== null) {
       lines.push(`  ${closingText}`);
     }
@@ -313,8 +321,8 @@ export default function TodayScreen() {
       sarryError(error);
       return; // no form without today's number
     }
-    // Fill the starting change in with last time's (usually the same every day)
-    const lastStart = await getLastStartingChange(db);
+    // Fill the starting change in: this morning's, or last time's (usually the same every day)
+    const lastStart = (await getDrawerStart(db)) ?? (await getLastStartingChange(db));
     setStartText(lastStart !== null ? String(lastStart) : "");
     setDrawerText("");
     setCloseOpen(true);
@@ -337,6 +345,7 @@ export default function TodayScreen() {
 
     savingCloseRef.current = true;
     try {
+      await setDrawerStart(db, startingChange); // Home shows the same drawer as this form
       const difference = await saveDrawerCount(db, closeCash, startingChange, counted);
       setCloseOpen(false);
       await loadReport();
@@ -515,7 +524,7 @@ export default function TodayScreen() {
               </View>
               <View style={styles.heroMini}>
                 <Text style={styles.heroMiniLabel}>{isToday ? t("report.cashDrawer") : t("report.cashIn")}</Text>
-                <Text style={styles.heroMiniValue}>{formatPeso(totals.cashExpected)}</Text>
+                <Text style={styles.heroMiniValue}>{formatPeso(totals.cashExpected + startToday)}</Text>
                 <Text style={styles.heroMiniSub}>{t("report.cashSub")}</Text>
               </View>
             </View>
@@ -701,7 +710,8 @@ export default function TodayScreen() {
               sign={totals.serviceDrawer >= 0 ? "+" : "−"}
             />
           ) : null}
-          <Line label={isToday ? t("report.inDrawer") : t("report.cashIn")} amount={totals.cashExpected} total />
+          {startToday > 0 ? <Line label={t("reportDetails.startLine")} amount={startToday} sign="+" /> : null}
+          <Line label={isToday ? t("report.inDrawer") : t("report.cashIn")} amount={totals.cashExpected + startToday} total />
           <SukliNotes summary={sukli} />
 
           <Text style={[styles.detailsTitle, styles.gapTop]}>{t("reportDetails.tubo")}</Text>
