@@ -1,3 +1,30 @@
+# Sarry: read this first (every AI agent)
+
+Sarry is a real sari-sari store's inventory app. **Read `CLAUDE.md` in full before any work**: it has the
+project's rules, and they win over the general Expo advice further down this file.
+Then read "Where we are" in `vault/Roadmap.md`.
+
+## Safety rules (never break these)
+
+- **The store app is off limits.** `com.mikkei.sarry` holds the store's real data. Never tap, type or
+  change anything in it, never uninstall it, clear its data or install over it, and never type the PIN.
+- **Use `adb` / `scrcpy` only when Mikkei asks.** Read-only looks (`adb devices`, `adb logcat`, screenshots)
+  are then fine. Tapping, typing and display tests are allowed in **Sarry Dev only**
+  (`com.mikkei.sarry.dev`): check it is the app in front before every tap, and put display settings
+  back after. On the home screen, only look.
+- **Never start the dev server** (`npx expo start`). Mikkei runs it.
+- **Do not upgrade the Expo SDK** (it stays on 57).
+- Never force-push. Never commit secrets.
+
+## Working with other agents
+
+- Only one agent edits a checkout at a time. A second one that must edit uses its own worktree and branch.
+- If you were asked to review or advise, do not edit files, commit or push. Report what you found,
+  with the file and line.
+- If you did edit, follow "After finishing a task" in `CLAUDE.md` (vault notes, dev log).
+
+---
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data
