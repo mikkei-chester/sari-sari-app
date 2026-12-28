@@ -6,6 +6,10 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import MoreRow from "@/components/MoreRow";
 import { getSetting } from "@/db";
+import { sarryAlert, sarryError } from "@/dialog";
+import { shareErrorLog } from "@/errorLog";
+import { openReport, thisPhone } from "@/openReport";
+import { phoneLine } from "@/report";
 import { snapNeedsDevBuild } from "@/snap";
 import { cardShadow, fonts, radius } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
@@ -30,6 +34,16 @@ export default function HelpScreen() {
   }, []);
   const showSnapTest = __DEV__ && !snapNeedsDevBuild() && snapDetails;
 
+  // Report a problem: show what will be in the message, then let them choose.
+  // The error log goes only if they tap it.
+  function askReport() {
+    sarryAlert(t("more.reportProblem"), t("more.reportText", { phone: phoneLine(thisPhone()) }), [
+      { text: t("more.reportMessenger"), onPress: () => openReport("problem").catch(sarryError) },
+      { text: t("more.reportLog"), onPress: () => shareErrorLog().catch(sarryError) },
+      { text: t("common.cancel"), style: "cancel" },
+    ]);
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <Text style={styles.sectionCaps}>{t("more.learnGroup")}</Text>
@@ -41,6 +55,24 @@ export default function HelpScreen() {
           description={t("more.learnDesc")}
           last
           onPress={() => router.push("/learn")}
+        />
+      </View>
+
+      {/* Opens Messenger with the message started; nothing is sent by itself */}
+      <Text style={[styles.sectionCaps, styles.groupGap]}>{t("more.reportGroup")}</Text>
+      <View style={styles.card}>
+        <MoreRow
+          cartoon="phone"
+          title={t("more.reportProblem")}
+          description={t("more.reportProblemDesc")}
+          onPress={askReport}
+        />
+        <MoreRow
+          cartoon="star"
+          title={t("more.suggest")}
+          description={t("more.suggestDesc")}
+          last
+          onPress={() => openReport("idea").catch(sarryError)}
         />
       </View>
 
