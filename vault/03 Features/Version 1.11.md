@@ -43,7 +43,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [ ] Fee ranges: up to 250 = 5, up to 500 = 10. Then 250 → 5, 251 → 10, 501 → the ₱500 rule. Remove the ranges = as before
 - [ ] Remove a wallet you named: gone from Home and the Wallets total; its old records still show its name
 - [ ] Camera: works as before in Scan to sell, Counter Mode, Scan and Train Snap. Tap the green line under the camera → "Camera is black?" on and off: the picture stays, barcodes and Snap still work. No "camera isn't showing" message on a working camera
-- [ ] A tablet or unfolded phone, if someone has one: the app sits in the middle, popups too
+- [ ] Tablet size, in **Sarry Dev only** (make the phone act like a tablet-sized screen, then set it back), or a real tablet: the app sits in the middle, popups too
 - [ ] Extra large text + dark mode on: the receipt, Payments to check, the Kuha sheet
 - [ ] Widgets, camera, notifications and backup still work (their packages were updated)
 
