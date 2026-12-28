@@ -643,6 +643,19 @@ export const en = {
     couldntPull: "Couldn't take them off stock",
   },
 
+  // Kuha sa tindahan (product screen): the family takes items for the house
+  kuha: {
+    title: "Kuha sa tindahan",
+    sub: "For the house, not a sale",
+    label: "How many did you take?",
+    note: "Stock goes down. It's not a sale, so your sales and drawer stay the same.",
+    cost: "At puhunan: {{amount}}",
+    save: "Take from stock",
+    bad: "Type a number from 1 to {{max}}.",
+    toast: "Took {{count}} {{name}} for the house",
+    couldntSave: "Couldn't save it",
+  },
+
   // Monthly report (/monthly): one calendar month, compared with the month before
   monthly: {
     months: {
@@ -690,6 +703,12 @@ export const en = {
     expensesTitle: "Expenses",
     expenseTimes: "{{count}} times",
     expenseTimes_one: "once",
+    ownUseTitle: "Kuha sa tindahan",
+    ownUseTaken: "Taken for the house",
+    ownUseCost: "At puhunan",
+    ownUseNoCost: "{{count}} pcs had no puhunan, so they're not in the amount.",
+    ownUseNoCost_one: "1 pc had no puhunan, so it's not in the amount.",
+    ownUseNote: "At puhunan. Not a sale, and not taken off the tubo above.",
     noPuhunanWarning: "{{amount}} of sales had no puhunan, so they're not in the tubo.",
     shelf: "{{amount}} of stock on your shelves (at puhunan)",
     share: "Share the month",

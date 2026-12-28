@@ -17,12 +17,14 @@ import {
   ExpenseGroup,
   getMonthDays,
   getMonthExpenseGroups,
+  getMonthOwnUse,
   getMonthTopSellers,
   getMonthTopTubo,
   getMonthTotals,
   getMonthUtang,
   getSetting,
   getShelfValue,
+  MonthOwnUse,
   MonthUtang,
   ProductTubo,
   SalesTotals,
@@ -63,6 +65,7 @@ type MonthData = {
   topSellers: ProductTubo[]; // top 5 by pieces
   topTubo: ProductTubo[]; // top 5 by tubo in pesos
   expenses: ExpenseGroup[]; // expenses per description, biggest first
+  ownUse: MonthOwnUse; // kuha sa tindahan: what the family took
   shelfValue: number | null; // stock on the shelves now, at puhunan (this month only)
   storeName: string | null; // for the PDF
 };
@@ -99,7 +102,7 @@ export default function MonthlyScreen() {
           // Both months at once. For the current month, compare only the same
           // days of the month before (Oct 1–12 vs Sep 1–12): a half month
           // against a whole one would always look worse.
-          const [totals, before, days, utang, topSellers, topTubo, expenses] = await Promise.all([
+          const [totals, before, days, utang, topSellers, topTubo, expenses, ownUse] = await Promise.all([
             getMonthTotals(db, month),
             getMonthTotals(db, addMonths(month, -1), isThisMonth ? today : undefined),
             getMonthDays(db, month),
@@ -107,6 +110,7 @@ export default function MonthlyScreen() {
             getMonthTopSellers(db, month, 5),
             getMonthTopTubo(db, month, 5),
             getMonthExpenseGroups(db, month),
+            getMonthOwnUse(db, month),
           ]);
           // The shelf value is TODAY's, so it only means something for this month
           const shelfValue = isThisMonth ? await getShelfValue(db) : null;
@@ -120,6 +124,7 @@ export default function MonthlyScreen() {
               topSellers: topSellers,
               topTubo: topTubo,
               expenses: expenses,
+              ownUse: ownUse,
               shelfValue: shelfValue,
               storeName: storeName,
             });
@@ -218,7 +223,7 @@ function MonthBody(props: MonthBodyProps) {
   const [sharing, setSharing] = useState(false);
 
   // Nothing at all this month: Sarry says so instead of a screen of ₱0.00
-  if (totals.sales === 0 && totals.expenses === 0 && totals.serviceCount === 0) {
+  if (totals.sales === 0 && totals.expenses === 0 && totals.serviceCount === 0 && props.data.ownUse.pieces === 0) {
     return <EmptyState icon="bar-chart-outline" title={t("monthly.emptyTitle")} message={t("monthly.emptyMessage")} />;
   }
 
@@ -298,6 +303,17 @@ function MonthBody(props: MonthBodyProps) {
         {
           heading: t("monthly.expensesTitle"),
           rows: data.expenses.map((row) => ({ label: row.description, value: formatPeso(row.total) })),
+        },
+        {
+          heading: t("monthly.ownUseTitle"),
+          // Nothing taken = no rows, and the PDF skips a section without rows
+          rows:
+            data.ownUse.pieces === 0
+              ? []
+              : [
+                  { label: t("monthly.ownUseTaken"), value: t("monthly.pieces", { count: data.ownUse.pieces }) },
+                  { label: t("monthly.ownUseCost"), value: formatPeso(data.ownUse.cost) },
+                ],
         },
       ];
       const html = monthlyPdfHtml({
@@ -404,6 +420,8 @@ function MonthBody(props: MonthBodyProps) {
           }))}
         />
       ) : null}
+
+      <OwnUseCard ownUse={props.data.ownUse} />
 
       {/* Sales without a puhunan aren't in the tubo: say how much, so the
           tubo isn't trusted more than it should be */}
@@ -542,6 +560,31 @@ function UtangCard(props: { utang: MonthUtang; isThisMonth: boolean; monthName: 
         </Text>
         <Text style={styles.owedValue}>{formatPeso(utang.owedAtEnd)}</Text>
       </View>
+    </View>
+  );
+}
+
+// Kuha sa tindahan: what the family took this month, at puhunan.
+// Only shown, never taken off the tubo (the note under it says so).
+function OwnUseCard(props: { ownUse: MonthOwnUse }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const ownUse = props.ownUse;
+  if (ownUse.pieces === 0) {
+    return null;
+  }
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{t("monthly.ownUseTitle")}</Text>
+      <View style={styles.owedLine}>
+        <Text style={[styles.statLine, styles.flex1]}>{t("monthly.pieces", { count: ownUse.pieces })}</Text>
+        <Text style={[styles.owedValue, { color: colors.text }]}>{formatPeso(ownUse.cost)}</Text>
+      </View>
+      {ownUse.piecesWithoutCost > 0 ? (
+        <Text style={styles.flowLabel}>{t("monthly.ownUseNoCost", { count: ownUse.piecesWithoutCost })}</Text>
+      ) : null}
+      <Text style={styles.flowLabel}>{t("monthly.ownUseNote")}</Text>
     </View>
   );
 }

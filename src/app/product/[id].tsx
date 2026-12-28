@@ -23,6 +23,7 @@ import {
   restock,
   sell,
   setFavorite,
+  takeForHome,
   unarchiveProduct,
   sellPack,
   undoPullOut,
@@ -90,6 +91,10 @@ export default function ProductDetailScreen() {
   const [pulling, setPulling] = useState(false);
   const [pullText, setPullText] = useState("");
   const [pullBad, setPullBad] = useState<{ message: string; count: number } | null>(null);
+  // The "Kuha sa tindahan" sheet (the family takes some): same three things
+  const [taking, setTaking] = useState(false);
+  const [takeText, setTakeText] = useState("1");
+  const [takeBad, setTakeBad] = useState<{ message: string; count: number } | null>(null);
   // Already "loaded" when we have a peeked product to draw; the real read
   // below still runs and replaces it
   const [loaded, setLoaded] = useState(peeked !== null);
@@ -354,6 +359,35 @@ export default function ProductDetailScreen() {
     }
   }
 
+  // Kuha sa tindahan: the box starts at 1 (most of the time it's one piece)
+  function openTake() {
+    setTakeText("1");
+    setTakeBad(null);
+    setTaking(true);
+  }
+
+  async function handleSaveTake() {
+    if (product === null) {
+      return;
+    }
+    const pieces = parseCount(takeText);
+    if (isNaN(pieces) || pieces < 1 || pieces > product.stock) {
+      setTakeBad((before) => ({ message: t("kuha.bad", { max: product.stock }), count: before === null ? 1 : before.count + 1 }));
+      return;
+    }
+    try {
+      const takeId = await takeForHome(db, id, pieces);
+      setTaking(false);
+      await loadProduct();
+      showUndo(t("kuha.toast", { count: pieces, name: product.name }), async () => {
+        await undoPullOut(db, takeId); // the same table as expired pieces
+        await loadProduct();
+      });
+    } catch (error) {
+      sarryAlert(t("kuha.couldntSave"), String(error));
+    }
+  }
+
   // Restock this product: the picker opens with it picked (suggested amount)
   // expiresOn = the date from the picker's "Expires" row, or null (No date)
   // newCost = the new puhunan per piece, or undefined when it stayed the same
@@ -610,6 +644,15 @@ export default function ProductDetailScreen() {
       subtitle: t("product.lastCount", { text: lastCountText }),
       onPress: () => setCounting(true),
     });
+    // The family takes some: stock goes down, but it's not a sale
+    stockActions.push({
+      cartoon: "home",
+      tint: colors.yellowBg,
+      title: t("kuha.title"),
+      subtitle: t("kuha.sub"),
+      disabled: product.stock <= 0,
+      onPress: openTake,
+    });
     // Only when a batch is expired or expires within 7 days
     if (nextExpiry !== null && expiryStatus(nextExpiry.date) !== "later") {
       stockActions.push({
@@ -832,6 +875,30 @@ export default function ProductDetailScreen() {
             <Text style={styles.pullNote}>{t("expiry.pullLoss", { amount: formatPeso(product.cost * parseCount(pullText)) })}</Text>
           ) : null}
           <Button title={t("expiry.pullSave")} color="red" style={styles.sheetButton} onPress={handleSavePullOut} />
+        </Sheet>
+
+        {/* Kuha sa tindahan: how many the family took */}
+        <Sheet visible={taking} title={t("kuha.title")} onClose={() => setTaking(false)}>
+          <Input
+            label={t("kuha.label")}
+            placeholder="1"
+            keyboardType="number-pad"
+            autoFocus
+            selectTextOnFocus
+            value={takeText}
+            onChangeText={(text) => {
+              setTakeText(text);
+              setTakeBad(null);
+            }}
+            shake={takeBad !== null ? takeBad.count : 0}
+            error={takeBad !== null ? takeBad.message : null}
+          />
+          <Text style={styles.pullNote}>{t("kuha.note")}</Text>
+          {/* What it cost the store (hidden in Simple mode, like all puhunan) */}
+          {!simpleMode && product.cost !== null && parseCount(takeText) > 0 ? (
+            <Text style={styles.pullNote}>{t("kuha.cost", { amount: formatPeso(product.cost * parseCount(takeText)) })}</Text>
+          ) : null}
+          <Button title={t("kuha.save")} color="green" style={styles.sheetButton} onPress={handleSaveTake} />
         </Sheet>
 
         {/* Photos for Snap: the same card as before, in a sheet */}
