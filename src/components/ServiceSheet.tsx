@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Button from "@/components/Button";
+import Icon from "@/components/Icon";
 import Input from "@/components/Input";
 import Shake from "@/components/Shake";
 import Sheet from "@/components/Sheet";
@@ -24,8 +25,11 @@ import {
 import { saleDone } from "@/feedback";
 import {
   DEFAULT_FEE_PER_500,
+  FEE_RANGES_KEY,
   FEE_RULE_KEY,
+  FeeRange,
   feeFor,
+  readFeeRanges,
   EXTRA_WALLETS,
   isCustomWallet,
   isLoadWallet,
@@ -78,10 +82,15 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   const [feeTouched, setFeeTouched] = useState(false);
   // The fee rule (₱ per ₱500) and the last load markup, from settings
   const [feePer500, setFeePer500] = useState(DEFAULT_FEE_PER_500);
+  // Own fees for small amounts, e.g. up to ₱250 = ₱5 (empty = only the rule)
+  const [feeRanges, setFeeRanges] = useState<FeeRange[]>([]);
   const [loadMarkup, setLoadMarkup] = useState(0);
   // "Change" under the fee: the rule's box is open
   const [ruleOpen, setRuleOpen] = useState(false);
   const [ruleText, setRuleText] = useState("");
+  // The ranges while they're being typed (text, not numbers yet)
+  const [rangeTexts, setRangeTexts] = useState<{ upTo: string; fee: string }[]>([]);
+  const [ruleBad, setRuleBad] = useState(false);
   const savingRef = useRef(false); // a double tap saves once
   // "✓ Saved" on the button for a moment before the sheet closes
   const [showSaved, setShowSaved] = useState(false);
@@ -132,6 +141,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
     async function loadRules() {
       try {
         const rule = await getSetting(db, FEE_RULE_KEY);
+        setFeeRanges(readFeeRanges(await getSetting(db, FEE_RANGES_KEY)));
         const markup = await getSetting(db, LOAD_MARKUP_KEY);
         const savedLoadWallet = await getSetting(db, LOAD_WALLET_KEY);
         if (savedLoadWallet !== null && ((WALLET_ORDER as string[]).includes(savedLoadWallet) || isCustomWallet(savedLoadWallet))) {
@@ -155,7 +165,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
     if (nextKind === "load") {
       return loadMarkup > 0 ? String(loadMarkup) : "";
     }
-    const fee = feeFor(amount, feePer500);
+    const fee = feeFor(amount, feePer500, feeRanges);
     return fee > 0 ? String(fee) : "";
   }
   // The open function above is made once, so it reaches the NEWEST autoFee
@@ -191,22 +201,51 @@ export default function ServiceSheet(props: ServiceSheetProps) {
     setKind(next);
     // Load starts from where load came from last time; cash-in / cash-out
     // can't use the load SIM
-    setWallet(next === "load" ? loadWalletRef.current : isLoadWallet(wallet) ? "gcash" : wallet);
+    // (an own-named wallet may be removed since: then GCash)
+    const last = loadWalletRef.current;
+    const lastStillThere = !isCustomWallet(last) || balances[last] !== undefined;
+    setWallet(next === "load" ? (lastStillThere ? last : "gcash") : isLoadWallet(wallet) ? "gcash" : wallet);
     setFeeTouched(false);
     setFeeText(autoFee(next, parsePeso(amountText)));
+  }
+
+  // One range box changed: copy the list, then replace that one text
+  function changeRange(index: number, field: "upTo" | "fee", text: string) {
+    setRangeTexts((before) => before.map((range, i) => (i === index ? { ...range, [field]: text } : range)));
+    setRuleBad(false);
   }
 
   // "₱10 per ₱500 · Change": save a new rule, and use it right away
   function saveRule() {
     const value = parsePeso(ruleText);
-    setRuleOpen(false);
-    if (isNaN(value) || value < 0) {
+    const ranges: FeeRange[] = [];
+    let bad = isNaN(value) || value < 0;
+    for (const range of rangeTexts) {
+      if (range.upTo.trim() === "" && range.fee.trim() === "") {
+        continue; // both boxes empty = no range
+      }
+      const upTo = parsePeso(range.upTo);
+      const rangeFee = parsePeso(range.fee);
+      if (isNaN(upTo) || upTo <= 0 || isNaN(rangeFee) || rangeFee < 0) {
+        bad = true;
+      } else {
+        ranges.push({ upTo: upTo, fee: rangeFee });
+      }
+    }
+    if (bad) {
+      setRuleBad(true); // stay open, and say what's missing
       return;
     }
+    ranges.sort((a, b) => a.upTo - b.upTo); // smallest amount first
+    setRuleOpen(false);
     setFeePer500(value);
+    setFeeRanges(ranges);
     setSetting(db, FEE_RULE_KEY, String(value)).catch((error) => console.log("Couldn't save the fee rule:", error));
+    setSetting(db, FEE_RANGES_KEY, ranges.length > 0 ? JSON.stringify(ranges) : null).catch((error) =>
+      console.log("Couldn't save the fee ranges:", error)
+    );
     if (!feeTouched && kind !== "load") {
-      const fee = feeFor(parsePeso(amountText), value);
+      const fee = feeFor(parsePeso(amountText), value, ranges);
       setFeeText(fee > 0 ? String(fee) : "");
     }
   }
@@ -488,30 +527,83 @@ export default function ServiceSheet(props: ServiceSheetProps) {
       {/* The fee rule, with Change (cash-in / cash-out only) */}
       {kind !== "load" ? (
         ruleOpen ? (
+          <View>
+            {/* Own fees for small amounts: "up to ₱250" = "₱5" */}
+            {rangeTexts.map((range, index) => (
+              <View key={index} style={styles.ruleRow}>
+                <Input
+                  label={t("services.rangeUpTo")}
+                  prefix="₱"
+                  keyboardType="decimal-pad"
+                  placeholder="250"
+                  value={range.upTo}
+                  onChangeText={(text) => changeRange(index, "upTo", text)}
+                  containerStyle={styles.flex1}
+                />
+                <Input
+                  label={t("services.rangeFee")}
+                  prefix="₱"
+                  keyboardType="decimal-pad"
+                  placeholder="5"
+                  value={range.fee}
+                  onChangeText={(text) => changeRange(index, "fee", text)}
+                  containerStyle={styles.flex1}
+                />
+                <Pressable
+                  onPress={() => {
+                    setRangeTexts((before) => before.filter((_, i) => i !== index));
+                    setRuleBad(false);
+                  }}
+                  style={styles.rangeRemove}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("services.rangeRemove")}
+                >
+                  <Icon name="close" size={22} color={colors.textMuted} />
+                </Pressable>
+              </View>
+            ))}
+            <Pressable
+              onPress={() => setRangeTexts((before) => [...before, { upTo: "", fee: "" }])}
+              style={styles.detailsLink}
+              accessibilityRole="button"
+            >
+              <Text style={styles.balanceLink}>+ {t("services.rangeAdd")}</Text>
+            </Pressable>
           <View style={styles.ruleRow}>
             <Input
-              label={t("services.ruleLabel")}
+              label={rangeTexts.length > 0 ? t("services.ruleLabelAbove") : t("services.ruleLabel")}
               prefix="₱"
               keyboardType="decimal-pad"
               value={ruleText}
-              onChangeText={setRuleText}
+              onChangeText={(text) => {
+                setRuleText(text);
+                setRuleBad(false);
+              }}
               onSubmitEditing={saveRule}
               autoFocus
               containerStyle={styles.flex1}
             />
             <Button title={t("product.save")} color="green" size="small" onPress={saveRule} style={styles.ruleButton} />
           </View>
+            {ruleBad ? <Text style={[styles.rule, { color: colors.red }]}>{t("services.ruleBad")}</Text> : null}
+          </View>
         ) : (
           <Pressable
             onPress={() => {
               setRuleText(String(feePer500));
+              setRangeTexts(feeRanges.map((range) => ({ upTo: String(range.upTo), fee: String(range.fee) })));
+              setRuleBad(false);
               setRuleOpen(true);
             }}
             hitSlop={8}
             accessibilityRole="button"
           >
             <Text style={styles.rule}>
-              {t("services.rule", { fee: formatPeso(feePer500) })} · <Text style={styles.ruleLink}>{t("services.change")}</Text>
+              {feeRanges.map((range) => t("services.rangeLine", { upTo: formatPeso(range.upTo), fee: formatPeso(range.fee) }) + " · ").join("")}
+              {feeRanges.length > 0
+                ? t("services.ruleAbove", { fee: formatPeso(feePer500) })
+                : t("services.rule", { fee: formatPeso(feePer500) })}{" "}
+              · <Text style={styles.ruleLink}>{t("services.change")}</Text>
             </Text>
           </Pressable>
         )
@@ -683,6 +775,12 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "flex-end",
       gap: 8,
       marginTop: 6,
+    },
+    rangeRemove: {
+      width: 48,
+      height: 48,
+      alignItems: "center",
+      justifyContent: "center",
     },
     ruleButton: {
       marginBottom: 2,

@@ -131,11 +131,40 @@ export function hasLowWallet(balances: Record<string, { balance: number }>): boo
   return walletsInOrder(balances).some((wallet) => balances[wallet].balance < walletLowAt(wallet));
 }
 
-// The fee for an amount: ₱1,200 → 3 blocks of ₱500 → 3 × ₱10 = ₱30.
+// Own fees for small amounts, e.g. up to ₱250 = ₱5, up to ₱500 = ₱10 (a
+// store owner asked, 2026-12-23). None saved = only the per ₱500 rule.
+export type FeeRange = { upTo: number; fee: number };
+export const FEE_RANGES_KEY = "service_fee_ranges";
+
+// The saved text → the ranges, smallest amount first (bad ones left out)
+export function readFeeRanges(saved: string | null): FeeRange[] {
+  if (saved === null) {
+    return [];
+  }
+  try {
+    const ranges: FeeRange[] = [];
+    for (const range of JSON.parse(saved)) {
+      if (range !== null && range.upTo > 0 && range.fee >= 0) {
+        ranges.push({ upTo: range.upTo, fee: range.fee });
+      }
+    }
+    return ranges.sort((a, b) => a.upTo - b.upTo);
+  } catch {
+    return [];
+  }
+}
+
+// The fee for an amount. First the ranges: the first one it fits in. Above
+// them all, the rule: ₱1,200 → 3 blocks of ₱500 → 3 × ₱10 = ₱30.
 // Math.ceil rounds UP: 1,200 / 500 = 2.4 → 3 ("or part of it").
-export function feeFor(amount: number, feePer500: number): number {
+export function feeFor(amount: number, feePer500: number, ranges: FeeRange[]): number {
   if (isNaN(amount) || amount <= 0) {
     return 0;
+  }
+  for (const range of ranges) {
+    if (amount <= range.upTo) {
+      return range.fee;
+    }
   }
   return Math.ceil(amount / 500) * feePer500;
 }

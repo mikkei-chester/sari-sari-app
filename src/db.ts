@@ -3435,6 +3435,35 @@ export async function setWalletBalance(db: SQLiteDatabase, wallet: string, balan
   );
 }
 
+// Names of own-named wallets that were removed: { custom_1: "Cash on Hand" }.
+// Their old cash-ins and cash-outs still show the name, and the id is never
+// given to a new wallet.
+export async function getRemovedWalletNames(db: SQLiteDatabase): Promise<Record<string, string>> {
+  const saved = await getSetting(db, "removed_wallets");
+  if (saved === null) {
+    return {};
+  }
+  try {
+    return JSON.parse(saved) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+// Take a wallet off the list. Only its balance goes: the cash-ins, cash-outs
+// and sales stay as they are.
+export async function removeWallet(db: SQLiteDatabase, wallet: string) {
+  await ensureWalletsTable(db);
+  const row = await db.getFirstAsync<{ name: string | null }>("SELECT name FROM wallets WHERE wallet = ?", wallet);
+  // The name first: if saving it fails, the wallet is still there
+  if (row !== null && row.name !== null) {
+    const removed = await getRemovedWalletNames(db);
+    removed[wallet] = row.name;
+    await setSetting(db, "removed_wallets", JSON.stringify(removed));
+  }
+  await db.runAsync("DELETE FROM wallets WHERE wallet = ?", wallet);
+}
+
 // Every wallet the owner has set, with its balance now:
 //   what was typed
 //   + services since then (cash-in −, cash-out +, load −: services.wallet_change)

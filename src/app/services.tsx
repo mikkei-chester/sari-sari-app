@@ -18,9 +18,11 @@ import Money from "@/components/Money";
 import WalletBadge from "@/components/WalletBadge";
 import {
   deleteService,
+  getRemovedWalletNames,
   getServices,
   getServicesWithDetails,
   getWalletBalances,
+  removeWallet,
   ServiceRow,
   setWalletBalance,
   WalletBalance,
@@ -62,6 +64,8 @@ export default function ServicesScreen() {
   const [detailed, setDetailed] = useState<ServiceRow[]>([]);
   const [searchText, setSearchText] = useState("");
   const [balances, setBalances] = useState<Record<string, WalletBalance>>({});
+  // Names of removed own-named wallets, for their old records
+  const [removedNames, setRemovedNames] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false); // false until the balances are read (so "Not set" doesn't flash)
   const [pickingLoad, setPickingLoad] = useState(false); // the "Which load SIM?" sheet
   const [pickingWallet, setPickingWallet] = useState(false); // the "Which wallet?" sheet (GoTyme, ShopeePay...)
@@ -78,6 +82,7 @@ export default function ServicesScreen() {
       setRows(await getServices(db, period));
       setDetailed(await getServicesWithDetails(db));
       setBalances(await getWalletBalances(db));
+      setRemovedNames(await getRemovedWalletNames(db));
       setLoaded(true);
     } catch (error) {
       console.log("Couldn't load the services:", error);
@@ -85,7 +90,7 @@ export default function ServicesScreen() {
   }
 
   function nameOf(id: string): string {
-    return walletName(id, t("services.loadWallet"), balances[id]?.name);
+    return walletName(id, t("services.loadWallet"), balances[id]?.name ?? removedNames[id]);
   }
 
   // The wallets, in Sarry's own list style (2026-11-06): a Card with ListRows,
@@ -160,7 +165,7 @@ export default function ServicesScreen() {
   // custom_2...); nothing is saved until the owner types a name and Save.
   function pickOther() {
     setPickingWallet(false);
-    setTimeout(() => openBalance(nextCustomWallet(Object.keys(balances))), 250);
+    setTimeout(() => openBalance(nextCustomWallet(Object.keys({ ...removedNames, ...balances }))), 250);
   }
 
   function openBalance(id: string) {
@@ -170,6 +175,32 @@ export default function ServicesScreen() {
     setBalanceBad(null);
     setNameText(now !== undefined && now.name !== null ? now.name : "");
     setNameBad(null);
+  }
+
+  // Remove a wallet (owner PIN, then "are you sure"). The sheet closes first:
+  // a popup can't show on top of it. 250 ms = the sheet is gone by then.
+  function askRemove(id: string) {
+    const name = nameOf(id);
+    setEditing(null);
+    setTimeout(() => {
+      askPin(() =>
+        sarryAlert(t("services.removeTitle", { wallet: name }), t("services.removeMessage"), [
+          { text: t("common.cancel"), style: "cancel" },
+          {
+            text: t("services.removeYes"),
+            style: "destructive",
+            onPress: async () => {
+              try {
+                await removeWallet(db, id);
+                await load(days);
+              } catch (error) {
+                sarryError(error);
+              }
+            },
+          },
+        ])
+      );
+    }, 250);
   }
 
   async function saveBalance() {
@@ -487,6 +518,16 @@ export default function ServicesScreen() {
           autoFocus={editing === null || !isCustomWallet(editing) || balances[editing] !== undefined}
         />
         <Button title={t("product.save")} mIcon="check" color="green" style={styles.saveBalance} onPress={saveBalance} />
+        {/* Only a wallet that's set can be removed */}
+        {editing !== null && balances[editing] !== undefined ? (
+          <Button
+            title={t("services.remove")}
+            color="red"
+            outline
+            style={styles.saveBalance}
+            onPress={() => askRemove(editing)}
+          />
+        ) : null}
       </Sheet>
     </View>
   );
