@@ -138,3 +138,8 @@ Then the key ones were opened and watched (same day):
 ## 2026-12-28: onboarding and Transactions screenshots
 - Mikkei wants the first-time setup redesigned. Seen on page 2: the scroll bar runs over the buttons, the last card is cut off, and it takes scrolling to read.
 - Two ideas: `design/onboarding/side-by-side.png` (A: same 2 pages, tidied; B: one question per page). No pick yet.
+- Mikkei likes B and asked for references first. Looked at (ideas only, no pictures saved or copied; Mobbin needs a paid plan):
+  - [Duolingo](https://goodux.appcues.com/blog/duolingo-user-onboarding): progress bar with a back arrow, the mascot asks in a speech bubble, pictures on the answers.
+  - [Headspace](https://goodux.appcues.com/blog/headspaces-mindful-onboarding-sequence): one question per page, a soft curved hill, picture cards.
+  - [Card Budget and others](https://screensdesign.com/explore/screens/onboarding/): small icons floating around one main picture.
+- Our version: `design/onboarding/b-improved.png` (B before and after). Left out: Duolingo's thick button edges, faces on the answer cards. Waiting for Mikkei's OK to build.

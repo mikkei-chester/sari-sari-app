@@ -100,8 +100,52 @@ b3 = phone(hero(355, "scanning", 215, [("scan", "left:44px;top:150px"), ("essent
 page = (f'<meta charset=utf8><style>{css}</style><div class=cols>'
         f'<div class=col><div class=name><b>A</b><span>2 pages, everything in view</span></div>{a1}{a2}</div>'
         f'<div class=col><div class=name><b>B</b><span>3 pages, one question each</span></div>{b1}{b2}{b3}</div></div>')
-html = OUT / "ideas.html"
-html.write_text(page, encoding="utf8")
-subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", "--window-size=920,2760",
-                "--force-device-scale-factor=2", "--virtual-time-budget=4000", f"--screenshot={OUT / 'side-by-side.png'}", html.as_uri()], check=True, capture_output=True, timeout=60)
-html.unlink()
+
+def shoot(name, page, height):
+    html = OUT / (name + ".html")
+    html.write_text(page, encoding="utf8")
+    subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", f"--window-size=920,{height}",
+                    "--force-device-scale-factor=2", "--virtual-time-budget=4000", f"--screenshot={OUT / (name + '.png')}", html.as_uri()],
+                   check=True, capture_output=True, timeout=60)
+    html.unlink()
+
+shoot("side-by-side", page, 2760)
+
+# B again, after looking at Duolingo, Headspace, Planty and Card Budget
+# (ideas only: a progress bar with a back arrow, Sarry asking in a bubble,
+# pictures on the answers, a soft hill instead of a straight panel)
+css2 = """
+.wash{background:linear-gradient(#d3ebde,#f8f5ef 62%)} .wash .in{padding:10px 20px 12px;position:relative;z-index:3}
+.prog{display:flex;align-items:center;gap:14px;font:15px L;color:#5e6360} .prog .track{flex:1;height:10px;border-radius:5px;background:#fff;overflow:hidden} .prog .track i{display:block;height:100%;border-radius:5px;background:#1b7f4b}
+.prog svg{flex:none}
+.hill{position:absolute;left:50%;transform:translateX(-50%);width:760px;height:760px;border-radius:50%;background:#f8f5ef;z-index:1}
+.scene{position:relative;height:372px;flex:none} .scene>img{position:absolute;left:50%;transform:translateX(-50%);z-index:2}
+.say{display:flex;align-items:center;gap:6px;margin:18px 0 20px} .say p{position:relative;background:#fff;border-radius:20px;padding:16px 18px;font:21px/27px T;flex:1;box-shadow:0 4px 14px rgba(18,92,54,.10)}
+.say p span{display:block;font:14px/20px I;color:#5e6360;margin-top:4px} .say p:before{content:"";position:absolute;left:-9px;top:50%;margin-top:-9px;width:18px;height:18px;background:#fff;transform:rotate(45deg);border-radius:4px}
+.pick{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #fff;border-radius:22px;padding:10px 16px 10px 10px;margin-bottom:12px;box-shadow:0 3px 12px rgba(70,60,40,.07)}
+.pick .pic{width:92px;height:92px;border-radius:16px;background:#e8f5ee;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none} .pick .pic.y{background:#fef3d9}
+.pick b{font:18px/24px L;display:block} .pick.yes{border-color:#1b7f4b;background:#f1f9f4} .pick .dot{border:2px solid #cfcbc0} .pick.yes .dot{border:7px solid #1b7f4b}
+.pick.go{background:linear-gradient(100deg,#23995c,#125c36);border:0;color:#fff} .pick.go .small{color:#e3f3ea} .pick.go i{color:#fff!important}
+"""
+arrow = '<svg width=22 height=22 viewBox="0 0 24 24"><path d="M11 5l-7 7 7 7M4.500 12H20" fill="none" stroke="#125c36" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+progress = lambda part: f'<div class=prog>{arrow}<div class=track><i style="width:{part}%"></i></div><span>Skip</span></div>'
+say = lambda pose, title, text, tall=168: f'<div class=say>{sarry(pose, tall)}<p>{title}<span>{text}</span></p></div>'
+pick = lambda on, kind, pose, title, text: f'<div class="pick {on}"><div class="pic {kind}">{icon(pose, 54)}</div><div><b>{title}</b><span class=small>{text}</span></div><i class=dot></i></div>'
+wash = lambda inside: f'<div class="ph wash">{bar}{inside}</div>'
+big = lambda name, color, title, text: f'<div class="pick {color}" style="padding:12px 16px 12px 12px"><div class="ic" style="width:68px;height:68px;border-radius:18px;background:{"#fff" if color else "#e8f5ee"}">{icon(name, 42)}</div><div><b>{title}</b><span class=small>{text}</span></div><i style="margin-left:auto;font:26px I;color:#1b7f4b">›</i></div>'
+floats = "".join(f'<div class=fl style="{place}">{icon(name, 32)}</div>' for name, place in
+                 [("sell", "left:26px;top:70px"), ("utang", "right:26px;top:96px"), ("expenses", "left:34px;top:214px"), ("scan", "right:30px;top:236px")])
+
+c1 = wash(f'<div class=in style="flex:none">{top}</div><div class=scene>{floats}{sarry("hello", 330, "top:20px")}</div><div class=hill style="top:392px"></div>'
+          f'<div class=in style="text-align:center"><h1 style="font-size:28px;line-height:36px;margin-top:6px">Welcome to Sarry!</h1><p class=soft style="margin-top:4px">What is your store called?</p>'
+          f'<div class=field style="margin-top:16px;text-align:left">Example: Aling Nena Store</div>{bir}<div class=sp></div><div class="btn g">Get started</div><div class="btn t" style="margin-top:6px">I have a backup file</div>{home}</div>')
+c2 = wash(f'<div class=in>{progress(50)}{say("thinking", "What do you need?", "You can change it in Settings.")}'
+          f'{pick("yes", "", "sell", "Just selling", "Selling, stock and utang")}{pick("", "y", "report", "Everything", "Also reports, puhunan, tubo and expenses")}'
+          f'<div style="height:6px"></div>{data}<div class=sp></div><div class="btn g">Continue</div><div style="height:12px"></div>{home}</div>')
+c3 = wash(f'<div class=in>{progress(90)}{say("pointing", "Add your first item!", "Start with a best seller.", 136)}'
+          f'{big("scan", "go", "Scan a barcode", "Point the camera at the item")}{big("essentials", "", "Pick common items", "Choose from a ready list")}'
+          f'<p class=lab style="margin-top:20px">How selling works</p>{tips}<div class=sp></div><div class="btn t">Do this later</div>{home}</div>')
+page = (f'<meta charset=utf8><style>{css}{css2}</style><div class=cols>'
+        f'<div class=col><div class=name><b>B</b><span>before</span></div>{b1}{b2}{b3}</div>'
+        f'<div class=col><div class=name><b>B, improved</b><span>with ideas from the references</span></div>{c1}{c2}{c3}</div></div>')
+shoot("b-improved", page, 2760)
