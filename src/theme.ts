@@ -56,6 +56,12 @@ export const lightColors = {
   woodDark: "#6e4826",
   cardboard: "#dcbf91",
   marker: "#33261a", // marker-pen writing on the cardboard
+
+  // The first-time setup's store (2026-12-28): awning, wall, big green block.
+  // storeGreen is the same in dark mode, so white words on it stay readable.
+  storeGreen: "#1b7f4b",
+  storeCream: "#fffaf0", // the awning's light stripes
+  storeWall: "#fbdc93", // warm yellow wall and blocks
 };
 
 // The type of a color set: "an object with exactly these keys".
@@ -106,6 +112,10 @@ export const darkColors: Colors = {
   woodDark: "#4a321e",
   cardboard: "#b39770",
   marker: "#241a10",
+
+  storeGreen: "#1b7f4b",
+  storeCream: "#cfc8b8",
+  storeWall: "#4a3a1c",
 };
 
 // Rounded corners, the same everywhere

@@ -41,7 +41,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [ ] GCash & load: name, number and reference saved on a record; Share a sale: Picture and Text
 - [ ] The "tie" pack price
 - [ ] Transactions: tap a sale: Change payment, Void sale, Close stand one under the other, each on one line, and Sarry is happy. Void still asks first, with worried Sarry. Dates read "Dec 22, 2026 · 2:50 AM"
-- [ ] Setup guide (Settings): 3 pages, light and dark. Typing the store name: the box stays above the keyboard. The phone's Back goes one page back. The products pop in once, smoothly
+- [ ] Setup guide (Settings): 3 pages, light and dark. Typing the store name: the box stays above the keyboard. The phone's Back goes one page back. The products pop in once, smoothly. Back slides the other way. The clock and battery are readable on the green awning. "How selling works" opens a sheet
 - [ ] Setup guide → Add an item: opens at the name, no camera; Back leaves. Scan a barcode and Pick common items still work
 - [ ] Starting cash: open Home's money card, add ₱500: the drawer goes up by 500, Sales don't. Same number in Report and More. Close the day starts with 500 in the box. Next day it's asked again
 - [ ] Cash-out bigger than today's cash, no starting cash: the folded card says "Below ₱0? Add this morning's cash"

@@ -54,6 +54,15 @@ Every color comes from the theme (`useTheme().colors`); screens never write hex 
 | `disabled` | `#B9C0BC` | `#5A615D` | Disabled buttons |
 | `white` | `#FFFFFF` | `#FFFFFF` | Text / icons ON colored fills |
 
+### The store (first-time setup only)
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `storeGreen` | `#1B7F4B` | `#1B7F4B` | Awning, main button, scan block (white words: 5:1 in both modes) |
+| `storeCream` | `#FFFAF0` | `#CFC8B8` | The awning's light stripes |
+| `storeWall` | `#FBDC93` | `#4A3A1C` | Yellow wall and blocks |
+
+Plus `wood`, `woodLight`, `woodDark` for the shelves, and `glowTop` for the mint block. Blocks: radius 24, words left, a picture standing on a plank at the right.
+
 ### Gradients (hero only)
 - Green hero: `gradGreenFrom` → `gradGreenTo` (light `#23995A` → `#0F5C35`, dark `#2FA067` → `#145A37`), top-left to bottom-right.
 - Purple hero (utang): `#9356D6` → `#5B2696` (dark `#A86CE4` → `#5E2F94`).
@@ -144,7 +153,7 @@ Fonts are loaded in `src/app/_layout.tsx`. Pick a `fontFamily` from `fonts`, nev
 - **Monochrome marks (`Icon`, `src/icons/sarryMarks.ts`):** single color `{C}` passed by the screen, with zero thick outlines — pure linear controls (chevrons, `+`, `×`, `✓`, arrows, undo) use `2.2 px` rounded strokes, while filled object/badge marks use a flat `fill-opacity="0.24"` backing layer + 100% solid `{C}` primary glyphs so they stay crisp on light cards, dark cards, and colored buttons alike.
 - **Products:** the photo (square, `cover`), or the **category icon** on a soft tile (`src/categoryIcon.ts`, cartoon icons since 2026-10-27: Drinks = green bottle, Snacks = chip bag, Noodles = noodle bowl, Canned = red can, Rice = rice bowl, Condiments = sauce bottle, Coffee & milk = mug, Household = spray bottle, Personal care = soap + bubbles, Loose items = paper bag, none = the bayong). Never initials.
 - **Wallets (2026-11-06):** GCash, Maya, Globe, Smart and DITO each have their own cartoon (`wallet-gcash`, `wallet-maya`, `load-globe`, `load-smart`, `load-dito`: coin, wallet with a bill, globe, SIM card, tower) in a soft tinted circle via `WalletBadge` (blue = GCash, green = Maya, purple = Globe, yellow = Smart, red = DITO). Our own drawings, never the companies' logos. The cartoon palette has a blue token `B` (added for GCash). Wallet rows are `ListRow`s in a `Card` (`leading` = the badge): only the exceptions stand out (Low = orange amount, Not set = grey text); no per-wallet tinted cards, no gauge.
-- **Mascot:** Sarry the Tindera (`Mascot` component, `assets/mascot/`, poses hello · happy · thinking · sleeping · celebrate · head). On the first-time setup she asks each question in a bubble, with brand-free products (`assets/products/`) around her on page 1. Only at moments: empty lists (`EmptyState`), welcome, lock / PIN, fully paid, goal reached. Never on selling screens.
+- **Mascot:** Sarry the Tindera (`Mascot` component, `assets/mascot/`, poses hello · happy · thinking · sleeping · celebrate · head). On the first-time setup she stands behind her counter, with brand-free products (`assets/products/`) on the shelf. Only at moments: empty lists (`EmptyState`), welcome, lock / PIN, fully paid, goal reached. Never on selling screens.
 - **Logo:** `Logo` component = a hanging green price tag with a yellow ₱ + "Sarry" in a rounded bold font (pictures `assets/images/sarry-logo-light.png` / `-dark.png`, picked by mode; made with ChatGPT, files in `design/logo/`). The app **icon** is Sarry's face (`design/app-icon/`). Splash: the white logo on green.
 
 ## 7. Components

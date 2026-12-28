@@ -1,47 +1,49 @@
 import { Href, router } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeInDown, FadeInRight, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { BackHandler, Image, Keyboard, Pressable, ScrollView, StyleProp, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from "react-native";
+import Animated, { FadeInDown, FadeInLeft, FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import Button from "@/components/Button";
-import Gradient from "@/components/Gradient";
+import Awning from "@/components/Awning";
 import Icon from "@/components/Icon";
 import Input from "@/components/Input";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Logo from "@/components/Logo";
-import Mascot, { MascotPose } from "@/components/Mascot";
+import Mascot from "@/components/Mascot";
 import PressableScale from "@/components/PressableScale";
 import SarryIcon from "@/components/SarryIcon";
+import Sheet from "@/components/Sheet";
 import { getSetting, setSetting } from "@/db";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import { easeOut, MOVE_MS, popInAfter, stackIn } from "@/motion";
-import { useContentWidth } from "@/screenSize";
-import { cardShadow, fonts, radius } from "@/theme";
+import { fonts, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // FIRST-TIME SETUP: 3 short pages the first time Sarry opens (Home sends you
 // here), and again from Settings → Setup guide. One question per page:
-//   0 Welcome: big Sarry with products around her, the store's name
+//   0 Welcome: Sarry in her store with products around her, the store's name
 //   1 What do you need? (Simple mode or everything), and where the data lives
 //   2 Add your first item: scan, type it in, or pick from the common list
 // (2026-12-28, was 2 fuller pages: vault/02 Decisions/Onboarding - one question per page.)
+// The look: big words and big color blocks, with the store in them (an awning on
+// top, products on wooden shelves). Decision note: Onboarding look - color blocks in the store.
 // The language and the PIN are in Settings and in "Finish setting up Sarry".
 // Skip works on every page. Finishing (or skipping) saves "setup_done" = 1,
 // so it doesn't come back by itself.
 const PAGE_COUNT = 3;
 
-// The products that pop up around Sarry, one after another. Made-up packs, no
-// real brands. `top` = how far down her picture area (0 = top, 1 = bottom).
-const PRODUCTS = [
-  { picture: require("../../assets/products/chichirya.png"), side: "left", top: 0.1, tilt: "-10deg" },
-  { picture: require("../../assets/products/kape.png"), side: "right", top: 0.16, tilt: "9deg" },
-  { picture: require("../../assets/products/sardinas.png"), side: "left", top: 0.56, tilt: "7deg" },
-  { picture: require("../../assets/products/pancit.png"), side: "right", top: 0.6, tilt: "-8deg" },
-] as const;
+// The products in the pictures (made-up packs, no real brands).
+// `ratio` = width ÷ height of the picture.
+const PRODUCTS = {
+  chichirya: { picture: require("../../assets/products/chichirya.png"), ratio: 0.87 },
+  kape: { picture: require("../../assets/products/kape.png"), ratio: 0.73 },
+  sardinas: { picture: require("../../assets/products/sardinas.png"), ratio: 0.68 },
+  pancit: { picture: require("../../assets/products/pancit.png"), ratio: 1.3 },
+};
+
+const COUNTER = 26; // how tall the wooden counter in front of Sarry is
 
 export default function WelcomeScreen() {
   const { colors, font, simpleMode, setSimpleMode } = useTheme();
@@ -49,10 +51,12 @@ export default function WelcomeScreen() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
-  const width = useContentWidth();
+  const { width, height } = useWindowDimensions();
 
   const [page, setPage] = useState(0);
+  // Going back? Then the page slides in from the left instead of the right
+  const [goingBack, setGoingBack] = useState(false);
+  const [howOpen, setHowOpen] = useState(false); // the "How selling works" sheet
   const [storeName, setStoreName] = useState("");
   // Typing the name: Sarry gets small, so the box stays above the keyboard
   const [typing, setTyping] = useState(false);
@@ -79,18 +83,18 @@ export default function WelcomeScreen() {
       if (page === 0) {
         return false; // false = not handled here, so Android goes back
       }
-      setPage(page - 1);
+      goTo(page - 1);
       return true;
     });
     return () => subscription.remove();
   }, [page]);
 
-  // The progress bar slides to its new length (0 to 1)
-  const progress = useSharedValue(0);
-  useEffect(() => {
-    progress.value = withTiming((page + 1) / PAGE_COUNT, { duration: MOVE_MS, easing: easeOut });
-  }, [page]);
-  const progressStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
+  function goTo(next: number) {
+    Keyboard.dismiss();
+    setGoingBack(next < page);
+    setPage(next);
+  }
+  const slideIn = goingBack ? FadeInLeft.duration(MOVE_MS) : FadeInRight.duration(MOVE_MS);
 
   // Done (or Skip): save what was typed, remember that setup is done, then
   // go back to Home, or straight on to `next` (Add item, Essentials).
@@ -122,64 +126,74 @@ export default function WelcomeScreen() {
 
   // "What do you need?": Just selling = Simple mode on (hides reports,
   // puhunan, tubo), Everything = off. Changes at once, like in Settings.
-  const needs: { simple: boolean; icon: CartoonIconName; tint: string; title: string; text: string }[] = [
-    { simple: true, icon: "sell", tint: colors.greenBg, title: t("welcome.simpleTitle"), text: t("welcome.simpleText") },
-    { simple: false, icon: "report", tint: colors.yellowBg, title: t("welcome.fullTitle"), text: t("welcome.fullText") },
+  const needs = [
+    { simple: true, title: t("welcome.simpleTitle"), text: t("welcome.simpleText") },
+    { simple: false, title: t("welcome.fullTitle"), text: t("welcome.fullText") },
   ];
 
-  // The 3 ways to add the first item. The first one is the green one.
-  const ways: { icon: CartoonIconName; title: string; text: string; next: Href }[] = [
-    { icon: "scan", title: t("welcome.scanTitle"), text: t("welcome.scanText"), next: "/add" },
-    {
-      icon: "add-product",
-      title: t("welcome.typeTitle"),
-      text: t("welcome.typeText"),
-      next: { pathname: "/add", params: { typeIt: "1" } }, // straight to the name, no camera
-    },
-    { icon: "essentials", title: t("welcome.commonTitle"), text: t("welcome.commonText"), next: "/essentials" },
-  ];
+  // Two more ways to add the first item, under the big "Scan a barcode"
+  const typeIt: Href = { pathname: "/add", params: { typeIt: "1" } }; // straight to the name, no camera
 
-  // The 3 "how selling works" lines, under the ways
+  // The 3 "how selling works" lines, in their own sheet
   const tips: { icon: CartoonIconName; title: string; text: string }[] = [
     { icon: "scan", title: t("welcome.tipScanTitle"), text: t("welcome.tipScanText") },
     { icon: "sell", title: t("welcome.tipTapTitle"), text: t("welcome.tipTapText") },
     { icon: "utang", title: t("welcome.tipUtangTitle"), text: t("welcome.tipUtangText") },
   ];
 
-  // Sarry's picture area on page 0: 42% of the screen, less on a short phone
-  // (so the words under it still fit), and never huge
-  const share = height < 640 ? 0.32 : 0.42;
-  const sceneHeight = typing ? 120 : Math.min(370, Math.round(height * share));
+  // Sarry's store on page 0 gets the room the words and buttons leave (they grow
+  // with the text size), but never tiny or huge
+  const room = height - insets.top - insets.bottom - 200 - font(180);
+  const sceneHeight = typing ? 130 : Math.max(170, Math.min(410, Math.round(room)));
+  // "Welcome to Sarry!" stays on one line: its letters are about 9 sizes wide
+  const helloSize = Math.min(font(34), Math.floor((width - 40) / 9));
+  const titleHeight = Math.round(helloSize * 1.24) + 28;
+  const wall = sceneHeight - titleHeight - COUNTER; // from under the title to the counter
+  const shelfTop = titleHeight + Math.round(wall * 0.42);
+  // A short phone has no room for a shelf: only the 2 packs on the counter, bigger
+  const hasShelf = wall >= 130;
+  const packHeight = Math.round(wall * (hasShelf ? 0.38 : 0.9));
+  const narrow = width < 350; // smaller packs, so they don't touch the words
 
   return (
-    <LinearGradient colors={[colors.glowTop, colors.background]} locations={[0, 0.6]} style={styles.flex1}>
-      <KeyboardSafe style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }}>
-        {/* Page 0: the logo. After that: back, how far along, Skip */}
-        <View style={styles.topRow}>
+    <View style={styles.screen}>
+      <KeyboardSafe style={{ paddingBottom: insets.bottom + 12 }}>
+        {/* The store's awning, with the top buttons on it */}
+        <Awning statusBar={insets.top}>
           {page === 0 ? (
-            <Logo size={20} />
+            <View style={styles.pill}>
+              <Logo size={15} />
+            </View>
           ) : (
-            <>
-              <Pressable onPress={() => setPage(page - 1)} hitSlop={14} accessibilityRole="button" accessibilityLabel={t("welcome.back")}>
-                <Icon name="arrow-back" size={font(24)} color={colors.green} />
-              </Pressable>
-              <View
-                style={styles.track}
-                accessible
-                accessibilityLabel={t("welcome.progress", { n: page + 1, total: PAGE_COUNT })}
-              >
-                <Animated.View style={[styles.trackFill, progressStyle]} />
-              </View>
-            </>
+            <Pressable
+              style={[styles.pill, styles.round]}
+              onPress={() => goTo(page - 1)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("welcome.back")}
+            >
+              <Icon name="arrow-back" size={24} color={colors.green} />
+            </Pressable>
           )}
-          <Pressable onPress={() => finish()} hitSlop={14} accessibilityRole="button">
+          {/* How far along: one short bar per page, filled up to this one */}
+          <View
+            style={[styles.pill, styles.steps]}
+            accessible
+            accessibilityLabel={t("welcome.progress", { n: page + 1, total: PAGE_COUNT })}
+          >
+            {[0, 1, 2].map((step) => (
+              <View key={step} style={[styles.step, step <= page ? styles.stepOn : null]} />
+            ))}
+          </View>
+          <Pressable style={styles.pill} onPress={() => finish()} hitSlop={8} accessibilityRole="button">
             <Text style={styles.skip}>{t("welcome.skip")}</Text>
           </Pressable>
-        </View>
+        </Awning>
 
         {/* key={page}: a new page starts at its top */}
         <ScrollView
           key={page}
+          style={styles.flex1}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -187,130 +201,146 @@ export default function WelcomeScreen() {
           {page === 0 ? (
             <View>
               <View style={[styles.scene, { height: sceneHeight }]}>
-                {/* The soft hill she stands on: a very big circle, mostly below the picture */}
-                <View
-                  style={[
-                    styles.hill,
-                    { width: width * 2, height: width * 2, borderRadius: width, left: -width / 2, top: sceneHeight - 44 },
-                  ]}
-                />
-                {!typing
-                  ? PRODUCTS.map((product, index) => (
-                      <Animated.View
-                        key={index}
-                        entering={popInAfter(180 + index * 90)}
-                        style={[styles.product, { top: sceneHeight * product.top }, product.side === "left" ? styles.onLeft : styles.onRight]}
-                      >
-                        <Image
-                          source={product.picture}
-                          style={[styles.productPicture, { transform: [{ rotate: product.tilt }] }]}
-                          resizeMode="contain"
-                          fadeDuration={0}
-                          accessible={false}
-                        />
-                      </Animated.View>
-                    ))
-                  : null}
-                {/* She rises in once, then stays still (no looping on her) */}
-                <Animated.View entering={FadeInDown.duration(MOVE_MS).easing(easeOut)}>
-                  <Mascot pose="hello" size={sceneHeight - 6} talk={!typing} />
+                <Text style={[styles.hello, { fontSize: helloSize, lineHeight: Math.round(helloSize * 1.24) }]} numberOfLines={1} adjustsFontSizeToFit>
+                  {t("welcome.helloTitle")}
+                </Text>
+                {!typing && hasShelf ? (
+                  <>
+                    <View style={[styles.shelf, { top: shelfTop }]} />
+                    <Animated.View entering={popInAfter(180)} style={[styles.left, { top: shelfTop - packHeight }]}>
+                      <Pack name="chichirya" height={packHeight} />
+                    </Animated.View>
+                    <Animated.View entering={popInAfter(270)} style={[styles.right, { top: shelfTop - packHeight }]}>
+                      <Pack name="kape" height={packHeight} />
+                    </Animated.View>
+                  </>
+                ) : null}
+                {/* She rises in once behind the counter, then stays still (no looping on her) */}
+                <Animated.View
+                  entering={FadeInDown.duration(MOVE_MS).easing(easeOut)}
+                  style={[styles.keeper, { top: titleHeight }]}
+                >
+                  <Mascot pose="hello" size={Math.round(wall * 1.36)} talk={!typing} />
                 </Animated.View>
+                <View style={styles.counter} />
+                {!typing ? (
+                  <>
+                    <Animated.View entering={popInAfter(360)} style={[styles.left, styles.onCounter]}>
+                      <Pack name="sardinas" height={Math.round(packHeight * 0.95)} />
+                    </Animated.View>
+                    <Animated.View entering={popInAfter(450)} style={[styles.right, styles.onCounter]}>
+                      <Pack name="pancit" height={Math.round(packHeight * 0.72)} />
+                    </Animated.View>
+                  </>
+                ) : null}
               </View>
-              <Text style={[styles.title, styles.centered]}>{t("welcome.helloTitle")}</Text>
-              <Text style={[styles.text, styles.centered]}>{t("welcome.helloText")}</Text>
-              <Input
-                placeholder={t("settings.storeNamePlaceholder")}
-                accessibilityLabel={t("settings.storeName")}
-                value={storeName}
-                onChangeText={setStoreName}
-                returnKeyType="done"
-              />
-              {/* One plain line: Sarry is a list, not a BIR receipt machine */}
-              <Text style={[styles.note, styles.centered]}>{t("disclaimer.firstRun")}</Text>
+              <View style={[styles.page, styles.underStore]}>
+                <Text style={styles.question}>{t("welcome.helloText")}</Text>
+                <Input
+                  placeholder={t("settings.storeNamePlaceholder")}
+                  placeholderTextColor={colors.textSoft} // darker than usual: easy to read
+                  accessibilityLabel={t("settings.storeName")}
+                  value={storeName}
+                  onChangeText={setStoreName}
+                  returnKeyType="done"
+                />
+                {/* One plain line: Sarry is a list, not a BIR receipt machine */}
+                <Text style={styles.note}>{t("disclaimer.firstRun")}</Text>
+              </View>
             </View>
           ) : null}
 
           {page === 1 ? (
-            <Animated.View entering={FadeInRight.duration(MOVE_MS)}>
-              <SarrySays pose="thinking" title={t("welcome.needsTitle")} text={t("welcome.needsNote")} />
+            <Animated.View entering={slideIn} style={[styles.page, styles.underAwning]}>
+              <Text style={styles.title}>{t("welcome.needsTitle")}</Text>
+              <Text style={styles.text}>{t("welcome.needsNote")}</Text>
               {needs.map((choice, index) => {
                 const chosen = simpleMode === choice.simple;
                 return (
                   <Animated.View key={choice.title} entering={stackIn(index + 1)}>
                     <PressableScale
-                      style={[styles.card, chosen ? styles.cardOn : null]}
+                      style={[styles.block, choice.simple ? styles.mint : styles.yellow]}
                       onPress={() => setSimpleMode(choice.simple)}
                       accessibilityRole="radio"
                       selected={chosen}
                     >
-                      <View style={[styles.bigIcon, { backgroundColor: choice.tint }]}>
-                        <SarryIcon name={choice.icon} size={font(42)} />
+                      <View style={styles.plank} />
+                      {choice.simple ? (
+                        <>
+                          <Pack name="chichirya" height={narrow ? 82 : 104} style={styles.packBehind} />
+                          <Pack name="sardinas" height={narrow ? 78 : 98} style={styles.packFront} />
+                        </>
+                      ) : (
+                        <View style={styles.peek}>
+                          <Mascot pose="counting" size={210} />
+                        </View>
+                      )}
+                      <View style={styles.blockWords}>
+                        <Text style={styles.blockTitle}>{choice.title}</Text>
+                        <Text style={styles.blockText}>{choice.text}</Text>
+                        <View style={styles.flex1} />
+                        <View style={[styles.tick, chosen ? styles.tickOn : null]}>
+                          {chosen ? <Icon name="check" size={18} color={colors.white} /> : null}
+                        </View>
                       </View>
-                      <View style={styles.flex1}>
-                        <Text style={styles.cardTitle}>{choice.title}</Text>
-                        <Text style={styles.cardText}>{choice.text}</Text>
-                      </View>
-                      <Icon
-                        name={chosen ? "check-circle" : "radio-button-unchecked"}
-                        size={font(24)}
-                        color={chosen ? colors.green : colors.textMuted}
-                      />
+                      {/* The green ring, drawn on top so the shelf still reaches the edges */}
+                      {chosen ? <View style={styles.ring} pointerEvents="none" /> : null}
                     </PressableScale>
                   </Animated.View>
                 );
               })}
               {/* Plain about the data: where it lives, and what that means */}
-              <View style={styles.dataBox}>
-                <SarryIcon name="backup" size={font(28)} />
+              <View style={styles.data}>
+                <SarryIcon name="backup" size={font(30)} />
                 <Text style={[styles.dataText, styles.flex1]}>{t("welcome.dataText")}</Text>
               </View>
             </Animated.View>
           ) : null}
 
           {page === 2 ? (
-            <Animated.View entering={FadeInRight.duration(MOVE_MS)}>
-              <SarrySays pose="pointing" title={t("welcome.addTitle")} text={t("welcome.addText")} />
-              {ways.map((way, index) => {
-                const first = index === 0; // the green one
-                const inside = (
-                  <>
-                    <View style={[styles.wayIcon, first ? styles.wayIconFirst : null]}>
-                      <SarryIcon name={way.icon} size={font(30)} />
-                    </View>
-                    <View style={styles.flex1}>
-                      <Text style={[styles.cardTitle, first ? styles.onGreen : null]}>{way.title}</Text>
-                      <Text style={[styles.cardText, first ? styles.onGreen : null]}>{way.text}</Text>
-                    </View>
-                    <Icon name="chevron-right" size={font(24)} color={first ? colors.white : colors.green} />
-                  </>
-                );
-                return (
-                  <Animated.View key={way.title} entering={stackIn(index + 1)}>
-                    <PressableScale style={styles.way} onPress={() => finish(way.next)}>
-                      {first ? (
-                        <Gradient tone="green" style={styles.wayInside}>
-                          {inside}
-                        </Gradient>
-                      ) : (
-                        <View style={[styles.wayInside, styles.wayPlain]}>{inside}</View>
-                      )}
-                    </PressableScale>
-                  </Animated.View>
-                );
-              })}
-
-              <Text style={styles.sectionTitle}>{t("welcome.howTitle")}</Text>
-              <View style={styles.tips}>
-                {tips.map((tip, index) => (
-                  <View key={tip.title} style={[styles.tip, index > 0 ? styles.tipLine : null]}>
-                    <SarryIcon name={tip.icon} size={font(26)} />
-                    <View style={styles.flex1}>
-                      <Text style={styles.tipTitle}>{tip.title}</Text>
-                      <Text style={styles.cardText}>{tip.text}</Text>
+            <Animated.View entering={slideIn} style={[styles.page, styles.underAwning]}>
+              <Text style={styles.title}>{t("welcome.addTitle")}</Text>
+              <Text style={styles.text}>{t("welcome.addText")}</Text>
+              {/* The main way: the big green one, with Sarry and her scanner */}
+              <Animated.View entering={stackIn(1)}>
+                <PressableScale style={[styles.block, styles.scanBlock]} onPress={() => finish("/add")}>
+                  <View style={styles.plank} />
+                  <View style={styles.peek}>
+                    <Mascot pose="scanning" size={250} />
+                  </View>
+                  <View style={styles.blockWords}>
+                    <Text style={[styles.scanTitle, styles.onGreen]}>{t("welcome.scanTitle")}</Text>
+                    <Text style={[styles.blockText, styles.onGreen]}>{t("welcome.scanText")}</Text>
+                    <View style={styles.flex1} />
+                    <View style={styles.goDisc}>
+                      <Icon name="chevron-right" size={28} color={colors.storeGreen} />
                     </View>
                   </View>
-                ))}
-              </View>
+                </PressableScale>
+              </Animated.View>
+              <Animated.View entering={stackIn(2)}>
+                <PressableScale style={[styles.block, styles.row, styles.yellow]} onPress={() => finish(typeIt)}>
+                  <View style={styles.thinPlank} />
+                  <Pack name="pancit" height={66} style={styles.packRow} />
+                  <Text style={styles.rowTitle}>{t("welcome.typeTitle")}</Text>
+                  <Text style={styles.blockText}>{t("welcome.typeText")}</Text>
+                </PressableScale>
+              </Animated.View>
+              <Animated.View entering={stackIn(3)}>
+                <PressableScale style={[styles.block, styles.row, styles.mint]} onPress={() => finish("/essentials")}>
+                  <View style={styles.thinPlank} />
+                  <Pack name="kape" height={70} style={styles.packRowBehind} />
+                  <Pack name="chichirya" height={70} style={styles.packRow} />
+                  <Text style={styles.rowTitle}>{t("welcome.commonTitle")}</Text>
+                  <Text style={styles.blockText}>{t("welcome.commonText")}</Text>
+                </PressableScale>
+              </Animated.View>
+              {/* The 3 selling tips are one tap away, so this page has one job */}
+              <PressableScale style={styles.how} onPress={() => setHowOpen(true)}>
+                <SarryIcon name="sell" size={font(24)} />
+                <Text style={[styles.howText, styles.flex1]}>{t("welcome.howTitle")}</Text>
+                <Icon name="chevron-right" size={font(24)} color={colors.textSoft} />
+              </PressableScale>
             </Animated.View>
           ) : null}
         </ScrollView>
@@ -318,15 +348,9 @@ export default function WelcomeScreen() {
         {/* The buttons stay at the bottom, always in view */}
         <View style={styles.footer}>
           {page < PAGE_COUNT - 1 ? (
-            <Button
-              title={page === 0 ? t("welcome.getStarted") : t("welcome.next")}
-              color="green"
-              size="big"
-              onPress={() => {
-                Keyboard.dismiss();
-                setPage(page + 1);
-              }}
-            />
+            <PressableScale style={styles.mainButton} soft onPress={() => goTo(page + 1)}>
+              <Text style={styles.mainButtonText}>{page === 0 ? t("welcome.getStarted") : t("welcome.next")}</Text>
+            </PressableScale>
           ) : (
             <TextLink title={t("welcome.later")} onPress={() => finish()} />
           )}
@@ -334,21 +358,34 @@ export default function WelcomeScreen() {
           {page === 0 && !typing ? <TextLink title={t("welcome.haveBackup")} onPress={() => router.push("/backup")} /> : null}
         </View>
       </KeyboardSafe>
-    </LinearGradient>
+
+      <Sheet visible={howOpen} title={t("welcome.howTitle")} onClose={() => setHowOpen(false)} scroll>
+        {tips.map((tip, index) => (
+          <View key={tip.title} style={[styles.tip, index > 0 ? styles.tipLine : null]}>
+            <SarryIcon name={tip.icon} size={font(32)} />
+            <View style={styles.flex1}>
+              <Text style={styles.tipTitle}>{tip.title}</Text>
+              <Text style={styles.tipText}>{tip.text}</Text>
+            </View>
+          </View>
+        ))}
+      </Sheet>
+    </View>
   );
 }
 
-// Sarry on the left, asking the page's question in a bubble
-function SarrySays(props: { pose: MascotPose; title: string; text: string }) {
-  const styles = useStyles(makeStyles);
+// One product picture, as tall as you ask. Only decoration, so screen readers skip it.
+function Pack(props: { name: keyof typeof PRODUCTS; height: number; style?: StyleProp<ViewStyle> }) {
+  const product = PRODUCTS[props.name];
   return (
-    <View style={styles.says}>
-      <Mascot pose={props.pose} size={136} style={styles.saysSarry} />
-      <Animated.View entering={popInAfter(100)} style={styles.bubble}>
-        <View style={styles.bubbleTail} />
-        <Text style={styles.bubbleTitle}>{props.title}</Text>
-        <Text style={styles.cardText}>{props.text}</Text>
-      </Animated.View>
+    <View style={props.style} pointerEvents="none">
+      <Image
+        source={product.picture}
+        style={{ height: props.height, width: props.height * product.ratio }}
+        resizeMode="contain"
+        fadeDuration={0}
+        accessible={false}
+      />
     </View>
   );
 }
@@ -365,253 +402,146 @@ function TextLink(props: { title: string; onPress: () => void }) {
 
 function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
-    flex1: {
-      flex: 1,
-    },
-    topRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 14,
-      minHeight: 44,
-      paddingHorizontal: 20,
-    },
-    track: {
-      flex: 1,
-      height: 10,
-      borderRadius: 5,
+    flex1: { flex: 1 },
+    screen: { flex: 1, backgroundColor: colors.background },
+    // ── On the awning: little signs, so the words are readable on the stripes ──
+    pill: {
+      minHeight: 40,
+      paddingHorizontal: 14,
+      borderRadius: 20,
       backgroundColor: colors.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    round: { width: 40, paddingHorizontal: 0 },
+    steps: { flexDirection: "row", gap: 5, flexShrink: 1 },
+    step: { width: 20, height: 6, borderRadius: 3, flexShrink: 1, backgroundColor: colors.border },
+    stepOn: { backgroundColor: colors.green },
+    skip: { fontSize: font(15), fontFamily: fonts.label, color: colors.text },
+    content: { flexGrow: 1, paddingBottom: 12 },
+    page: { paddingHorizontal: 20 },
+    underStore: { paddingTop: 16 },
+    underAwning: { paddingTop: 30 }, // clear of its round edge
+    // ── Page 0: Sarry in her store ──
+    scene: { backgroundColor: colors.storeWall, overflow: "hidden" },
+    hello: {
+      fontFamily: fonts.title, // its size is worked out in the screen, to fit one line
+      color: colors.text,
+      marginTop: 24, // clear of the awning's round edge
+      marginHorizontal: 20,
+    },
+    shelf: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      height: 9,
+      backgroundColor: colors.woodLight,
+      borderBottomWidth: 3,
+      borderBottomColor: colors.woodDark,
+    },
+    left: { position: "absolute", left: -10 }, // a little past the screen's edge
+    right: { position: "absolute", right: -10 },
+    keeper: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+    counter: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: COUNTER,
+      backgroundColor: colors.wood,
+      borderTopWidth: 7,
+      borderTopColor: colors.woodLight,
+    },
+    onCounter: { bottom: 12, marginHorizontal: 18 },
+    question: { fontSize: font(20), lineHeight: font(26), fontFamily: fonts.title, color: colors.text, marginBottom: 10 },
+    note: { fontSize: font(14), lineHeight: font(20), fontFamily: fonts.body, color: colors.textSoft, marginTop: 10 },
+    // ── Pages 1 and 2 ──
+    title: { fontSize: font(30), lineHeight: font(37), fontFamily: fonts.title, color: colors.text },
+    text: { fontSize: font(15), lineHeight: font(21), fontFamily: fonts.body, color: colors.textSoft, marginTop: 2, marginBottom: 14 },
+    // A big color block: words on the left, a picture standing on a plank at the right
+    block: {
+      minHeight: 164,
+      marginBottom: 12,
+      borderRadius: 24,
       overflow: "hidden",
     },
-    trackFill: {
-      height: 10,
-      borderRadius: 5,
-      backgroundColor: colors.green,
-    },
-    skip: {
-      fontSize: font(15),
-      fontFamily: fonts.label,
-      color: colors.textSoft,
-    },
-    content: {
-      flexGrow: 1,
-      paddingHorizontal: 20,
-      paddingBottom: 12,
-    },
-    // ── Page 0 ──
-    scene: {
-      marginHorizontal: -20, // the hill goes to the screen's edges
-      alignItems: "center",
-      justifyContent: "flex-end",
-    },
-    hill: {
-      position: "absolute",
-      backgroundColor: colors.background,
-    },
-    product: {
-      position: "absolute",
-    },
-    onLeft: {
-      left: 24,
-    },
-    onRight: {
-      right: 24,
-    },
-    productPicture: {
-      width: 64,
-      height: 70,
-    },
-    title: {
-      fontSize: font(26),
-      fontFamily: fonts.title,
-      color: colors.text,
-      marginTop: 14,
-    },
-    text: {
-      fontSize: font(15),
-      lineHeight: font(22),
-      fontFamily: fonts.body,
-      color: colors.textSoft,
-      marginTop: 2,
-      marginBottom: 14,
-    },
-    centered: {
-      textAlign: "center",
-    },
-    note: {
-      fontSize: font(13),
-      lineHeight: font(18),
-      fontFamily: fonts.body,
-      color: colors.textSoft,
-      marginTop: 10,
-    },
-    // ── Sarry's bubble ──
-    says: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginTop: 6,
-      marginBottom: 14,
-    },
-    saysSarry: {
-      marginLeft: -14, // her picture has empty space on both sides
-    },
-    bubble: {
-      flex: 1,
-      paddingVertical: 14,
-      paddingHorizontal: 16,
-      borderRadius: radius.large,
-      backgroundColor: colors.card,
-      ...cardShadow,
-    },
-    // A small turned square, half behind the bubble, pointing at her
-    bubbleTail: {
-      position: "absolute",
-      left: -6,
-      top: "50%",
-      width: 14,
-      height: 14,
-      marginTop: -7,
-      borderRadius: 3,
-      backgroundColor: colors.card,
-      transform: [{ rotate: "45deg" }],
-    },
-    bubbleTitle: {
-      fontSize: font(20),
-      lineHeight: font(26),
-      fontFamily: fonts.title,
-      color: colors.text,
-    },
-    // ── Page 1: the two answers ──
-    card: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 14,
-      padding: 10,
-      paddingRight: 14,
-      marginBottom: 10,
-      borderRadius: radius.large,
+    ring: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 24, borderWidth: 3, borderColor: colors.green },
+    tick: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
       borderWidth: 2,
-      borderColor: colors.card,
-      backgroundColor: colors.card,
-      ...cardShadow,
-    },
-    cardOn: {
-      borderColor: colors.green,
-    },
-    bigIcon: {
-      width: font(80),
-      height: font(80),
-      borderRadius: radius.medium,
+      borderColor: colors.textSoft,
       alignItems: "center",
       justifyContent: "center",
-    },
-    cardTitle: {
-      fontSize: font(17),
-      fontFamily: fonts.label,
-      color: colors.text,
-    },
-    cardText: {
-      fontSize: font(13),
-      lineHeight: font(18),
-      fontFamily: fonts.body,
-      color: colors.textSoft,
-      marginTop: 2,
-    },
-    dataBox: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      padding: 14,
       marginTop: 6,
-      borderRadius: radius.medium,
-      backgroundColor: colors.blueBg,
     },
-    dataText: {
-      fontSize: font(13),
-      lineHeight: font(19),
-      fontFamily: fonts.body,
-      color: colors.text,
+    tickOn: { backgroundColor: colors.storeGreen, borderColor: colors.storeGreen },
+    mint: { backgroundColor: colors.glowTop },
+    yellow: { backgroundColor: colors.storeWall },
+    blockWords: { flex: 1, width: "57%", paddingLeft: 18, paddingTop: 15, paddingBottom: 24 },
+    blockTitle: { fontSize: font(21), lineHeight: font(27), fontFamily: fonts.title, color: colors.text },
+    blockText: { fontSize: font(14), lineHeight: font(20), fontFamily: fonts.body, color: colors.text, marginTop: 2 },
+    plank: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: 14,
+      backgroundColor: colors.wood,
+      borderTopWidth: 5,
+      borderTopColor: colors.woodLight,
     },
-    // ── Page 2: the ways to add, and the tips ──
-    way: {
-      marginBottom: 8,
-      borderRadius: radius.large,
-      backgroundColor: colors.card,
-      ...cardShadow,
-    },
-    wayInside: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      minHeight: 64,
-      paddingVertical: 8,
-      paddingLeft: 10,
-      paddingRight: 12,
-      borderRadius: radius.large,
-    },
-    wayPlain: {
-      backgroundColor: colors.card,
-    },
-    wayIcon: {
-      width: font(48),
-      height: font(48),
-      borderRadius: radius.medium,
-      backgroundColor: colors.greenBg,
+    packBehind: { position: "absolute", right: 46, bottom: 11 },
+    packFront: { position: "absolute", right: -8, bottom: 9 },
+    // Sarry behind the plank: her legs are below it, cut off by this box
+    peek: { position: "absolute", right: -42, top: 8, bottom: 14, overflow: "hidden" },
+    scanBlock: { minHeight: 190, backgroundColor: colors.storeGreen },
+    scanTitle: { fontSize: font(25), lineHeight: font(31), fontFamily: fonts.title },
+    onGreen: { color: colors.white },
+    goDisc: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.white,
       alignItems: "center",
       justifyContent: "center",
+      marginTop: 8,
     },
-    wayIconFirst: {
-      backgroundColor: colors.white, // a cartoon icon on a filled button sits on white
-    },
-    onGreen: {
-      color: colors.white,
-    },
-    sectionTitle: {
-      fontSize: font(15),
-      fontFamily: fonts.label,
-      color: colors.text,
-      marginTop: 10,
-      marginBottom: 8,
-    },
-    tips: {
-      paddingHorizontal: 14,
-      paddingVertical: 2,
-      borderRadius: radius.large,
-      backgroundColor: colors.card,
-      ...cardShadow,
-    },
-    tip: {
+    row: { minHeight: 92, justifyContent: "center", paddingLeft: 18, paddingRight: 124, paddingTop: 6, paddingBottom: 14 },
+    rowTitle: { fontSize: font(18), lineHeight: font(23), fontFamily: fonts.label, color: colors.text },
+    thinPlank: { position: "absolute", left: 0, right: 0, bottom: 0, height: 8, backgroundColor: colors.woodLight },
+    packRow: { position: "absolute", right: -6, bottom: 6 },
+    packRowBehind: { position: "absolute", right: 56, bottom: 6 },
+    data: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4 },
+    dataText: { fontSize: font(14), lineHeight: font(20), fontFamily: fonts.body, color: colors.textSoft },
+    how: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
-      paddingVertical: 8,
-    },
-    tipLine: {
-      borderTopWidth: 1,
-      borderTopColor: colors.dividerLight,
-    },
-    tipTitle: {
-      fontSize: font(15),
-      fontFamily: fonts.label,
-      color: colors.text,
-    },
-    // ── The bottom ──
-    footer: {
-      paddingHorizontal: 20,
-      paddingTop: 6,
-    },
-    link: {
       minHeight: 48,
+      paddingHorizontal: 14,
+      borderRadius: radius.large,
+      backgroundColor: colors.greyBg,
+    },
+    howText: { fontSize: font(15), fontFamily: fonts.label, color: colors.text },
+    tip: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12 },
+    tipLine: { borderTopWidth: 1, borderTopColor: colors.divider },
+    tipTitle: { fontSize: font(16), fontFamily: fonts.label, color: colors.text },
+    tipText: { fontSize: font(14), lineHeight: font(20), fontFamily: fonts.body, color: colors.textSoft, marginTop: 2 },
+    // ── The bottom ──
+    footer: { paddingHorizontal: 20, paddingTop: 6 },
+    // One plain green (not the gradient): white words are easy to read on all of it
+    mainButton: {
+      minHeight: 54,
+      borderRadius: 16,
+      backgroundColor: colors.storeGreen,
       alignItems: "center",
       justifyContent: "center",
     },
-    linkText: {
-      fontSize: font(15),
-      fontFamily: fonts.label,
-      color: colors.textSoft,
-    },
-    pressed: {
-      opacity: 0.6,
-    },
+    mainButtonText: { fontSize: font(17), fontFamily: fonts.label, color: colors.white },
+    link: { minHeight: 48, alignItems: "center", justifyContent: "center" },
+    linkText: { fontSize: font(15), fontFamily: fonts.label, color: colors.textSoft },
+    pressed: { opacity: 0.6 },
   });
 }
