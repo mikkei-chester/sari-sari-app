@@ -7,7 +7,7 @@ import Animated from "react-native-reanimated";
 
 import Icon from "@/components/Icon";
 import QuickModal from "@/components/QuickModal";
-import { dayTitle, daysAgo, localDateText } from "@/dates";
+import { clockTime, dayTitle, daysAgo, localDateText } from "@/dates";
 import {
   DayDrawerBreakdown,
   DaySukliSummary,
@@ -16,7 +16,6 @@ import {
   getDayDrawerBreakdown,
   getDaySukliSummary,
 } from "@/db";
-import { clockTime } from "@/utang";
 import { listFade, stackIn } from "@/motion";
 import { useRemembered } from "@/peek";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";

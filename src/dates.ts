@@ -40,3 +40,18 @@ export function dayTitle(at: string): string {
   const day = parseInt(at.slice(8, 10), 10);
   return `${MONTHS[month - 1]} ${day}, ${at.slice(0, 4)}`;
 }
+
+// "2026-10-18 14:05:00" → "2:05 PM" (12-hour, like people say it; "00:26" → "12:26 AM")
+export function clockTime(at: string): string {
+  const hour24 = parseInt(at.slice(11, 13), 10);
+  const minutes = at.slice(14, 16);
+  const ampm = hour24 >= 12 ? "PM" : "AM";
+  // 0 → 12, 13 → 1, 12 stays 12
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12}:${minutes} ${ampm}`;
+}
+
+// "2026-10-18 14:05:00" → "Oct 18, 2026 · 2:05 PM" (popups, sheets, shared records)
+export function dayAndTime(at: string): string {
+  return `${dayTitle(at)} · ${clockTime(at)}`;
+}

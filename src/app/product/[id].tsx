@@ -61,7 +61,7 @@ import { waitForSaves } from "@/pendingSave";
 import { expiryStatus, NextExpiry, nextToExpire } from "@/expiry";
 import { promiseDateLabel } from "@/promise";
 import { peekProduct, rememberProduct } from "@/peek";
-import { dayTitle } from "@/dates";
+import { dayAndTime, dayTitle } from "@/dates";
 
 // This file is the route "/product/[id]".
 // The [id] in the file name is a placeholder: "/product/3" opens this screen with id = "3".
@@ -532,8 +532,7 @@ export default function ProductDetailScreen() {
     } else if (diff > 0) {
       diffText = t("product.extra", { count: diff });
     }
-    // .slice(0, 16) keeps "2026-10-18 14:05" (drops the seconds)
-    lastCountText = `${lastCount.countedAt.slice(0, 16)} · ${diffText}`;
+    lastCountText = `${dayAndTime(lastCount.countedAt)} · ${diffText}`;
   }
 
   // The pill under the price: "24 in stock"

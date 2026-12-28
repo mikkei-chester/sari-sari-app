@@ -46,6 +46,7 @@ import {
   ServiceWallet,
 } from "@/services";
 import { findSameReference, NO_DETAILS, ServiceDetails } from "@/serviceDetails";
+import { dayAndTime } from "@/dates";
 import { fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -663,7 +664,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
               {t("services.refUsed", {
                 kind: sameReference.kind === "cashin" ? t("services.cashin") : t("services.cashout"),
                 amount: formatPeso(sameReference.amount),
-                at: sameReference.at.slice(0, 16),
+                at: dayAndTime(sameReference.at),
               })}
             </Text>
           ) : null}

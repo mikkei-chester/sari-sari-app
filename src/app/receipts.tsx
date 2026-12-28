@@ -32,7 +32,7 @@ import {
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
-import { dayTitle } from "@/dates";
+import { clockTime, dayAndTime, dayTitle } from "@/dates";
 import { listFade, stackIn } from "@/motion";
 import { useRemembered } from "@/peek";
 
@@ -137,7 +137,7 @@ export default function ReceiptsScreen() {
     // The same words as the sale sheet's Share (src/saleRecord.ts): a sales
     // record with the "not an official receipt" line at the end
     shareSale({
-      time: open.at.slice(0, 16),
+      time: dayAndTime(open.at),
       lines: lines.map((line) => ({ count: line.quantity, name: line.name, price: line.priceEach })),
       total: open.total,
       paidBy: open.customerName !== null ? t("receipts.utangOf", { name: open.customerName }) : methodLabel(open.method),
@@ -244,7 +244,7 @@ export default function ReceiptsScreen() {
                 </View>
                 <View style={styles.flex1}>
                   <Text style={[styles.title, item.voidedAt !== null ? styles.crossed : null]} numberOfLines={1}>
-                    {receiptNumber(item.id)} · {item.at.slice(11, 16)}
+                    {receiptNumber(item.id)} · {clockTime(item.at)}
                   </Text>
                   <Text style={styles.sub} numberOfLines={1}>
                     {t("receipts.pieces", { count: item.pieces })}
@@ -275,7 +275,7 @@ export default function ReceiptsScreen() {
       >
         {open !== null ? (
           <View>
-            <Text style={styles.sheetTime}>{open.at.slice(0, 16)}</Text>
+            <Text style={styles.sheetTime}>{dayAndTime(open.at)}</Text>
             {lines.map((line, index) => (
               <View key={index} style={styles.line}>
                 <Text style={[styles.lineName, styles.flex1]} numberOfLines={2}>
@@ -305,7 +305,7 @@ export default function ReceiptsScreen() {
             {open.voidedAt !== null ? (
               // Read-only: it didn't happen, so nothing to change or share
               <Text style={styles.notOfficial}>
-                {t("receipts.voidedNote", { time: open.voidedAt.slice(0, 16) })}
+                {t("receipts.voidedNote", { time: dayAndTime(open.voidedAt) })}
               </Text>
             ) : (
               <View>

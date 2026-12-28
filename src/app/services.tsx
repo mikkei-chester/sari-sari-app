@@ -40,6 +40,7 @@ import {
   walletsInOrder,
 } from "@/services";
 import { matchesSearch } from "@/serviceDetails";
+import { dayAndTime } from "@/dates";
 import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -240,7 +241,7 @@ export default function ServicesScreen() {
 
   // The lines under a row: date and earnings, then who it was, then the note
   function rowText(row: ServiceRow): string {
-    const lines = [`${row.at.slice(0, 16)} · ${t("services.youEarn", { amount: formatPeso(row.fee) })}`];
+    const lines = [`${dayAndTime(row.at)} · ${t("services.youEarn", { amount: formatPeso(row.fee) })}`];
     const who: string[] = [];
     if (row.customerName !== null) {
       who.push(row.customerName);
@@ -278,7 +279,7 @@ export default function ServicesScreen() {
   function confirmDelete(row: ServiceRow) {
     sarryAlert(
       t("services.deleteTitle"),
-      t("services.deleteMessage", { what: `${kindText(row)} ${formatPeso(row.amount)}`, at: row.at.slice(0, 16) }),
+      t("services.deleteMessage", { what: `${kindText(row)} ${formatPeso(row.amount)}`, at: dayAndTime(row.at) }),
       [
         { text: t("common.cancel"), style: "cancel" },
         {

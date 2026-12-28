@@ -9,12 +9,11 @@ import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
 import Sheet from "@/components/Sheet";
 import { getUnseenPayments, PAYMENT_METHODS, receiptNumber, setPaymentSeen, UnseenPayment } from "@/db";
-import { dayTitle } from "@/dates";
+import { clockTime, dayTitle } from "@/dates";
 import { sarryError } from "@/dialog";
 import { useRemembered } from "@/peek";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { clockTime } from "@/utang";
 
 // Home: GCash / Maya sales where the owner tapped "Not yet" on the receipt
 // (or nothing). One quiet row, "2 payments to check ›"; it opens the list.

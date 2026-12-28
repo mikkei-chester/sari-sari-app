@@ -48,9 +48,10 @@ import ProductPicker, { PickedItem } from "@/components/ProductPicker";
 import Sheet from "@/components/Sheet";
 import AmountChips from "@/components/AmountChips";
 import { photoUri } from "@/photos";
+import { clockTime, dayAndTime } from "@/dates";
 import { cardShadow, fonts, formatPeso, minTap, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-import { clockTime, daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, payerBadge, smsLink } from "@/utang";
+import { daysOld, findUnpaidEntries, isOverLimit, OLD_UTANG_DAYS, payerBadge, smsLink } from "@/utang";
 import { sarryAlert } from "@/dialog";
 import { askPrice, hasNoPrice } from "@/askPrice";
 import { withAmount } from "@/qrph";
@@ -616,7 +617,7 @@ export default function CustomerScreen() {
 
   // Tap a history row → ask first, then delete it
   function confirmDelete(item: HistoryItem) {
-    const details = { amount: formatPeso(item.amount), date: item.at.slice(0, 16) };
+    const details = { amount: formatPeso(item.amount), date: dayAndTime(item.at) };
     // Utang from a sale: the sale has to go too, or the report counts it as cash
     let message = t("customer.deleteMessage", details);
     if (item.fromSale && item.receiptId !== null) {
@@ -996,7 +997,7 @@ export default function CustomerScreen() {
                 style={({ pressed }) => [styles.timelineRow, pressed ? styles.pressed : null]}
                 onPress={() => (isPayment ? setBayadInfo(bayadInfoFor(item)) : askPin(() => confirmDelete(item)))}
                 accessibilityRole="button"
-                accessibilityLabel={`${text}, ${formatPeso(item.amount)}, ${item.at.slice(0, 16)}`}
+                accessibilityLabel={`${text}, ${formatPeso(item.amount)}, ${dayAndTime(item.at)}`}
               >
                 {/* The timeline: a dot, and a line down to the next one */}
                 <View style={styles.rail}>

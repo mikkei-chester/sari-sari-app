@@ -38,9 +38,14 @@ export default function DialogHost() {
   }
 
   const cancelButton = now.buttons.find((b) => b.style === "cancel") ?? null;
-  const danger = now.buttons.some((b) => b.style === "destructive");
-  // Two short buttons side by side; three (or long words) one under the other
-  const stacked = now.buttons.length > 2 || now.buttons.some((b) => (b.text ?? "").length > 14);
+  // Worried Sarry = "are you sure?" (cancel or the red button). A list of choices
+  // that also has a normal button is only a menu, so she stays happy there.
+  const danger =
+    now.buttons.some((b) => b.style === "destructive") &&
+    now.buttons.every((b) => b.style === "destructive" || b.style === "cancel");
+  // Two short buttons side by side; three (or long words) one under the other.
+  // Over 12 letters ("Change payment") doesn't fit on one line in half a card.
+  const stacked = now.buttons.length > 2 || now.buttons.some((b) => (b.text ?? "").length > 12);
 
   function backOrOutside() {
     if (now.cancelable || cancelButton !== null) {

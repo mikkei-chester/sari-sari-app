@@ -24,6 +24,7 @@ import {
 } from "@/db";
 import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+import { clockTime, dayAndTime, dayTitle } from "@/dates";
 import { sarryAlert } from "@/dialog";
 import { listFade, stackIn } from "@/motion";
 import { useRemembered } from "@/peek";
@@ -99,7 +100,7 @@ export default function TransactionsScreen() {
       // Nothing to change on a voided sale: just say when it was voided
       sarryAlert(
         `${item.quantity} × ${item.title}`,
-        t("transactions.voidedNote", { time: item.voidedAt.slice(0, 16) }),
+        t("transactions.voidedNote", { time: dayAndTime(item.voidedAt) }),
         [{ text: t("common.close"), style: "cancel" }]
       );
     } else if (item.kind === "sale" && item.onUtang) {
@@ -107,12 +108,13 @@ export default function TransactionsScreen() {
     } else if (item.kind === "sale") {
       sarryAlert(
         `${item.quantity} × ${item.title}`,
-        `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label} · ${item.at.slice(0, 16)}`,
+        `${formatPeso(item.amount)} · ${METHOD_STYLE[item.method].label}\n${dayAndTime(item.at)}`,
         [
-          { text: t("transactions.changePayment"), onPress: () => chooseMethod(item) },
+          { text: t("common.close"), style: "cancel" },
           { text: t("transactions.voidSale"), style: "destructive", onPress: () => askPin(() => confirmVoid(item)) },
-        ],
-        { cancelable: true } // tap outside to close (Android shows max 3 buttons)
+          // Last = on top: three buttons stand one under the other
+          { text: t("transactions.changePayment"), onPress: () => chooseMethod(item) },
+        ]
       );
     } else {
       sarryAlert(
@@ -276,7 +278,7 @@ export default function TransactionsScreen() {
           // listFade(index + 1): row 0 starts just after the top block
           return (
             <Animated.View entering={listFade(index + 1)}>
-              {newDay ? <Text style={styles.dayHeader}>{day}</Text> : null}
+              {newDay ? <Text style={styles.dayHeader}>{dayTitle(day)}</Text> : null}
               {/* Swipe left = void the sale / delete the payment (asks the PIN, then "sure?") */}
               <SwipeRow
                 // undefined = nothing to swipe to (it is already voided)
@@ -308,7 +310,7 @@ export default function TransactionsScreen() {
                       {isSale ? `${item.quantity} × ${item.title}` : `Utang paid · ${item.title}`}
                     </Text>
                     <Text style={styles.time}>
-                      {item.at.slice(11, 16)}
+                      {clockTime(item.at)}
                       {item.reference !== null ? ` · Ref ${item.reference}` : ""}
                     </Text>
                   </View>
@@ -406,6 +408,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     totalLabel: {
       fontSize: font(12),
+      fontFamily: fonts.body,
       color: colors.textMuted,
     },
     totalValue: {
@@ -414,6 +417,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     hint: {
       fontSize: font(12),
+      fontFamily: fonts.body,
       color: colors.textMuted,
       marginBottom: 4,
     },
@@ -446,10 +450,12 @@ function makeStyles({ colors, font }: Theme) {
     },
     title: {
       fontSize: font(15),
+      fontFamily: fonts.bodySemibold, // product names, like on Home
       color: colors.text,
     },
     time: {
       fontSize: font(12),
+      fontFamily: fonts.body,
       color: colors.textMuted,
     },
     right: {

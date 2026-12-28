@@ -12,6 +12,7 @@ import SarryIcon from "@/components/SarryIcon";
 import PressableScale from "@/components/PressableScale";
 import Sheet from "@/components/Sheet";
 import { copyTripToList, getShoppingTripItems, getShoppingTrips, ShoppingTrip, ShoppingTripItem } from "@/db";
+import { dayAndTime } from "@/dates";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
@@ -91,7 +92,7 @@ export default function ShoppingTripsScreen() {
       return `${item.quantity} × ${item.name}${amount}`;
     });
     const message =
-      `${t("trips.shareTitle", { date: open.at.slice(0, 16) })}\n\n` +
+      `${t("trips.shareTitle", { date: dayAndTime(open.at) })}\n\n` +
       `${lines.join("\n")}\n\n${t("trips.total")}: ${formatPeso(open.total)}`;
     try {
       await Share.share({ message: message });
@@ -131,7 +132,7 @@ export default function ShoppingTripsScreen() {
               <SarryIcon name="shopping-list" size={font(26)} />
             </View>
             <View style={styles.flex1}>
-              <Text style={styles.title}>{item.at.slice(0, 16)}</Text>
+              <Text style={styles.title}>{dayAndTime(item.at)}</Text>
               <Text style={styles.sub} numberOfLines={1}>
                 {t("trips.items", { count: item.items })}
                 {item.noPrice > 0 ? ` · ${t("trips.noPrice", { count: item.noPrice })}` : ""}
@@ -144,7 +145,7 @@ export default function ShoppingTripsScreen() {
       />
 
       {/* One trip */}
-      <Sheet visible={open !== null} title={open !== null ? open.at.slice(0, 16) : ""} onClose={() => setOpen(null)}>
+      <Sheet visible={open !== null} title={open !== null ? dayAndTime(open.at) : ""} onClose={() => setOpen(null)}>
         {open !== null ? (
           <View>
             {items.map((item, index) => (
