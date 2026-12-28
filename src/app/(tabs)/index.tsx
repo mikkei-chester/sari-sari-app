@@ -62,6 +62,7 @@ import AmountChips from "@/components/AmountChips";
 import { announceStockMove, useStockMove } from "@/stockMoves";
 import CheckDraw from "@/components/CheckDraw";
 import FloatUp from "@/components/FloatUp";
+import UnseenPayments from "@/components/UnseenPayments";
 import WalletInbox from "@/components/WalletInbox";
 import WalletLine from "@/components/WalletLine";
 import RollText from "@/components/RollText";
@@ -2598,6 +2599,9 @@ export default function Index() {
               setToast(message);
             }}
           />
+
+          {/* GCash / Maya sales the owner hasn't seen in their app yet */}
+          <UnseenPayments />
 
           {/* ("Finish setting up Sarry" moved to the More tab, 2026-11-06: it sat between
               the money and the shortcuts on every visit) */}

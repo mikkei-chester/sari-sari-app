@@ -8,7 +8,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import Button from "@/components/Button";
 import SarryIcon from "@/components/SarryIcon";
 import { ServicePrefill } from "@/components/ServiceSheet";
-import { changeReceiptMethod, getReceipts, getSetting, receiptNumber, setSetting } from "@/db";
+import { changeReceiptMethod, getReceipts, getSetting, receiptNumber, setPaymentSeen, setSetting } from "@/db";
 import { keyTap } from "@/feedback";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -173,6 +173,8 @@ export default function WalletInbox(props: WalletInboxProps) {
         return;
       }
       await changeReceiptMethod(db, best.id, note.wallet);
+      // The owner matched it to GCash's own notification: no need to ask again
+      await setPaymentSeen(db, best.id, true);
       props.onMessage(t("wallet.markedSale", { receipt: receiptNumber(best.id), wallet: walletName }), "success");
       done();
     } catch (error) {

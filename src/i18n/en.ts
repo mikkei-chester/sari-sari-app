@@ -503,6 +503,11 @@ export const en = {
     noQr: "No QR saved yet: More → GCash / Maya QR",
     noQrYet: "No {{wallet}} QR saved yet",
     askReference: "Ask for the reference number",
+    didYouSee: "Did you see {{amount}} in your {{wallet}}?",
+    seenYes: "Yes",
+    seenNotYet: "Not yet",
+    notYetHint: "It waits on Home until you see it.",
+    couldntSaveSeen: "Couldn't save your answer",
     couldntSaveMethod: "Couldn't save the payment method",
     couldntSaveCash: "Couldn't save the cash amount",
     couldntShare: "Couldn't share",
@@ -641,6 +646,17 @@ export const en = {
     pulledToast: "{{count}} taken off stock",
     pulledToastLoss: "{{count}} taken off stock · {{amount}} lost",
     couldntPull: "Couldn't take them off stock",
+  },
+
+  // Home: GCash / Maya sales the owner hasn't seen in their own app yet.
+  // Never say GCash confirmed it: only the owner looked.
+  unseen: {
+    row: "{{count}} GCash / Maya payments to check",
+    row_one: "1 GCash / Maya payment to check",
+    title: "Payments to check",
+    hint: "Look in your GCash or Maya app. Sarry isn't connected to them, so it can't check for you.",
+    sawIt: "I saw it",
+    undo: "Seen ✓ Undo",
   },
 
   // Kuha sa tindahan (product screen): the family takes items for the house

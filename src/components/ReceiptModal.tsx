@@ -24,7 +24,7 @@ import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
 import Gradient from "@/components/Gradient";
 import PaymentQr from "@/components/PaymentQr";
-import { changeReceiptMethod, PAYMENT_METHODS, PaymentMethod, receiptNumber, setReceiptCashGiven } from "@/db";
+import { changeReceiptMethod, PAYMENT_METHODS, PaymentMethod, receiptNumber, setPaymentSeen, setReceiptCashGiven } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { useShareSale } from "@/components/useShareSale";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -71,12 +71,17 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   // The cash the customer gave (from the change calculator). null = not entered.
   const [cashGiven, setCashGiven] = useState<number | null>(null);
 
+  // GCash / Maya: did the owner see the money in their own GCash / Maya app?
+  // Starts at "Not yet", so an unanswered one waits in the list on Home.
+  const [paymentSeen, setPaymentSeenHere] = useState(false);
+
   // Every new receipt starts with the method it was paid with, and no cash entered
   // (unless Counter Mode already has an amount from its own Sukli sheet)
   useEffect(() => {
     if (props.visible) {
       setMethod(props.startMethod);
       setCashGiven(props.startCashGiven ?? null);
+      setPaymentSeenHere(false);
     }
   }, [props.visible, props.receiptId]);
 
@@ -141,7 +146,11 @@ export default function ReceiptModal(props: ReceiptModalProps) {
     }
     // Optimistic: the chip changes at once; if saving fails, it goes back
     const before = method;
+    const seenBefore = paymentSeen;
     setMethod(chosen);
+    if (chosen !== before) {
+      setPaymentSeenHere(false); // another wallet: ask again (the database does the same)
+    }
     try {
       await changeReceiptMethod(db, props.receiptId, chosen);
       // Not cash any more: changeReceiptMethod cleared the saved cash amount
@@ -151,7 +160,23 @@ export default function ReceiptModal(props: ReceiptModalProps) {
       }
     } catch (error) {
       setMethod(before);
+      setPaymentSeenHere(seenBefore);
       sarryAlert(t("receipt.couldntSaveMethod"), String(error));
+    }
+  }
+
+  // "Did you see it in your GCash?" Yes / Not yet
+  async function answerSeen(seen: boolean) {
+    if (props.receiptId === null) {
+      return;
+    }
+    const before = paymentSeen;
+    setPaymentSeenHere(seen);
+    try {
+      await setPaymentSeen(db, props.receiptId, seen);
+    } catch (error) {
+      setPaymentSeenHere(before);
+      sarryAlert(t("receipt.couldntSaveSeen"), String(error));
     }
   }
 
@@ -273,6 +298,31 @@ export default function ReceiptModal(props: ReceiptModalProps) {
                   ) : null}
                   <Text style={styles.receiptQrHint}>{t("receipt.askReference")}</Text>
                 </PaymentQr>
+              </View>
+            ) : null}
+            {/* Did the money arrive? Sarry can't see GCash, so the owner says */}
+            {method !== "cash" && props.receiptId !== null ? (
+              <View>
+                <Text style={styles.methodLabel}>
+                  {t("receipt.didYouSee", { amount: formatPeso(props.total), wallet: methodName })}
+                </Text>
+                <View style={styles.methodRow}>
+                  {[true, false].map((answer) => (
+                    <Pressable
+                      key={String(answer)}
+                      style={[styles.methodChip, paymentSeen === answer ? styles.methodChipOn : null]}
+                      onPress={() => answerSeen(answer)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: paymentSeen === answer }}
+                    >
+                      <Text style={[styles.methodText, paymentSeen === answer ? styles.methodTextOn : null]}>
+                        {answer ? t("receipt.seenYes") : t("receipt.seenNotYet")}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {paymentSeen ? null : <Text style={styles.receiptQrHint}>{t("receipt.notYetHint")}</Text>}
               </View>
             ) : null}
             <Text style={styles.receiptRef}>{t("receipt.recordNo", { number: receiptRef })}</Text>
