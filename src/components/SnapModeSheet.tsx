@@ -1,9 +1,11 @@
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import Sheet from "@/components/Sheet";
+import { knownCameraView, saveCameraView } from "@/cameraView";
 import { setSetting } from "@/db";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -23,6 +25,15 @@ export default function SnapModeSheet(props: SnapModeSheetProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
+
+  // The camera behind this sheet has read the choice already (null = not yet)
+  const [, redraw] = useState(0);
+  const otherWay = knownCameraView() === "compatible";
+
+  function changeCameraView(on: boolean) {
+    saveCameraView(db, on ? "compatible" : "performance"); // the camera changes at once
+    redraw((count) => count + 1);
+  }
 
   function changeHandsFree(on: boolean) {
     props.onHandsFree(on);
@@ -49,6 +60,22 @@ export default function SnapModeSheet(props: SnapModeSheetProps) {
         <Text style={styles.title}>{t("settings.snapAsks")}</Text>
         <Text style={styles.text}>{t("settings.snapAsksHint")}</Text>
       </View>
+      {/* Some Android phones show a black picture while scanning works */}
+      {Platform.OS === "android" ? (
+        <View style={[styles.row, styles.rowGap]}>
+          <View style={styles.flex1}>
+            <Text style={styles.title}>{t("scanner.blackTitle")}</Text>
+            <Text style={styles.text}>{t("scanner.blackHint")}</Text>
+          </View>
+          <Switch
+            value={otherWay}
+            onValueChange={changeCameraView}
+            trackColor={{ false: colors.border, true: colors.green }}
+            thumbColor={colors.white}
+            accessibilityLabel={t("scanner.blackTitle")}
+          />
+        </View>
+      ) : null}
       <Pressable
         style={styles.more}
         onPress={() => {

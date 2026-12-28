@@ -1116,6 +1116,10 @@ export const en = {
     snapLabel: "Snap: recognize an item without a barcode",
     zoom: "Zoom",
     flashlight: "Flashlight",
+    noPicture: "The camera isn't showing a picture.",
+    tryAgain: "Try again",
+    blackTitle: "Camera is black?",
+    blackHint: "If you see only black, switch this on. Sarry then shows the camera another way.",
   },
   find: {
     aim: "Point the camera at a barcode",

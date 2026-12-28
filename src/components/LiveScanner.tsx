@@ -20,7 +20,7 @@ import { useIsFocused } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { Camera, Frame, useCameraPermission, useFrameOutput } from "react-native-vision-camera";
@@ -35,6 +35,7 @@ import ScanCorners from "@/components/ScanCorners";
 import Button from "@/components/Button";
 import Icon from "@/components/Icon";
 import { Facing, knownFacing, loadFacing, saveFacing } from "@/cameraFacing";
+import { CameraView, knownCameraView, loadCameraView, onCameraViewChange, saveCameraView } from "@/cameraView";
 import { BOX_RESIZE, CameraOrientation, LIVE_SIZE, LiveFrame, loadSnapModel, MODEL_SIZE, SNAP_BOX } from "@/snap";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -82,6 +83,9 @@ const HANDS_FREE_EVERY_MS = 80;
 const BARCODE_QUIET_MS = 1500;
 // How long the frame stays green before the code is handed over (ms)
 const FOUND_DELAY_MS = 300;
+// No picture after this long = say so, with "Try again" (a slow phone needs
+// a few seconds to open the camera)
+const NO_PICTURE_MS = 8000;
 
 export default function LiveScanner(props: LiveScannerProps) {
   const { colors, font } = useTheme();
@@ -115,7 +119,46 @@ export default function LiveScanner(props: LiveScannerProps) {
     });
     return () => subscription.remove();
   }, []);
-  const cameraOn = screenShowing && appInFront;
+  // "Try again" turns the camera off for a moment, then on again
+  const [restarting, setRestarting] = useState(false);
+  const cameraOn = screenShowing && appInFront && !restarting;
+
+  // How the picture is drawn (src/cameraView.ts), and whether it ever came
+  const [view, setView] = useState<CameraView>(knownCameraView() ?? "performance");
+  const pictureCameRef = useRef(false);
+  const [noPicture, setNoPicture] = useState(false);
+  useEffect(() => {
+    loadCameraView(db)
+      .then(setView)
+      .catch((error) => console.log("Couldn't load the camera choice:", error));
+    return onCameraViewChange(setView);
+  }, []);
+  // Wait for the first picture. Leaving the screen stops the clock.
+  useEffect(() => {
+    if (!cameraOn || !permission.hasPermission || pictureCameRef.current) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setNoPicture(true);
+      console.log(`Couldn't show the camera picture (${view}, ${facing})`); // into the Error log
+    }, NO_PICTURE_MS);
+    return () => clearTimeout(timer);
+  }, [cameraOn, permission.hasPermission, view, facing]);
+
+  function handlePicture() {
+    pictureCameRef.current = true;
+    setNoPicture(false);
+  }
+
+  // Close and open the camera, and on Android draw the picture the other way
+  function tryAgain() {
+    setNoPicture(false);
+    if (Platform.OS === "android") {
+      saveCameraView(db, view === "performance" ? "compatible" : "performance");
+    }
+    setRestarting(true);
+    setTimeout(() => setRestarting(false), 500);
+  }
 
   useEffect(() => {
     if (knownFacing() === null) {
@@ -342,7 +385,7 @@ export default function LiveScanner(props: LiveScannerProps) {
     if (String(error).includes("Camera is not active")) {
       return;
     }
-    console.log("Camera problem:", error);
+    console.log("Couldn't use the camera:", error); // "Couldn't" = it also goes in the Error log
   }
 
   function flipCamera() {
@@ -388,6 +431,8 @@ export default function LiveScanner(props: LiveScannerProps) {
         zoom={zoomed ? 2 : 1}
         torchMode={torchOn && facing === "back" ? "on" : "off"}
         onError={onCameraError}
+        implementationMode={view}
+        onPreviewStarted={handlePicture}
       />
 
       {/* The "hold it here" box (corners only): Snap looks only inside it,
@@ -503,6 +548,13 @@ export default function LiveScanner(props: LiveScannerProps) {
         </View>
       )}
 
+      {noPicture ? (
+        <View style={styles.noPicture}>
+          <Text style={styles.message}>{t("scanner.noPicture")}</Text>
+          <Button title={t("scanner.tryAgain")} cartoon="camera" color="blue" onPress={tryAgain} />
+        </View>
+      ) : null}
+
       {/* The screen's own layer on top (e.g. the ✓ while resting) */}
       {props.overlay !== undefined ? <View style={StyleSheet.absoluteFill}>{props.overlay}</View> : null}
     </View>
@@ -525,6 +577,14 @@ function makeStyles({ colors, font }: Theme) {
       bottom: 0,
       alignItems: "center",
       justifyContent: "center",
+    },
+    noPicture: {
+      ...StyleSheet.absoluteFill,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 10,
+      padding: 16,
+      backgroundColor: colors.black,
     },
     // The live camera steps back, so the picture in the box stands out
     overlayDim: {
