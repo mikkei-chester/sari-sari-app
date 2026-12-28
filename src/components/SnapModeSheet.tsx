@@ -1,11 +1,11 @@
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import Sheet from "@/components/Sheet";
-import { knownCameraView, saveCameraView } from "@/cameraView";
+import { CameraView, loadCameraView, onCameraViewChange, saveCameraView } from "@/cameraView";
 import { setSetting } from "@/db";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
@@ -26,13 +26,18 @@ export default function SnapModeSheet(props: SnapModeSheetProps) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
 
-  // The camera behind this sheet has read the choice already (null = not yet)
-  const [, redraw] = useState(0);
-  const otherWay = knownCameraView() === "compatible";
+  // How the camera's picture is drawn now (the camera itself can change it too)
+  const [view, setView] = useState<CameraView>("performance");
+  const otherWay = view === "compatible";
+  useEffect(() => {
+    loadCameraView(db)
+      .then(setView)
+      .catch((error) => console.log("Couldn't load the camera choice:", error));
+    return onCameraViewChange(setView);
+  }, []);
 
   function changeCameraView(on: boolean) {
     saveCameraView(db, on ? "compatible" : "performance"); // the camera changes at once
-    redraw((count) => count + 1);
   }
 
   function changeHandsFree(on: boolean) {
