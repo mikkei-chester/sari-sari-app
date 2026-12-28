@@ -50,6 +50,7 @@ import { localDateText } from "@/dates";
 import { clockTime } from "@/utang";
 import { logSpeed } from "@/speedLog";
 import { cardShadow, fonts, formatPeso, parsePeso, radius, tabBarClearance } from "@/theme";
+import { MAX_CONTENT_WIDTH } from "@/screenSize";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert, sarryError } from "@/dialog";
 
@@ -1335,6 +1336,9 @@ function makeStyles({ colors, font }: Theme) {
       flexGrow: 1, // in a ScrollView: at least full height, can grow longer
       padding: 16,
       paddingTop: 48,
+      width: "100%",
+      maxWidth: MAX_CONTENT_WIDTH, // in the middle of a tablet
+      alignSelf: "center",
     },
     explain: {
       fontSize: font(13),

@@ -196,6 +196,9 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.card,
       borderRadius: radius.large,
       padding: 20,
+      width: "100%",
+      maxWidth: 380, // like Sarry's popups, on a tablet
+      alignSelf: "center",
     },
     title: {
       fontSize: font(20),

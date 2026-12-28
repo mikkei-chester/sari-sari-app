@@ -3,7 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { memo, RefObject, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { rememberProduct } from "@/peek";
-import { BackHandler, FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { BackHandler, FlatList, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -65,6 +65,7 @@ import FloatUp from "@/components/FloatUp";
 import UnseenPayments from "@/components/UnseenPayments";
 import WalletInbox from "@/components/WalletInbox";
 import WalletLine from "@/components/WalletLine";
+import { TINY_WIDTH, useContentWidth } from "@/screenSize";
 import DrawerStartSheet from "@/components/DrawerStartSheet";
 import RollText from "@/components/RollText";
 import {
@@ -1039,7 +1040,7 @@ export default function Index() {
   // Room for the phone's status bar (Home has no navigation header)
   const insets = useSafeAreaInsets();
   // The screen's width, for the big photo cards' size
-  const { width: screenWidth } = useWindowDimensions();
+  const screenWidth = useContentWidth();
 
   // Read everything the screen shows from the database.
   // Called when the screen opens, and again after every sale or restock,
@@ -2118,8 +2119,9 @@ export default function Index() {
   const photoSize = Math.floor((screenWidth - 28 - 8) / 2 - 16);
   // Large / Extra large text (or a big phone font): 3 cards per row got too
   // narrow for the names, so the normal grid goes to 2 per row
+  // (a very small phone too)
   const bigText = font(100) >= 115;
-  const columns = bigGrid || bigText ? 2 : 3;
+  const columns = bigGrid || bigText || screenWidth < TINY_WIDTH ? 2 : 3;
   // The normal card's picture: the screen minus the side padding (14 × 2)
   // and the gaps (8 between cards), shared out, minus the card's padding (8 × 2)
   const cardImageWidth = Math.floor((screenWidth - 28 - 8 * (columns - 1)) / columns - 16);

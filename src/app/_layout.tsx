@@ -10,6 +10,8 @@ import * as SplashScreen from "expo-splash-screen";
 import { SQLiteProvider } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { ReactNode } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { AppLockProvider, useAppLock } from "@/components/AppLock";
@@ -27,6 +29,7 @@ import { setUpDatabase } from "@/db";
 // Importing this file starts i18next (the translations) once, for the whole app
 import "@/i18n";
 import { installErrorLog } from "@/errorLog";
+import { MAX_CONTENT_WIDTH } from "@/screenSize";
 import { fonts } from "@/theme";
 import { ThemeProvider, useTheme } from "@/useTheme";
 
@@ -114,6 +117,29 @@ function AppStack() {
   );
 }
 
+// On a wide screen (tablet, unfolded phone) the app stays phone-shaped in the
+// middle (src/screenSize.ts). On a phone this changes nothing.
+function PhoneWidth(props: { children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.wide, { backgroundColor: colors.background }]}>
+      <View style={styles.phone}>{props.children}</View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wide: {
+    flex: 1,
+    alignItems: "center",
+  },
+  phone: {
+    flex: 1,
+    width: "100%",
+    maxWidth: MAX_CONTENT_WIDTH,
+  },
+});
+
 // Keep Android's still splash screen up until the animated opening is drawn
 // (Opening.tsx hides it), so there's no white flash while fonts load.
 // Called once, when this file loads.
@@ -149,7 +175,9 @@ export default function RootLayout() {
         <ThemeProvider>
           {/* The app lock + Counter Mode (needs the theme for its own screen) */}
           <AppLockProvider>
-            <AppStack />
+            <PhoneWidth>
+              <AppStack />
+            </PhoneWidth>
             {/* The animated opening, on top while the app starts */}
             <Opening />
             {/* Sarry's celebrations (first sale, milestones, goal) */}

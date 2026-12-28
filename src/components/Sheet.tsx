@@ -18,6 +18,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useQuickClose } from "@/useQuickClose";
 
 import Button from "@/components/Button";
+import { MAX_CONTENT_WIDTH } from "@/screenSize";
 import { fonts, radius } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
 
@@ -221,6 +222,9 @@ function makeStyles({ colors, font }: Theme) {
     },
     panelWrap: {
       maxHeight: "90%",
+      width: "100%",
+      maxWidth: MAX_CONTENT_WIDTH, // in the middle of a tablet
+      alignSelf: "center",
     },
     // flexShrink: the scroll area gets smaller (instead of spilling out)
     // when the panel has less room because the keyboard is open
