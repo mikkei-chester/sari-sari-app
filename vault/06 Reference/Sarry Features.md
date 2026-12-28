@@ -5,6 +5,7 @@ updated: 2026-12-28
 
 **The one list of what is built.** Check here before writing posts, website words or interview
 answers. The website can be behind the app. Update this note when a feature ships or changes.
+The live website's files are on the `website` branch; the `website/` folder here can be old.
 
 - **1.10** = the version testers have (EAS build of 2026-12-21).
 - **1.11** = built on `feature/1.11`, **not tested on the phone yet**, release planned 2027-01-04
