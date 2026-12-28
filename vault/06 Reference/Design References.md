@@ -134,3 +134,7 @@ Then the key ones were opened and watched (same day):
 - [nocode.joshua, 5 Claude skills](https://www.instagram.com/p/Dg7kVGohINU/): Antialgorithm, AI Studio by Scrolltide, Visualize, Claude Shorts, Sprite Stacking. None installed.
 - [softwarebyjoe, website speed](https://www.instagram.com/p/DhH2Z0CRs-K/): see [[Website references 2026-12-20]].
 - [charles.unemployed, UI libraries](https://www.instagram.com/p/DhI2acER___/): motionsites.ai, horizonx.so, libraries.dev, bencho.dev, boardui.com, beui.dev, transitions.dev, uiarc.dev, kobra.systems, evilcharts.com.
+
+## 2026-12-28: onboarding and Transactions screenshots
+- Mikkei wants the first-time setup redesigned. Seen on page 2: the scroll bar runs over the buttons, the last card is cut off, and it takes scrolling to read.
+- Two ideas: `design/onboarding/ideas.png` (A: same 2 pages, tidied; B: one question per page). No pick yet.

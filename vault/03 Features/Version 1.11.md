@@ -23,6 +23,7 @@ Everything below is built and passes the PC checks (`npm test`, `npx tsc --noEmi
 | Black camera: Try again, a switch, error log (feedback 12-23) | Scan to sell, Counter Mode | "Black camera" |
 | Tablets, unfolded and very small phones | the whole app | "Tablets and unfolded phones" |
 | iPhone settings only, no build | `app.json`, `app.config.js` | "iPhone settings" |
+| Readable dates, tidier Transactions popup | Transactions, Sales records, GCash & load, Shopping trips, customer, product | "Dates people can read" |
 
 To undo one part: `git revert <its commit>`. The tables and rules are in one commit before the screens; they can stay.
 
@@ -38,6 +39,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [ ] Utang privacy: the note shows on the first new customer only (also from Scan to sell); Delete is refused with a balance; a paid customer can be deleted (PIN asked if set) and is gone from the list; that day's old totals are the same
 - [ ] GCash & load: name, number and reference saved on a record; Share a sale: Picture and Text
 - [ ] The "tie" pack price
+- [ ] Transactions: tap a sale: Change payment, Void sale, Close stand one under the other, each on one line, and Sarry is happy. Void still asks first, with worried Sarry. Dates read "Dec 22, 2026 · 2:50 AM"
 - [ ] Starting cash: open Home's money card, add ₱500: the drawer goes up by 500, Sales don't. Same number in Report and More. Close the day starts with 500 in the box. Next day it's asked again
 - [ ] Cash-out bigger than today's cash, no starting cash: the folded card says "Below ₱0? Add this morning's cash"
 - [ ] Fee ranges: up to 250 = 5, up to 500 = 10. Then 250 → 5, 251 → 10, 501 → the ₱500 rule. Remove the ranges = as before
