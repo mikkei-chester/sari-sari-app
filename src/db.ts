@@ -377,6 +377,13 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     await db.execAsync("ALTER TABLE receipts ADD COLUMN cash_given REAL");
   }
 
+  // v24 (1.11): receipts.wallet_seen = did the owner see a GCash / Maya payment
+  // in the wallet's own app? 0 = not yet (it's on Home's list), 1 = yes.
+  // NULL = never asked: cash, utang, and every sale from before 1.11.
+  if (!receiptCols.some((column) => column.name === "wallet_seen")) {
+    await db.execAsync("ALTER TABLE receipts ADD COLUMN wallet_seen INTEGER");
+  }
+
   // v11: customers.phone (for SMS reminders) and customers.utang_limit
   // (warn before their utang goes over it). NULL = not set.
   const customerCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(customers)");
@@ -393,6 +400,11 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   }
   if (!customerCols.some((column) => column.name === "promise_note")) {
     await db.execAsync("ALTER TABLE customers ADD COLUMN promise_note TEXT");
+  }
+  // v24 (1.11): when a paid-up customer was deleted (deletePaidCustomer).
+  // The row stays, without their name, so old totals don't change. NULL = in use.
+  if (!customerCols.some((column) => column.name === "deleted_at")) {
+    await db.execAsync("ALTER TABLE customers ADD COLUMN deleted_at TEXT");
   }
 
   // v12: products.pack_name ("case") + products.pack_size (24 pieces), for
@@ -436,7 +448,7 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   // v19 (1.9.0): pieces taken off the shelf because they expired (a loss).
   // cost_each = the puhunan of one piece at that moment (NULL = not known),
   // so the loss in pesos stays right even if the puhunan changes later.
-  // reason is always 'expired' for now (room for 'damaged' later).
+  // reason = 'expired', or 'own_use' (1.11: the family took it, takeForHome).
   // A new table, so CREATE TABLE IF NOT EXISTS adds it on old phones too.
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS pull_outs (
@@ -1296,7 +1308,62 @@ export async function pullOut(
   return pullOutId;
 }
 
-// Undo a pull-out: the pieces go back into stock and the row is gone
+// "Kuha sa tindahan": the family takes something for the house. Stock goes
+// down, but it's not a sale: no money came in, so no sales total changes.
+// Saved in pull_outs like expired pieces, with the reason 'own_use' and no
+// expiry date (so nextToExpire never thinks a whole batch was pulled out).
+// Gives back the new row's id: undoPullOut(db, id) puts it back.
+export async function takeForHome(db: SQLiteDatabase, productId: number, quantity: number): Promise<number> {
+  let takeId = 0;
+  await runInTransaction(db, async () => {
+    const row = await db.getFirstAsync<{ stock: number; cost: number | null }>(
+      "SELECT stock, cost FROM products WHERE id = ?",
+      productId
+    );
+    if (row === null) {
+      throw new Error("Product not found.");
+    }
+    if (quantity > row.stock) {
+      throw new Error(`Only ${row.stock} in stock.`);
+    }
+    await db.runAsync("UPDATE products SET stock = stock - ? WHERE id = ?", quantity, productId);
+    const result = await db.runAsync(
+      "INSERT INTO pull_outs (product_id, quantity, cost_each, reason) VALUES (?, ?, ?, 'own_use')",
+      productId,
+      quantity,
+      row.cost
+    );
+    takeId = result.lastInsertRowId;
+  });
+  return takeId;
+}
+
+// What the family took in a calendar month (Monthly report)
+export type MonthOwnUse = {
+  pieces: number;
+  cost: number; // at puhunan, only the pieces that had one
+  piecesWithoutCost: number; // pieces with no puhunan saved (not in cost)
+};
+
+export async function getMonthOwnUse(db: SQLiteDatabase, month: MonthText): Promise<MonthOwnUse> {
+  const bounds = monthBoundsUtc(month);
+  const row = await db.getFirstAsync<{ pieces: number; cost: number; without_cost: number }>(
+    `SELECT COALESCE(SUM(quantity), 0) AS pieces,
+            COALESCE(SUM(quantity * cost_each), 0) AS cost,
+            COALESCE(SUM(CASE WHEN cost_each IS NULL THEN quantity ELSE 0 END), 0) AS without_cost
+     FROM pull_outs
+     WHERE reason = 'own_use' AND pulled_at >= ? AND pulled_at < ?`,
+    bounds.start,
+    bounds.end
+  );
+  if (row === null) {
+    return { pieces: 0, cost: 0, piecesWithoutCost: 0 };
+  }
+  return { pieces: row.pieces, cost: Math.round(row.cost * 100) / 100, piecesWithoutCost: row.without_cost };
+}
+
+// Undo a pull-out (or a take for the house): the pieces go back into stock
+// and the row is gone
 export async function undoPullOut(db: SQLiteDatabase, pullOutId: number) {
   await runInTransaction(db, async () => {
     const row = await db.getFirstAsync<{ product_id: number; quantity: number }>(
@@ -1444,6 +1511,7 @@ export async function getCustomersWithBalance(
             COALESCE((SELECT SUM(amount) FROM utang_payments
                       WHERE utang_payments.customer_id = customers.id), 0) AS paid
      FROM customers
+     WHERE customers.deleted_at IS NULL
      ORDER BY customers.name COLLATE NOCASE`
   );
 
@@ -1496,7 +1564,7 @@ export async function getCustomersWithBalance(
 // ("nena" and "Nena" count as the same name).
 export async function addCustomer(db: SQLiteDatabase, name: string) {
   const existing = await db.getFirstAsync<{ id: number }>(
-    "SELECT id FROM customers WHERE name = ? COLLATE NOCASE",
+    "SELECT id FROM customers WHERE name = ? COLLATE NOCASE AND deleted_at IS NULL",
     name
   );
   if (existing !== null) {
@@ -1514,7 +1582,7 @@ export async function getCustomerById(
   return await db.getFirstAsync<Customer>(
     `SELECT id, name, phone, utang_limit AS utangLimit,
             promise_date AS promiseDate, promise_note AS promiseNote
-     FROM customers WHERE id = ?`,
+     FROM customers WHERE id = ? AND deleted_at IS NULL`,
     id
   );
 }
@@ -1522,7 +1590,7 @@ export async function getCustomerById(
 // Fix a customer's name. Their history stays: it's linked by id, not by name.
 export async function renameCustomer(db: SQLiteDatabase, id: number, name: string) {
   const existing = await db.getFirstAsync<{ id: number }>(
-    "SELECT id FROM customers WHERE name = ? COLLATE NOCASE AND id != ?",
+    "SELECT id FROM customers WHERE name = ? COLLATE NOCASE AND id != ? AND deleted_at IS NULL",
     name,
     id
   );
@@ -1530,6 +1598,45 @@ export async function renameCustomer(db: SQLiteDatabase, id: number, name: strin
     throw new Error(`"${name}" is already on the list.`);
   }
   await db.runAsync("UPDATE customers SET name = ? WHERE id = ?", name, id);
+}
+
+// What a deleted customer is called in old records (sales, payments)
+const DELETED_CUSTOMER = "Deleted customer";
+
+// Delete a customer who paid everything. Their name, number, notes and
+// reference numbers are wiped. The peso amounts stay (without a name): they
+// are part of old days' sales and drawer totals, which must not change.
+// Can't be undone. Throws if they owe the store, or the store owes them.
+export async function deletePaidCustomer(db: SQLiteDatabase, id: number) {
+  await runInTransaction(db, async () => {
+    const customer = await getCustomerById(db, id);
+    if (customer === null) {
+      return; // already deleted
+    }
+    const balance = await getCustomerBalance(db, id);
+    if (balance > 0) {
+      throw new Error("They still owe the store.");
+    }
+    if (balance < 0) {
+      throw new Error("They paid too much: the store owes them.");
+    }
+    // Voided sales keep the name as text, not the customer's id
+    await db.runAsync(
+      "UPDATE voided_sales SET customer_name = ? WHERE customer_name = ? COLLATE NOCASE",
+      DELETED_CUSTOMER,
+      customer.name
+    );
+    await db.runAsync("UPDATE utang_entries SET description = NULL WHERE customer_id = ?", id);
+    await db.runAsync("UPDATE utang_payments SET reference = NULL WHERE customer_id = ?", id);
+    await db.runAsync(
+      `UPDATE customers
+       SET name = ?, note = NULL, phone = NULL, utang_limit = NULL,
+           promise_date = NULL, promise_note = NULL, deleted_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      DELETED_CUSTOMER,
+      id
+    );
+  });
 }
 
 // Save a customer's phone number and utang limit (null = clear it)
@@ -3477,10 +3584,14 @@ export async function saveReceipt(
 ): Promise<number> {
   let receiptId = 0;
   await runInTransaction(db, async () => {
+    // GCash / Maya: "not seen yet" (0) until the owner says Yes. Cash and
+    // utang are never asked (null).
+    const walletSeen = method === "cash" || customerId !== null ? null : 0;
     const result = await db.runAsync(
-      "INSERT INTO receipts (method, customer_id) VALUES (?, ?)",
+      "INSERT INTO receipts (method, customer_id, wallet_seen) VALUES (?, ?, ?)",
       method,
-      customerId
+      customerId,
+      walletSeen
     );
     receiptId = result.lastInsertRowId;
     if (saleIds.length > 0) {
@@ -3499,7 +3610,18 @@ export async function saveReceipt(
 // Change how a receipt was paid (on the receipt AND on its sales)
 export async function changeReceiptMethod(db: SQLiteDatabase, receiptId: number, method: PaymentMethod) {
   await runInTransaction(db, async () => {
-    await db.runAsync("UPDATE receipts SET method = ? WHERE id = ?", method, receiptId);
+    // In an UPDATE, `method` on the right side is still the OLD one: the same
+    // wallet keeps its answer, a new wallet asks again, cash is never asked.
+    await db.runAsync(
+      `UPDATE receipts
+       SET wallet_seen = CASE WHEN ? = 'cash' THEN NULL WHEN method = ? THEN wallet_seen ELSE 0 END,
+           method = ?
+       WHERE id = ?`,
+      method,
+      method,
+      method,
+      receiptId
+    );
     await db.runAsync("UPDATE sales SET method = ? WHERE receipt_id = ?", method, receiptId);
     // Cash given only makes sense for cash
     if (method !== "cash") {
@@ -3516,6 +3638,47 @@ export async function setReceiptCashGiven(db: SQLiteDatabase, receiptId: number,
 
 // The sukli numbers of ONE day, shown as two quiet lines under Cash sales.
 // Only for looking: it never changes the expected cash.
+// ─── v24: "Did you see it in GCash?" ──────────────────────────────────
+
+// A GCash / Maya sale the owner hasn't seen in the wallet's own app yet.
+// Sarry can't check GCash itself: this only remembers what the owner said.
+export type UnseenPayment = {
+  id: number; // the receipt's id
+  at: string; // local time, e.g. "2026-10-20 14:05:00"
+  method: PaymentMethod;
+  total: number;
+};
+
+export async function getUnseenPayments(db: SQLiteDatabase): Promise<UnseenPayment[]> {
+  const rows = await db.getAllAsync<{ id: number; at: string; method: string; total: number }>(
+    `SELECT receipts.id, datetime(receipts.created_at, 'localtime') AS at, receipts.method,
+            SUM(sales.quantity * sales.price_each) AS total
+     FROM receipts
+     JOIN sales ON sales.receipt_id = receipts.id
+     WHERE receipts.wallet_seen = 0
+     GROUP BY receipts.id
+     ORDER BY receipts.id DESC`
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    at: row.at,
+    method: toMethod(row.method),
+    total: Math.round(row.total * 100) / 100,
+  }));
+}
+
+// The owner's answer: true = "I saw it", false = "Not yet". Only for GCash /
+// Maya sales. In the queue, so it waits for a method change tapped just before.
+export async function setPaymentSeen(db: SQLiteDatabase, receiptId: number, seen: boolean) {
+  await runInTransaction(db, async () => {
+    await db.runAsync(
+      "UPDATE receipts SET wallet_seen = ? WHERE id = ? AND method != 'cash'",
+      seen ? 1 : 0,
+      receiptId
+    );
+  });
+}
+
 export type DaySukliSummary = {
   handedOver: number; // total cash the customers handed over (receipts that saved it)
   sukliBack: number; // total sukli given back on those receipts
