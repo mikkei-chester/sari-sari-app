@@ -18,13 +18,16 @@ import { popIn } from "@/motion";
 import { useQuickClose } from "@/useQuickClose";
 
 import CheckDraw from "@/components/CheckDraw";
+import ReceiptEdge from "@/components/ReceiptEdge";
 import RippleRing from "@/components/RippleRing";
+import Stamp from "@/components/Stamp";
 import Button from "@/components/Button";
 import ChangeCalculator from "@/components/ChangeCalculator";
 import Gradient from "@/components/Gradient";
 import PaymentQr from "@/components/PaymentQr";
 import { changeReceiptMethod, PAYMENT_METHODS, PaymentMethod, receiptNumber, setReceiptCashGiven } from "@/db";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { saleRecordText } from "@/saleRecord";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 
@@ -46,6 +49,9 @@ type ReceiptModalProps = {
   doneLabel: string; // "Done" / "Next customer"
   note?: string; // a small line under the Ref, e.g. "Saved in More → Receipts"
   onDone: () => void;
+  // "Add my QR", shown for GCash / Maya when no QR is saved. Left out in
+  // Counter Mode: it must not lead to other screens.
+  onAddQr?: () => void;
 };
 
 // The receipt after a basket is paid, like GCash's: a ✓ that pops in, the
@@ -107,6 +113,14 @@ export default function ReceiptModal(props: ReceiptModalProps) {
     close();
   }
 
+  // "Add my QR": the sale is already saved, so close like Done, then open the
+  // QR page. requestAnimationFrame = wait for the next screen refresh, because
+  // close() also tells the screen one refresh later.
+  function addQr() {
+    finish();
+    requestAnimationFrame(() => props.onAddQr?.());
+  }
+
   // The calculator tells us the amount: keep it and save it on the receipt.
   // `await` waits for the database; try/catch so a failed save shows a message.
   async function saveCashGiven(amount: number | null) {
@@ -145,22 +159,18 @@ export default function ReceiptModal(props: ReceiptModalProps) {
   const receiptRef = props.receiptId !== null ? receiptNumber(props.receiptId) : "";
   const methodName = PAYMENT_METHODS.find((m) => m.method === method)?.label ?? method;
 
-  // Send the receipt as text (Messenger, SMS...). "\n" = a new line.
+  // Send the sale as text (Messenger, SMS...): a sales record, not an
+  // official receipt. The text itself is made in src/saleRecord.ts.
   async function shareReceipt() {
-    const lines = props.lines.map((line) => `${line.count} × ${line.name}  ${formatPeso(line.count * line.price)}`);
-    // Cash and change lines only when cash was entered and it covers the total
-    let cashLines = "";
-    if (method === "cash" && cashGiven !== null && cashGiven >= props.total) {
-      const change = Math.round((cashGiven - props.total) * 100) / 100;
-      cashLines = `Cash: ${formatPeso(cashGiven)}\nChange: ${formatPeso(change)}\n`;
-    }
-    const message =
-      `Sarry · Receipt\n${props.time}\n\n` +
-      `${lines.join("\n")}\n\n` +
-      `TOTAL: ${formatPeso(props.total)}\n` +
-      `Paid by: ${methodName}\n` +
-      cashLines +
-      `Ref. ${receiptRef}\n\nSalamat po!`;
+    const message = saleRecordText({
+      time: props.time,
+      lines: props.lines,
+      total: props.total,
+      paidBy: methodName,
+      // Cash and change lines only for a cash sale
+      cashGiven: method === "cash" ? cashGiven : null,
+      number: receiptRef,
+    });
     try {
       await Share.share({ message: message });
     } catch (error) {
@@ -185,9 +195,10 @@ export default function ReceiptModal(props: ReceiptModalProps) {
           keyboardDismissMode="on-drag" // drag the receipt to put the keyboard away
           contentContainerStyle={[
             styles.receiptScreen,
-            { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 20 },
+            { paddingTop: insets.top + 36 },
           ]}
         >
+          <View style={styles.receiptWrap}>
           <View style={styles.receiptCard}>
             {/* Sale done, the one peak moment per customer: two white rings
                 ripple out from the ✓ over the green, the ✓ circle pops in and
@@ -197,6 +208,7 @@ export default function ReceiptModal(props: ReceiptModalProps) {
             <Animated.View entering={popIn} style={styles.checkCircle}>
               <CheckDraw size={44} color={colors.green} ring={false} />
             </Animated.View>
+            <Stamp label="BAYAD" tone="green" style={styles.stamp} />
             <Text style={styles.receiptTitle}>{t("receipt.sold")}</Text>
             <Text style={styles.receiptTime}>{props.time}</Text>
 
@@ -246,16 +258,38 @@ export default function ReceiptModal(props: ReceiptModalProps) {
                   wallet={method === "maya" ? "maya" : "gcash"}
                   amount={props.total}
                   size={180}
-                  emptyText={t("receipt.noQr")}
-                />
-                <Text style={styles.receiptQrHint}>{t("receipt.scanToPay", { amount: formatPeso(props.total) })}</Text>
+                  emptyText={
+                    props.onAddQr !== undefined ? t("receipt.noQrYet", { wallet: methodName }) : t("receipt.noQr")
+                  }
+                  hint={t("receipt.scanToPay", { amount: formatPeso(props.total) })}
+                >
+                  {/* No QR saved: a button to add it, and what to do for this sale */}
+                  {props.onAddQr !== undefined ? (
+                    <Button
+                      title={t("customer.addMyQr")}
+                      cartoon="qr"
+                      color="blue"
+                      outline
+                      style={styles.addQr}
+                      onPress={addQr}
+                    />
+                  ) : null}
+                  <Text style={styles.receiptQrHint}>{t("receipt.askReference")}</Text>
+                </PaymentQr>
               </View>
             ) : null}
-            <Text style={styles.receiptRef}>Ref. {receiptRef}</Text>
+            <Text style={styles.receiptRef}>{t("receipt.recordNo", { number: receiptRef })}</Text>
+            <Text style={styles.receiptRef}>{t("disclaimer.saleRecord")}</Text>
             {props.note !== undefined ? <Text style={styles.receiptQrHint}>{props.note}</Text> : null}
           </View>
+          {/* Perforated zig-zag tear edge along the bottom of the paper receipt */}
+          <ReceiptEdge />
+          </View>
+        </ScrollView>
 
-          <View style={styles.buttons}>
+          {/* Outside the ScrollView: always in view, in the same place, however
+              tall the receipt gets (Extra large + Sukli pushed Done off screen) */}
+          <View style={[styles.buttons, { paddingBottom: keyboardOpen ? 10 : insets.bottom + 20 }]}>
             <Button
               title={t("receipt.share")}
               mIcon="share"
@@ -272,7 +306,6 @@ export default function ReceiptModal(props: ReceiptModalProps) {
               <Button title={props.doneLabel} onColor="solid" size="big" style={styles.flex1} onPress={finish} />
             )}
           </View>
-        </ScrollView>
         </KeyboardAvoidingView>
       </Gradient>
       </Animated.View>
@@ -288,20 +321,32 @@ function makeStyles({ colors, font }: Theme) {
     buttons: {
       flexDirection: "row",
       gap: 8,
-      marginTop: 10,
+      paddingTop: 10,
+      paddingHorizontal: 20,
     },
+    // Starts at the top, not centered: centered, the receipt jumped up when the
+    // Sukli box opened, and a tap meant for GCash landed on ₱20
     receiptScreen: {
-      flexGrow: 1, // at least the whole screen, more if it needs to scroll
-      justifyContent: "center",
       padding: 20,
+      paddingBottom: 0,
+    },
+    receiptWrap: {
+      marginBottom: 16,
     },
     receiptCard: {
       paddingTop: 44, // room for the ✓ circle
       paddingHorizontal: 18,
       paddingBottom: 18,
-      borderRadius: radius.large,
+      borderTopLeftRadius: radius.large,
+      borderTopRightRadius: radius.large,
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0,
       backgroundColor: colors.card,
-      marginBottom: 16,
+    },
+    stamp: {
+      position: "absolute",
+      top: 14,
+      right: 14,
     },
     checkRipple: {
       position: "absolute",
@@ -379,6 +424,10 @@ function makeStyles({ colors, font }: Theme) {
     receiptQrBox: {
       alignItems: "center",
       marginTop: 12,
+    },
+    addQr: {
+      marginTop: 10,
+      marginBottom: 4,
     },
     receiptQrHint: {
       fontSize: font(12),

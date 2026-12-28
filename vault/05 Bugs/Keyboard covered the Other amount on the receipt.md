@@ -1,6 +1,6 @@
 ---
 date: 2026-11-10
-status: open
+status: fixed
 ---
 # Keyboard covered the Other amount on the receipt
 
@@ -15,3 +15,6 @@ Same pattern as `Sheet.tsx`: `KeyboardAvoidingView behavior="padding"`, `enabled
 
 ## Lesson
 Every popup (`Modal`) with a text box needs its own keyboard handling. See [[Keyboard handling without a library]].
+
+## Tested 2026-12-21 (Claude, adb, Sarry Dev)
+Scan to sell → Wallet → Done → Sold receipt → Other: the box, Sukli ₱40.00 (₱20 × 2) and Done all show above the keyboard; Done finished the sale. Small leftover, not fixed: after the keyboard closes, the receipt stays lifted for about a second (Share / Done mid-screen, the top under the status bar), then grows back by itself. `keyboardDidHide` arrives late on this phone. Add Product step 3 does the same.

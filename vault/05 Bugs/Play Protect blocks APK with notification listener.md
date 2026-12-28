@@ -14,3 +14,6 @@ Service commented out in the module manifest and `WALLET_WATCH_ENABLED = false`.
 
 ## Lesson
 Sensitive permissions (notification listener, SMS, accessibility) can stop a sideloaded APK from installing at all, so check this before giving the APK to testers.
+
+## 2026-12-21
+Mikkei: 1.9.0 (helper off) installed with **Install anyway**, so it is no longer a hard block. Still open: testers will see a warning. With the 1.10 build, note which message shows (the "sensitive data" one = the listener is still seen; a plain "unknown app" one = normal for any APK outside the Play Store).

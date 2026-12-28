@@ -1,7 +1,7 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { AppState, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { requireOptionalNativeModule } from "expo";
 
@@ -251,7 +251,9 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
   return (
     // onRequestClose does nothing: Android's back button can't skip the lock
     <Modal visible={props.visible} animationType="fade" onRequestClose={() => {}} statusBarTranslucent>
-      <View style={styles.screen}>
+      {/* KeyboardAvoidingView: the recovery code box and its buttons move up
+          above the keyboard instead of hiding behind it */}
+      <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <Mascot pose="locking" size={84} />
         <Logo size={34} />
         <Text style={styles.title}>{t("lock.locked")}</Text>
@@ -292,7 +294,7 @@ function LockScreen(props: { visible: boolean; onUnlock: () => void }) {
             </Pressable>
           </>
         )}
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

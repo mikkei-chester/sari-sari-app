@@ -1,5 +1,5 @@
 import { useSQLiteContext } from "expo-sqlite";
-import { useEffect, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
@@ -16,6 +16,8 @@ type PaymentQrProps = {
   size: number; // width and height in pixels
   // Shown when no QR is saved at all (More → GCash / Maya QR)
   emptyText: string;
+  hint?: string; // a line under the QR ("Scan to pay ₱10"), only when there IS a QR
+  children?: ReactNode; // more to show under emptyText (a button), only when there is no QR
 };
 
 // My GCash / Maya QR for the customer to scan, WITH the amount inside, so
@@ -62,6 +64,7 @@ export default function PaymentQr(props: PaymentQrProps) {
           <QRCode value={qrText} size={props.size} backgroundColor="#FFFFFF" color="#000000" />
         </View>
         <Text style={styles.inside}>{t("payQr.amountInside")}</Text>
+        {props.hint !== undefined ? <Text style={styles.inside}>{props.hint}</Text> : null}
       </View>
     );
   }
@@ -69,15 +72,24 @@ export default function PaymentQr(props: PaymentQrProps) {
   // The plain picture: the customer types the amount
   if (picture !== null) {
     return (
-      <Image
-        source={{ uri: photoUri(picture) }}
-        style={[styles.picture, { width: props.size, height: props.size }]}
-        resizeMode="contain"
-      />
+      <View style={styles.wrap}>
+        <Image
+          source={{ uri: photoUri(picture) }}
+          style={[styles.picture, { width: props.size, height: props.size }]}
+          resizeMode="contain"
+        />
+        {props.hint !== undefined ? <Text style={styles.inside}>{props.hint}</Text> : null}
+      </View>
     );
   }
 
-  return <Text style={styles.inside}>{props.emptyText}</Text>;
+  // No QR at all: say so, with nothing about scanning
+  return (
+    <View style={styles.wrap}>
+      <Text style={styles.inside}>{props.emptyText}</Text>
+      {props.children}
+    </View>
+  );
 }
 
 function makeStyles({ colors, font }: Theme) {

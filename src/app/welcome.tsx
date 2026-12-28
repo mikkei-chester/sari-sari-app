@@ -55,6 +55,13 @@ export default function WelcomeScreen() {
         await setSetting(db, "store_name", clean);
       }
       await setSetting(db, "setup_done", "1");
+      // Later / Skip = no first item yet. Tell Home to offer the tour once,
+      // even though the store is empty (Home clears this after asking).
+      // When Add item / Essentials follow, the tour is offered after the
+      // first product as before.
+      if (next === undefined) {
+        await setSetting(db, "tour_offer_pending", "1");
+      }
     } catch (error) {
       console.log("Couldn't save the setup:", error);
     }
@@ -136,16 +143,8 @@ export default function WelcomeScreen() {
                 <SarryIcon name="backup" size={font(28)} />
                 <Text style={[styles.dataText, styles.flex1]}>{t("welcome.dataText")}</Text>
               </View>
-
-              {/* A new or reset phone: bring the store back from a backup file */}
-              <Button
-                title={t("welcome.haveBackup")}
-                cartoon="backup"
-                color="blue"
-                outline
-                style={styles.haveBackup}
-                onPress={() => router.push("/backup")}
-              />
+              {/* One plain line: Sarry is a list, not a BIR receipt machine */}
+              <Text style={styles.note}>{t("disclaimer.firstRun")}</Text>
             </View>
           ) : null}
 
@@ -187,6 +186,19 @@ export default function WelcomeScreen() {
           ) : null}
         </Animated.View>
       </ScrollView>
+
+      {/* A new or reset phone: bring the store back from a backup file. Down
+          here it's always in view; inside the page it was below the screen. */}
+      {step === 0 ? (
+        <Button
+          title={t("welcome.haveBackup")}
+          cartoon="backup"
+          color="blue"
+          outline
+          style={styles.haveBackup}
+          onPress={() => router.push("/backup")}
+        />
+      ) : null}
 
       {/* Dots (where am I) + Back / Next */}
       <View style={styles.dots}>

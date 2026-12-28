@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sarry",
     "slug": "sari-sari-app",
-    "version": "1.8.0",
+    "version": "1.10.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "sarisariapp",
@@ -23,7 +23,10 @@
       "permissions": [
         "android.permission.CAMERA"
       ],
-      "versionCode": 13
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "versionCode": 15
     },
     "web": {
       "output": "static",
@@ -44,11 +47,17 @@
       [
         "react-native-android-widget",
         {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf"
+          ],
           "widgets": [
             {
               "name": "SarryToday",
               "label": "Sarry today",
               "description": "Today's sales, low stock, Scan to sell and Utang",
+              "previewImage": "./assets/widget-previews/sarry-today.png",
               "minWidth": "250dp",
               "minHeight": "110dp",
               "targetCellWidth": 4,
@@ -60,6 +69,7 @@
               "name": "SarryTodaySmall",
               "label": "Sarry today small",
               "description": "Today's sales and items sold",
+              "previewImage": "./assets/widget-previews/sarry-today-small.png",
               "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 2,
@@ -71,6 +81,7 @@
               "name": "SarryQuickScan",
               "label": "Sarry quick scan",
               "description": "One tap to Scan to sell",
+              "previewImage": "./assets/widget-previews/sarry-quick-scan.png",
               "minWidth": "110dp",
               "minHeight": "40dp",
               "targetCellWidth": 2,
@@ -82,6 +93,7 @@
               "name": "SarryLowStock",
               "label": "Sarry low stock",
               "description": "What's running out",
+              "previewImage": "./assets/widget-previews/sarry-low-stock.png",
               "minWidth": "180dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,
@@ -93,6 +105,7 @@
               "name": "SarryUtang",
               "label": "Sarry utang",
               "description": "What customers owe, and who owes the most",
+              "previewImage": "./assets/widget-previews/sarry-utang.png",
               "minWidth": "250dp",
               "minHeight": "50dp",
               "targetCellWidth": 4,
@@ -104,10 +117,35 @@
               "name": "SarryCloseDay",
               "label": "Sarry close the day",
               "description": "Reminds you to close the day from 5 PM",
+              "previewImage": "./assets/widget-previews/sarry-close-day.png",
               "minWidth": "250dp",
               "minHeight": "50dp",
               "targetCellWidth": 4,
               "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "SarryExpiring",
+              "label": "Sarry expiring soon",
+              "description": "What expires within 7 days, soonest first",
+              "previewImage": "./assets/widget-previews/sarry-expiring.png",
+              "minWidth": "250dp",
+              "minHeight": "50dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "SarryStreak",
+              "label": "Sarry streak",
+              "description": "This month's selling days, your streak and the month's sales",
+              "previewImage": "./assets/widget-previews/sarry-streak.png",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000
             }
@@ -133,8 +171,7 @@
         {
           "android": {
             "buildArchs": [
-              "arm64-v8a",
-              "armeabi-v7a"
+              "arm64-v8a"
             ],
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,

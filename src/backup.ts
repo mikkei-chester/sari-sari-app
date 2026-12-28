@@ -11,6 +11,7 @@ import i18n from "@/i18n";
 import { getSetting, setSetting, setUpDatabase, deleteAllProducts } from "@/db";
 import { readPhotoBytes, savePhotoBytes } from "@/photos";
 import { forgetSnapMemory } from "@/snap";
+import { forgetPeeks } from "@/peek";
 
 // Now as text for a file name, e.g. "2026-10-18-1430" (phone's own time zone).
 // The time is in it so two backups on the same day don't replace each other.
@@ -372,6 +373,7 @@ export async function deleteAllProductsSafely(db: SQLiteDatabase) {
   await saveSafetyCopy(db, startFreshCopyFile());
   await deleteAllProducts(db);
   forgetSnapMemory(); // Snap keeps photo numbers in memory
+  forgetPeeks(); // product / customer screens' "last seen" memory
 }
 
 // Is there a safety copy to go back to?
@@ -459,6 +461,8 @@ export async function restoreDatabase(db: SQLiteDatabase, uri: string) {
   // 6. An older backup may miss newer tables/columns. Running the setup again
   //    adds them (CREATE TABLE IF NOT EXISTS + the migrations).
   await setUpDatabase(db);
+  // Other data now: the "last seen" products / customers may not exist any more
+  forgetPeeks();
 
   // 7. Put this phone's "last backup" time back (the copy brought the file's own)
   await setSetting(db, "last_backup_at", lastBackupAt);

@@ -3,6 +3,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import Icon from "@/components/Icon";
 import QuickModal from "@/components/QuickModal";
@@ -16,6 +17,8 @@ import {
   getDaySukliSummary,
 } from "@/db";
 import { clockTime } from "@/utang";
+import { listFade, stackIn } from "@/motion";
+import { useRemembered } from "@/peek";
 import { cardShadow, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
@@ -32,14 +35,17 @@ export default function ClosingsScreen() {
   const { colors, font } = useTheme();
   const { t } = useTranslation();
   const db = useSQLiteContext();
-  const [closings, setClosings] = useState<DrawerCount[]>([]);
+  // The closings as last seen, so the page never slides in empty (null =
+  // first open since the app started, still reading)
+  const memory = useRemembered<DrawerCount[]>("closings");
+  const closings = memory.data ?? []; // ?? = "if null, use this instead"
 
   async function loadClosings() {
     try {
-      const loaded = await getClosingHistory(db);
-      setClosings(loaded);
+      memory.remember(await getClosingHistory(db));
     } catch (error) {
       console.log("Couldn't load closings:", error);
+      memory.remember([]); // show the screen anyway
     }
   }
 
@@ -113,8 +119,16 @@ export default function ClosingsScreen() {
     }
   }
 
+  // First open and still reading (~0.05 s): a plain background, never
+  // "No closings yet" before we know
+  if (memory.data === null) {
+    return <View style={styles.screen} />;
+  }
+
   return (
     <View style={styles.screen}>
+      {/* Stack in: the chips and totals rise in first, then the rows */}
+      <Animated.View entering={stackIn(0)}>
       {/* Only what's really there: a red "Short: ₱0.00" looked like a problem */}
       {closings.length > 0 ? (
         <View style={styles.chipRow}>
@@ -146,6 +160,7 @@ export default function ClosingsScreen() {
           {totalShort === 0 && totalOver === 0 ? <Text style={styles.totalOver}>{t("closings.allMatched")}</Text> : null}
         </View>
       ) : null}
+      </Animated.View>
 
       <FlatList
         data={shownClosings}
@@ -155,7 +170,7 @@ export default function ClosingsScreen() {
             {closings.length > 0 ? t("closings.emptyPeriod") : t("closings.empty")}
           </Text>
         }
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           let result = t("report.closedMatches");
           let resultStyle = styles.ok;
           if (item.difference < 0) {
@@ -166,6 +181,7 @@ export default function ClosingsScreen() {
           }
 
           return (
+            <Animated.View entering={listFade(index + 1)}>
             <Pressable style={styles.row} onPress={() => openDetail(item)}>
               <View style={styles.rowText}>
                 {/* "2026-10-18 20:05:00" → date and time */}
@@ -175,6 +191,7 @@ export default function ClosingsScreen() {
               <Text style={resultStyle}>{result}</Text>
               <Icon name="chevron-right" size={font(20)} color={colors.textMuted} />
             </Pressable>
+            </Animated.View>
           );
         }}
       />

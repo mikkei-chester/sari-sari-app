@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import ProductForm from "@/components/ProductForm";
-import { addProduct, addSnapPhoto, checkBarcodeIsFree, linkShoppingToProduct, NewProduct, runInTransaction } from "@/db";
+import { addProduct, addSnapPhoto, addStartingBatch, checkBarcodeIsFree, getProductById, linkShoppingToProduct, NewProduct, Product, runInTransaction } from "@/db";
 import { saveInBackground } from "@/pendingSave";
 import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 
@@ -12,6 +13,7 @@ import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 // The Scan screen can open "/add?barcode=4800..." to fill the barcode in.
 // The Shopping list opens "/add?shoppingId=7&name=...&cost=...&stock=..." for
 // a new thing that was bought: saving also ticks that list row as stocked.
+// A product's page opens "/add?copyId=12" to add another flavor of it.
 export default function AddProductScreen() {
   const db = useSQLiteContext();
   const { t } = useTranslation();
@@ -26,10 +28,31 @@ export default function AddProductScreen() {
     shoppingId?: string;
     cost?: string;
     stock?: string;
+    copyId?: string;
   }>();
 
-  // The form calls this only after all its checks pass
-  async function handleSave(product: NewProduct, snapFiles: string[]) {
+  // The item to copy. The form fills its boxes only once, when it first
+  // shows, so it has to wait until the item is read.
+  const [copyFrom, setCopyFrom] = useState<Product | null>(null);
+  const [ready, setReady] = useState(params.copyId === undefined);
+  useEffect(() => {
+    async function loadCopy() {
+      if (params.copyId === undefined) {
+        return;
+      }
+      try {
+        setCopyFrom(await getProductById(db, parseInt(params.copyId, 10)));
+      } catch (error) {
+        console.log("Couldn't read the item to copy:", error); // an empty form then
+      }
+      setReady(true);
+    }
+    loadCopy();
+  }, []);
+
+  // The form calls this only after all its checks pass.
+  // expiresOn = the starting stock's expiry date, or null (No date)
+  async function handleSave(product: NewProduct, snapFiles: string[], expiresOn: string | null) {
     // If another product has this barcode, this throws and the form shows the message
     await checkBarcodeIsFree(db, product.barcode, null);
 
@@ -44,6 +67,10 @@ export default function AddProductScreen() {
       // there is never a product saved half-way.
       await runInTransaction(db, async () => {
         const productId = await addProduct(db, product);
+        // A starting stock with an expiry date: saved as its first delivery
+        if (expiresOn !== null && product.trackStock && product.stock > 0) {
+          await addStartingBatch(db, productId, product.stock, expiresOn);
+        }
         // The Snap photos taken in the form: saved now that the product has an id
         for (const file of snapFiles) {
           const photoId = await addSnapPhoto(db, productId, file);
@@ -65,6 +92,10 @@ export default function AddProductScreen() {
     // waits for the save, then reloads.
   }
 
+  if (!ready) {
+    return null;
+  }
+
   return (
     <ProductForm
       steps={true}
@@ -74,6 +105,7 @@ export default function AddProductScreen() {
       startName={params.name}
       startCategory={params.category}
       startLoose={params.loose === "1"}
+      copyFrom={copyFrom ?? undefined}
       startCost={params.cost}
       startStock={params.stock}
       onSave={handleSave}

@@ -37,5 +37,5 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
   }
   // Each widget on the home screen comes here on its own, with its name
   // ("SarryToday", "SarryLowStock", ...) and size
-  props.renderWidget(renderWidgetByName(props.widgetInfo.widgetName, data, props.widgetInfo.height));
+  props.renderWidget(renderWidgetByName(props.widgetInfo.widgetName, data, props.widgetInfo.height, props.widgetInfo.width));
 }

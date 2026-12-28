@@ -18,11 +18,13 @@ import { daysSince, localDateText } from "@/dates";
 import { formatPeso } from "@/theme";
 import { promiseDateLabel, promiseStatus } from "@/promise";
 import { daysOld, OLD_UTANG_DAYS } from "@/utang";
+import { expiryStatus, getExpiringItems } from "@/expiry";
 
 // The exact translation keys (src/i18n/en.ts → alerts), so a typo is an error
 type AlertTitleKey =
   | "alerts.soldOutTitle"
   | "alerts.lowTitle"
+  | "alerts.expiringTitle"
   | "alerts.overdueTitle"
   | "alerts.promiseTitle"
   | "alerts.shoppingTitle"
@@ -32,6 +34,7 @@ type AlertTitleKey =
 type AlertMessageKey =
   | "alerts.soldOutMessage"
   | "alerts.lowMessage"
+  | "alerts.expiringMessage"
   | "alerts.overdueMessage"
   | "alerts.promiseMessage"
   | "alerts.shoppingMessage"
@@ -83,6 +86,34 @@ export async function getAlerts(
       messageKey: "alerts.lowMessage",
       params: { count: low.length, names: low.slice(0, 3).map((p) => p.name).join(", ") },
       route: "/shopping-list",
+    });
+  }
+
+  // 1b. Expiring within 7 days, or already expired (pieces still on the
+  // shelf), soonest first: the same list as the Expiring soon widget
+  const expiring = await getExpiringItems(db, products);
+  if (expiring.length > 0) {
+    // "3 Yakult (Fri, Nov 20), 2 Tasty bread (Wed, Nov 18)"
+    const names: string[] = [];
+    for (const item of expiring.slice(0, 3)) {
+      names.push(`${item.left} ${item.product.name} (${promiseDateLabel(item.date)})`);
+    }
+    // Red if anything has already expired, orange if it's only soon
+    let anyExpired = false;
+    for (const item of expiring) {
+      if (expiryStatus(item.date) === "expired") {
+        anyExpired = true;
+      }
+    }
+    alerts.push({
+      id: "expiring",
+      icon: "event-busy",
+      tone: anyExpired ? "red" : "orange",
+      titleKey: "alerts.expiringTitle",
+      messageKey: "alerts.expiringMessage",
+      params: { count: expiring.length, names: names.join(", ") },
+      // The soonest one's screen (there's no expiry list screen yet)
+      route: `/product/${expiring[0].product.id}`,
     });
   }
 

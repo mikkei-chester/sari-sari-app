@@ -16,9 +16,16 @@ export function addDays(dateText: string, days: number): string {
   return localDateText(date);
 }
 
-// "Fri, Oct 25"
+// "Fri, Oct 25", with the year when it isn't this year: "Thu, Dec 18, 2025"
 export function promiseDateLabel(dateText: string): string {
-  return toDate(dateText).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric" });
+  const date = toDate(dateText);
+  const otherYear = date.getFullYear() !== new Date().getFullYear();
+  return date.toLocaleDateString("en-PH", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: otherYear ? "numeric" : undefined,
+  });
 }
 
 // today = the day itself, missed = before today, later = after today

@@ -1,5 +1,5 @@
 ---
-updated: 2026-10-20
+updated: 2026-11-17
 ---
 # Design References
 
@@ -84,3 +84,53 @@ Mikkei pasted a prompt for a home-made animation library (tab bar variants, load
 
 ## 2026-11-06: wallet cards (GCash, Maya, Globe, Smart, DITO)
 Mikkei used Manus to recreate the compact direction D of the "Sarry wallet cards" canvas (`assets/stuff/index.html`) and sent light + dark screenshots. Liked: the compact cards, a color per wallet. Disliked: the repeated "Set balance" button ("sitting menacingly"), and SIM providers that are not set showing at all. Wanted: Sarry's own design to be uniform, own icons in Sarry style, and the whole screen scrollable. Decisions: [[Wallet look - Sarry list rows and own icons, not company logos]], [[Load balance per SIM provider]].
+
+## 2026-11-13: home screen widgets (Hevy, Screen time, a manga cover grid)
+Mikkei sent the clean-pass widget page (dark) + 3 widgets from their own phone. Disliked: too much free space in Sarry's widgets (Today's gap above the buttons, Today small's empty middle). Liked: Hevy's **month calendar with the workout days marked** next to stacked stats (value big, label small under it), the Screen time widget's **circles sized by the amount**, and the cover grid that fills the card edge to edge. Wanted: a **calendar streak** widget, "creative and real nice to use". What they share: content fills the card, the data itself is the picture, a small label under a big value, almost no chrome.
+
+## 2026-11-17: six Instagram posts + "20 motion and UX rules" (screenshots in chat, nothing installed)
+Mikkei asked which of these Sarry already does. Checked against the code. Follows [[Premium motion checklist - what Sarry does and skips]].
+| Post | What it says | In Sarry? |
+|---|---|---|
+| app.launchpad, "6 native tests" | Test on a real phone: swipe back, text box, tab, sheet, scroll, press; wrapped websites feel off | Mostly yes: native stack with slide (`_layout.tsx`), Android back closes sheets (`Sheet` `onRequestClose`), drag-down to close, 48 px taps + many `hitSlop`s. Tab bar is our own (`SarryTabBar`) on purpose. Text box = today's keyboard pass, not phone-tested. The "Guideline 4.2" part is Apple App Store only. Added as part 5 of [[Phone test 2026-11-17]] |
+| ale.uiux, 8 screen transitions | Slide, fade, zoom, shared element, modal sheet, flip, circle reveal, card stack | Have: slide, fade (first visit, sheet backdrop), modal sheet, tab "shift". Skip: zoom, flip, circle reveal, card stack (showy). Shared element (Home photo → product screen) maybe later; Reanimated's support is experimental and opening a product is frequent |
+| sambutlerai, design sites (24fps, Aceternity UI, Design Spells, Cosmos, Motion Index, Mobbin) | Inspiration sites to give AI "taste" | Not used. Website-only and mostly dark glowing tech looks (not Sarry's warm paper). **Mobbin** is the one useful for the app (real app screens) |
+| jenna.herself ×3 (Refero Styles, Manus, UI Watermelon) | Free website tools | Sponsored (`#manuspartner`). Website-only; layout ideas at most, never the look |
+
+**The 20 rules:** Sarry already follows slow in/out (`Easing.out(cubic)`), under-300 ms timing (sheet 250, drag 160), Doherty (`pendingSave`, Speed test), secondary action (CheckDraw, count-up, "−1"), staging (one big Scan), Fitts + hit areas (`minTap` 48, `hitSlop`), Hick (Simple mode), Miller (one Wallets row), Postel (`parsePeso`), Jakob (Android back, normal sheets). Skipped on purpose: squash and stretch, anticipation, exaggeration, follow-through, arcs (no `withSpring` anywhere in `src/`, Mikkei dislikes springy motion), 3D depth (flat look). **To check:** frequency of use (the more often an action, the less it moves): the selling path's ✓ / "−1" / Undo bar runs dozens of times a day → part 5 of [[Phone test 2026-11-17]].
+
+## 2026-11-19: widget looks (an iOS widgets grid, a weather Widget UI kit)
+Mikkei sent two images and asked whether the widgets can be "more aesthetic". **iOS widgets:** small square widgets in a tidy grid, calm type, rings and big numbers, see-through cards. **Weather Widget UI kit:** full-color gradient cards (each its own hue), big glossy icons, very big numbers, little text. Drawn on Sarry's widgets as C (bold color) and D (soft glass + goal ring): https://claude.ai/artifact/Es6JYngzyQSK4pEXSgkQ3m. Waiting for the pick. Android can't blur behind a widget, so glass = a see-through card.
+
+## 2026-12-18: Hevy widget picker preview
+Mikkei's screenshot of Hevy's "Chart and stats" widget in the Android widget picker: the preview is a filled-in example (calendar + stats), not an empty box. Sarry's preview pictures are already made (`assets/widget-previews/`); they only show after a new native build.
+
+## 2026-12-19 · Two reels Mikkei saved (UI/UX)
+- [theecommguy, 10 transitions](https://www.instagram.com/p/Dg_YniKNg2k/): toggle squash, hold to confirm, magnetic button, tab pill glide, skeleton handoff, button to progress, origin-aware menu, search expand, velocity tilt, liquid heart. For Sarry, hold to confirm (deletes, restore) and origin-aware menu fit; the springy ones do not.
+- [charles.unemployed, design sites](https://www.instagram.com/p/Dg2l9ayRAdp/): arcoty.pe (fonts), screensdesign.com (app screens), iconly.design (app icons), bencho.dev (interactive components), collectui.com (UI examples), motionsites.ai, inspora.design. Sites not opened yet.
+
+
+## 2026-12-19 · Four more reels Mikkei saved
+Selling the app (more for the website than the app's screens):
+- [arshan.adili, 9 carousels that sell your app](https://www.instagram.com/p/Dg9CeAmSagD/): step by step, before and after, mistakes list, myth vs truth, this vs that, teardown, checklist, tools I use, how we built it.
+- [apbuiltit, App Store screenshots in 20 seconds](https://www.instagram.com/p/DhElteMpIJe/): one brand-colour background flowing across all screens; the app in one sentence, then main function, then most shareable feature, then what competitors lack; one sentence each, phones at angles, pieces of the screen popping out, a few decorations.
+- For Sarry: one idea per screenshot, show the real app, one look across the set. Test data only, never the real store's.
+
+Computer vision, for the Snap idea (captions read, videos not watched through):
+- [chrisoh.zip, how to start learning computer vision](https://www.instagram.com/p/DhFC75EqKHi/): the links are sent to people who comment.
+- [chrisoh.zip, autoresearch](https://www.instagram.com/p/DgOwWFnq19B/): a loop where AI tests changes to a model and keeps what works. It needs a score to judge by.
+
+## 2026-12-20 · Reels in Mikkei's Instagram chat (website, UI, Claude)
+Read from the thumbnails only; nothing was opened or watched.
+- theecommguy, a second set of 10 transitions: dark mode wipe, number odometer, text decode, drag lift, avatar fan-out, toast stack, swipe actions, checkmark draw and more.
+- bendoescareer: 5 app design rules (chunking, inline validation, progressive disclosure), 5 UI principles (law of closure, Zeigarnik effect), a list of UX and animation principles (end on a win).
+- charles.unemployed: "10 UI libraries to kill AI slop", and a "designing with AI" video.
+- softwarebyjoe: 10 ways to speed up your website (list not readable).
+- pierredelcourr: examples of website designs.
+- "5 New Claude Skills" (skill names not readable).
+
+Then the key ones were opened and watched (same day):
+- [apbuiltit, store screenshots](https://www.instagram.com/p/DhElteMpIJe/): the caption matches the 2026-12-19 note below.
+- [nocode.joshua, 5 Claude skills](https://www.instagram.com/p/Dg7kVGohINU/): Antialgorithm, AI Studio by Scrolltide, Visualize, Claude Shorts, Sprite Stacking. None installed.
+- [softwarebyjoe, website speed](https://www.instagram.com/p/DhH2Z0CRs-K/): see [[Website references 2026-12-20]].
+- [charles.unemployed, UI libraries](https://www.instagram.com/p/DhI2acER___/): motionsites.ai, horizonx.so, libraries.dev, bencho.dev, boardui.com, beui.dev, transitions.dev, uiarc.dev, kobra.systems, evilcharts.com.

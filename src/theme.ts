@@ -122,11 +122,10 @@ export const radius = {
 // In dark mode the shadow hardly shows, but cards are a lighter grey than
 // the background, so they still stand out.
 export const cardShadow = {
-  shadowColor: "#191c1b",
-  shadowOpacity: 0.07,
-  shadowRadius: 12,
-  shadowOffset: { width: 0, height: 3 },
-  elevation: 2,
+  // boxShadow (right, down, blur, color), not Android's `elevation`: that one
+  // is drawn apart from the card, so when a card faded in or out its shadow
+  // stayed behind as an empty grey box. boxShadow fades together with the card.
+  boxShadow: "0px 1px 4px rgba(25, 28, 27, 0.12)",
 };
 
 // The app's fonts (Stitch design), loaded in src/app/_layout.tsx:

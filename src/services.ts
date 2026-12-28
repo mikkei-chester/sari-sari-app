@@ -126,6 +126,11 @@ export function walletLowAt(wallet: string): number {
   return isLoadWallet(wallet) ? 100 : 500;
 }
 
+// Is any of the wallets the owner set running low? (Home's folded money card)
+export function hasLowWallet(balances: Record<string, { balance: number }>): boolean {
+  return walletsInOrder(balances).some((wallet) => balances[wallet].balance < walletLowAt(wallet));
+}
+
 // The fee for an amount: ₱1,200 → 3 blocks of ₱500 → 3 × ₱10 = ₱30.
 // Math.ceil rounds UP: 1,200 / 500 = 2.4 → 3 ("or part of it").
 export function feeFor(amount: number, feePer500: number): number {

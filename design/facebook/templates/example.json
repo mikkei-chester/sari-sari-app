@@ -1,0 +1,21 @@
+[
+  {
+    "file": "example-feature",
+    "tag": "NEW IN SARRY 1.10",
+    "small_line": "Puhunan went up?",
+    "big_line": "Sarry remembers",
+    "screen": "price-changes",
+    "pop": [0, 790, 540, 380],
+    "sticker": "sarry-listahan",
+    "sticker_spot": "bottom-right"
+  },
+  {
+    "file": "example-tip",
+    "tag": "SARRY TIP",
+    "small_line": "Alam mo agad",
+    "big_line": "kung ano ang paubos",
+    "screen": "home",
+    "sticker": "sarry-pointing",
+    "sticker_spot": "bottom-left"
+  }
+]

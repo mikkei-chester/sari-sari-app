@@ -1,5 +1,5 @@
 ---
-status: open
+status: fixed
 date: 2026-11-10
 ---
 # Widget placed but blank
@@ -20,3 +20,6 @@ Still open holes (not built): a native drawing error is only printed, never show
 
 ## Lesson
 Anything that can run while the app is closed must always draw something, and say why when it can't. See [[Home screen widget]] and [[Code that runs while the app is closed]].
+
+## 2026-12-21
+Fixed: Mikkei says the 1.9.0 store app's widgets show their numbers. Sometimes a widget looks very small: [[Widget looks tiny sometimes]].

@@ -34,6 +34,10 @@ const STATUS_WORDS = {
   hold: "snapCapture.hold",
   take: "snapCapture.take",
 } as const;
+// Stuck on "Put the item in the box" this long (ms) = the item was probably
+// in the box from the start (the guide waits for the view to CHANGE), so the
+// screen points at "Take it now"
+const NUDGE_AFTER_MS = 3000;
 
 // Guided Snap photos: a full-screen live camera with the box and one step
 // at a time ("Show the front of the item"). The photo is taken by itself
@@ -54,11 +58,19 @@ export default function SnapCapture(props: SnapCaptureProps) {
   const { shown, close } = useQuickClose(props.visible, props.onClose);
   const [status, setStatus] = useState<CaptureStatus>("empty");
   const [taken, setTaken] = useState<string[]>([]); // file names, this time
+  // The item's photo count WHEN THE CAMERA OPENED. props.startCount goes up
+  // with every photo taken here (the card adds each one at once), so using
+  // it directly counted each new photo twice: "All set" after 2 of 3.
+  const [firstCount, setFirstCount] = useState(props.startCount);
+  // When "Put the item in the box" started showing (0 = it isn't showing)
+  const emptySinceRef = useRef(0);
+  // true = show "Already in the box? Tap Take it now" and light up the pill
+  const [nudge, setNudge] = useState(false);
 
   // How many to take this time: up to SNAP_MIN in all, or 1 more when the
   // item already has enough (never past SNAP_MAX)
-  const room = SNAP_MAX - props.startCount;
-  const goal = Math.max(1, Math.min(room, SNAP_MIN - props.startCount));
+  const room = SNAP_MAX - firstCount;
+  const goal = Math.max(1, Math.min(room, SNAP_MIN - firstCount));
   const done = taken.length >= goal;
 
   useEffect(() => {
@@ -67,8 +79,26 @@ export default function SnapCapture(props: SnapCaptureProps) {
       savingRef.current = false;
       setStatus("empty");
       setTaken([]);
+      setFirstCount(props.startCount);
+      emptySinceRef.current = 0;
+      setNudge(false);
     }
+    // Only when the camera opens: startCount changing while it's open
+    // must not restart the count
   }, [props.visible]);
+
+  // Watch how long it has been waiting for the item
+  function noteStatus(next: CaptureStatus) {
+    if (next === "empty") {
+      if (emptySinceRef.current === 0) {
+        emptySinceRef.current = Date.now();
+      }
+      setNudge(Date.now() - emptySinceRef.current >= NUDGE_AFTER_MS);
+    } else {
+      emptySinceRef.current = 0;
+      setNudge(false);
+    }
+  }
 
   async function handleFrame(frame: LiveFrame) {
     if (savingRef.current || done) {
@@ -77,6 +107,7 @@ export default function SnapCapture(props: SnapCaptureProps) {
     const checked = await guideRef.current.check(frame);
     if (checked.status !== "take") {
       setStatus(checked.status);
+      noteStatus(checked.status);
       return;
     }
     savingRef.current = true;
@@ -87,6 +118,7 @@ export default function SnapCapture(props: SnapCaptureProps) {
       scanOk(); // beep + buzz: got it
       setTaken((list) => [...list, photo.file]);
       setStatus("empty");
+      noteStatus("hold"); // a photo was just taken: start the wait over
     } catch (error) {
       sarryAlert(t("snap.couldntSave"), String(error));
     }
@@ -97,7 +129,7 @@ export default function SnapCapture(props: SnapCaptureProps) {
     return null;
   }
 
-  const number = props.startCount + taken.length + 1; // the photo being taken now
+  const number = firstCount + taken.length + 1; // the photo being taken now
   const stepKey = STEPS[(number - 1) % STEPS.length];
 
   return (
@@ -117,7 +149,7 @@ export default function SnapCapture(props: SnapCaptureProps) {
           <Text style={styles.count}>
             {done
               ? t("snapCapture.doneTitle")
-              : t("snapCapture.photoOf", { number: number, total: props.startCount + goal })}
+              : t("snapCapture.photoOf", { number: number, total: firstCount + goal })}
           </Text>
         </View>
         <Text style={styles.step}>{done ? t("snapCapture.done") : t(stepKey)}</Text>
@@ -130,14 +162,15 @@ export default function SnapCapture(props: SnapCaptureProps) {
             handsFree={true}
             paused={done}
             pillLabel={t("snapCapture.takeNow")}
+            pillLit={nudge && !done}
           />
         </View>
 
         {/* What's happening, the photos taken, Done */}
         {/* Green only when it's going well; a problem like "blurry" isn't green */}
         {done ? null : (
-          <Text style={[styles.status, status === "hold" || status === "take" ? null : styles.statusWaiting]}>
-            {t(STATUS_WORDS[status])}
+          <Text style={[styles.status, status === "hold" || status === "take" || nudge ? null : styles.statusWaiting]}>
+            {nudge ? t("snapCapture.nudge") : t(STATUS_WORDS[status])}
           </Text>
         )}
         <View style={styles.thumbs}>

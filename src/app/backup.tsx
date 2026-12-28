@@ -368,7 +368,7 @@ export default function BackupScreen() {
   }
 
   // "Last backup" line: when, and red if it's been more than a week
-  let lastText = "Never backed up on this phone";
+  let lastText = t("backupScreen.never");
   let lastIsOld = true;
   if (lastBackupAt !== null) {
     const days = daysAgoOf(lastBackupAt);
@@ -402,6 +402,8 @@ export default function BackupScreen() {
             <Text style={[styles.lastText, lastIsOld ? styles.oldText : null]}>{lastText}</Text>
             {lastBackupAt !== null ? (
               <Text style={styles.hint}>{formatDateTime(lastBackupAt)}</Text>
+            ) : autoBackups.length > 0 ? (
+              <Text style={styles.hint}>{t("backupScreen.neverButAuto")}</Text>
             ) : null}
           </View>
         </View>
@@ -476,6 +478,16 @@ export default function BackupScreen() {
             onPress={() => askPin(confirmUndoWipe)}
           />
         ) : null}
+      </Card>
+
+      {/* Changing phones: the 3 steps, and why uninstalling first loses the
+          store (Android keeps no copy of Sarry's data: allowBackup is off) */}
+      <Text style={styles.group}>{t("backupScreen.groupNewPhone")}</Text>
+      <Card>
+        <Text style={styles.explain}>{t("backupScreen.newPhone1")}</Text>
+        <Text style={styles.explain}>{t("backupScreen.newPhone2")}</Text>
+        <Text style={styles.explain}>{t("backupScreen.newPhone3")}</Text>
+        <Text style={styles.warn}>{t("backupScreen.uninstallWarning")}</Text>
       </Card>
 
       <Text style={styles.group}>{t("backupScreen.groupPhotos")}</Text>
@@ -625,6 +637,12 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(15),
       color: colors.textSoft,
       marginBottom: 12,
+    },
+    // "Uninstalling deletes the whole store": red so it isn't skimmed past
+    warn: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.red,
     },
     group: {
       fontSize: font(13),

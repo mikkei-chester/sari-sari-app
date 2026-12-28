@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,6 +28,8 @@ import {
   getShoppingList,
   setSetting,
   restockBoughtShopping,
+  getShoppingCostChanges,
+  ShoppingCostChange,
   saveShoppingTrip,
   setShoppingByPack,
   setShoppingChecked,
@@ -87,6 +89,9 @@ export default function ShoppingListScreen() {
   const insets = useSafeAreaInsets(); // room for the phone's bottom buttons
 
   const [items, setItems] = useState<ShoppingItem[]>([]);
+  // false until the first read is done: the "empty" message must never show
+  // for a moment before the real list (that looked like a redraw)
+  const [loaded, setLoaded] = useState(false);
   // How many products are running low and NOT on the list yet
   const [lowNotListed, setLowNotListed] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -116,6 +121,25 @@ export default function ShoppingListScreen() {
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [budgetText, setBudgetText] = useState("");
   const [budgetBad, setBudgetBad] = useState<{ message: string; count: number } | null>(null);
+  // True while something is being saved. A ref changes at once (no redraw),
+  // so a fast second tap already sees it.
+  const savingRef = useRef(false);
+
+  // Run a save, and ignore more taps until it is done. Without this, a double
+  // tap added an item twice, or put the bought items in stock twice.
+  // `save` is an async function; `finally` runs even if it failed, so the
+  // buttons can never stay blocked.
+  async function saveOnce(save: () => Promise<void>) {
+    if (savingRef.current) {
+      return;
+    }
+    savingRef.current = true;
+    try {
+      await save();
+    } finally {
+      savingRef.current = false;
+    }
+  }
 
   async function load() {
     try {
@@ -135,6 +159,7 @@ export default function ShoppingListScreen() {
     } catch (error) {
       console.log("Couldn't load the shopping list:", error);
     }
+    setLoaded(true); // after a failure too: show the screen anyway
   }
 
   useFocusEffect(
@@ -345,7 +370,7 @@ export default function ShoppingListScreen() {
     // A pack's price ÷ its pieces = one piece (saved per piece, so restock
     // and the trip history stay the same). 4 decimals so ₱500 ÷ 24 stays ₱500.
     const size = priceItem !== null ? packSizeOf(priceItem) ?? 1 : 1;
-    savePrice(Math.round((price / size) * 10000) / 10000);
+    saveOnce(() => savePrice(Math.round((price / size) * 10000) / 10000));
   }
 
   // ─── The budget sheet ───────────────────────────────────────────────
@@ -391,9 +416,56 @@ export default function ShoppingListScreen() {
     });
   }
 
+  // "Stock what I bought": first check whether a typed price would change a
+  // puhunan. If so, ask; nothing is saved until the owner taps a button.
   async function handleStockBought() {
     try {
-      const count = await restockBoughtShopping(db);
+      const changes = await getShoppingCostChanges(db);
+      if (changes.length === 0) {
+        await stockBought(false); // no puhunan changes: stock it at once
+        return;
+      }
+      sarryAlert(
+        t("shopping.costChangedTitle", { count: changes.length }),
+        t("shopping.costChangedMessage", { lines: costChangeLines(changes) }),
+        [
+          // Each button's onPress runs later, when it is tapped
+          { text: t("shopping.costKeep"), style: "cancel", onPress: () => saveOnce(() => stockBought(false)) },
+          { text: t("shopping.costUpdate"), onPress: () => saveOnce(() => stockBought(true)) },
+        ],
+        { cancelable: false }
+      );
+    } catch (error) {
+      sarryError(error);
+    }
+  }
+
+  // One line per changed puhunan (at most 5): "Kape: ₱14.00 → ₱15.00 (tubo ₱3.00)"
+  function costChangeLines(changes: ShoppingCostChange[]): string {
+    const lines: string[] = [];
+    for (const change of changes.slice(0, 5)) {
+      const from = change.oldCost !== null ? formatPeso(change.oldCost) : t("product.costNone");
+      let line = t("shopping.costChangedLine", { name: change.name, from: from, to: formatPeso(change.newCost) });
+      if (change.price > 0) {
+        const tubo = change.price - change.newCost;
+        line =
+          tubo < 0
+            ? t("shopping.costChangedLoss", { line: line, loss: formatPeso(-tubo) })
+            : t("shopping.costChangedTubo", { line: line, tubo: formatPeso(tubo) });
+      }
+      lines.push(line);
+    }
+    if (changes.length > 5) {
+      lines.push(t("shopping.costChangedMore", { count: changes.length - 5 }));
+    }
+    return lines.join("\n");
+  }
+
+  // Add the bought products to stock; updateCost = use the list's prices
+  // as the new puhunan (the owner tapped Update)
+  async function stockBought(updateCost: boolean) {
+    try {
+      const count = await restockBoughtShopping(db, updateCost);
       await load();
       if (newBought.length > 0) {
         // Products are done; now the new things, one at a time
@@ -425,6 +497,16 @@ export default function ShoppingListScreen() {
     ]);
   }
 
+  async function finishTrip() {
+    try {
+      await saveShoppingTrip(db);
+      await load();
+      askWhereNext(t("shopping.tripSaved"));
+    } catch (error) {
+      sarryError(error);
+    }
+  }
+
   function confirmDone() {
     const message =
       toStockCount > 0
@@ -434,15 +516,7 @@ export default function ShoppingListScreen() {
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("shopping.doneShopping"),
-        onPress: async () => {
-          try {
-            await saveShoppingTrip(db);
-            await load();
-            askWhereNext(t("shopping.tripSaved"));
-          } catch (error) {
-            sarryError(error);
-          }
-        },
+        onPress: () => saveOnce(finishTrip),
       },
     ]);
   }
@@ -563,7 +637,7 @@ export default function ShoppingListScreen() {
           outline
           disabled={lowNotListed === 0}
           style={styles.flex1}
-          onPress={handleAddLow}
+          onPress={() => saveOnce(handleAddLow)}
         />
         <Button title={t("shopping.addItem")} mIcon="add" color="green" style={styles.flex1} onPress={() => setAddOpen(true)} />
       </View>
@@ -636,7 +710,9 @@ export default function ShoppingListScreen() {
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         ListEmptyComponent={
-          <EmptyState mascot="shopping" icon="cart-outline" title={t("shopping.empty")} message={t("shopping.emptyMessage")} />
+          loaded ? (
+            <EmptyState mascot="shopping" icon="cart-outline" title={t("shopping.empty")} message={t("shopping.emptyMessage")} />
+          ) : null
         }
         renderItem={({ item, index }) => (
           // (No `layout` slide any more: inside a FlatList it left rows on
@@ -768,13 +844,13 @@ export default function ShoppingListScreen() {
             cartoon="restock"
             color="green"
             size="big"
-            onPress={handleStockBought}
+            onPress={() => saveOnce(handleStockBought)}
           />
         </View>
       ) : null}
 
       {/* Add item: choose products, or type something new */}
-      <Sheet visible={addOpen} title={t("shopping.addItem")} onClose={() => setAddOpen(false)}>
+      <Sheet visible={addOpen} title={t("shopping.addItem")} onClose={() => setAddOpen(false)} scroll>
         <Button
           title={t("shopping.addProducts")}
           cartoon="catalogue"
@@ -818,7 +894,7 @@ export default function ShoppingListScreen() {
           error={priceBad !== null ? priceBad.message : null}
         />
         <Text style={styles.priceHint}>{t("shopping.priceLaterHint")}</Text>
-        <Button title={t("shopping.add")} mIcon="playlist-add" color="green" outline style={styles.gapTop} onPress={handleAddTyped} />
+        <Button title={t("shopping.add")} mIcon="playlist-add" color="green" outline style={styles.gapTop} onPress={() => saveOnce(handleAddTyped)} />
       </Sheet>
 
       {/* The budget for this trip */}
@@ -897,7 +973,7 @@ export default function ShoppingListScreen() {
             color="grey"
             outline
             style={styles.gapTop}
-            onPress={() => savePrice(null)}
+            onPress={() => saveOnce(() => savePrice(null))}
           />
         ) : null}
       </Sheet>
@@ -908,7 +984,7 @@ export default function ShoppingListScreen() {
         title={t("shopping.pickTitle")}
         confirmLabel={t("shopping.pickConfirm")}
         onCancel={() => setPickerOpen(false)}
-        onConfirm={handlePicked}
+        onConfirm={(picked) => saveOnce(() => handlePicked(picked))}
       />
       <Toast message={toast} onHide={() => setToast(null)} />
     </View>

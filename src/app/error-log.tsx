@@ -16,7 +16,9 @@ import { Theme, useStyles } from "@/useTheme";
 export default function ErrorLogScreen() {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
-  const [list, setList] = useState<LoggedError[]>([]);
+  // Read at the first draw (it's a quick in-memory read), so "No problems"
+  // never shows for a moment before the real list
+  const [list, setList] = useState<LoggedError[]>(() => getErrorLog());
 
   useFocusEffect(
     useCallback(() => {
@@ -30,6 +32,14 @@ export default function ErrorLogScreen() {
     } catch (error) {
       sarryAlert(t("errorLog.couldntShare"), String(error));
     }
+  }
+
+  // Ask first: a cleared log can't be brought back
+  function confirmClear() {
+    sarryAlert(t("errorLog.clearTitle"), t("errorLog.clearMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("errorLog.clear"), style: "destructive", onPress: clear },
+    ]);
   }
 
   function clear() {
@@ -56,7 +66,7 @@ export default function ErrorLogScreen() {
           outline
           style={styles.flex1}
           disabled={list.length === 0}
-          onPress={clear}
+          onPress={confirmClear}
         />
       </View>
       <FlatList

@@ -13,7 +13,7 @@ From a `sarry-design` review of the whole app (2026-10-22, from the code; no new
 | 3 | Counter Mode | `fontWeight` bold + Ionicons; helpers use it all day | fonts + filled icons, sizes checked at Extra large | High |
 | ✓ 4 | All animations | Checked: Reanimated (fade-ins, ✓ pop, bars, sheets, toasts) already follows the phone setting by default; only `Money`'s count-up was hand-made | Done 2026-10-23: `Money` checks `useReducedMotion()` (not tested) | Medium |
 | 5 | Report (`today.tsx`) | Detail lines + Close the day row in hard-coded English, `fontWeight` | Words in en.ts, fonts | Medium |
-| 6 | Product picker (restock / utang) | − / + are 34 px (with hitSlop 46): small for quick counting | 44 px buttons, filled icons, "Cancel" in en.ts | Medium |
+| 6 | Product picker (restock / utang) | − / + look 34 px; 48 to tap since 2026-12-19: small for quick counting | 44 px buttons, filled icons, "Cancel" in en.ts | Medium |
 | 7 | Icons everywhere | Two icon families mixed (outline Ionicons in Button / ListRow / EmptyState vs filled Material elsewhere) | Move shared components to filled Material (`mIcon`) | Medium |
 | 8 | Insights, Transactions, Expenses, Closings, Find by barcode, Backup | Older style, no translations | Polish one by one when touched | Low |
 | ✓ | Home + Catalogue | (from screenshots) products below the fold, red Low stock tile, initials, name colors, Take photo noise | Done: [[Calmer Home tiles and Catalogue cards]] (not tested) | High |

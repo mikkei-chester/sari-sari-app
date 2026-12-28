@@ -100,7 +100,7 @@ export default function ServicesScreen() {
           right={
             <View style={styles.rowRight}>
               {!loaded ? null : now !== undefined ? (
-                <Money value={now.balance} size={18} color={low ? colors.orange : colors.text} countUp />
+                <Money value={now.balance} size={18} color={low ? colors.orange : colors.text} countUp rememberAs={"wallet-" + id} />
               ) : (
                 <Text style={styles.notSet}>{t("services.walletNotSet")}</Text>
               )}
@@ -306,8 +306,11 @@ export default function ServicesScreen() {
         keyExtractor={(row) => String(row.id)}
         contentContainerStyle={styles.list}
         ListHeaderComponent={header}
+        // "No history yet" only once we know (never during the first read)
         ListEmptyComponent={
-          <EmptyState icon="receipt-outline" mascot="cash" title={t("services.historyEmpty")} message={t("services.historyEmptyText")} />
+          loaded ? (
+            <EmptyState icon="receipt-outline" mascot="cash" title={t("services.historyEmpty")} message={t("services.historyEmptyText")} />
+          ) : null
         }
         renderItem={({ item, index }) => (
           <Card style={styles.rowCard}>
@@ -377,6 +380,7 @@ export default function ServicesScreen() {
               : t("services.setBalanceTitle", { wallet: nameOf(editing) })
         }
         onClose={() => setEditing(null)}
+        scroll
       >
         {/* Only for a wallet named by the owner: its name (also how to rename it) */}
         {editing !== null && isCustomWallet(editing) ? (

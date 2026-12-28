@@ -3,6 +3,7 @@ import { NavigationAction, usePreventRemove } from "expo-router/react-navigation
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { rememberProduct } from "@/peek";
 import { FlatList, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,6 +27,8 @@ import ReceiptModal from "@/components/ReceiptModal";
 import ScreenTip from "@/components/ScreenTip";
 import SarrySays from "@/components/SarrySays";
 import SnapChoices from "@/components/SnapChoices";
+import TeachSnapCard from "@/components/TeachSnapCard";
+import { useTeachSnap } from "@/useTeachSnap";
 import SoldMark from "@/components/SoldMark";
 import Hop from "@/components/Hop";
 import {
@@ -40,7 +43,6 @@ import {
   recordSnapPick,
   snapKnows,
   snapPicks,
-  pickDots,
   EARN_PICKS,
   snapWasWrong,
   timesNote,
@@ -192,6 +194,12 @@ export default function SellScreen() {
   // The last sale Snap made or helped make (tile, tap, hands-free): Undo on
   // it = Snap was wrong about that product, so it asks again (snapWasWrong)
   const snapSaleRef = useRef<{ saleId: number; productId: number } | null>(null);
+  // "Teach Snap this is Egg?", after Snap was wrong (src/useTeachSnap.ts)
+  const teachSnap = useTeachSnap(items.length > 0 ? items[items.length - 1].saleId : null, (text, isError) => {
+    setMessage(text);
+    setMessageIsError(isError);
+  });
+
   // Sarry Dev only: what hands-free Snap saw last (to tune its numbers)
   const [snapReadout, setSnapReadout] = useState("");
 
@@ -406,6 +414,9 @@ export default function SellScreen() {
     if (snapResult !== null && snapResult.sure && snapResult.choices.length > 0) {
       snapWasWrong(db, snapResult.choices[0].product.id);
     }
+    if (snapResult !== null && mode === "sell") {
+      teachSnap.rememberMissed(snapResult); // the next Pick may be this item
+    }
     setSnapResult(null);
     // Nothing was sold, so no ✓ rest: back to scanning, with the normal hint
     showScanHint();
@@ -426,8 +437,14 @@ export default function SellScreen() {
   // let Snap learn from this snap (no await: the sale doesn't wait for it)
   async function handleSnapPick(product: Product) {
     let learning: Promise<number | null> | null = null;
+    // Guess 2 or 3 was the right one: after the sale we ask to teach Snap
+    // (a Price check sells nothing, so there it learns quietly as before)
+    const result = snapResult;
+    const corrected = result !== null && mode === "sell" && result.choices[0].product.id !== product.id;
     if (snapResult !== null) {
-      learning = learnFromSnap(db, product.id, snapResult);
+      if (!corrected) {
+        learning = learnFromSnap(db, product.id, snapResult);
+      }
       // The 3rd right pick in a row: Snap now knows it. Said a moment after
       // the sale's own message, so both are seen.
       recordSnapPick(db, snapResult, product.id).then((learned) => {
@@ -452,6 +469,9 @@ export default function SellScreen() {
       }
       if (saleId !== null) {
         snapSaleRef.current = { saleId: saleId, productId: product.id };
+      }
+      if (saleId !== null && corrected && result !== null) {
+        teachSnap.offerCorrection(product, saleId, result);
       }
     }
   }
@@ -609,6 +629,9 @@ export default function SellScreen() {
         setItems((current) => [...current, newItem]);
         setLastProduct(item.product);
         afterSale(db); // no await
+        if (picked.length === 1) {
+          teachSnap.offerMissed(item.product, saleId);
+        }
       }
       scanOk();
     } catch (error) {
@@ -697,6 +720,7 @@ export default function SellScreen() {
           }
         });
       }
+      teachSnap.forgetSale(last.saleId);
       setMessage(t("counter.undone", { name: last.name }));
       setMessageIsError(false);
     } catch (error) {
@@ -978,7 +1002,7 @@ export default function SellScreen() {
     if (picks >= EARN_PICKS) {
       return hasNothingPhotos ? null : t("snap.knowsNeedsNothing", { min: MIN_NOTHING_PHOTOS });
     }
-    return `${pickDots(picks)}  ${t("snap.oneMore", { count: EARN_PICKS - picks, name: best.name })}`;
+    return t("snap.oneMore", { count: EARN_PICKS - picks, name: best.name });
   }
 
   return (
@@ -997,7 +1021,10 @@ export default function SellScreen() {
             accessibilityState={{ selected: mode === m }}
           >
             {/* Sarry's cartoons (Price check = Home's tile); grey when not chosen, like the tabs */}
-            <SarryIcon name={m === "sell" ? "sell" : "price-check"} size={font(20)} off={mode !== m} />
+            {/* On the green (chosen) pill she sits on a white disc so her green shows, like Button */}
+            <View style={mode === m ? styles.modeIconDisc : null}>
+              <SarryIcon name={m === "sell" ? "sell" : "price-check"} size={font(20)} off={mode !== m} />
+            </View>
             <Text style={[styles.modeText, mode === m ? styles.modeTextOn : null]}>
               {m === "sell" ? t("price.modeSell") : t("price.modePrice")}
             </Text>
@@ -1014,7 +1041,9 @@ export default function SellScreen() {
             onScanned={handleScanned}
             onFrame={handleLiveFrame}
             handsFree={handsFree}
-            paused={!scanning || productPickerOpen}
+            // Also resting behind the receipt and every sheet: an item in view
+            // would be sold without anyone seeing it
+            paused={!scanning || productPickerOpen || pickerOpen || receiptOpen || snapModeOpen}
             overlay={
               // Only with something to say: what just sold, or a problem. Otherwise
               // the camera stays in view (not while Snap asks: nothing is sold yet)
@@ -1039,7 +1068,7 @@ export default function SellScreen() {
               ) : undefined
             }
           />
-        ) : scanning && !productPickerOpen ? (
+        ) : scanning && !productPickerOpen && !pickerOpen && !receiptOpen && !snapModeOpen ? (
           <BarcodeScanner
             onScanned={handleScanned}
             onSnap={snapNeedsDevBuild() ? undefined : handleSnap}
@@ -1080,6 +1109,9 @@ export default function SellScreen() {
           actionLabel={mode === "price" ? t("snapResults.tapForPrice") : t("snapResults.tapToSell")}
           hint={snapHint(snapResult)}
         />
+      ) : teachSnap.offer !== null && !messageIsError && !snapLooking ? (
+        // Snap was wrong and the right item is sold: offer to teach it
+        <TeachSnapCard offer={teachSnap.offer} onTeach={teachSnap.teach} onNotNow={teachSnap.notNow} />
       ) : (
         // One line, same size as before. Idle: plain words that say how Snap
         // works right now (hands-free or tap). Shimmer ONLY while it reads.
@@ -1094,7 +1126,13 @@ export default function SellScreen() {
           {snapLooking ? (
             <ShimmerText text={message} style={styles.messageText} />
           ) : (
-            <Text style={[styles.messageText, { color: messageIsError ? colors.red : colors.green }]} numberOfLines={1}>
+            <Text
+              style={[styles.messageText, { color: messageIsError ? colors.red : colors.green }]}
+              // Two lines only with an empty basket ("₱20.00 added to ...'s
+              // utang"). More lines make the camera shorter, and that must not
+              // happen in the middle of scanning.
+              numberOfLines={items.length === 0 ? 2 : 1}
+            >
               {shownMessage}
             </Text>
           )}
@@ -1183,7 +1221,10 @@ export default function SellScreen() {
               color="blue"
               outline
               style={styles.flex1}
-              onPress={() => router.push({ pathname: "/product/[id]", params: { id: checked.id } })}
+              onPress={() => {
+                rememberProduct(checked); // the product screen draws it at once
+                router.push({ pathname: "/product/[id]", params: { id: checked.id } });
+              }}
             />
           </View>
         </View>
@@ -1279,7 +1320,6 @@ export default function SellScreen() {
             title={t("scanSell.utang")}
             cartoon="utang"
             color="purple"
-            size="small"
             disabled={items.length === 0}
             style={styles.flex1}
             onPress={openPicker}
@@ -1288,7 +1328,8 @@ export default function SellScreen() {
             title={t("scanSell.done")}
             cartoon="receipts"
             color="green"
-            size="small"
+            // Nothing in the basket = nothing to finish (like Utang next to it)
+            disabled={items.length === 0}
             style={styles.flex1}
             onPress={finishCustomer}
           />
@@ -1305,6 +1346,7 @@ export default function SellScreen() {
         startMethod="cash"
         doneLabel={t("receipt.done")}
         onDone={closeReceipt}
+        onAddQr={() => router.push("/payment-qr")}
       />
 
       {/* "Pick": products without a barcode (the same popup as Counter Mode) */}
@@ -1399,6 +1441,11 @@ function makeStyles({ colors, font }: Theme) {
     modeButtonOn: {
       backgroundColor: colors.green,
     },
+    modeIconDisc: {
+      padding: 2,
+      borderRadius: 999,
+      backgroundColor: "rgba(255, 255, 255, 0.92)",
+    },
     modeText: {
       fontSize: font(14),
       fontFamily: fonts.label,
@@ -1478,6 +1525,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     messagePill: {
       alignSelf: "center",
+      maxWidth: "100%", // never wider than the cards
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
@@ -1493,6 +1541,7 @@ function makeStyles({ colors, font }: Theme) {
       backgroundColor: colors.redBg,
     },
     messageText: {
+      flexShrink: 1, // leaves room for the icon
       fontSize: font(15),
       fontFamily: fonts.label,
       textAlign: "center",

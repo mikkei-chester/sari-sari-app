@@ -2,6 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { rememberProduct } from "@/peek";
 import { StyleSheet, Text, View } from "react-native";
 
 import BarcodeScanner from "@/components/BarcodeScanner";
@@ -92,6 +93,7 @@ export default function ScanScreen() {
   // A product chosen after a Snap: open it
   function openSnapPick(product: Product) {
     setSnapResult(null);
+    rememberProduct(product); // the product screen draws it at once
     router.push({ pathname: "/product/[id]", params: { id: product.id } });
   }
 
@@ -166,7 +168,10 @@ export default function ScanScreen() {
               mIcon="open-in-new"
               color="blue"
               style={styles.flex1}
-              onPress={() => router.push({ pathname: "/product/[id]", params: { id: found.id } })}
+              onPress={() => {
+                rememberProduct(found); // the product screen draws it at once
+                router.push({ pathname: "/product/[id]", params: { id: found.id } });
+              }}
             />
             <Button
               title={t("find.scanAgain")}

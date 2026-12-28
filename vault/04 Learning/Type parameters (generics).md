@@ -26,3 +26,5 @@ TypeScript works out `T` by itself: `number` on Report, `"cashin" | "cashout" | 
 ## Gotchas
 - `T` is just a name; any name works (`Value`), `T` is the habit.
 - In a `.tsx` file, an arrow function needs `<T,>` (with a comma) so it isn't read as a JSX tag; a normal `function` doesn't.
+
+- 2026-11-18: `peekScreen<T>(name)` / `useRemembered<T>(name)` in `src/peek.ts`: one memory for any screen's list; `useRemembered<Receipt[]>("receipts-1")` makes `data` a `Receipt[] | null`.

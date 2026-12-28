@@ -1,10 +1,11 @@
 import { router, useFocusEffect, useScrollToTop } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { listFade } from "@/motion";
+import { useRemembered } from "@/peek";
 
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
@@ -66,7 +67,11 @@ export default function CustomersScreen() {
   // Tap the Utang tab again while on it = scroll back to the top
   const listRef = useRef<FlatList<CustomerWithBalance>>(null);
   useScrollToTop(listRef);
-  const [customers, setCustomers] = useState<CustomerWithBalance[]>([]);
+  // The customers as last seen (null = first open since the app started,
+  // still reading), so the tab never draws "No customers yet" or ₱0 first
+  const memory = useRemembered<CustomerWithBalance[]>("customers");
+  const customers = memory.data ?? []; // ?? = "if null, use this instead"
+  const loaded = memory.data !== null;
   const [search, setSearch] = useState("");
   // true = reading the database failed: show "Couldn't load · Try again"
   // instead of "No customers yet" (which would look like the utang is gone)
@@ -83,7 +88,7 @@ export default function CustomersScreen() {
 
   async function loadCustomers() {
     try {
-      setCustomers(await getCustomersWithBalance(db));
+      memory.remember(await getCustomersWithBalance(db));
       setLoadFailed(false);
     } catch (error) {
       console.log("Couldn't load customers:", error);
@@ -94,6 +99,14 @@ export default function CustomersScreen() {
   // Reload every time this screen comes into view
   // Pull the list down = load it again (Sarry sweeps meanwhile)
   const pull = usePullRefresh(loadCustomers);
+
+  // Also read once when the tab is first made. Home makes this tab early, in
+  // the background (router.prefetch), before anyone taps it; a tab made
+  // that way isn't "in view", so useFocusEffect waits. With this, the tab is
+  // already full when it's opened, instead of drawing blank first.
+  useEffect(() => {
+    loadCustomers();
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -209,8 +222,10 @@ export default function CustomersScreen() {
     <View>
       <SarrySweeping visible={pull.refreshing} />
       {/* Sarry's tip, the first time only. Inside the list, so it scrolls
-          away with the page (above the list it stayed put and covered it) */}
-      <ScreenTip id="utang" />
+          away with the page (above the list it stayed put and covered it).
+          Not while the list is empty: the empty card has its own Sarry (two
+          stacked Sarrys, live QA 2026-12-12) */}
+      {customers.length > 0 ? <ScreenTip id="utang" /> : null}
       {/* The purple card: total outside, how many owe, the overdue strip */}
       <Gradient tone="purple" style={styles.totalCard}>
         <View style={styles.circle} pointerEvents="none" />
@@ -279,7 +294,9 @@ export default function CustomersScreen() {
         keyExtractor={(item) => item.id.toString()}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
-        ListHeaderComponent={header}
+        // Nothing until the first read is done (a moment, first open only),
+        // then the purple card rises in and the rows follow (stack in)
+        ListHeaderComponent={loaded || loadFailed ? <View>{header}</View> : null}
         refreshControl={pull.control}
         ListFooterComponent={
           peopleOwing > 0 && tipShowing === false ? (
@@ -290,7 +307,7 @@ export default function CustomersScreen() {
           ) : null
         }
         ListEmptyComponent={
-          loadFailed && customers.length === 0 ? (
+          !loaded && !loadFailed ? null : loadFailed && customers.length === 0 ? (
             <EmptyState
               icon="alert-circle-outline"
               title={t("empty.loadFailedTitle")}
@@ -338,7 +355,7 @@ export default function CustomersScreen() {
 
           return (
             // Fade in one after another; the press-shrink is on the row inside
-            <Animated.View entering={listFade(index)}>
+            <Animated.View entering={listFade(index + 1)}>
               {/* Swipe right = quick Bayad, left = 💬 reminder (only when they owe) */}
               <SwipeRow
                 left={

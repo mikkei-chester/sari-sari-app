@@ -12,11 +12,14 @@ import Button from "@/components/Button";
 import QuickModal from "@/components/QuickModal";
 import Icon from "@/components/Icon";
 import SarryIcon from "@/components/SarryIcon";
+import NameIdeas from "@/components/NameIdeas";
+import OnlineName from "@/components/OnlineName";
 import SnapPhotosCard from "@/components/SnapPhotosCard";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import Chevron from "@/components/Chevron";
 import StepBar from "@/components/StepBar";
 import Shake from "@/components/Shake";
+import ExpiryChooser from "@/components/ExpiryChooser";
 import {
   DEFAULT_CATEGORIES,
   getActiveProductByBarcode,
@@ -25,10 +28,12 @@ import {
   isPhotoInUse,
   LOOSE_CATEGORY,
   NewProduct,
+  Product,
   setSetting,
 } from "@/db";
 import { scanOk } from "@/feedback";
 import { isStoreCode } from "@/labels";
+import type { NameIdea } from "@/nameIdeas";
 import { PACK_NAMES, packWord } from "@/packs";
 import { copyPhotoFile, deletePhotoFile, photoUri, takeProductPhoto } from "@/photos";
 import { cardShadow, fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
@@ -46,6 +51,10 @@ type ProductFormProps = {
   startName?: string;
   startCategory?: string;
   startLoose?: boolean; // true = Track stock starts OFF
+  // Optional: "Add another flavor or size" (Add only): the item to copy. Its
+  // name, category, prices, pack and stock settings are filled in. NOT its
+  // barcode, photo, stock or other names: those belong to the old one.
+  copyFrom?: Product;
   // Optional: from the shopping list (what it cost, how many were bought)
   startCost?: string;
   startStock?: string;
@@ -62,7 +71,9 @@ type ProductFormProps = {
   // go back itself: the form does that once saving went well.
   // The form only calls it after every check passes. `snapFiles` = Snap
   // photos taken in Add Product (no id yet), for the screen to save with it.
-  onSave: (product: NewProduct, snapFiles: string[]) => Promise<void>;
+  // `expiresOn` = Add Product's "Expires" date for the starting stock
+  // ("2026-12-20"), or null for No date. Edit can leave it out.
+  onSave: (product: NewProduct, snapFiles: string[], expiresOn: string | null) => Promise<void>;
 };
 
 // Add Product's draft: everything typed and taken so far, kept in `settings`
@@ -78,6 +89,7 @@ type AddDraft = {
   costText: string;
   category: string;
   stockText: string;
+  expiresOn?: string | null; // starting stock's expiry (older drafts don't have it)
   lowStockText: string;
   barcode: string;
   trackStock: boolean;
@@ -102,7 +114,7 @@ const FIELD_STEP: Record<FieldName, Step> = { name: 2, price: 2, cost: 2, packSe
 // line and a "bought by the pack" helper, compact category chips, a compact
 // stock card, and the Save button fixed at the bottom of the screen.
 export default function ProductForm(props: ProductFormProps) {
-  const { colors, font, simpleMode } = useTheme();
+  const { colors, font, simpleMode, textSize } = useTheme();
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   // Room for the phone's own bottom bar under the Save button
@@ -110,7 +122,12 @@ export default function ProductForm(props: ProductFormProps) {
 
   // Fill the boxes from `initial` if we got one, otherwise start empty.
   // TextInputs need text, so numbers become strings with String(...)
-  const [name, setName] = useState(props.initial ? props.initial.name : props.startName ?? "");
+  // `filled` = the item the boxes start from: the product itself (Edit), the
+  // one to copy (Add another flavor), or undefined (a normal Add)
+  const filled = props.initial ?? props.copyFrom;
+  const [name, setName] = useState(filled ? filled.name : props.startName ?? "");
+  // "Copying Piattos Cheese 40g" on page 1 (null = not a copy)
+  const [copyName, setCopyName] = useState(props.copyFrom ? props.copyFrom.name : null);
   // Add Product: Snap photos taken before the product exists (file names)
   const [pendingSnap, setPendingSnap] = useState<string[]>([]);
   // Add Product in pages: which page (1-3), and how page 1 finds the item:
@@ -130,35 +147,35 @@ export default function ProductForm(props: ProductFormProps) {
     props.initial && props.initial.otherNames !== null ? props.initial.otherNames : ""
   );
   const [priceText, setPriceText] = useState(
-    props.initial && props.initial.price > 0 ? String(props.initial.price) : ""
+    filled && filled.price > 0 ? String(filled.price) : ""
   );
   // "Price later": the product is saved with price 0 = no price yet. Selling it
   // asks for the price first (askPrice). Only this link skips the price, so a
   // forgotten price still gets the warning.
-  const [priceLater, setPriceLater] = useState(props.initial !== undefined && props.initial.price <= 0);
+  const [priceLater, setPriceLater] = useState(filled !== undefined && filled.price <= 0);
   // Cost (puhunan): empty box = not entered yet (null)
   const [costText, setCostText] = useState(
-    props.initial && props.initial.cost !== null ? String(props.initial.cost) : props.startCost ?? ""
+    filled && filled.cost !== null ? String(filled.cost) : props.startCost ?? ""
   );
   // "Bought by the pack?": open or not, the pack's name ("case"), how many
   // pieces are in it (saved with the product, for restocking by the pack),
   // and the pack price (only to work out the puhunan per piece)
-  const initialHasPack = props.initial !== undefined && props.initial.packSize !== null;
+  const initialHasPack = filled !== undefined && filled.packSize !== null;
   const [packOpen, setPackOpen] = useState(initialHasPack);
   const [packName, setPackName] = useState(
-    props.initial !== undefined && props.initial.packName !== null ? props.initial.packName : "case"
+    filled !== undefined && filled.packName !== null ? filled.packName : "case"
   );
   const [packPriceText, setPackPriceText] = useState("");
   // v20: what a WHOLE pack sells for (empty = only sold by the piece)
   const [packSellText, setPackSellText] = useState(
-    props.initial !== undefined && props.initial.packPrice !== null ? String(props.initial.packPrice) : ""
+    filled !== undefined && filled.packPrice !== null ? String(filled.packPrice) : ""
   );
   const [packPiecesText, setPackPiecesText] = useState(
-    props.initial !== undefined && props.initial.packSize !== null ? String(props.initial.packSize) : ""
+    filled !== undefined && filled.packSize !== null ? String(filled.packSize) : ""
   );
   // The chosen category ("" = none)
   const [category, setCategory] = useState(
-    props.initial && props.initial.category !== null ? props.initial.category : props.startCategory ?? ""
+    filled && filled.category !== null ? filled.category : props.startCategory ?? ""
   );
   // The category search box, as typed ("" = show every chip)
   const [categorySearch, setCategorySearch] = useState("");
@@ -214,7 +231,9 @@ export default function ProductForm(props: ProductFormProps) {
   }
 
   const [stockText, setStockText] = useState(props.initial ? String(props.initial.stock) : props.startStock ?? "");
-  const [lowStockText, setLowStockText] = useState(props.initial ? String(props.initial.lowStockLevel) : "5");
+  // Add Product: when the starting stock expires (null = No date)
+  const [expiresOn, setExpiresOn] = useState<string | null>(null);
+  const [lowStockText, setLowStockText] = useState(filled ? String(filled.lowStockLevel) : "5");
   // Where the barcode box starts: the product's barcode (Edit),
   // or the scanned one (Add from the Scan screen), or empty.
   let firstBarcode = "";
@@ -229,7 +248,39 @@ export default function ProductForm(props: ProductFormProps) {
   // doesn't jump away mid-typing.
   const [barcodeLocked, setBarcodeLocked] = useState(firstBarcode !== "");
   // On = count the pieces (most products). Off = loose items like ice.
-  const [trackStock, setTrackStock] = useState(props.initial ? props.initial.trackStock : props.startLoose !== true);
+  const [trackStock, setTrackStock] = useState(filled ? filled.trackStock : props.startLoose !== true);
+  // The last name suggestion tapped (null = none): what it filled in can be
+  // swapped or taken back, but a category the owner picked is never touched
+  const pickedIdeaRef = useRef<NameIdea | null>(null);
+
+  // Tapped a suggestion: fill in the name (+ a space, ready for the flavor or
+  // size), the category, and whether the stock is counted
+  function pickIdea(idea: NameIdea) {
+    setName(idea.name + " ");
+    const picked = pickedIdeaRef.current;
+    if (category === "" || (picked !== null && category === picked.category)) {
+      pickedIdeaRef.current = idea;
+      setCategory(idea.category);
+      setTrackStock(!idea.loose);
+      setLooseNote(idea.loose);
+    }
+  }
+
+  // The name box was emptied: it'll be another item, so take back what the
+  // suggestion filled in
+  function changeName(text: string) {
+    setName(text);
+    const picked = pickedIdeaRef.current;
+    if (text === "" && picked !== null) {
+      pickedIdeaRef.current = null;
+      if (category === picked.category) {
+        setCategory("");
+        setTrackStock(true);
+        setLooseNote(false);
+      }
+    }
+  }
+
   // The photo's file name (null = no photo)
   const [photo, setPhoto] = useState<string | null>(props.initial ? props.initial.photo : null);
 
@@ -370,7 +421,7 @@ export default function ProductForm(props: ProductFormProps) {
   // Everything typed or chosen, as one text. Different from when the form
   // opened = there's something to lose. (useRef keeps the first one.)
   const formNow = JSON.stringify([
-    name, otherNames, priceText, priceLater, costText, category, stockText, lowStockText, barcode, trackStock, photo,
+    name, otherNames, priceText, priceLater, costText, category, stockText, expiresOn, lowStockText, barcode, trackStock, photo,
     pendingSnap.length, packOpen, packName, packPriceText, packSellText, packPiecesText,
   ]);
   const formAtStart = useRef(formNow);
@@ -571,6 +622,7 @@ export default function ProductForm(props: ProductFormProps) {
 
   // Continue: put every box back the way it was
   function continueDraft(draft: AddDraft) {
+    setCopyName(null); // the old draft is another item, not this copy
     setStep(draft.step as Step);
     setFindMode(draft.findMode);
     setName(draft.name);
@@ -580,6 +632,7 @@ export default function ProductForm(props: ProductFormProps) {
     setCostText(draft.costText);
     setCategory(draft.category);
     setStockText(draft.stockText);
+    setExpiresOn(draft.expiresOn ?? null);
     setLowStockText(draft.lowStockText);
     setBarcode(draft.barcode);
     setBarcodeLocked(draft.barcode !== "");
@@ -602,7 +655,7 @@ export default function ProductForm(props: ProductFormProps) {
     }
     const timer = setTimeout(() => {
       const draft: AddDraft = {
-        step, findMode, name, otherNames, priceText, priceLater, costText, category, stockText, lowStockText, barcode,
+        step, findMode, name, otherNames, priceText, priceLater, costText, category, stockText, expiresOn, lowStockText, barcode,
         trackStock, photo, pendingSnap, packOpen, packName, packPriceText, packSellText, packPiecesText,
       };
       setSetting(db, DRAFT_KEY, JSON.stringify(draft)).catch((error) => console.log("Couldn't keep the draft:", error));
@@ -696,7 +749,7 @@ export default function ProductForm(props: ProductFormProps) {
         packSize: savedPackSize,
         packPrice: savedPackPrice,
         otherNames: cleanOtherNames(otherNames),
-      }, pendingSnap);
+      }, pendingSnap, stock > 0 ? expiresOn : null); // no stock = nothing to expire
       if (steps) {
         await setSetting(db, DRAFT_KEY, null); // saved: no draft to continue
       }
@@ -725,6 +778,35 @@ export default function ProductForm(props: ProductFormProps) {
   const canAddTyped =
     searchText !== "" && !allCategories.some((name) => name.toLowerCase() === searchText);
 
+  // Edit: the barcode label, box and scan button. Normally beside the photo; at
+  // Extra large text 13 digits don't fit there, so it gets the full width below.
+  const barcodeBelow = textSize === "xlarge";
+  const barcodeField = (
+    <>
+      <Text style={[styles.label, styles.labelGap]}>{t("form.barcodeOptional")}</Text>
+      <View style={styles.inputRow}>
+        <TextInput
+          style={[styles.input, styles.flex1, styles.inputWithButton]}
+          placeholder={t("form.barcodePlaceholder")}
+          placeholderTextColor={colors.textMuted}
+          keyboardType="number-pad"
+          value={barcode}
+          onChangeText={setBarcode}
+          accessibilityLabel={t("form.barcode")}
+        />
+        <Pressable
+          style={styles.scanButton}
+          onPress={() => setScannerOpen(true)}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={t("form.scan")}
+        >
+          <SarryIcon name="scan" size={font(26)} />
+        </Pressable>
+      </View>
+    </>
+  );
+
   return (
     <KeyboardSafe>
       <ScrollView ref={scrollRef} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
@@ -747,6 +829,9 @@ export default function ProductForm(props: ProductFormProps) {
         {/* ── Page 1: find it (barcode and / or Snap photos) + the photo ── */}
         {steps && step === 1 ? (
           <>
+            {copyName !== null ? (
+              <Text style={styles.copyNote}>{t("form.copying", { name: copyName })}</Text>
+            ) : null}
             {findMode === "scan" && !barcodeLocked ? (
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>{t("form.scanTitle")}</Text>
@@ -868,12 +953,14 @@ export default function ProductForm(props: ProductFormProps) {
                 placeholder={t("form.namePlaceholder")}
                 placeholderTextColor={colors.textMuted}
                 value={name}
-                onChangeText={setName}
-                autoFocus={name === ""}
+                onChangeText={changeName}
+                autoFocus={name === "" || name === copyName}
                 accessibilityLabel={t("form.name")}
               />
             </Shake>
             {badLine("name")}
+            {barcodeLocked ? <OnlineName key={barcode} barcode={barcode} name={name} onFill={changeName} /> : null}
+            <NameIdeas name={name} onPick={pickIdea} />
             <Text style={[styles.label, styles.labelGap]}>{t("form.otherNames")}</Text>
             <TextInput
               style={styles.input}
@@ -942,29 +1029,10 @@ export default function ProductForm(props: ProductFormProps) {
                 />
               </Shake>
               {badLine("name")}
-              <Text style={[styles.label, styles.labelGap]}>{t("form.barcodeOptional")}</Text>
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={[styles.input, styles.flex1, styles.inputWithButton]}
-                  placeholder={t("form.barcodePlaceholder")}
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="number-pad"
-                  value={barcode}
-                  onChangeText={setBarcode}
-                  accessibilityLabel={t("form.barcode")}
-                />
-                <Pressable
-                  style={styles.scanButton}
-                  onPress={() => setScannerOpen(true)}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("form.scan")}
-                >
-                  <SarryIcon name="scan" size={font(26)} />
-                </Pressable>
-              </View>
+              {barcodeBelow ? null : barcodeField}
             </View>
           </View>
+          {barcodeBelow ? barcodeField : null}
           {/* Other names: full width under the photo row */}
           <Text style={[styles.label, styles.labelGap]}>{t("form.otherNames")}</Text>
           <TextInput
@@ -1076,7 +1144,7 @@ export default function ProductForm(props: ProductFormProps) {
           </Pressable>
           {packOpen ? (
             <Animated.View entering={FadeIn.duration(200)} style={styles.packBox}>
-              {/* "It comes in a (case) box pack dozen bundle" */}
+              {/* "It comes in a (case) box pack tie dozen bundle" */}
               <Text style={styles.label}>{t("form.packName")}</Text>
               <View style={styles.packNames}>
                 {PACK_NAMES.map((name) => (
@@ -1240,7 +1308,12 @@ export default function ProductForm(props: ProductFormProps) {
                         placeholderTextColor={colors.textMuted}
                         keyboardType="number-pad"
                         value={stockText}
-                        onChangeText={setStockText}
+                        onChangeText={(text) => {
+                          setStockText(text);
+                          // Wait a moment for the Expires line to appear, then
+                          // bring it into view above the keyboard
+                          setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150);
+                        }}
                       />
                     </Shake>
                     {badLine("stock")}
@@ -1261,6 +1334,17 @@ export default function ProductForm(props: ProductFormProps) {
                 </View>
               </View>
               <Text style={styles.help}>{t("form.lowAlertHint")}</Text>
+              {/* Add Product: the starting stock's expiry date, once there IS
+                  a starting stock. Starts on No date, so it costs no taps.
+                  It's the last thing on the page, and typing the stock scrolls
+                  the page to the end (see onChangeText), so it shows above
+                  the keyboard instead of hiding under it. */}
+              {props.showStock && parseCount(stockText) > 0 ? (
+                <View style={styles.expiryBox}>
+                  <ExpiryChooser value={expiresOn} onChange={setExpiresOn} />
+                  <Text style={styles.help}>{t("expiry.optional")}</Text>
+                </View>
+              ) : null}
             </>
           ) : null}
         </View>
@@ -1491,6 +1575,12 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.label,
       color: colors.green,
     },
+    copyNote: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.textSoft,
+      paddingHorizontal: 4,
+    },
     foundRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -1546,7 +1636,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     scanButton: {
       width: 44,
-      height: 42,
+      minHeight: 42, // as tall as the box next to it, also with bigger text
       borderTopRightRadius: radius.small + 2,
       borderBottomRightRadius: radius.small + 2,
       backgroundColor: colors.greenBg, // soft tint, so the cartoon's green frame shows
@@ -1620,6 +1710,11 @@ function makeStyles({ colors, font }: Theme) {
       fontFamily: fonts.body,
       color: colors.textMuted,
       marginTop: 2,
+    },
+    // Add Product: the starting stock's expiry, under the stock boxes
+    expiryBox: {
+      marginTop: 12,
+      gap: 4,
     },
     packToggle: {
       flexDirection: "row",

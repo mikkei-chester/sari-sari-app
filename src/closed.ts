@@ -93,13 +93,17 @@ export async function closeStore(db: SQLiteDatabase, until: string | null) {
   }
 }
 
-// Open again. The days it was closed (up to yesterday; today it's open) are
-// remembered, so the selling streak skips them.
+// Open again. The days it was closed (up to yesterday) are remembered, so the
+// selling streak skips them. Today and later are taken off the list: closed
+// until Friday but opened on Wednesday = Wednesday to Friday are normal days.
 export async function openStore(db: SQLiteDatabase) {
   const from = await getSetting(db, "closed_from");
   if (from !== null) {
     await rememberClosedDays(db, from, dayFromToday(-1));
   }
+  const today = localDateText(new Date());
+  const pastDays = [...(await getClosedDays(db))].filter((day) => day < today);
+  await setSetting(db, "closed_days", pastDays.join(","));
   await setSetting(db, "closed_until", null);
   await setSetting(db, "closed_from", null);
 }

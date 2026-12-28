@@ -8,13 +8,10 @@ import SarryIcon from "@/components/SarryIcon";
 import { addNothingPhoto, deleteNothingPhoto, getNothingPhotos, NothingPhoto } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { photoUri, takeProductPhoto } from "@/photos";
-import { MIN_NOTHING_PHOTOS, saveNothingEmbedding, snapNeedsDevBuild } from "@/snap";
+import { MIN_NOTHING_PHOTOS, NOTHING_MAX, saveNothingEmbedding, snapNeedsDevBuild } from "@/snap";
 import { fonts, radius } from "@/theme";
 import { showUndo } from "@/undo";
 import { Theme, useStyles, useTheme } from "@/useTheme";
-
-// At most this many "Not an item" photos (more = slower Snap, little gain)
-const NOTHING_MAX = 8;
 
 // "Not an item": photos of what Snap should IGNORE (the empty counter, a
 // hand, a face). A view that looks more like these than like any product

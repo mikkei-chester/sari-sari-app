@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { ReactNode, useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
@@ -20,6 +20,9 @@ type ScanCornersProps = {
   height: number;
   cornerSize: number; // how long each bracket is
   found: boolean;
+  // Drawn inside the box, under the corners, and it shrinks with them
+  // (Train Snap puts the picture Snap looked at here)
+  children?: ReactNode;
 };
 
 const CORNER_WIDTH = 4; // how thick
@@ -48,6 +51,7 @@ export default function ScanCorners(props: ScanCornersProps) {
   const corner = { width: props.cornerSize, height: props.cornerSize, borderColor: color };
   return (
     <Animated.View style={[{ width: props.width, height: props.height }, boxStyle]}>
+      {props.children}
       <Animated.View style={[styles.flash, { backgroundColor: colors.green }, flashStyle]} />
       <View style={[styles.corner, styles.topLeft, corner]} />
       <View style={[styles.corner, styles.topRight, corner]} />

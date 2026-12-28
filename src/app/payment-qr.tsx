@@ -10,6 +10,7 @@ import Button from "@/components/Button";
 import QuickModal from "@/components/QuickModal";
 import Card from "@/components/Card";
 import Input from "@/components/Input";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import { usePinGate } from "@/components/PinGate";
 import { getSetting, setSetting } from "@/db";
 import { deletePhotoFile, photoUri, pickImageFromGallery } from "@/photos";
@@ -146,6 +147,14 @@ export default function PaymentQrScreen() {
     setShown({ label, amount, text });
   }
 
+  // Ask first: the picture is deleted for good (then the PIN, if one is set)
+  function confirmRemove(key: string, label: string) {
+    sarryAlert(t("payQr.removeTitle", { label: label }), t("payQr.removeMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("common.delete"), style: "destructive", onPress: () => askPin(() => remove(key)) },
+    ]);
+  }
+
   async function remove(key: string) {
     try {
       const old = files[key];
@@ -161,7 +170,10 @@ export default function PaymentQrScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
+    // KeyboardSafe: the "test amount" box sits low on the screen, so without
+    // it the keyboard covered the box while typing
+    <KeyboardSafe>
+    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       <Text style={styles.intro}>{t("qrScreen.intro")}</Text>
 
       {WALLETS.map((wallet) => {
@@ -191,7 +203,7 @@ export default function PaymentQrScreen() {
                   color="red"
                   outline
                   accessibilityLabel={t("common.delete")}
-                  onPress={() => askPin(() => remove(wallet.key))}
+                  onPress={() => confirmRemove(wallet.key, wallet.label)}
                 />
               ) : null}
             </View>
@@ -252,6 +264,7 @@ export default function PaymentQrScreen() {
         ) : null}
       </QuickModal>
     </ScrollView>
+    </KeyboardSafe>
   );
 }
 

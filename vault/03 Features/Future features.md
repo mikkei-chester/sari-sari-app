@@ -9,6 +9,7 @@ Ideas from Mikkei and from building, kept here so nothing is lost. Each becomes 
 ## From Mikkei (2026-10-20)
 - **Notifications** → [[Notifications]] (in-app alerts first, then phone notifications).
 - **Receipt checking for the shopping list**: photograph the supplier's receipt and tick the items automatically. Needs text recognition (ML Kit / a bigger library, maybe not in Expo Go) → after the simple version in [[Shopping List]] (a restock already ticks the item).
+- **Faster item names** (2026-12-20) → [[Faster item names]]: name from the barcode, suggestions, copy a similar item, read the pack.
 - More "life" in screens: keep adding small motion (fade-ins, count-ups, progress bars) where it helps.
 
 ## Ideas list (2026-10-21, for Mikkei to pick)

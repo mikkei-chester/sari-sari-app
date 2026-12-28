@@ -3,7 +3,7 @@
 import { SQLiteDatabase } from "expo-sqlite";
 
 import { snapLibraryChanged } from "@/snapLibraryVersion";
-import { localDayStartUtc, periodStartUtc } from "@/dateBounds";
+import { localDayStartUtc, MonthText, monthBoundsUtc, periodStartUtc } from "@/dateBounds";
 import { findUnpaidEntries } from "@/utang";
 import { moneyMoves, ServiceKind, ServiceWallet } from "@/services";
 
@@ -200,6 +200,22 @@ export async function setUpDatabase(db: SQLiteDatabase) {
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       method TEXT NOT NULL DEFAULT 'cash',
       customer_id INTEGER REFERENCES customers(id)
+    );
+
+    -- v23: voided sales. A void used to delete the sale for good; now a copy
+    -- is kept here first. It is NOT in "sales", so totals, reports and the
+    -- streak skip it without having to remember to.
+    CREATE TABLE IF NOT EXISTS voided_sales (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sale_id INTEGER NOT NULL,
+      receipt_id INTEGER,             -- the basket it was on (null = one-tap sale)
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      quantity INTEGER NOT NULL,
+      price_each REAL NOT NULL,
+      method TEXT NOT NULL,
+      customer_name TEXT,             -- whose utang it was on (null = paid)
+      sold_at TEXT,
+      voided_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
     -- v10: a finished trip to the supplier ("Done shopping" on the list),
@@ -409,6 +425,67 @@ export async function setUpDatabase(db: SQLiteDatabase) {
   if (!snapCols.some((column) => column.name === "learned")) {
     await db.execAsync("ALTER TABLE snap_photos ADD COLUMN learned INTEGER NOT NULL DEFAULT 0");
   }
+  // v18 (1.9.0): restocks.expires_on = when that delivery expires, as date
+  // text "2026-12-20". NULL = no date given (all old restocks, and restocks
+  // where I picked "No date").
+  const restockCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(restocks)");
+  if (!restockCols.some((column) => column.name === "expires_on")) {
+    await db.execAsync("ALTER TABLE restocks ADD COLUMN expires_on TEXT");
+  }
+  // v19 (1.9.0): pieces taken off the shelf because they expired (a loss).
+  // cost_each = the puhunan of one piece at that moment (NULL = not known),
+  // so the loss in pesos stays right even if the puhunan changes later.
+  // reason is always 'expired' for now (room for 'damaged' later).
+  // A new table, so CREATE TABLE IF NOT EXISTS adds it on old phones too.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS pull_outs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      quantity INTEGER NOT NULL,
+      cost_each REAL,
+      reason TEXT NOT NULL DEFAULT 'expired',
+      pulled_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  // v22: pull_outs.expires_on = the expiry date of the pieces taken off, so
+  // nextToExpire knows they're gone (without it, the same pieces were offered
+  // again). Old pull-outs get the date of the newest delivery that had already
+  // expired when they were pulled.
+  const pullOutCols = await db.getAllAsync<{ name: string }>("PRAGMA table_info(pull_outs)");
+  if (!pullOutCols.some((column) => column.name === "expires_on")) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync("ALTER TABLE pull_outs ADD COLUMN expires_on TEXT");
+      await db.execAsync(`
+        UPDATE pull_outs SET expires_on = (
+          SELECT expires_on FROM restocks
+          WHERE restocks.product_id = pull_outs.product_id
+            AND restocks.restocked_at <= pull_outs.pulled_at
+            AND restocks.expires_on < date(pull_outs.pulled_at, 'localtime')
+          ORDER BY restocks.id DESC LIMIT 1
+        )
+      `);
+    });
+  }
+
+  // v20 (1.9.0): price change history. One row each time a product's selling
+  // price or puhunan really changed (down too), so the product screen can
+  // show "puhunan ₱14 → ₱15 on Oct 3". old_ / new_ cost may be NULL (= no
+  // puhunan saved). source = where it changed: 'edit' (Edit screen),
+  // 'restock' (Done shopping with a typed price), 'price_later' ("What's
+  // the price?"). A new table, so old phones get it too.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS price_changes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      old_price REAL NOT NULL,
+      new_price REAL NOT NULL,
+      old_cost REAL,
+      new_cost REAL,
+      source TEXT NOT NULL,
+      changed_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_price_changes_product ON price_changes (product_id);
+  `);
 
   // Indexes: like the index at the back of a book, SQLite finds rows by
   // these columns without reading the whole table (Home totals, reports,
@@ -445,6 +522,18 @@ export async function setUpDatabase(db: SQLiteDatabase) {
     CREATE TABLE IF NOT EXISTS snap_trust (
       product_id INTEGER PRIMARY KEY REFERENCES products(id),
       right_picks INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+
+  // v21: Train Snap's dots. One row = one side of an item that Snap guessed
+  // right in the game (src/app/train-snap.tsx), as its 1024 numbers, so the
+  // same side can't count twice. Dots never let Snap sell by itself.
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS snap_dots (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      embedding BLOB NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
 
@@ -595,25 +684,118 @@ export async function addProduct(db: SQLiteDatabase, product: NewProduct): Promi
   return result.lastInsertRowId;
 }
 
+// ─── Price change history (v20) ───────────────────────────────────────
+
+// Where a price change came from. A "union type": `source` may only be one of
+// these three words, so a typo like "restok" is a red error in the editor.
+export type PriceChangeSource = "edit" | "restock" | "price_later";
+
+// Two money amounts are "the same" when they differ by less than half a
+// centavo (decimals like 12.5 can come back as 12.4999999 from math).
+// null (no puhunan) is only the same as null.
+function sameMoney(a: number | null, b: number | null): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  return Math.abs(a - b) < 0.005;
+}
+
+// Call this INSIDE a transaction, BEFORE the UPDATE that changes the product:
+// it reads the price and puhunan as they are now, compares them with the new
+// ones, and saves one price_changes row only if something really changed.
+// (Reading first matters: after the UPDATE, the old numbers are gone.)
+async function recordPriceChange(
+  db: SQLiteDatabase,
+  productId: number,
+  newPrice: number,
+  newCost: number | null,
+  source: PriceChangeSource
+) {
+  const now = await db.getFirstAsync<{ price: number; cost: number | null }>(
+    "SELECT price, cost FROM products WHERE id = ?",
+    productId
+  );
+  if (now === null) {
+    return; // no such product: nothing to compare
+  }
+  if (sameMoney(now.price, newPrice) && sameMoney(now.cost, newCost)) {
+    return; // nothing changed (e.g. Edit only renamed it)
+  }
+  await db.runAsync(
+    "INSERT INTO price_changes (product_id, old_price, new_price, old_cost, new_cost, source) VALUES (?, ?, ?, ?, ?, ?)",
+    productId,
+    now.price,
+    newPrice,
+    now.cost,
+    newCost,
+    source
+  );
+}
+
+// How many price changes a product has (used by the product screen)
+export async function countPriceChanges(db: SQLiteDatabase, productId: number): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM price_changes WHERE product_id = ?",
+    productId
+  );
+  return row !== null ? row.n : 0;
+}
+
+// One row of the product screen's "Price changes" sheet.
+// `number | null`: the puhunan may be missing (null = no puhunan saved).
+export type PriceChange = {
+  id: number;
+  oldPrice: number;
+  newPrice: number;
+  oldCost: number | null;
+  newCost: number | null;
+  source: PriceChangeSource;
+  changedAt: string; // "2026-12-10 14:05:00" in the phone's own time
+};
+
+// A product's price changes, newest first. changed_at is saved in UTC
+// (CURRENT_TIMESTAMP), so 'localtime' turns it into the phone's time: a
+// change made at 7 am in Manila doesn't show as the day before.
+export async function getPriceChanges(db: SQLiteDatabase, productId: number): Promise<PriceChange[]> {
+  return await db.getAllAsync<PriceChange>(
+    `SELECT id,
+            old_price AS oldPrice,
+            new_price AS newPrice,
+            old_cost AS oldCost,
+            new_cost AS newCost,
+            source,
+            datetime(changed_at, 'localtime') AS changedAt
+     FROM price_changes
+     WHERE product_id = ?
+     ORDER BY changed_at DESC, id DESC`,
+    productId
+  );
+}
+
 // Change a product's name, price, low-stock level and barcode.
 // Stock is left alone on purpose: it only changes through sell and restock.
+// A changed price or puhunan is written to price_changes in the SAME
+// transaction: both happen, or neither.
 export async function updateProduct(db: SQLiteDatabase, id: number, product: NewProduct) {
-  await db.runAsync(
-    "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ?, pack_price = ?, other_names = ? WHERE id = ?",
-    product.name,
-    product.price,
-    product.lowStockLevel,
-    product.barcode,
-    product.trackStock ? 1 : 0,
-    product.photo,
-    product.cost,
-    product.category,
-    product.packName,
-    product.packSize,
-    product.packPrice,
-    product.otherNames,
-    id
-  );
+  await runInTransaction(db, async () => {
+    await recordPriceChange(db, id, product.price, product.cost, "edit");
+    await db.runAsync(
+      "UPDATE products SET name = ?, price = ?, low_stock_level = ?, barcode = ?, track_stock = ?, photo = ?, cost = ?, category = ?, pack_name = ?, pack_size = ?, pack_price = ?, other_names = ? WHERE id = ?",
+      product.name,
+      product.price,
+      product.lowStockLevel,
+      product.barcode,
+      product.trackStock ? 1 : 0,
+      product.photo,
+      product.cost,
+      product.category,
+      product.packName,
+      product.packSize,
+      product.packPrice,
+      product.otherNames,
+      id
+    );
+  });
 }
 
 // Every product photo's file name, removed products too (Shrink old photos)
@@ -638,24 +820,28 @@ export async function countForDeleteAll(db: SQLiteDatabase): Promise<{ products:
 // settings and "Not an item" photos stay too.
 // (Call through deleteAllProductsSafely in backup.ts: that saves a copy first.)
 export async function deleteAllProducts(db: SQLiteDatabase) {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync("UPDATE utang_entries SET from_sale = 0, receipt_id = NULL");
     for (const table of [
       "sales",
+      "voided_sales",
       "receipts",
       "restocks",
       "stock_counts",
+      "pull_outs",
       "shopping_list",
       "shopping_trip_items",
       "shopping_trips",
       "snap_photos",
       "snap_trust",
+      "snap_dots",
+      "price_changes",
       "products",
     ]) {
       await db.runAsync(`DELETE FROM ${table}`);
     }
     // The streak's record came from those sales
-    await db.runAsync("DELETE FROM settings WHERE key IN ('streak_record', 'streak_asked')");
+    await db.runAsync("DELETE FROM settings WHERE key IN ('streak_record', 'streak_asked', 'snap_mixups')");
   });
   snapLibraryChanged(); // the Snap photos went with the products
 }
@@ -793,7 +979,7 @@ export async function countStock(
 ): Promise<number> {
   let difference = 0;
 
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     // What the app thinks is on the shelf right now
     const row = await db.getFirstAsync<{ stock: number }>(
       "SELECT stock FROM products WHERE id = ?",
@@ -861,6 +1047,9 @@ export type RecentSale = {
   // true = this sale is in a basket put on someone's utang. The `?` means it
   // can be left out (screens that just sold something leave it out = false).
   onUtang?: boolean;
+  // What this sale cost in pesos (pieces × the price it was sold at). Only
+  // getRecentSale fills it in: Sukli needs it after an Undo.
+  amount?: number;
 };
 
 // Only sales from the last 5 minutes count, so Undo is for fixing a wrong tap,
@@ -872,9 +1061,10 @@ export async function getRecentSale(db: SQLiteDatabase): Promise<RecentSale | nu
     product_id: number;
     name: string;
     quantity: number;
+    price_each: number;
     on_utang: number;
   }>(
-    `SELECT sales.id, sales.product_id, products.name, sales.quantity,
+    `SELECT sales.id, sales.product_id, products.name, sales.quantity, sales.price_each,
             (SELECT COUNT(*) FROM receipts
              WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang
      FROM sales
@@ -893,10 +1083,28 @@ export async function getRecentSale(db: SQLiteDatabase): Promise<RecentSale | nu
     productName: row.name,
     quantity: row.quantity,
     onUtang: row.on_utang > 0,
+    // Round to whole centavos (0.1 + 0.2 is not exactly 0.3 in JS)
+    amount: Math.round(row.quantity * row.price_each * 100) / 100,
   };
 }
 
-// Undo a sale: put the pieces back in stock and delete the sale row.
+// Copy the sales that are about to be voided into voided_sales. `where`
+// picks them: one sale, or every sale on a receipt.
+async function keepVoided(db: SQLiteDatabase, where: "sales.id = ?" | "sales.receipt_id = ?", value: number) {
+  await db.runAsync(
+    `INSERT INTO voided_sales
+       (sale_id, receipt_id, product_id, quantity, price_each, method, sold_at, customer_name)
+     SELECT sales.id, sales.receipt_id, sales.product_id, sales.quantity,
+            sales.price_each, sales.method, sales.sold_at, customers.name
+     FROM sales
+     LEFT JOIN receipts ON receipts.id = sales.receipt_id
+     LEFT JOIN customers ON customers.id = receipts.customer_id
+     WHERE ${where}`,
+    value
+  );
+}
+
+// Undo a sale: put the pieces back in stock and move the sale to voided_sales.
 // In a transaction so stock and sales stay in agreement.
 // A sale on someone's utang is refused: deleting only the sale would leave the
 // customer owing for it. Its receipt removes both ([[Utang sale changed outside its receipt]]).
@@ -908,15 +1116,16 @@ export async function undoSale(db: SQLiteDatabase, sale: RecentSale) {
     sale.id
   );
   if (onUtang !== null && onUtang.count > 0) {
-    throw new Error("This sale is on utang. Void its receipt in Receipts to remove the sale and the utang together.");
+    throw new Error("This sale is on utang. Void it in Sales records to remove the sale and the utang together.");
   }
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(
       // Only products that track stock get pieces back
       "UPDATE products SET stock = stock + ? WHERE id = ? AND track_stock = 1",
       sale.quantity,
       sale.productId
     );
+    await keepVoided(db, "sales.id = ?", sale.id);
     await db.runAsync("DELETE FROM sales WHERE id = ?", sale.id);
   });
 }
@@ -924,14 +1133,17 @@ export async function undoSale(db: SQLiteDatabase, sale: RecentSale) {
 // Add stock when a delivery arrives, and record the restock.
 // `newCost?` is optional: when the supplier's price changed, the product's
 // cost (puhunan) is updated in the same step, so new sales get the new cost.
+// `expiresOn?` is optional too: the delivery's expiry date ("2026-12-20").
+// Left out (or null) = no date, like every restock before 1.9.0.
 export async function restock(
   db: SQLiteDatabase,
   productId: number,
   quantity: number,
-  newCost?: number
+  newCost?: number,
+  expiresOn?: string | null
 ): Promise<number> {
   let restockId = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync(
       "UPDATE products SET stock = stock + ? WHERE id = ?",
       quantity,
@@ -939,13 +1151,23 @@ export async function restock(
     );
 
     const result = await db.runAsync(
-      "INSERT INTO restocks (product_id, quantity) VALUES (?, ?)",
+      "INSERT INTO restocks (product_id, quantity, expires_on) VALUES (?, ?, ?)",
       productId,
-      quantity
+      quantity,
+      expiresOn ?? null
     );
     restockId = result.lastInsertRowId;
 
     if (newCost !== undefined) {
+      // The price stays the same, only the puhunan may change. We read the
+      // price first so recordPriceChange gets "new price = old price".
+      const current = await db.getFirstAsync<{ price: number }>(
+        "SELECT price FROM products WHERE id = ?",
+        productId
+      );
+      if (current !== null) {
+        await recordPriceChange(db, productId, current.price, newCost, "restock");
+      }
       await db.runAsync("UPDATE products SET cost = ? WHERE id = ?", newCost, productId);
     }
 
@@ -959,8 +1181,152 @@ export async function restock(
   return restockId;
 }
 
+// Add Product with a starting stock AND an expiry date: remember that stock as
+// its first delivery (a restocks row), so "Next to expire" and the bell know
+// its date. The stock itself is already in products.stock (addProduct), so
+// this does NOT add stock again. Without a date nothing is saved here.
+export async function addStartingBatch(
+  db: SQLiteDatabase,
+  productId: number,
+  quantity: number,
+  expiresOn: string
+) {
+  await db.runAsync(
+    "INSERT INTO restocks (product_id, quantity, expires_on) VALUES (?, ?, ?)",
+    productId,
+    quantity,
+    expiresOn
+  );
+}
+
 // How many pieces each product got at its LAST restock: { productId: pieces }
 // (the restock picker's "Same as last time" chip)
+// One delivery of a product: how many pieces came, and when they expire
+// ("2026-12-20", or null = no date given). See src/expiry.ts → nextToExpire.
+export type RestockBatch = {
+  quantity: number;
+  expiresOn: string | null;
+  restockedAt: string; // UTC, like every saved time
+};
+
+// Expired pieces already taken off the shelf (one pull_outs row)
+export type PulledBatch = {
+  quantity: number;
+  expiresOn: string;
+  pulledAt: string;
+};
+
+// A product's restocks, NEWEST first (the pieces on the shelf now are
+// mostly from the newest deliveries: the older ones were sold first)
+export async function getRestockBatches(db: SQLiteDatabase, productId: number): Promise<RestockBatch[]> {
+  const rows = await db.getAllAsync<{ quantity: number; expires_on: string | null; restocked_at: string }>(
+    "SELECT quantity, expires_on, restocked_at FROM restocks WHERE product_id = ? ORDER BY id DESC",
+    productId
+  );
+  const batches: RestockBatch[] = [];
+  for (const row of rows) {
+    batches.push({ quantity: row.quantity, expiresOn: row.expires_on, restockedAt: row.restocked_at });
+  }
+  return batches;
+}
+
+// A product's pulled-out pieces, with their expiry date
+export async function getPulledBatches(db: SQLiteDatabase, productId: number): Promise<PulledBatch[]> {
+  const all = await getAllPulledBatches(db);
+  return all[productId] ?? [];
+}
+
+// The same for every product at once: { productId: [pulled] }
+export async function getAllPulledBatches(db: SQLiteDatabase): Promise<Record<number, PulledBatch[]>> {
+  const rows = await db.getAllAsync<{ product_id: number; quantity: number; expires_on: string; pulled_at: string }>(
+    "SELECT product_id, quantity, expires_on, pulled_at FROM pull_outs WHERE expires_on IS NOT NULL"
+  );
+  const pulled: Record<number, PulledBatch[]> = {};
+  for (const row of rows) {
+    if (pulled[row.product_id] === undefined) {
+      pulled[row.product_id] = [];
+    }
+    pulled[row.product_id].push({ quantity: row.quantity, expiresOn: row.expires_on, pulledAt: row.pulled_at });
+  }
+  return pulled;
+}
+
+// Take expired pieces off the shelf: stock goes down and the loss is written
+// in pull_outs (with the puhunan of one piece). Gives back the new row's id
+// (for Undo). Throws if there aren't that many in stock.
+// expiresOn = the date of the pieces being taken off.
+export async function pullOut(
+  db: SQLiteDatabase,
+  productId: number,
+  quantity: number,
+  expiresOn: string
+): Promise<number> {
+  let pullOutId = 0;
+  await runInTransaction(db, async () => {
+    const row = await db.getFirstAsync<{ stock: number; cost: number | null }>(
+      "SELECT stock, cost FROM products WHERE id = ?",
+      productId
+    );
+    if (row === null) {
+      throw new Error("Product not found.");
+    }
+    if (quantity > row.stock) {
+      throw new Error(`Only ${row.stock} in stock.`);
+    }
+    await db.runAsync("UPDATE products SET stock = stock - ? WHERE id = ?", quantity, productId);
+    const result = await db.runAsync(
+      "INSERT INTO pull_outs (product_id, quantity, cost_each, expires_on) VALUES (?, ?, ?, ?)",
+      productId,
+      quantity,
+      row.cost,
+      expiresOn
+    );
+    pullOutId = result.lastInsertRowId;
+  });
+  return pullOutId;
+}
+
+// Undo a pull-out: the pieces go back into stock and the row is gone
+export async function undoPullOut(db: SQLiteDatabase, pullOutId: number) {
+  await runInTransaction(db, async () => {
+    const row = await db.getFirstAsync<{ product_id: number; quantity: number }>(
+      "SELECT product_id, quantity FROM pull_outs WHERE id = ?",
+      pullOutId
+    );
+    if (row === null) {
+      return; // already undone
+    }
+    await db.runAsync("UPDATE products SET stock = stock + ? WHERE id = ?", row.quantity, row.product_id);
+    await db.runAsync("DELETE FROM pull_outs WHERE id = ?", pullOutId);
+  });
+}
+
+// The bell: restocks of every product that has at least one dated restock,
+// grouped per product, newest first: { productId: [batches] }.
+// Undated restocks of those products are included too, because nextToExpire
+// needs every delivery to work out which pieces are still on the shelf.
+// One query for all products (not one per product).
+export async function getAllDatedRestockBatches(db: SQLiteDatabase): Promise<Record<number, RestockBatch[]>> {
+  const rows = await db.getAllAsync<{
+    product_id: number;
+    quantity: number;
+    expires_on: string | null;
+    restocked_at: string;
+  }>(
+    `SELECT product_id, quantity, expires_on, restocked_at FROM restocks
+     WHERE product_id IN (SELECT DISTINCT product_id FROM restocks WHERE expires_on IS NOT NULL)
+     ORDER BY product_id, id DESC`
+  );
+  const batches: Record<number, RestockBatch[]> = {};
+  for (const row of rows) {
+    if (batches[row.product_id] === undefined) {
+      batches[row.product_id] = []; // this product's first row: start its list
+    }
+    batches[row.product_id].push({ quantity: row.quantity, expiresOn: row.expires_on, restockedAt: row.restocked_at });
+  }
+  return batches;
+}
+
 export async function getLastRestockAmounts(db: SQLiteDatabase): Promise<Record<number, number>> {
   const rows = await db.getAllAsync<{ product_id: number; quantity: number }>(
     `SELECT product_id, quantity FROM restocks
@@ -975,8 +1341,13 @@ export async function getLastRestockAmounts(db: SQLiteDatabase): Promise<Record<
 
 // Undo a restock (the quick +1 case on Low stock): stock back down and the
 // restocks row gone. The puhunan isn't touched (a quick restock never changes it).
-export async function undoRestock(db: SQLiteDatabase, restockId: number) {
-  await db.withTransactionAsync(async () => {
+// `oldCost?` is optional: pass it only when that restock ALSO changed the
+// puhunan (the product screen's "Puhunan per piece" box). Then the undo puts
+// the old puhunan back and removes the price_changes row the restock wrote.
+// Left out (undefined) = the restock didn't touch the puhunan.
+// `number | null` because a product can have no puhunan at all (null).
+export async function undoRestock(db: SQLiteDatabase, restockId: number, oldCost?: number | null) {
+  await runInTransaction(db, async () => {
     const row = await db.getFirstAsync<{ product_id: number; quantity: number }>(
       "SELECT product_id, quantity FROM restocks WHERE id = ?",
       restockId
@@ -988,6 +1359,15 @@ export async function undoRestock(db: SQLiteDatabase, restockId: number) {
     // go below 0 (+1 restock, sell it, then Undo would have made it -1)
     await db.runAsync("UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?", row.quantity, row.product_id);
     await db.runAsync("DELETE FROM restocks WHERE id = ?", restockId);
+    if (oldCost !== undefined) {
+      // The newest "restock" price change of this product is the one this
+      // restock wrote (restock() only writes one when the puhunan changed)
+      await db.runAsync(
+        "DELETE FROM price_changes WHERE id = (SELECT id FROM price_changes WHERE product_id = ? AND source = 'restock' ORDER BY id DESC LIMIT 1)",
+        row.product_id
+      );
+      await db.runAsync("UPDATE products SET cost = ? WHERE id = ?", oldCost, row.product_id);
+    }
   });
 }
 
@@ -1253,20 +1633,28 @@ export async function addUtangEntry(
 
 // Write down a payment (part or all of what they owe)
 // `method: PaymentMethod = "cash"` is a DEFAULT value: leave it out and it's "cash".
+// clearPromise = true when this payment pays everything: the promise-to-pay
+// date is cleared in the SAME transaction (both saved, or neither).
 export async function addPayment(
   db: SQLiteDatabase,
   customerId: number,
   amount: number,
   method: PaymentMethod = "cash",
-  reference: string | null = null
+  reference: string | null = null,
+  clearPromise: boolean = false
 ) {
-  await db.runAsync(
-    "INSERT INTO utang_payments (customer_id, amount, method, reference) VALUES (?, ?, ?, ?)",
-    customerId,
-    amount,
-    method,
-    reference
-  );
+  await runInTransaction(db, async () => {
+    await db.runAsync(
+      "INSERT INTO utang_payments (customer_id, amount, method, reference) VALUES (?, ?, ?, ?)",
+      customerId,
+      amount,
+      method,
+      reference
+    );
+    if (clearPromise) {
+      await db.runAsync("UPDATE customers SET promise_date = NULL, promise_note = NULL WHERE id = ?", customerId);
+    }
+  });
 }
 
 // ─── v3: reports ──────────────────────────────────────────────────────
@@ -1304,7 +1692,39 @@ function periodStart(days: number): string {
 export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<SalesTotals> {
   // The UTC text of local midnight at the start of the period. Comparing the
   // raw column to it (instead of date(col,'localtime')) lets SQLite use its indexes.
-  const start = periodStartUtc(days);
+  // No end: the period runs up to now (and any time after, so a far-off end).
+  return getTotalsBetween(db, periodStartUtc(days), NO_END);
+}
+
+// When today's last sale happened, as the saved UTC text ("2026-11-19 04:13:00"),
+// or null when nothing was sold today. The widget shows it as "Last sale 12:13 PM":
+// unlike "Updated", that time stays true even when Android doesn't redraw
+// the widget for hours (every sale redraws it, see src/widget/widget.ts).
+export async function getLastSaleToday(db: SQLiteDatabase): Promise<string | null> {
+  const row = await db.getFirstAsync<{ last: string | null }>(
+    `SELECT MAX(sold_at) AS last FROM sales WHERE sold_at >= ?`,
+    periodStartUtc(1)
+  );
+  if (row === null) {
+    return null;
+  }
+  return row.last;
+}
+
+// "No end date": later than any saved time ("9999..." sorts after "2026...")
+const NO_END = "9999-12-31 23:59:59";
+
+// The same totals for a calendar month, like "2026-10" (Monthly report).
+// `upToDay` (optional): only the 1st up to that day (see monthBoundsUtc).
+export async function getMonthTotals(db: SQLiteDatabase, month: MonthText, upToDay?: number): Promise<SalesTotals> {
+  const bounds = monthBoundsUtc(month, upToDay);
+  return getTotalsBetween(db, bounds.start, bounds.end);
+}
+
+// The totals for every row from `start` (included) up to `end` (not included).
+// Both are UTC text from src/dateBounds.ts. One place does the math, so the
+// Report and the Monthly report can never disagree.
+async function getTotalsBetween(db: SQLiteDatabase, start: string, end: string): Promise<SalesTotals> {
 
   // CASE WHEN ... THEN ... ELSE ... END is SQL's "if": it picks a value per row.
   // Profit only adds sales with a known cost; the rest is counted separately.
@@ -1327,24 +1747,27 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
             COALESCE(SUM(CASE WHEN cost_each IS NULL
                               THEN quantity * price_each ELSE 0 END), 0) AS without_cost
      FROM sales
-     WHERE sold_at >= ?`,
-    start
+     WHERE sold_at >= ? AND sold_at < ?`,
+    start,
+    end
   );
   // All utang payments, and the ones paid in cash (only those go in the drawer)
   const paymentsRow = await db.getFirstAsync<{ paid: number; cash: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS paid,
             COALESCE(SUM(CASE WHEN method = 'cash' THEN amount ELSE 0 END), 0) AS cash
      FROM utang_payments
-     WHERE paid_at >= ?`,
-    start
+     WHERE paid_at >= ? AND paid_at < ?`,
+    start,
+    end
   );
 
   // Only "Put on utang" entries: those were sales without cash
   const utangRow = await db.getFirstAsync<{ total: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS total
      FROM utang_entries
-     WHERE from_sale = 1 AND created_at >= ?`,
-    start
+     WHERE from_sale = 1 AND created_at >= ? AND created_at < ?`,
+    start,
+    end
   );
 
   // Expenses: all of them for net profit, and the ones paid from the drawer
@@ -1353,16 +1776,18 @@ export async function getSalesTotals(db: SQLiteDatabase, days: number): Promise<
     `SELECT COALESCE(SUM(amount), 0) AS total,
             COALESCE(SUM(CASE WHEN from_drawer = 1 THEN amount ELSE 0 END), 0) AS from_drawer
      FROM expenses
-     WHERE spent_at >= ?`,
-    start
+     WHERE spent_at >= ? AND spent_at < ?`,
+    start,
+    end
   );
 
   // GCash / Maya / load services: their fees, and what they did to the drawer
   const servicesRow = await db.getFirstAsync<{ fees: number; count: number; drawer: number }>(
     `SELECT COALESCE(SUM(fee), 0) AS fees, COUNT(*) AS count, COALESCE(SUM(drawer_change), 0) AS drawer
      FROM services
-     WHERE done_at >= ?`,
-    start
+     WHERE done_at >= ? AND done_at < ?`,
+    start,
+    end
   );
   const serviceFees = servicesRow !== null ? servicesRow.fees : 0;
   const serviceDrawer = servicesRow !== null ? servicesRow.drawer : 0;
@@ -2008,6 +2433,137 @@ export async function getSalesPerDay(db: SQLiteDatabase, days: number): Promise<
   );
 }
 
+// Sales per day in a calendar month ("2026-10"), only days that had sales,
+// oldest first. The Monthly report fills in the empty days itself.
+export async function getMonthDays(db: SQLiteDatabase, month: MonthText): Promise<DaySales[]> {
+  const bounds = monthBoundsUtc(month);
+  return await db.getAllAsync<DaySales>(
+    `SELECT date(sold_at, 'localtime') AS day,
+            SUM(quantity * price_each) AS pesos
+     FROM sales
+     WHERE sold_at >= ? AND sold_at < ?
+     GROUP BY day
+     ORDER BY day`,
+    bounds.start,
+    bounds.end
+  );
+}
+
+// Utang in a calendar month (Monthly report)
+export type MonthUtang = {
+  given: number; // all utang added in the month (from sales and by hand)
+  collected: number; // all utang payments received in the month
+  owedAtEnd: number; // what customers still owed when the month ended (or now, this month)
+};
+
+export async function getMonthUtang(db: SQLiteDatabase, month: MonthText): Promise<MonthUtang> {
+  const bounds = monthBoundsUtc(month);
+  const givenRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS total FROM utang_entries
+     WHERE created_at >= ? AND created_at < ?`,
+    bounds.start,
+    bounds.end
+  );
+  const collectedRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(amount), 0) AS total FROM utang_payments
+     WHERE paid_at >= ? AND paid_at < ?`,
+    bounds.start,
+    bounds.end
+  );
+  // Each customer's balance at the end of the month = their utang − their
+  // payments up to then. UNION ALL stacks both lists into one (payments as
+  // minus amounts), GROUP BY adds them per customer. Only balances above 0
+  // count: a customer with credit (paid too much) doesn't lower what others owe.
+  const owedRow = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(CASE WHEN balance > 0 THEN balance ELSE 0 END), 0) AS total
+     FROM (
+       SELECT customer_id, SUM(amount) AS balance
+       FROM (
+         SELECT customer_id, amount FROM utang_entries WHERE created_at < ?
+         UNION ALL
+         SELECT customer_id, -amount FROM utang_payments WHERE paid_at < ?
+       )
+       GROUP BY customer_id
+     )`,
+    bounds.end,
+    bounds.end
+  );
+  return {
+    given: givenRow !== null ? Math.round(givenRow.total * 100) / 100 : 0,
+    collected: collectedRow !== null ? Math.round(collectedRow.total * 100) / 100 : 0,
+    owedAtEnd: owedRow !== null ? Math.round(owedRow.total * 100) / 100 : 0,
+  };
+}
+
+// The month's best sellers by pieces (Monthly report). `tubo` is left at 0 here.
+export async function getMonthTopSellers(db: SQLiteDatabase, month: MonthText, limit: number): Promise<ProductTubo[]> {
+  const bounds = monthBoundsUtc(month);
+  return await db.getAllAsync<ProductTubo>(
+    `SELECT p.id AS id, p.name AS name, 0 AS tubo, SUM(s.quantity) AS pieces
+     FROM sales s JOIN products p ON p.id = s.product_id
+     WHERE s.sold_at >= ? AND s.sold_at < ?
+     GROUP BY s.product_id
+     ORDER BY pieces DESC
+     LIMIT ?`,
+    bounds.start,
+    bounds.end,
+    limit
+  );
+}
+
+// The month's top tubo makers in pesos: the same math as getTopTubo,
+// only sales with a puhunan count (Monthly report)
+export async function getMonthTopTubo(db: SQLiteDatabase, month: MonthText, limit: number): Promise<ProductTubo[]> {
+  const bounds = monthBoundsUtc(month);
+  return await db.getAllAsync<ProductTubo>(
+    `SELECT p.id AS id, p.name AS name,
+            ROUND(SUM(s.quantity * (s.price_each - s.cost_each)), 2) AS tubo,
+            SUM(s.quantity) AS pieces
+     FROM sales s JOIN products p ON p.id = s.product_id
+     WHERE s.cost_each IS NOT NULL
+       AND s.sold_at >= ? AND s.sold_at < ?
+     GROUP BY s.product_id
+     HAVING tubo > 0
+     ORDER BY tubo DESC
+     LIMIT ?`,
+    bounds.start,
+    bounds.end,
+    limit
+  );
+}
+
+// The month's expenses added up per description, biggest first.
+// "Ice" and "ice " count as one (LOWER + TRIM). MIN picks the capitalised
+// spelling to show ("I" sorts before "i").
+export type ExpenseGroup = { description: string; total: number; count: number };
+
+export async function getMonthExpenseGroups(db: SQLiteDatabase, month: MonthText): Promise<ExpenseGroup[]> {
+  const bounds = monthBoundsUtc(month);
+  return await db.getAllAsync<ExpenseGroup>(
+    `SELECT MIN(TRIM(description)) AS description,
+            ROUND(SUM(amount), 2) AS total,
+            COUNT(*) AS count
+     FROM expenses
+     WHERE spent_at >= ? AND spent_at < ?
+     GROUP BY LOWER(TRIM(description))
+     ORDER BY total DESC`,
+    bounds.start,
+    bounds.end
+  );
+}
+
+// The money sitting on the shelves right now, at puhunan: stock × puhunan of
+// every counted product that has a puhunan (Monthly report, "Stock on the shelf").
+// Loose items (no stock number) and products without a puhunan are left out.
+export async function getShelfValue(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ total: number }>(
+    `SELECT COALESCE(SUM(stock * cost), 0) AS total
+     FROM products
+     WHERE archived = 0 AND track_stock = 1 AND cost IS NOT NULL AND stock > 0`
+  );
+  return row !== null ? Math.round(row.total * 100) / 100 : 0;
+}
+
 // ─── v7: categories and favorites ────────────────────────────────────
 
 // The category for things sold loose (ice, rice by the kilo). Choosing it in
@@ -2201,6 +2757,8 @@ export type Transaction = {
   otherId: number; // the product's id (sale) or the customer's id (payment)
   reference: string | null; // GCash/Maya reference number (payments only)
   onUtang: boolean; // a sale on a receipt that was put on someone's utang
+  voidedAt: string | null; // local time it was voided (null = counts)
+  receiptId: number | null; // the basket the sale was on (null = one-tap sale or a payment)
 };
 
 // Text from the database → a PaymentMethod (anything unknown counts as cash)
@@ -2225,13 +2783,16 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
     other_id: number;
     reference: string | null;
     on_utang: number;
+    voided_at: string | null;
+    receipt_id: number | null;
   }>(
     `SELECT 'sale' AS kind, sales.id, products.name AS title, sales.quantity,
             sales.quantity * sales.price_each AS amount, sales.method,
             datetime(sales.sold_at, 'localtime') AS at, sales.product_id AS other_id,
             NULL AS reference,
             (SELECT COUNT(*) FROM receipts
-             WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang
+             WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL) AS on_utang,
+            NULL AS voided_at, sales.receipt_id AS receipt_id
      FROM sales
      JOIN products ON products.id = sales.product_id
      WHERE sales.sold_at >= ?
@@ -2239,12 +2800,22 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
      SELECT 'payment', utang_payments.id, customers.name, 0,
             utang_payments.amount, utang_payments.method,
             datetime(utang_payments.paid_at, 'localtime'), utang_payments.customer_id,
-            utang_payments.reference, 0
+            utang_payments.reference, 0, NULL, NULL
      FROM utang_payments
      JOIN customers ON customers.id = utang_payments.customer_id
      WHERE utang_payments.paid_at >= ?
+     UNION ALL
+     SELECT 'sale', voided_sales.id, products.name, voided_sales.quantity,
+            voided_sales.quantity * voided_sales.price_each, voided_sales.method,
+            datetime(voided_sales.sold_at, 'localtime'), voided_sales.product_id, NULL,
+            voided_sales.customer_name IS NOT NULL,
+            datetime(voided_sales.voided_at, 'localtime'), voided_sales.receipt_id
+     FROM voided_sales
+     JOIN products ON products.id = voided_sales.product_id
+     WHERE voided_sales.sold_at >= ?
      ORDER BY at DESC
      LIMIT 500`,
+    periodStartUtc(days),
     periodStartUtc(days),
     periodStartUtc(days)
   );
@@ -2261,8 +2832,48 @@ export async function getTransactions(db: SQLiteDatabase, days: number): Promise
       otherId: row.other_id,
       reference: row.reference,
       onUtang: row.on_utang > 0,
+      voidedAt: row.voided_at,
+      receiptId: row.receipt_id,
     };
   });
+}
+
+// Pesos per payment method
+export type MethodTotals = Record<PaymentMethod, number>;
+
+// The totals on top of Transactions. Added up by the database over the WHOLE
+// period: the list itself stops at 500 rows, so adding up the rows gave a
+// total that was too low in a busy month. Voided sales are not counted.
+// Sales put on utang are left out too: no money came in yet. Their payments
+// count on the day they are paid.
+export async function getTransactionTotals(
+  db: SQLiteDatabase,
+  days: number
+): Promise<{ sale: MethodTotals; payment: MethodTotals }> {
+  const start = periodStartUtc(days);
+  const rows = await db.getAllAsync<{ kind: string; method: string; total: number }>(
+    `SELECT 'sale' AS kind, method, SUM(quantity * price_each) AS total
+     FROM sales
+     WHERE sold_at >= ?
+       AND NOT EXISTS (SELECT 1 FROM receipts
+                       WHERE receipts.id = sales.receipt_id AND receipts.customer_id IS NOT NULL)
+     GROUP BY method
+     UNION ALL
+     SELECT 'payment', method, SUM(amount)
+     FROM utang_payments
+     WHERE paid_at >= ?
+     GROUP BY method`,
+    start,
+    start
+  );
+  const sale: MethodTotals = { cash: 0, gcash: 0, maya: 0 };
+  const payment: MethodTotals = { cash: 0, gcash: 0, maya: 0 };
+  for (const row of rows) {
+    const totals = row.kind === "payment" ? payment : sale;
+    const method = toMethod(row.method);
+    totals[method] = Math.round((totals[method] + row.total) * 100) / 100;
+  }
+  return { sale: sale, payment: payment };
 }
 
 // ─── v9: shopping list ────────────────────────────────────────────────
@@ -2431,7 +3042,17 @@ export async function setShoppingPrice(db: SQLiteDatabase, id: number, price: nu
 
 // Save a price on a product that had none (or change it)
 export async function setProductPrice(db: SQLiteDatabase, id: number, price: number) {
-  await db.runAsync("UPDATE products SET price = ? WHERE id = ?", price, id);
+  await runInTransaction(db, async () => {
+    // The puhunan stays the same, only the price changes
+    const current = await db.getFirstAsync<{ cost: number | null }>(
+      "SELECT cost FROM products WHERE id = ?",
+      id
+    );
+    if (current !== null) {
+      await recordPriceChange(db, id, price, current.cost, "price_later");
+    }
+    await db.runAsync("UPDATE products SET price = ? WHERE id = ?", price, id);
+  });
 }
 
 // The store's usual markup, in percent: for each product that has both a
@@ -2503,7 +3124,7 @@ export type ShoppingTripItem = {
 // them off the list. Gives back the trip's id, or null if nothing was bought.
 export async function saveShoppingTrip(db: SQLiteDatabase): Promise<number | null> {
   let tripId: number | null = null;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     // The price we count with: typed on the list, else the product's puhunan
     const bought = await db.getAllAsync<{
       product_id: number | null;
@@ -2584,7 +3205,7 @@ export async function copyTripToList(
 ): Promise<{ added: number; skipped: number }> {
   let added = 0;
   let skipped = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     // LEFT JOIN: also the items without a product (typed by hand).
     // products.archived is NULL for those (no product row joined).
     const rows = await db.getAllAsync<{
@@ -2747,13 +3368,42 @@ export async function getWalletBalances(db: SQLiteDatabase): Promise<Record<stri
   return result;
 }
 
-export async function restockBoughtShopping(db: SQLiteDatabase): Promise<number> {
+// One bought item whose price on the list is not its puhunan now
+export type ShoppingCostChange = {
+  name: string;
+  oldCost: number | null; // the product's puhunan now (null = none yet)
+  newCost: number; // the price each typed on the list
+  price: number; // the selling price (0 = no price yet)
+};
+
+// Before "Stock what I bought": which bought products have a typed price
+// that differs from their puhunan? Only reads, saves nothing, so the screen
+// can ask first.
+export async function getShoppingCostChanges(db: SQLiteDatabase): Promise<ShoppingCostChange[]> {
+  const rows = await db.getAllAsync<{ name: string; cost: number | null; typed: number; price: number }>(
+    `SELECT products.name AS name, products.cost AS cost, shopping_list.price AS typed, products.price AS price
+     FROM shopping_list JOIN products ON products.id = shopping_list.product_id
+     WHERE shopping_list.checked = 1 AND shopping_list.stocked = 0 AND shopping_list.price IS NOT NULL`
+  );
+  const changes: ShoppingCostChange[] = [];
+  for (const row of rows) {
+    if (!sameMoney(row.cost, row.typed)) {
+      changes.push({ name: row.name, oldCost: row.cost, newCost: row.typed, price: row.price });
+    }
+  }
+  return changes;
+}
+
+// Add the bought products to stock. `updateCost`: true = a price typed on
+// the list becomes the new puhunan (the owner said Update); false = only
+// the stock goes up, the puhunan stays as it was.
+export async function restockBoughtShopping(db: SQLiteDatabase, updateCost: boolean): Promise<number> {
   const rows = await db.getAllAsync<{ product_id: number; quantity: number; price: number | null }>(
     `SELECT product_id, quantity, price FROM shopping_list
      WHERE checked = 1 AND stocked = 0 AND product_id IS NOT NULL`
   );
   for (const row of rows) {
-    if (row.price !== null) {
+    if (updateCost && row.price !== null) {
       // A price typed on the list = what we really paid → the new puhunan
       await restock(db, row.product_id, row.quantity, row.price);
     } else {
@@ -2775,6 +3425,7 @@ export type Receipt = {
   total: number;
   pieces: number;
   cashGiven: number | null; // cash handed over (null = not entered)
+  voidedAt: string | null; // local time it was voided (null = a normal receipt)
 };
 
 // One line on a receipt: the same product at the same price, added up
@@ -2799,7 +3450,7 @@ export async function saveReceipt(
   customerId: number | null = null
 ): Promise<number> {
   let receiptId = 0;
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const result = await db.runAsync(
       "INSERT INTO receipts (method, customer_id) VALUES (?, ?)",
       method,
@@ -2821,7 +3472,7 @@ export async function saveReceipt(
 
 // Change how a receipt was paid (on the receipt AND on its sales)
 export async function changeReceiptMethod(db: SQLiteDatabase, receiptId: number, method: PaymentMethod) {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     await db.runAsync("UPDATE receipts SET method = ? WHERE id = ?", method, receiptId);
     await db.runAsync("UPDATE sales SET method = ? WHERE receipt_id = ?", method, receiptId);
     // Cash given only makes sense for cash
@@ -2921,7 +3572,72 @@ export async function getReceipts(db: SQLiteDatabase, days: number): Promise<Rec
     total: Math.round(row.total * 100) / 100,
     pieces: row.pieces,
     cashGiven: row.cash_given,
+    voidedAt: null,
   }));
+}
+
+// How many receipts in the last `days` days, and their total. Counted by the
+// database over the whole period: the list above stops at 300 receipts.
+export async function getReceiptsSummary(db: SQLiteDatabase, days: number): Promise<{ count: number; total: number }> {
+  const row = await db.getFirstAsync<{ count: number; total: number | null }>(
+    `SELECT COUNT(DISTINCT receipts.id) AS count, SUM(sales.quantity * sales.price_each) AS total
+     FROM receipts
+     JOIN sales ON sales.receipt_id = receipts.id
+     WHERE receipts.created_at >= ?`,
+    periodStartUtc(days)
+  );
+  return { count: row?.count ?? 0, total: Math.round((row?.total ?? 0) * 100) / 100 };
+}
+
+// The voided receipts of the last `days` days, newest first. A basket with
+// some pieces still sold is not one of them (it shows as a normal receipt).
+export async function getVoidedReceipts(db: SQLiteDatabase, days: number): Promise<Receipt[]> {
+  const rows = await db.getAllAsync<{
+    id: number;
+    at: string;
+    method: string;
+    customer_name: string | null;
+    total: number;
+    pieces: number;
+    voided_at: string;
+  }>(
+    `SELECT receipt_id AS id, datetime(MIN(sold_at), 'localtime') AS at,
+            MIN(method) AS method, MAX(customer_name) AS customer_name,
+            SUM(quantity * price_each) AS total, SUM(quantity) AS pieces,
+            datetime(MAX(voided_at), 'localtime') AS voided_at
+     FROM voided_sales
+     WHERE receipt_id IS NOT NULL AND sold_at >= ?
+       AND receipt_id NOT IN (SELECT receipt_id FROM sales WHERE receipt_id IS NOT NULL)
+     GROUP BY receipt_id
+     ORDER BY receipt_id DESC
+     LIMIT 300`,
+    periodStartUtc(days)
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    at: row.at,
+    method: toMethod(row.method),
+    customerName: row.customer_name,
+    customerId: null,
+    total: Math.round(row.total * 100) / 100,
+    pieces: row.pieces,
+    cashGiven: null,
+    voidedAt: row.voided_at,
+  }));
+}
+
+// What was on a voided receipt
+export async function getVoidedReceiptLines(db: SQLiteDatabase, receiptId: number): Promise<ReceiptLine[]> {
+  const rows = await db.getAllAsync<{ name: string; quantity: number; price_each: number }>(
+    `SELECT products.name, SUM(voided_sales.quantity) AS quantity, voided_sales.price_each
+     FROM voided_sales
+     JOIN products ON products.id = voided_sales.product_id
+     WHERE voided_sales.receipt_id = ?
+     GROUP BY voided_sales.product_id, voided_sales.price_each
+     ORDER BY MIN(voided_sales.sale_id)`,
+    receiptId
+  );
+  return rows.map((row) => ({ name: row.name, quantity: row.quantity, priceEach: row.price_each }));
 }
 
 // One customer's balance: all utang minus all payments (below 0 = they paid
@@ -2951,10 +3667,10 @@ export async function getReceiptLines(db: SQLiteDatabase, receiptId: number): Pr
 }
 
 // Void a whole receipt: every sale on it goes back on the shelf (products
-// that count stock) and is deleted, then the receipt. An utang written for
-// it stays; delete that in the customer's history if needed.
+// that count stock) and moves to voided_sales, then the receipt goes. An
+// utang written for it is removed too. (Receipt numbers are never reused.)
 export async function voidReceipt(db: SQLiteDatabase, receiptId: number) {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     const sales = await db.getAllAsync<{ product_id: number; quantity: number }>(
       "SELECT product_id, quantity FROM sales WHERE receipt_id = ?",
       receiptId
@@ -2966,6 +3682,7 @@ export async function voidReceipt(db: SQLiteDatabase, receiptId: number) {
         sale.product_id
       );
     }
+    await keepVoided(db, "sales.receipt_id = ?", receiptId);
     await db.runAsync("DELETE FROM sales WHERE receipt_id = ?", receiptId);
     // Put on utang? Then the customer doesn't owe it any more either
     // (otherwise they'd still owe for a sale that's gone, and the report's
@@ -3160,6 +3877,22 @@ export async function setSnapTrust(db: SQLiteDatabase, productId: number, rightP
   );
 }
 
+// ─── Train Snap's dots (snap_dots) ──────────────────────────────────
+
+export type SnapDot = {
+  productId: number;
+  embedding: Uint8Array; // bytes from embeddingToBytes in src/snap.ts
+};
+
+// Every side Snap has proven, oldest first
+export async function getSnapDots(db: SQLiteDatabase): Promise<SnapDot[]> {
+  return await db.getAllAsync<SnapDot>("SELECT product_id AS productId, embedding FROM snap_dots ORDER BY id");
+}
+
+export async function addSnapDot(db: SQLiteDatabase, productId: number, embedding: Uint8Array) {
+  await db.runAsync("INSERT INTO snap_dots (product_id, embedding) VALUES (?, ?)", productId, embedding);
+}
+
 // Removes the row only. The file stays, so Undo can put the row back.
 export async function deleteNothingPhoto(db: SQLiteDatabase, id: number) {
   await db.runAsync("DELETE FROM snap_nothing WHERE id = ?", id);
@@ -3215,7 +3948,7 @@ export const TEST_PRODUCT_MARK = "speed-test-item";
 // each with a few sales spread over the last 30 days (never today, so
 // today's money stays real). One transaction: all or nothing, and fast.
 export async function addTestProducts(db: SQLiteDatabase, count: number) {
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     for (let i = 1; i <= count; i++) {
       const price = 5 + (i % 40) * 2.5; // ₱5 to ₱102.50
       const result = await db.runAsync(
@@ -3257,15 +3990,19 @@ export async function countTestProducts(db: SQLiteDatabase): Promise<number> {
 // sales, restocks, counts, list rows, Snap photos and trust)
 export async function removeTestProducts(db: SQLiteDatabase) {
   const ids = "SELECT id FROM products WHERE other_names = ?";
-  await db.withTransactionAsync(async () => {
+  await runInTransaction(db, async () => {
     for (const table of [
       "sales",
+      "voided_sales",
       "restocks",
       "stock_counts",
+      "pull_outs",
       "shopping_list",
       "shopping_trip_items",
       "snap_photos",
       "snap_trust",
+      "snap_dots",
+      "price_changes",
     ]) {
       await db.runAsync(`DELETE FROM ${table} WHERE product_id IN (${ids})`, TEST_PRODUCT_MARK);
     }

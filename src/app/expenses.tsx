@@ -1,8 +1,9 @@
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
@@ -15,6 +16,8 @@ import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
 import { showUndo } from "@/undo";
+import { listFade, stackIn } from "@/motion";
+import { useRemembered } from "@/peek";
 
 // The quick reasons shown as chips. Each one is [translation key, what gets typed in the box].
 // The typed words stay the same in every language (they are store words).
@@ -58,7 +61,11 @@ export default function ExpensesScreen() {
   const db = useSQLiteContext();
   // Owner PIN: askPin(action) asks for the PIN first, if one is set
   const { askPin, pinModal } = usePinGate();
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  // The expenses as last seen, so the page never slides in empty (null =
+  // first open since the app started, still reading)
+  const memory = useRemembered<Expense[]>("expenses");
+  const expenses = memory.data ?? []; // ?? = "if null, use this instead"
+  const loaded = memory.data !== null;
 
   // The "new expense" boxes
   const [description, setDescription] = useState("");
@@ -71,10 +78,10 @@ export default function ExpensesScreen() {
 
   async function loadExpenses() {
     try {
-      const loaded = await getExpenses(db);
-      setExpenses(loaded);
+      memory.remember(await getExpenses(db));
     } catch (error) {
       console.log("Couldn't load expenses:", error);
+      memory.remember([]); // show the screen anyway
     }
   }
 
@@ -133,7 +140,15 @@ export default function ExpensesScreen() {
     return result;
   }, [expenses, t]);
 
+  // true while a save is running. A ref (not state): it changes AT ONCE,
+  // so a fast second tap already sees it. State would only change on the
+  // next redraw, and both taps would save the same expense.
+  const savingRef = useRef(false);
+
   async function handleAdd() {
+    if (savingRef.current) {
+      return; // the first tap is still saving
+    }
     const cleanDescription = description.trim();
     const amount = parsePeso(amountText);
 
@@ -146,6 +161,7 @@ export default function ExpensesScreen() {
       return;
     }
 
+    savingRef.current = true;
     try {
       await addExpense(db, cleanDescription, amount, fromDrawer);
       setDescription("");
@@ -155,6 +171,7 @@ export default function ExpensesScreen() {
     } catch (error) {
       sarryAlert(t("common.couldntSave"), String(error));
     }
+    savingRef.current = false;
   }
 
   // Tap a row → (PIN) → deleted at once (for typos); the toast's UNDO puts it back
@@ -184,7 +201,7 @@ export default function ExpensesScreen() {
     <View>
       <View style={styles.hero}>
         <Text style={styles.heroLabel}>{t("expensesScreen.spentToday")}</Text>
-        <Money value={totals.today} size={32} color={colors.darkRed} countUp smallCents />
+        <Money value={totals.today} size={32} color={colors.darkRed} countUp smallCents rememberAs="expenses-today" />
         <Text style={styles.heroSub}>{t("expensesScreen.thisWeek", { amount: formatPeso(totals.week) })}</Text>
       </View>
 
@@ -266,16 +283,27 @@ export default function ExpensesScreen() {
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={header}
-        ListEmptyComponent={<EmptyState mascot="cash" icon="receipt-outline" title={t("empty.expensesTitle")} message={t("empty.expensesMessage")} />}
+        // Nothing until the first read is done (a moment, first open only),
+        // then the top block rises in and the rows follow (stack in)
+        ListHeaderComponent={loaded ? <Animated.View entering={stackIn(0)}>{header}</Animated.View> : null}
+        ListEmptyComponent={
+          loaded ? (
+            <EmptyState mascot="cash" icon="receipt-outline" title={t("empty.expensesTitle")} message={t("empty.expensesMessage")} />
+          ) : null
+        }
         contentContainerStyle={styles.listContent}
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           if (item.kind === "day") {
-            return <Text style={styles.dayTitle}>{item.label}</Text>;
+            return (
+              <Animated.View entering={listFade(index + 1)}>
+                <Text style={styles.dayTitle}>{item.label}</Text>
+              </Animated.View>
+            );
           }
           const expense = item.expense;
           const source = expense.fromDrawer ? t("expensesScreen.fromDrawerShort") : t("expensesScreen.ownMoneyShort");
           return (
+            <Animated.View entering={listFade(index + 1)}>
             <Pressable
               style={({ pressed }) => [styles.listRow, pressed ? styles.pressed : null]}
               onPress={() => askPin(() => deleteIt(expense))}
@@ -287,6 +315,7 @@ export default function ExpensesScreen() {
               </View>
               <Text style={styles.amount}>−{formatPeso(expense.amount)}</Text>
             </Pressable>
+            </Animated.View>
           );
         }}
       />

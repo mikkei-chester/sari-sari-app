@@ -1,7 +1,7 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import Button from "@/components/Button";
 import Mascot from "@/components/Mascot";
@@ -124,8 +124,10 @@ export function usePinGate() {
 
   const pinModal = (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={cancel}>
-      {/* transparent = the screen behind stays visible; this dark box covers it */}
-      <View style={styles.backdrop}>
+      {/* transparent = the screen behind stays visible; this dark box covers it.
+          KeyboardAvoidingView: typing the recovery code, the keyboard used to
+          cover the code box and its buttons; now the box moves up above it. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
         <View style={styles.box}>
           <Mascot pose="head" size={64} style={styles.mascot} />
           <Text style={styles.title}>{t("lock.ownerPin")}</Text>
@@ -171,7 +173,7 @@ export function usePinGate() {
             </>
           )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 

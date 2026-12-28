@@ -83,8 +83,8 @@ export function smsLink(phone: string, message: string): string {
 //   "missed" = they promised a date to pay, it passed, and they still owe
 //   "slow"   = they owe, and haven't paid anything for 30+ days
 //              (counting from their oldest unpaid utang if they never paid)
-//   "good"   = they've paid before and are up to date (paid recently, or owe nothing)
-//   null     = too new to say (no payments yet, and their utang is recent)
+//   "good"   = up to date, and they've paid at least as much as they still owe
+//   null     = too new to say (nothing or only a little paid, and the utang is recent)
 export type PayerBadge = "good" | "slow" | "missed" | null;
 
 export function payerBadge(customer: {
@@ -104,7 +104,14 @@ export function payerBadge(customer: {
   if (owes && quietDays > OLD_UTANG_DAYS) {
     return "slow";
   }
-  if (customer.paid > 0) {
+  // Still owing for utang older than 30 days (the list says "Overdue" in red):
+  // a small payment last week doesn't make them a "Good payer". Say nothing.
+  if (owes && customer.unpaidSince !== null && daysOld(customer.unpaidSince) > OLD_UTANG_DAYS) {
+    return null;
+  }
+  // Paid at least as much as they still owe (nothing left = always true).
+  // Before, ₱5 paid on a ₱20 utang already said "Good payer".
+  if (customer.paid > 0 && customer.paid >= customer.balance) {
     return "good";
   }
   return null;

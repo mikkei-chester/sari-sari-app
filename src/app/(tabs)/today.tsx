@@ -1,6 +1,6 @@
 import { Href, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -20,7 +20,7 @@ import {
   getWalletBalances,
   WalletBalance,
 } from "@/db";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { listFade } from "@/motion";
 
 import EmptyState from "@/components/EmptyState";
@@ -102,6 +102,9 @@ function SukliNotes(props: { summary: DaySukliSummary | null }) {
 }
 
 // This file is the route "/today": the sales report (today or the last 7 days).
+// How long after a popup shows before the keyboard can open (ms)
+const KEYBOARD_WAIT_MS = 100;
+
 export default function TodayScreen() {
   const { colors, font, simpleMode, sarryOn } = useTheme();
   const styles = useStyles(makeStyles);
@@ -119,6 +122,9 @@ export default function TodayScreen() {
   // whether the form is open, and what's typed in it
   const [closing, setClosing] = useState<DrawerCount | null>(null);
   const [closeOpen, setCloseOpen] = useState(false);
+  const countRef = useRef<TextInput>(null); // the "count the cash" box in that form
+  // Today's expected cash for the close form (never the 7 / 30 day total)
+  const [closeCash, setCloseCash] = useState(0);
   // Opened from Home's evening card (/today?close=1): open the form right away
   const params = useLocalSearchParams<{ close?: string }>();
   // One Sarry at a time: her report line waits until the first-time tip is closed
@@ -142,9 +148,16 @@ export default function TodayScreen() {
   const [numbersOpen, setNumbersOpen] = useState(false);
   // The last 7 days for the chart (oldest first, today last)
   const [week, setWeek] = useState<Bar[]>([]);
+  // Counts the loads. Only the newest one may fill the screen: a slow
+  // "30 days" load must not land on top of "Today" after a quick switch.
+  const loadNumber = useRef(0);
+  // True while Close the day is saving: a double tap saves only one close
+  const savingCloseRef = useRef(false);
 
   async function loadReport() {
     const started = Date.now(); // load time → the Expo terminal
+    loadNumber.current = loadNumber.current + 1;
+    const myNumber = loadNumber.current;
     try {
       // All at once (Promise.all), then shown together = one redraw. Before,
       // the totals showed first and the charts / best-sellers popped in after
@@ -157,6 +170,9 @@ export default function TodayScreen() {
         // Today only: the week's best-sellers, for when today has no sales yet
         days === 1 ? getSalesByProduct(db, 7) : Promise.resolve([] as ProductSales[]),
       ]);
+      if (myNumber !== loadNumber.current) {
+        return; // a newer load started while this one was reading
+      }
       setTotals(loadedTotals);
       setByProduct(loadedByProduct);
       setWeek(loadedWeek);
@@ -164,7 +180,11 @@ export default function TodayScreen() {
       setWeekProducts(loadedWeekProducts);
       try {
         // await = wait for the database. Only today has these two lines.
-        setSukli(days === 1 ? await getDaySukliSummary(db, localDateText(new Date())) : null);
+        const loadedSukli = days === 1 ? await getDaySukliSummary(db, localDateText(new Date())) : null;
+        if (myNumber !== loadNumber.current) {
+          return;
+        }
+        setSukli(loadedSukli);
       } catch (error) {
         console.log("Couldn't load the sukli numbers:", error);
       }
@@ -178,6 +198,14 @@ export default function TodayScreen() {
       console.log("Couldn't load the report:", error);
     }
   }
+
+  // Also read once when the tab is first made. Home makes this tab early, in
+  // the background (router.prefetch), before anyone taps it; a tab made
+  // that way isn't "in view", so useFocusEffect waits. With this, the tab is
+  // already full when it's opened, instead of drawing blank first.
+  useEffect(() => {
+    loadReport();
+  }, []);
 
   // [days] = also reload when the Today / 7 days switch changes
   useFocusEffect(
@@ -275,6 +303,16 @@ export default function TodayScreen() {
   }
 
   async function openClose() {
+    // Closing is always about TODAY. Opened from Home, the Report could still
+    // be on 30 days, and the drawer was compared with 30 days of cash.
+    setDays(1);
+    try {
+      const today = await getSalesTotals(db, 1);
+      setCloseCash(today.cashExpected);
+    } catch (error) {
+      sarryError(error);
+      return; // no form without today's number
+    }
     // Fill the starting change in with last time's (usually the same every day)
     const lastStart = await getLastStartingChange(db);
     setStartText(lastStart !== null ? String(lastStart) : "");
@@ -283,8 +321,8 @@ export default function TodayScreen() {
   }
 
   async function handleSaveClose() {
-    if (totals === null) {
-      return;
+    if (totals === null || savingCloseRef.current) {
+      return; // not loaded yet, or the first tap is still saving
     }
     const startingChange = startText.trim() === "" ? 0 : parsePeso(startText);
     const counted = parsePeso(drawerText);
@@ -297,8 +335,9 @@ export default function TodayScreen() {
       return;
     }
 
+    savingCloseRef.current = true;
     try {
-      const difference = await saveDrawerCount(db, totals.cashExpected, startingChange, counted);
+      const difference = await saveDrawerCount(db, closeCash, startingChange, counted);
       setCloseOpen(false);
       await loadReport();
       // The shutter comes down: "Day closed" with the day's numbers
@@ -323,6 +362,7 @@ export default function TodayScreen() {
     } catch (error) {
       sarryAlert(t("common.couldntSave"), String(error));
     }
+    savingCloseRef.current = false;
   }
 
   // The day's popup is gone and the Close the day row is in view again
@@ -351,7 +391,7 @@ export default function TodayScreen() {
   // In the close form: what the whole drawer should have = starting change + cash expected
   const startingChangeTyped = parsePeso(startText);
   const drawerShouldHave =
-    (isNaN(startingChangeTyped) ? 0 : startingChangeTyped) + totals.cashExpected;
+    (isNaN(startingChangeTyped) ? 0 : startingChangeTyped) + closeCash;
 
   // Build the 7 chart bars. The database only returns days WITH sales,
   // so we make all 7 days ourselves and put in 0 for the empty ones.
@@ -427,11 +467,15 @@ export default function TodayScreen() {
         />
       ) : null}
       {/* The hero card: net tubo + margin, then sales and cash */}
-      <Animated.View entering={FadeInDown.duration(260)}>
+      {/* No slide-in on these cards: a cut-off one left the green card stuck
+          25 too low, under the next card (same family as Monthly) */}
+      <View>
         <Gradient tone="green" style={styles.hero}>
           <View style={styles.heroCircle} pointerEvents="none" />
           <View style={styles.heroTop}>
-            <Icon name="savings" size={font(18)} color={colors.white} />
+            <View style={styles.heroIcon}>
+              <SarryIcon name="cash" size={font(18)} />
+            </View>
             <Text style={styles.heroLabel}>{t("report.netTubo")}</Text>
             {totals.pesos - totals.pesosWithoutCost > 0 ? (
               <View style={styles.marginPill}>
@@ -467,7 +511,7 @@ export default function TodayScreen() {
               <View style={styles.heroMini}>
                 <Text style={styles.heroMiniLabel}>{t("report.totalSales")}</Text>
                 <Text style={styles.heroMiniValue}>{formatPeso(totals.pesos)}</Text>
-                <Text style={styles.heroMiniSub}>{t("report.itemsCount", { count: totals.items, sales: totals.sales })}</Text>
+                <Text style={styles.heroMiniSub}>{t("report.itemsCount", { count: totals.items })} · {t("report.salesCount", { count: totals.sales })}</Text>
               </View>
               <View style={styles.heroMini}>
                 <Text style={styles.heroMiniLabel}>{isToday ? t("report.cashDrawer") : t("report.cashIn")}</Text>
@@ -477,11 +521,11 @@ export default function TodayScreen() {
             </View>
           )}
         </Gradient>
-      </Animated.View>
+      </View>
 
       {/* How customers paid: one bar split by method */}
       {totals.pesos > 0 ? (
-        <Animated.View entering={FadeInDown.delay(60).duration(260)} style={styles.card}>
+        <View style={styles.card}>
           <Text style={styles.cardTitle}>{t("report.paymentFlow")}</Text>
           {(() => {
             const cash = Math.max(0, totals.pesos - totals.putOnUtang - totals.salesGcash - totals.salesMaya);
@@ -517,11 +561,11 @@ export default function TodayScreen() {
               </>
             );
           })()}
-        </Animated.View>
+        </View>
       ) : null}
 
       {/* Sales per day, last 7 days */}
-      <Animated.View entering={FadeInDown.delay(120).duration(260)} style={styles.card}>
+      <View style={styles.card}>
         <Text style={styles.cardTitle}>{t("report.salesChart")}</Text>
         {week.some((bar) => bar.value > 0) ? (
           <Text style={styles.chartLine}>
@@ -531,7 +575,17 @@ export default function TodayScreen() {
         <View style={styles.gapTop}>
           <BarChart bars={week} />
         </View>
-      </Animated.View>
+        {/* To the Monthly report: the whole calendar month vs the month before */}
+        <Pressable
+          style={styles.seeMonth}
+          onPress={() => router.push("/monthly")}
+          hitSlop={6}
+          accessibilityRole="button"
+        >
+          <Text style={styles.seeMonthText}>{t("report.seeMonth")}</Text>
+          <Icon name="chevron-right" size={font(18)} color={colors.blue} />
+        </Pressable>
+      </View>
 
       {/* (Busy hours moved to Insights only: it's about the shop's pattern, not about today) */}
 
@@ -588,10 +642,10 @@ export default function TodayScreen() {
             <Text style={closing === null ? styles.closeHint : closing.difference < 0 ? styles.closeShort : styles.closeOk}>
               {closing !== null ? closingText : t("report.notClosed")}
             </Text>
-            <Text style={styles.link}>History ›</Text>
+            <Text style={styles.link}>{t("report.history")} ›</Text>
           </Pressable>
           <Button
-            title={closing !== null ? "Close again" : "Close the day"}
+            title={closing !== null ? t("report.closeAgain") : t("report.closeDay")}
             cartoon="close-day"
             color="orange"
             outline={closing !== null} // already closed: a calm outline, not a loud button
@@ -615,7 +669,7 @@ export default function TodayScreen() {
       {/* A short warning, only when profit is missing some sales */}
       {totals.pesosWithoutCost > 0 ? (
         <Text style={styles.warning}>
-          {formatPeso(totals.pesosWithoutCost)} of sales have no puhunan, so they're not in the tubo.
+          {t("report.noPuhunanWarning", { amount: formatPeso(totals.pesosWithoutCost) })}
         </Text>
       ) : null}
 
@@ -626,7 +680,7 @@ export default function TodayScreen() {
         accessibilityRole="button"
         accessibilityState={{ expanded: showDetails }}
       >
-        <Text style={styles.detailsToggleText}>{showDetails ? "Hide details" : "Show details"}</Text>
+        <Text style={styles.detailsToggleText}>{showDetails ? t("report.hideDetails") : t("report.showDetails")}</Text>
         <Chevron open={showDetails} size={18} color={colors.green} />
       </Pressable>
       {showDetails ? (
@@ -647,7 +701,7 @@ export default function TodayScreen() {
               sign={totals.serviceDrawer >= 0 ? "+" : "−"}
             />
           ) : null}
-          <Line label={isToday ? "In the drawer" : "Cash in"} amount={totals.cashExpected} total />
+          <Line label={isToday ? t("report.inDrawer") : t("report.cashIn")} amount={totals.cashExpected} total />
           <SukliNotes summary={sukli} />
 
           <Text style={[styles.detailsTitle, styles.gapTop]}>{t("reportDetails.tubo")}</Text>
@@ -656,10 +710,10 @@ export default function TodayScreen() {
           <Line label={t("reportDetails.expensesAll")} amount={totals.expenses} sign="−" />
           <Line label={t("reportDetails.netTubo")} amount={totals.netProfit} total />
           <Pressable onPress={() => router.push("/expenses")} accessibilityRole="link">
-            <Text style={[styles.link, styles.gapTop]}>Expenses ›</Text>
+            <Text style={[styles.link, styles.gapTop]}>{t("report.expenses")} ›</Text>
           </Pressable>
           <Pressable onPress={() => router.push("/transactions")} accessibilityRole="link">
-            <Text style={[styles.link, styles.gapTop]}>All transactions ›</Text>
+            <Text style={[styles.link, styles.gapTop]}>{t("report.transactions")} ›</Text>
           </Pressable>
         </View>
       ) : null}
@@ -712,7 +766,14 @@ export default function TodayScreen() {
         <Text style={styles.numbersText}>{t("report.numbersTubo")}</Text>
         <Text style={styles.numbersSum}>{t("report.numbersTuboSum")}</Text>
       </Sheet>
-      <QuickModal visible={closeOpen} animationType="slide" onClose={() => setCloseOpen(false)}>
+      <QuickModal
+        visible={closeOpen}
+        animationType="slide"
+        onClose={() => setCloseOpen(false)}
+        // Not autoFocus: on Android that runs before the popup is really on
+        // screen, so the box was chosen but the keyboard stayed away
+        onShow={() => setTimeout(() => countRef.current?.focus(), KEYBOARD_WAIT_MS)}
+      >
         {(close) => (
         <KeyboardSafe style={styles.modalBackground}>
           <ScrollView contentContainerStyle={styles.modal} keyboardShouldPersistTaps="handled">
@@ -737,7 +798,7 @@ export default function TodayScreen() {
 
             <View style={styles.expectBox}>
               <Line label={t("reportDetails.startLine")} amount={isNaN(startingChangeTyped) ? 0 : startingChangeTyped} />
-              <Line label={t("reportDetails.cashToday")} amount={totals.cashExpected} sign="+" />
+              <Line label={t("reportDetails.cashToday")} amount={closeCash} sign="+" />
               <Line label={t("reportDetails.shouldHave")} amount={drawerShouldHave} total />
             </View>
             <SukliNotes summary={sukli} />
@@ -749,7 +810,7 @@ export default function TodayScreen() {
                 style={[styles.input, countBad !== null ? { borderColor: colors.red } : null]}
                 placeholder="₱"
                 keyboardType="decimal-pad"
-                autoFocus
+                ref={countRef}
                 value={drawerText}
                 onChangeText={(text) => {
                   setDrawerText(text);
@@ -869,6 +930,14 @@ function makeStyles({ colors, font }: Theme) {
       right: -70,
       backgroundColor: "rgba(255, 255, 255, 0.07)",
     },
+    heroIcon: {
+      width: font(28),
+      height: font(28),
+      borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.white,
+    },
     heroTop: {
       flexDirection: "row",
       alignItems: "center",
@@ -970,6 +1039,19 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(12),
       fontFamily: fonts.body,
       color: colors.textMuted,
+    },
+    seeMonth: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-end",
+      minHeight: 40,
+      marginTop: 6,
+      gap: 2,
+    },
+    seeMonthText: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.blue,
     },
     chartLine: {
       marginTop: 2,

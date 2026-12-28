@@ -3,16 +3,21 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useTranslation } from "react-i18next";
 import { useCallback, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import EmptyState from "@/components/EmptyState";
 import SarryIcon from "@/components/SarryIcon";
 import SwipeRow from "@/components/SwipeRow";
 import { usePinGate } from "@/components/PinGate";
 import {
+  changeReceiptMethod,
   deleteHistoryItem,
   getTransactions,
+  getTransactionTotals,
+  MethodTotals,
   PAYMENT_METHODS,
   PaymentMethod,
+  receiptNumber,
   setSalesMethod,
   Transaction,
   undoSale,
@@ -20,6 +25,8 @@ import {
 import { cardShadow, Colors, fonts, formatPeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { listFade, stackIn } from "@/motion";
+import { useRemembered } from "@/peek";
 
 type KindFilter = "all" | "sale" | "payment";
 
@@ -33,6 +40,14 @@ function methodStyles(colors: Colors): Record<PaymentMethod, { label: string; co
   };
 }
 
+// What this page remembers: the rows, and the totals of the whole period
+type TransactionsPage = {
+  list: Transaction[];
+  totals: { sale: MethodTotals; payment: MethodTotals };
+};
+
+const NO_MONEY: MethodTotals = { cash: 0, gcash: 0, maya: 0 };
+
 // This file is the route "/transactions": every sale and utang payment,
 // newest first. Tap one to change how it was paid, or to void / delete it.
 export default function TransactionsScreen() {
@@ -43,15 +58,22 @@ export default function TransactionsScreen() {
   const db = useSQLiteContext();
   // Owner PIN: voiding and deleting need it (if one is set)
   const { askPin, pinModal } = usePinGate();
-  const [list, setList] = useState<Transaction[]>([]);
+  // The list as last seen (null = this screen hasn't been opened yet since
+  // the app started). With it, the page draws at once instead of sliding in
+  // empty and then filling: that swap looked like a redraw.
   const [days, setDays] = useState(1); // 1 = today, 7, 30
+  const memory = useRemembered<TransactionsPage>("transactions-" + days);
+  const list = memory.data !== null ? memory.data.list : null;
   const [kind, setKind] = useState<KindFilter>("all");
 
   async function load() {
     try {
-      setList(await getTransactions(db, days));
+      // Promise.all = read both at the same time, go on when both are done
+      const [newList, newTotals] = await Promise.all([getTransactions(db, days), getTransactionTotals(db, days)]);
+      memory.remember({ list: newList, totals: newTotals });
     } catch (error) {
       console.log("Couldn't load transactions:", error);
+      memory.remember({ list: [], totals: { sale: NO_MONEY, payment: NO_MONEY } }); // show the screen anyway (empty)
     }
   }
 
@@ -73,7 +95,14 @@ export default function TransactionsScreen() {
   }
 
   function openActions(item: Transaction) {
-    if (item.kind === "sale" && item.onUtang) {
+    if (item.voidedAt !== null) {
+      // Nothing to change on a voided sale: just say when it was voided
+      sarryAlert(
+        `${item.quantity} × ${item.title}`,
+        t("transactions.voidedNote", { time: item.voidedAt.slice(0, 16) }),
+        [{ text: t("common.close"), style: "cancel" }]
+      );
+    } else if (item.kind === "sale" && item.onUtang) {
       explainOnUtang();
     } else if (item.kind === "sale") {
       sarryAlert(
@@ -98,16 +127,25 @@ export default function TransactionsScreen() {
     }
   }
 
-  // Change how a sale was paid (e.g. it was GCash, not cash)
+  // Change how a sale was paid (e.g. it was GCash, not cash). A sale on a
+  // receipt changes the whole receipt: one basket is paid one way, and the
+  // two pages must not disagree.
   function chooseMethod(item: Transaction) {
+    const receiptId = item.receiptId;
     sarryAlert(
       t("transactions.howPaid"),
-      `${item.quantity} × ${item.title}`,
+      receiptId !== null
+        ? t("transactions.wholeReceipt", { number: receiptNumber(receiptId) })
+        : `${item.quantity} × ${item.title}`,
       PAYMENT_METHODS.map((m) => ({
         text: m.label,
         onPress: async () => {
           try {
-            await setSalesMethod(db, [item.id], m.method);
+            if (receiptId !== null) {
+              await changeReceiptMethod(db, receiptId, m.method);
+            } else {
+              await setSalesMethod(db, [item.id], m.method);
+            }
             await load();
           } catch (error) {
             sarryAlert(t("common.couldntSave"), String(error));
@@ -168,23 +206,34 @@ export default function TransactionsScreen() {
     );
   }
 
+  // First time ever and still reading: a plain background for a moment
+  // (~0.05 s). Never "No sales yet" before we know there are none.
+  if (list === null || memory.data === null) {
+    return <View style={styles.screen} />;
+  }
+
   // The chips: sales only, payments only, or both
   const shown = list.filter((item) => kind === "all" || item.kind === kind);
 
-  // Totals of what's shown, per payment method
-  const totals: Record<PaymentMethod, number> = { cash: 0, gcash: 0, maya: 0 };
-  for (const item of shown) {
-    totals[item.method] = totals[item.method] + item.amount;
+  // Totals per payment method, for the chosen chip (All = sales + payments)
+  const { sale, payment } = memory.data.totals;
+  const totals: MethodTotals = { cash: 0, gcash: 0, maya: 0 };
+  for (const m of PAYMENT_METHODS) {
+    const fromSales = kind === "payment" ? 0 : sale[m.method];
+    const fromPayments = kind === "sale" ? 0 : payment[m.method];
+    totals[m.method] = fromSales + fromPayments;
   }
 
   return (
     <View style={styles.screen}>
       <FlatList
         data={shown}
-        keyExtractor={(item) => `${item.kind}-${item.id}`}
+        // voided sales have their own numbering, so their key says so
+        keyExtractor={(item) => `${item.voidedAt !== null ? "voided" : item.kind}-${item.id}`}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
-          <View>
+          // The top block rises in first, then the rows follow (stack in)
+          <Animated.View entering={stackIn(0)}>
             <View style={styles.chipRow}>
               {[1, 7, 30].map((d) => (
                 <Chip
@@ -213,7 +262,7 @@ export default function TransactionsScreen() {
               ))}
             </View>
             <Text style={styles.hint}>{t("transactionsScreen.hint")}</Text>
-          </View>
+          </Animated.View>
         }
         ListEmptyComponent={<EmptyState mascot="cash" icon="time-outline" title={t("empty.transactionsTitle")} message={t("empty.transactionsMessage")} />}
         renderItem={({ item, index }) => {
@@ -222,13 +271,16 @@ export default function TransactionsScreen() {
           const newDay = index === 0 || shown[index - 1].at.slice(0, 10) !== day;
           const style = METHOD_STYLE[item.method];
           const isSale = item.kind === "sale";
+          const isVoided = item.voidedAt !== null;
 
+          // listFade(index + 1): row 0 starts just after the top block
           return (
-            <View>
+            <Animated.View entering={listFade(index + 1)}>
               {newDay ? <Text style={styles.dayHeader}>{day}</Text> : null}
               {/* Swipe left = void the sale / delete the payment (asks the PIN, then "sure?") */}
               <SwipeRow
-                right={{
+                // undefined = nothing to swipe to (it is already voided)
+                right={isVoided ? undefined : {
                   icon: isSale ? "undo" : "delete",
                   label: isSale ? t("transactions.void") : t("common.delete"),
                   tone: "red",
@@ -252,7 +304,7 @@ export default function TransactionsScreen() {
                     <SarryIcon name={isSale ? "sell" : "expenses"} size={24} />
                   </View>
                   <View style={styles.flex1}>
-                    <Text style={styles.title} numberOfLines={1}>
+                    <Text style={[styles.title, isVoided ? styles.crossed : null]} numberOfLines={1}>
                       {isSale ? `${item.quantity} × ${item.title}` : `Utang paid · ${item.title}`}
                     </Text>
                     <Text style={styles.time}>
@@ -261,14 +313,25 @@ export default function TransactionsScreen() {
                     </Text>
                   </View>
                   <View style={styles.right}>
-                    <Text style={styles.amount}>{formatPeso(item.amount)}</Text>
-                    <Text style={[styles.pill, { color: style.color, backgroundColor: style.background }]}>
-                      {style.label}
-                    </Text>
+                    <Text style={[styles.amount, isVoided ? styles.crossed : null]}>{formatPeso(item.amount)}</Text>
+                    {isVoided ? (
+                      <Text style={[styles.pill, { color: colors.textSoft, backgroundColor: colors.greyBg }]}>
+                        {t("transactions.voided")}
+                      </Text>
+                    ) : item.onUtang ? (
+                      // No money came in yet, so not "Cash" (and not in the totals)
+                      <Text style={[styles.pill, { color: colors.purple, backgroundColor: colors.purpleBg }]}>
+                        {t("transactions.utang")}
+                      </Text>
+                    ) : (
+                      <Text style={[styles.pill, { color: style.color, backgroundColor: style.background }]}>
+                        {style.label}
+                      </Text>
+                    )}
                   </View>
                 </Pressable>
               </SwipeRow>
-            </View>
+            </Animated.View>
           );
         }}
       />
@@ -397,6 +460,10 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(15),
       fontFamily: fonts.money,
       color: colors.text,
+    },
+    crossed: {
+      textDecorationLine: "line-through",
+      color: colors.textMuted,
     },
     pill: {
       fontSize: font(11),

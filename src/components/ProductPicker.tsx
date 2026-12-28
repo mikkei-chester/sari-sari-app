@@ -7,12 +7,15 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import Icon from "@/components/Icon";
 import EmptyState from "@/components/EmptyState";
 import Button from "@/components/Button";
+import Input from "@/components/Input";
 import SarrySays from "@/components/SarrySays";
+import ExpiryChooser from "@/components/ExpiryChooser";
+import KeyboardSafe from "@/components/KeyboardSafe";
 import RepeatPressable from "@/components/RepeatPressable";
 import { getAllProducts, getLastRestockAmounts, getSetting, Product, setSetting } from "@/db";
 import { sarryAlert } from "@/dialog";
 import { packWord, RestockPreset } from "@/packs";
-import { cardShadow, fonts, formatPeso, radius } from "@/theme";
+import { cardShadow, fonts, formatPeso, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { productMatches } from "@/search";
 import { useQuickClose } from "@/useQuickClose";
@@ -29,7 +32,13 @@ type ProductPickerProps = {
   title: string; // e.g. "What did Aling Nena take?"
   confirmLabel: string; // e.g. "Put on utang"
   onCancel: () => void;
-  onConfirm: (items: PickedItem[]) => void;
+  // expiresOn = the expiry date picked for this delivery ("2026-12-20"), or
+  // null for "No date". Screens that don't ask for it can leave it out.
+  // newCost = the new puhunan per piece typed in the "Puhunan per piece" box
+  // (askCost only). The "?" makes it optional: it is undefined when the box
+  // wasn't shown or the puhunan stayed the same. Screens that don't need it
+  // can leave the third parameter out of their function.
+  onConfirm: (items: PickedItem[], expiresOn: string | null, newCost?: number) => void;
   // "sell" (default): can't pick more than the stock, sold-out items can't be picked.
   // "restock": no limit, loose items are hidden (they have no stock to add to).
   mode?: "sell" | "restock";
@@ -38,6 +47,15 @@ type ProductPickerProps = {
   preselect?: RestockPreset[];
   // The color of its job: green for selling and restocking (default), purple for utang
   accent?: "green" | "purple";
+  // Restock: show the "Expires" row (only the product screen asks, for now)
+  askExpiry?: boolean;
+  // Restock from ONE product's screen: show only the preselected product, no
+  // search and no draft, and the "Expires" box right under it (so the date
+  // clearly belongs to that product)
+  oneProduct?: boolean;
+  // With oneProduct: a "Puhunan per piece" box, filled in with today's puhunan,
+  // for when the supplier's price changed with this delivery
+  askCost?: boolean;
 };
 
 // Restocking a big delivery takes a while. The counts are kept here while
@@ -69,9 +87,16 @@ export default function ProductPicker(props: ProductPickerProps) {
   const [byPack, setByPack] = useState<Record<number, boolean>>({});
   // Restocking: pieces each product got last time ({ productId: pieces })
   const [lastAmounts, setLastAmounts] = useState<Record<number, number>>({});
+  // Restock with askExpiry: the delivery's expiry date, null = No date
+  const [expiresOn, setExpiresOn] = useState<string | null>(null);
+  // askCost: what's typed in the puhunan box, and a wrong value's message
+  const [costText, setCostText] = useState("");
+  const [costBad, setCostBad] = useState<{ message: string; count: number } | null>(null);
   // Restocking: false until an old draft was checked, so the fresh (empty)
   // counts aren't written over it first
   const draftReadyRef = useRef(false);
+  // true = closed with the phone's Back button: the counts are kept
+  const keepDraftRef = useRef(false);
 
   // Each time the popup opens: load the products and start with an empty cart
   useEffect(() => {
@@ -79,6 +104,9 @@ export default function ProductPicker(props: ProductPickerProps) {
       return;
     }
     setSearch("");
+    setExpiresOn(null); // every restock starts on "No date"
+    setCostText("");
+    setCostBad(null);
     // Start with the preselected products (or nothing)
     const startQuantities: Record<number, number> = {};
     const startByPack: Record<number, boolean> = {};
@@ -89,12 +117,23 @@ export default function ProductPicker(props: ProductPickerProps) {
     setQuantities(startQuantities);
     setByPack(startByPack);
     draftReadyRef.current = false;
-    if (props.mode === "restock") {
+    // One product's restock doesn't use the draft (that's for big deliveries)
+    if (props.mode === "restock" && !props.oneProduct) {
       offerDraft(startQuantities, startByPack);
     }
     async function load() {
       try {
-        setProducts(await getAllProducts(db));
+        const loaded = await getAllProducts(db);
+        setProducts(loaded);
+        // The puhunan box starts with the product's puhunan today
+        // (empty when it has none yet)
+        if (props.askCost && props.oneProduct) {
+          const presetIds = (props.preselect ?? []).map((preset) => preset.productId);
+          const product = loaded.find((p) => presetIds.includes(p.id));
+          if (product !== undefined && product.cost !== null) {
+            setCostText(String(product.cost));
+          }
+        }
         if (props.mode === "restock") {
           setLastAmounts(await getLastRestockAmounts(db));
         }
@@ -162,10 +201,28 @@ export default function ProductPicker(props: ProductPickerProps) {
 
   // Cancel and Confirm are the owner's own choice: the draft goes
   function cancel() {
-    if (props.mode === "restock") {
+    const keep = keepDraftRef.current;
+    keepDraftRef.current = false;
+    // oneProduct never made a draft, so it must not clear Home's draft either
+    if (props.mode === "restock" && !props.oneProduct && !keep) {
       clearDraft();
     }
     props.onCancel();
+  }
+
+  // The phone's Back button is easy to swipe by mistake, so it closes the list
+  // but keeps the counts. The next restock asks to continue them.
+  function goBack() {
+    keepDraftRef.current = true;
+    const anyCounted = Object.values(quantities).some((count) => count > 0);
+    if (props.mode === "restock" && !props.oneProduct && draftReadyRef.current && anyCounted) {
+      // Save now: the half-second timer may not have saved the last tap yet
+      const draft: RestockDraft = { quantities: quantities, byPack: byPack };
+      setSetting(db, RESTOCK_DRAFT_KEY, JSON.stringify(draft)).catch((error) =>
+        console.log("Couldn't keep the restock draft:", error)
+      );
+    }
+    close();
   }
 
   // Is this product being counted in packs (restock only, and it has a pack)?
@@ -242,7 +299,8 @@ export default function ProductPicker(props: ProductPickerProps) {
       const count = pieces / size;
       return t("lowStock.lastAmount", { count: count, unit: packWord(product.packName, count) });
     }
-    return t("lowStock.lastAmount", { count: pieces, unit: "pcs" });
+    // "1 pc", not "1 pcs"
+    return t("lowStock.lastAmount", { count: pieces, unit: pieces === 1 ? "pc" : "pcs" });
   }
 
   // Back to 0 in one tap (the − only takes off 1)
@@ -262,34 +320,102 @@ export default function ProductPicker(props: ProductPickerProps) {
   }
 
   const searchText = search.trim().toLowerCase();
+  // The products the screen opened this for (Low stock → Restock, a product's screen)
+  const presetIds = (props.preselect ?? []).map((preset) => preset.productId);
   const shown = products.filter((p) => {
     if (isRestock && !p.trackStock) {
       return false; // loose items: nothing to restock
     }
+    if (props.oneProduct) {
+      return presetIds.includes(p.id); // only the product whose screen opened this
+    }
     return productMatches(p, searchText);
   });
   // Preselected products first (the ones the screen opened this for)
-  const presetIds = (props.preselect ?? []).map((preset) => preset.productId);
   if (presetIds.length > 0) {
     shown.sort((a, b) => Number(presetIds.includes(b.id)) - Number(presetIds.includes(a.id)));
   }
   // Restock: the search bar only shows once the list is long (more than 8
   // products you can restock). The other pickers always show it.
   const restockable = products.filter((p) => p.trackStock).length;
-  const showSearch = !isRestock || restockable > 8 || search !== "";
+  const showSearch = !props.oneProduct && (!isRestock || restockable > 8 || search !== "");
   // How many pieces in total (shown instead of pesos when restocking)
   let pieces = 0;
   for (const item of picked) {
     pieces = pieces + item.quantity;
   }
 
+  // Restock from a product's screen: when does this delivery expire?
+  // Starts on "No date", so a restock without a date is as fast as before.
+  // One product: a card right under it. Otherwise: a strip above the total.
+  const expiryBox =
+    isRestock && props.askExpiry ? (
+      <View style={props.oneProduct ? styles.expiryUnder : styles.expiryBox}>
+        {props.oneProduct ? null : <Text style={styles.expiryTitle}>{t("expiry.title")}</Text>}
+        <ExpiryChooser value={expiresOn} onChange={setExpiresOn} />
+        {props.oneProduct ? <Text style={styles.expiryNote}>{t("expiry.optional")}</Text> : null}
+      </View>
+    ) : null;
+
+  // One product with askCost: the puhunan per piece for this delivery
+  const costBox =
+    isRestock && props.oneProduct && props.askCost ? (
+      <View style={styles.costUnder}>
+        <Input
+          label={t("product.restockCostLabel")}
+          prefix="₱"
+          placeholder="0.00"
+          keyboardType="decimal-pad"
+          value={costText}
+          onChangeText={(text) => {
+            setCostText(text);
+            setCostBad(null);
+          }}
+          shake={costBad !== null ? costBad.count : 0}
+          error={costBad !== null ? costBad.message : null}
+        />
+        <Text style={styles.expiryNote}>{t("product.restockCostNote")}</Text>
+      </View>
+    ) : null;
+
+  // The new puhunan to save: a number, undefined (keep it), or null when
+  // the typed text isn't a price (the box shakes and nothing is saved)
+  function readNewCost(): number | undefined | null {
+    if (!props.askCost || picked.length !== 1) {
+      return undefined;
+    }
+    const text = costText.trim();
+    if (text === "") {
+      return undefined; // empty box: keep the puhunan as it is
+    }
+    const typed = parsePeso(text);
+    if (Number.isNaN(typed) || typed <= 0) {
+      setCostBad((before) => ({ message: t("product.restockCostBad"), count: before === null ? 1 : before.count + 1 }));
+      return null;
+    }
+    const before = picked[0].product.cost;
+    if (before !== null && Math.abs(before - typed) < 0.005) {
+      return undefined; // the same as before: nothing changed
+    }
+    return typed;
+  }
+
   return (
-    <Modal visible={popupShown} animationType="none" onRequestClose={close}>
+    <Modal visible={popupShown} animationType="none" onRequestClose={goBack}>
+      {/* KeyboardSafe: while searching, the list gets shorter so the
+          Confirm button stays above the keyboard (it used to hide behind it) */}
+      <KeyboardSafe>
       {/* Fades in quickly; Cancel closes it at once */}
       <Animated.View entering={FadeIn.duration(120)} style={styles.screen}>
         <Text style={styles.title}>{props.title}</Text>
         {/* Restocking: Sarry carrying a box */}
-        {isRestock ? <SarrySays pose="restocking" size={44} text={t("sarrySays.restockHint")} /> : null}
+        {isRestock ? (
+          <SarrySays
+            pose="restocking"
+            size={44}
+            text={props.oneProduct ? t("sarrySays.restockOneHint") : t("sarrySays.restockHint")}
+          />
+        ) : null}
 
         {/* Restocking with only a few products: no search bar needed.
             It stays if something is typed, so the text can be cleared. */}
@@ -310,6 +436,16 @@ export default function ProductPicker(props: ProductPickerProps) {
           data={shown}
           keyExtractor={(item) => item.id.toString()}
           keyboardShouldPersistTaps="handled"
+          // One product: its Expires card right under it
+          // One product: its Expires card and the puhunan box right under it
+          ListFooterComponent={
+            props.oneProduct ? (
+              <>
+                {expiryBox}
+                {costBox}
+              </>
+            ) : null
+          }
           ListEmptyComponent={<EmptyState icon="search-outline" title={t("empty.noMatchTitle")} message={t("empty.pickerMessage")} />}
           renderItem={({ item }) => {
             const quantity = quantityOf(item);
@@ -378,7 +514,7 @@ export default function ProductPicker(props: ProductPickerProps) {
                     <RepeatPressable
                       style={styles.stepButton}
                       onStep={() => change(item, -1)}
-                      hitSlop={6}
+                      hitSlop={7}
                       accessibilityLabel={t("home.less")}
                     >
                       {/* Dimmed at 0: nothing to take away (still there, same size) */}
@@ -390,7 +526,7 @@ export default function ProductPicker(props: ProductPickerProps) {
                     <RepeatPressable
                       style={[styles.stepButton, styles.stepPlus]}
                       onStep={() => change(item, 1)}
-                      hitSlop={6}
+                      hitSlop={7}
                       accessibilityLabel={t("home.more")}
                     >
                       <Icon name="add" size={20} color={colors.green} />
@@ -433,6 +569,9 @@ export default function ProductPicker(props: ProductPickerProps) {
           }}
         />
 
+        {/* Many products: the Expires strip sits above the total */}
+        {props.oneProduct ? null : expiryBox}
+
         {/* The total of what's chosen, and the buttons */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>
@@ -448,14 +587,19 @@ export default function ProductPicker(props: ProductPickerProps) {
             disabled={picked.length === 0}
             style={styles.flex1}
             onPress={() => {
-              if (isRestock) {
+              const newCost = readNewCost();
+              if (newCost === null) {
+                return; // a wrong puhunan: the box shakes, the picker stays open
+              }
+              if (isRestock && !props.oneProduct) {
                 clearDraft();
               }
-              props.onConfirm(picked);
+              props.onConfirm(picked, isRestock && props.askExpiry ? expiresOn : null, newCost);
             }}
           />
         </View>
       </Animated.View>
+      </KeyboardSafe>
     </Modal>
   );
 }
@@ -565,6 +709,7 @@ function makeStyles({ colors, font }: Theme) {
     },
     rowPicked: {
       borderWidth: 2,
+      padding: 8, // 8 + the 2 of the border = the normal 10, so nothing shifts
     },
     flex1: {
       flex: 1,
@@ -588,6 +733,7 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 6,
     },
+    // Looks 34, hitSlop 7 on each side makes it 48 to tap
     stepButton: {
       width: 34,
       height: 34,
@@ -605,6 +751,32 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.text,
       minWidth: 26,
       textAlign: "center",
+    },
+    expiryBox: {
+      paddingTop: 10,
+      paddingBottom: 6,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+      gap: 8,
+    },
+    // One product's restock: the Expires line right under the product
+    expiryUnder: {
+      marginTop: 2,
+      gap: 4,
+    },
+    costUnder: {
+      marginTop: 12,
+      gap: 4,
+    },
+    expiryNote: {
+      fontSize: font(12),
+      color: colors.textMuted,
+      paddingHorizontal: 4,
+    },
+    expiryTitle: {
+      fontSize: font(14),
+      fontFamily: fonts.label,
+      color: colors.text,
     },
     footer: {
       flexDirection: "row",

@@ -64,62 +64,84 @@ export default function HoldMenu(props: HoldMenuProps) {
     item.onPress();
   }
 
+  // What's inside the menu (the same in both cases below)
+  const content = (
+    <>
+      <Text style={styles.title} numberOfLines={1}>
+        {props.title}
+      </Text>
+      <View style={styles.quickRow}>
+        {props.quick.map((item) => (
+          <Pressable
+            key={item.label}
+            style={({ pressed }) => [
+              styles.quick,
+              item.disabled ? styles.disabled : null,
+              pressed ? styles.pressed : null,
+            ]}
+            onPress={() => choose(item)}
+            disabled={item.disabled}
+            accessibilityRole="button"
+            accessibilityLabel={item.label}
+          >
+            <Icon name={item.icon} size={font(16)} color={colors.white} />
+            <Text style={styles.quickText} numberOfLines={1} adjustsFontSizeToFit>
+              {item.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {props.items.map((item) => (
+        <Pressable
+          key={item.label}
+          style={({ pressed }) => [
+            styles.item,
+            item.disabled ? styles.disabled : null,
+            pressed ? styles.itemPressed : null,
+          ]}
+          onPress={() => choose(item)}
+          disabled={item.disabled}
+          accessibilityRole="button"
+        >
+          {item.cartoon !== undefined ? (
+            <SarryIcon name={item.cartoon} size={font(22)} />
+          ) : (
+            <Icon name={item.icon} size={font(20)} color={colors.textSoft} />
+          )}
+          <Text style={styles.itemText} numberOfLines={1}>
+            {item.label}
+          </Text>
+        </Pressable>
+      ))}
+    </>
+  );
+
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={props.onClose}>
       <Pressable style={styles.backdrop} onPress={props.onClose} accessibilityLabel="Close">
-        <Animated.View
-          entering={popIn}
-          // Invisible until measured, so it never jumps
-          style={[styles.menu, { left: left, top: top, opacity: height > 0 ? 1 : 0 }]}
-          onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-        >
-          <Text style={styles.title} numberOfLines={1}>
-            {props.title}
-          </Text>
-          <View style={styles.quickRow}>
-            {props.quick.map((item) => (
-              <Pressable
-                key={item.label}
-                style={({ pressed }) => [
-                  styles.quick,
-                  item.disabled ? styles.disabled : null,
-                  pressed ? styles.pressed : null,
-                ]}
-                onPress={() => choose(item)}
-                disabled={item.disabled}
-                accessibilityRole="button"
-                accessibilityLabel={item.label}
-              >
-                <Icon name={item.icon} size={font(16)} color={colors.white} />
-                <Text style={styles.quickText} numberOfLines={1} adjustsFontSizeToFit>
-                  {item.label}
-                </Text>
-              </Pressable>
-            ))}
+        {height === 0 ? (
+          // The very first hold: we don't know the menu's height yet, so we
+          // can't tell if it fits under the finger. Draw it once, invisible,
+          // only to measure it (a plain View: no animation to fight with).
+          <View
+            style={[styles.menu, { left: left, top: top, opacity: 0 }]}
+            onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+          >
+            {content}
           </View>
-          {props.items.map((item) => (
-            <Pressable
-              key={item.label}
-              style={({ pressed }) => [
-                styles.item,
-                item.disabled ? styles.disabled : null,
-                pressed ? styles.itemPressed : null,
-              ]}
-              onPress={() => choose(item)}
-              disabled={item.disabled}
-              accessibilityRole="button"
-            >
-              {item.cartoon !== undefined ? (
-                <SarryIcon name={item.cartoon} size={font(22)} />
-              ) : (
-                <Icon name={item.icon} size={font(20)} color={colors.textSoft} />
-              )}
-              <Text style={styles.itemText} numberOfLines={1}>
-                {item.label}
-              </Text>
-            </Pressable>
-          ))}
-        </Animated.View>
+        ) : (
+          // Height known: the real menu appears ALREADY in its final spot and
+          // pops in there. Reanimated rule: an `entering` animation owns the
+          // view's opacity and starts from where the view first appeared, so
+          // never set opacity on it or move it while it animates.
+          <Animated.View
+            entering={popIn}
+            style={[styles.menu, { left: left, top: top }]}
+            onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+          >
+            {content}
+          </Animated.View>
+        )}
       </Pressable>
     </Modal>
   );

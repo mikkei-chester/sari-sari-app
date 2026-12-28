@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sarry — New Widget Ideas (A/B Mockup Gallery)</title>
+  <style>
+    :root {
+      --page: #f2f4f1;
+      --ink: #16221b;
+      --ink-soft: #435249;
+      --border: #dde3de;
+      --card-light: #ffffff;
+      --card-dark: #18201b;
+      --dark-ink: #f2f6f3;
+      --dark-soft: #a9b8af;
+      --dark-border: #2a362f;
+      --green: #1b7f4b;
+      --green-dark: #3ec47d;
+      --green-bg: #e5f5ec;
+      --green-bg-dark: #1d3829;
+      --purple: #5c33a8;
+      --purple-dark: #c7b0ff;
+      --purple-bg: #efe9fa;
+      --purple-bg-dark: #2c2340;
+      --amber: #8a4b00;
+      --amber-bg: #fdf0cf;
+      --amber-dark: #f6b93b;
+      --amber-bg-dark: #382e18;
+      --tile-light: #f4f6f4;
+      --tile-dark: #222d26;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+      background: var(--page);
+      color: var(--ink);
+      padding: 28px 32px 36px;
+      width: 1440px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .lead { font-size: 13.5px; color: var(--ink-soft); margin-top: 4px; }
+    .meta-pills { display: flex; gap: 8px; }
+    .meta-pill {
+      font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px;
+      background: #ffffff; border: 1px solid var(--border); color: var(--ink-soft);
+    }
+
+    section { margin-bottom: 28px; }
+    .sec-head {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+    }
+    h2 { font-size: 17px; font-weight: 800; color: var(--ink); }
+    .tag {
+      font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    }
+    .tag-safe { background: var(--green-bg); color: #145a37; }
+    .tag-wal { background: var(--amber-bg); color: var(--amber); }
+    .tag-later { background: #e8ece9; color: #39473f; }
+    .sec-note { font-size: 13px; color: var(--ink-soft); margin-left: auto; }
+
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .dir-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .dir-box.pick { border: 2px solid var(--green); }
+    .dir-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    h3 { font-size: 14.5px; font-weight: 800; color: var(--ink); }
+    .pick-badge {
+      font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: var(--green); color: #ffffff;
+    }
+    .dir-desc { font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; }
+
+    /* Widget stage: Light + Dark side by side */
+    .stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .stage-col {
+      background: #e6ebe7;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .stage-col.dark-bg { background: #0f1411; }
+    .mode-lbl {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--ink-soft); align-self: flex-start;
+    }
+    .stage-col.dark-bg .mode-lbl { color: var(--dark-soft); }
+
+    /* Widget shell */
+    .w {
+      width: 100%;
+      border-radius: 22px;
+      background: var(--card-light);
+      color: var(--ink);
+      padding: 14px 16px;
+      box-shadow: 0 2px 8px rgba(15, 28, 20, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-variant-numeric: tabular-nums;
+    }
+    .w.dark {
+      background: var(--card-dark);
+      color: var(--dark-ink);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+    .w-4x2 { height: 156px; }
+    .w-4x1 { height: 84px; padding: 12px 15px; }
+    .w-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .w-title { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); }
+    .w.dark .w-title { color: var(--dark-soft); }
+    .w-money { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+    .w-money-sm { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; }
+    .delta-pill {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      background: var(--green-bg); color: #145a37; white-space: nowrap;
+    }
+    .w.dark .delta-pill { background: var(--green-bg-dark); color: #6ee2a2; }
+    .w-sub { font-size: 11px; font-weight: 600; color: var(--ink-soft); }
+    .w.dark .w-sub { color: var(--dark-soft); }
+
+    /* Sparkline SVG */
+    .spark { width: 100%; height: 58px; display: block; }
+
+    /* Split ledger (1B) */
+    .split-4x2 {
+      display: grid; grid-template-columns: 1.05fr 1fr; gap: 10px; height: 100%; align-items: stretch;
+    }
+    .split-left { display: flex; flex-direction: column; justify-content: space-between; }
+    .split-right {
+      background: var(--tile-light); border-radius: 14px; padding: 8px 9px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .w.dark .split-right { background: var(--tile-dark); }
+
+    /* Segmented bar (Cash vs Utang) */
+    .seg-bar {
+      width: 100%; height: 10px; border-radius: 999px; overflow: hidden;
+      display: flex; gap: 3px; background: transparent;
+    }
+    .seg-cash { background: var(--green); border-radius: 999px; height: 100%; }
+    .seg-utang { background: var(--purple); border-radius: 999px; height: 100%; }
+    .w.dark .seg-cash { background: var(--green-dark); }
+    .w.dark .seg-utang { background: var(--purple-dark); }
+    .eye-btn {
+      width: 28px; height: 28px; border-radius: 14px;
+      background: var(--tile-light);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .w.dark .eye-btn { background: var(--tile-dark); }
+    .utang-amt { color: var(--purple); }
+    .w.dark .utang-amt { color: var(--purple-dark); }
+    .cash-amt { color: #145a37; }
+    .w.dark .cash-amt { color: #6ee2a2; }
+
+    /* Awning strip for 2B */
+    .w-awning { padding: 0; overflow: hidden; }
+    .awning-svg { width: 100%; height: 14px; display: block; flex-shrink: 0; }
+    .w-awning-body { padding: 8px 14px 11px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+
+    /* Quick-sell tiles (3A) */
+    .qs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .qs-tile {
+      background: var(--tile-light); border-radius: 13px; padding: 7px 9px;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .w.dark .qs-tile { background: var(--tile-dark); }
+    .qs-info { flex: 1; min-width: 0; }
+    .qs-name { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .qs-price { font-size: 11px; font-weight: 700; color: #145a37; }
+    .w.dark .qs-price { color: #6ee2a2; }
+    .qs-plus {
+      width: 24px; height: 24px; border-radius: 12px; background: var(--green); color: #fff;
+      font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .undo-pill {
+      font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: var(--tile-light); color: var(--ink);
+    }
+    .w.dark .undo-pill { background: var(--tile-dark); color: var(--dark-ink); }
+
+    /* Quick-sell shelf row (3B) */
+    .shelf-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .shelf-item {
+      background: var(--tile-light); border-radius: 13px; padding: 7px 5px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;
+    }
+    .w.dark .shelf-item { background: var(--tile-dark); }
+    .shelf-foot {
+      background: var(--green-bg); color: #145a37; border-radius: 11px;
+      padding: 5px 10px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 700;
+    }
+    .w.dark .shelf-foot { background: var(--green-bg-dark); color: #6ee2a2; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Sarry — 3 New iOS-Inspired Widget Concepts</h1>
+      <p class="lead">iOS calm, spacing &amp; hierarchy dressed in Sarry's flat tints, theme palette, and cartoon icons · 2 directions per widget · Light + Dark</p>
+    </div>
+    <div class="meta-pills">
+      <span class="meta-pill">Zero gradients</span>
+      <span class="meta-pill">Contrast ≥ 4.5:1</span>
+      <span class="meta-pill">100% drawable via SvgWidget</span>
+    </div>
+  </header>
+
+  <!-- 1. SALES TREND -->
+  <section>
+    <div class="sec-head">
+      <h2>1. Sales Trend (4×2)</h2>
+      <span class="tag tag-safe">Read-only · Safe to build first</span>
+      <span class="sec-note">Compares today vs. same day last week + 14-day smooth SVG area curve</span>
+    </div>
+    <div class="pair">
+      <!-- 1A -->
+      <div class="dir-box pick">
+        <div class="dir-head">
+          <h3>Direction A — Calm Editorial Curve</h3>
+          <span class="pick-badge">Recommended</span>
+        </div>
+        <p class="dir-desc">Full-width 14-day bezier area curve below the hero total, with a dashed average line and today's dot. Distinct from Today's 7-day bar strip and effortless to read at a glance.</p>
+        <div class="stage">
+          <div class="stage-col">
+            <span class="mode-lbl">Light</span>
+            <div class="w w-4x2">
+              <div>
+                <div class="w-row">
+                  <span class="w-title">Sales trend · 14 days</span>
+                  <span class="delta-pill">+18% vs last Thu</span>
+                </div>
+                <div class="w-row" style="margin-top:2px; align-items:baseline;">
+                  <span class="w-money">₱1,450</span>
+                  <span class="w-sub">Avg ₱1,180 / day</span>
+                </div>
+              </div>
+              <svg class="spark" viewBox="0 0 260 58" preserveAspectRatio="none">
+                <line x1="0" y1="30" x2="260" y2="30" stroke="#c8d6cd" stroke-width="1.2" stroke-dasharray="4 4"/>
+                <path d="M2,46 C22,42 32,26 50,32 C68,38 80,20 100,24 C120,28 134,40 154,30 C174,20 192,26 212,18 C228,12 242,14 254,10 L254,56 L2,56 Z" fill="#e5f5ec"/>
+                <path d="M2,46 C22,42 32,26 50,32 C68,38 80,20 100,24 C120,28 134,40 154,30 C174,20 192,26 212,18 C228,12 242,14 254,10" fill="none" stroke="#1b7f4b" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="254" cy="10" r="4.5" fill="#1b7f4b"/>
+                <circle cx="254" cy="10" r="2" fill="#ffffff"/>
+              </svg>
+            </div>
+          </div>
+          <div class="stage-col dark-bg">
+            <span class="mode-lbl">Dark</span>
+            <div class="w w-4x2 dark">
+              <div>
+                <div class="w-row">
+                  <span class="w-title">Sales trend · 14 days</span>
+                  <span class="delta-pill">+18% vs last Thu</span>
+                </div>
+                <div class="w-row" style="margin-top:2px; align-items:baseline;">
+                  <span class="w-money">₱1,450</span>
+                  <span class="w-sub">Avg ₱1,180 / day</span>
+                </div>
+              </div>
+              <svg class="spark" viewBox="0 0 260 58" preserveAspectRatio="none">
+                <line x1="0" y1="30" x2="260" y2="30" stroke="#314238" stroke-width="1.2" stroke-dasharray="4 4"/>
+                <path d="M2,46 C22,42 32,26 50,32 C68,38 80,20 100,24 C120,28 134,40 154,30 C174,20 192,26 212,18 C228,12 242,14 254,10 L254,56 L2,56 Z" fill="#1d3829"/>
+                <path d="M2,46 C22,42 32,26 50,32 C68,38 80,20 100,24 C120,28 134,40 154,30 C174,20 192,26 212,18 C228,12 242,14 254,10" fill="none" stroke="#3ec47d" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="254" cy="10" r="4.5" fill="#3ec47d"/>
+                <circle cx="254" cy="10" r="2" fill="#18201b"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1B -->
+      <div class="dir-box">
+        <div class="dir-head">
+          <h3>Direction B — Split Ledger Card</h3>
+        </div>
+        <p class="dir-desc">Left column holds today's peso figure and delta vs. last week; right tile frames the 14-day curve with high/low context. Compact, works well if resized shorter.</p>
+        <div class="stage">
+          <div class="stage-col">
+            <span class="mode-lbl">Light</span>
+            <div class="w w-4x2">
+              <div class="split-4x2">
+                <div class="split-left">
+                  <span class="w-title">Today vs last Thu</span>
+                  <div>
+                    <div class="w-money">₱1,450</div>
+                    <div style="margin-top:5px;"><span class="delta-pill">+₱240 (+18%)</span></div>
+                  </div>
+                  <span class="w-sub">Best day: ₱2,100</span>
+                </div>
+                <div class="split-right">
+                  <span class="w-title">Last 14 days</span>
+                  <svg style="width:100%;height:70px;display:block" viewBox="0 0 130 64" preserveAspectRatio="none">
+                    <path d="M2,50 C14,44 22,30 34,36 C46,42 56,22 70,28 C84,34 94,20 108,16 C116,14 122,12 126,10 L126,62 L2,62 Z" fill="#d9efe3"/>
+                    <path d="M2,50 C14,44 22,30 34,36 C46,42 56,22 70,28 C84,34 94,20 108,16 C116,14 122,12 126,10" fill="none" stroke="#1b7f4b" stroke-width="2.4" stroke-linecap="round"/>
+                    <circle cx="126" cy="10" r="4" fill="#1b7f4b"/>
+                  </svg>
+                  <div class="w-row"><span class="w-sub">14d ago</span><span class="w-sub">Today</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stage-col dark-bg">
+            <span class="mode-lbl">Dark</span>
+            <div class="w w-4x2 dark">
+              <div class="split-4x2">
+                <div class="split-left">
+                  <span class="w-title">Today vs last Thu</span>
+                  <div>
+                    <div class="w-money">₱1,450</div>
+                    <div style="margin-top:5px;"><span class="delta-pill">+₱240 (+18%)</span></div>
+                  </div>
+                  <span class="w-sub">Best day: ₱2,100</span>
+                </div>
+                <div class="split-right">
+                  <span class="w-title">Last 14 days</span>
+                  <svg style="width:100%;height:70px;display:block" viewBox="0 0 130 64" preserveAspectRatio="none">
+                    <path d="M2,50 C14,44 22,30 34,36 C46,42 56,22 70,28 C84,34 94,20 108,16 C116,14 122,12 126,10 L126,62 L2,62 Z" fill="#1d3829"/>
+                    <path d="M2,50 C14,44 22,30 34,36 C46,42 56,22 70,28 C84,34 94,20 108,16 C116,14 122,12 126,10" fill="none" stroke="#3ec47d" stroke-width="2.4" stroke-linecap="round"/>
+                    <circle cx="126" cy="10" r="4" fill="#3ec47d"/>
+                  </svg>
+                  <div class="w-row"><span class="w-sub">14d ago</span><span class="w-sub">Today</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CASH VS UTANG -->
+  <section>
+    <div class="sec-head">
+      <h2>2. Cash vs. Utang (4×1)</h2>
+      <span class="tag tag-wal">1st write test: Hide eye only (after WAL)</span>
+      <span class="sec-note">Single segmented bar comparing drawer cash vs. utang outside + 1-tap privacy eye</span>
+    </div>
+    <div class="pair">
+      <!-- 2A -->
+      <div class="dir-box pick">
+        <div class="dir-head">
+          <h3>Direction A — Two-End Split Bar</h3>
+          <span class="pick-badge">Recommended</span>
+        </div>
+        <p class="dir-desc">Cash in drawer anchored left, utang outside anchored right, eye toggle centered/right, and a crisp two-tone pill bar spanning full width underneath. Zero wasted space on 4×1.</p>
+        <div class="stage">
+          <div class="stage-col">
+            <span class="mode-lbl">Light</span>
+            <div class="w w-4x1">
+              <div class="w-row">
+                <div>
+                  <div class="w-title">Cash in drawer</div>
+                  <div class="w-money-sm cash-amt">₱1,450</div>
+                </div>
+                <div style="text-align:right; margin-left:auto; margin-right:6px;">
+                  <div class="w-title">Utang outside</div>
+                  <div class="w-money-sm utang-amt">₱382</div>
+                </div>
+                <div class="eye-btn" aria-label="Hide money">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#435249" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>
+                </div>
+              </div>
+              <div class="seg-bar">
+                <div class="seg-cash" style="width:79%"></div>
+                <div class="seg-utang" style="width:21%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="stage-col dark-bg">
+            <span class="mode-lbl">Dark</span>
+            <div class="w w-4x1 dark">
+              <div class="w-row">
+                <div>
+                  <div class="w-title">Cash in drawer</div>
+                  <div class="w-money-sm cash-amt">₱1,450</div>
+                </div>
+                <div style="text-align:right; margin-left:auto; margin-right:6px;">
+                  <div class="w-title">Utang outside</div>
+                  <div class="w-money-sm utang-amt">₱382</div>
+                </div>
+                <div class="eye-btn" aria-label="Hide money">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c8d4cd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>
+                </div>
+              </div>
+              <div class="seg-bar">
+                <div class="seg-cash" style="width:79%"></div>
+                <div class="seg-utang" style="width:21%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2B -->
+      <div class="dir-box">
+        <div class="dir-head">
+          <h3>Direction B — Sarry Awning Strip</h3>
+        </div>
+        <p class="dir-desc">Adds Sarry's signature striped awning across the top so it matches the Utang and Close the Day 4×1 widgets, with inline share labels and the eye toggle at right.</p>
+        <div class="stage">
+          <div class="stage-col">
+            <span class="mode-lbl">Light</span>
+            <div class="w w-4x1 w-awning">
+              <svg class="awning-svg" viewBox="0 0 300 14" preserveAspectRatio="none">
+                <rect x="0" y="0" width="25" height="9" fill="#1b7f4b"/><circle cx="12.5" cy="9" r="5" fill="#1b7f4b"/>
+                <rect x="25" y="0" width="25" height="9" fill="#faf7f0"/><circle cx="37.5" cy="9" r="5" fill="#faf7f0"/>
+                <rect x="50" y="0" width="25" height="9" fill="#1b7f4b"/><circle cx="62.5" cy="9" r="5" fill="#1b7f4b"/>
+                <rect x="75" y="0" width="25" height="9" fill="#faf7f0"/><circle cx="87.5" cy="9" r="5" fill="#faf7f0"/>
+                <rect x="100" y="0" width="25" height="9" fill="#1b7f4b"/><circle cx="112.5" cy="9" r="5" fill="#1b7f4b"/>
+                <rect x="125" y="0" width="25" height="9" fill="#faf7f0"/><circle cx="137.5" cy="9" r="5" fill="#faf7f0"/>
+                <rect x="150" y="0" width="25" height="9" fill="#1b7f4b"/><circle cx="162.5" cy="9" r="5" fill="#1b7f4b"/>
+                <rect x="175" y="0" width="25" height="9" fill="#faf7f0"/><circle cx="187.5" cy="9" r="5" fill="#faf7f0"/>
+                <rect x="200" y="0" width="25" height="9" fill="#1b7f4b"/><circle cx="212.5" cy="9" r="5" fill="#1b7f4b"/>
+                <rect x="225" y="0" width="25" height="9" fill="#faf7f0"/><circle cx="237.5" cy="9" r="5" fill="#faf7f0"/>
+                <rect x="250" y="0" width="25" height="9" fill="#1b7f4b"/><circle cx="262.5" cy="9" r="5" fill="#1b7f4b"/>
+                <rect x="275" y="0" width="25" height="9" fill="#faf7f0"/><circle cx="287.5" cy="9" r="5" fill="#faf7f0"/>
+              </svg>
+              <div class="w-awning-body">
+                <div class="w-row">
+                  <span style="font-size:13px;font-weight:800;" class="cash-amt">₱1,450 <span class="w-sub">cash</span></span>
+                  <span style="font-size:13px;font-weight:800;" class="utang-amt">₱382 <span class="w-sub">utang</span></span>
+                  <div class="eye-btn" style="width:24px;height:24px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#435249" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </div>
+                </div>
+                <div class="seg-bar" style="height:8px;">
+                  <div class="seg-cash" style="width:79%"></div>
+                  <div class="seg-utang" style="width:21%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stage-col dark-bg">
+            <span class="mode-lbl">Dark</span>
+            <div class="w w-4x1 w-awning dark">
+              <svg class="awning-svg" viewBox="0 0 300 14" preserveAspectRatio="none">
+                <rect x="0" y="0" width="25" height="9" fill="#2fa067"/><circle cx="12.5" cy="9" r="5" fill="#2fa067"/>
+                <rect x="25" y="0" width="25" height="9" fill="#d9d2c0"/><circle cx="37.5" cy="9" r="5" fill="#d9d2c0"/>
+                <rect x="50" y="0" width="25" height="9" fill="#2fa067"/><circle cx="62.5" cy="9" r="5" fill="#2fa067"/>
+                <rect x="75" y="0" width="25" height="9" fill="#d9d2c0"/><circle cx="87.5" cy="9" r="5" fill="#d9d2c0"/>
+                <rect x="100" y="0" width="25" height="9" fill="#2fa067"/><circle cx="112.5" cy="9" r="5" fill="#2fa067"/>
+                <rect x="125" y="0" width="25" height="9" fill="#d9d2c0"/><circle cx="137.5" cy="9" r="5" fill="#d9d2c0"/>
+                <rect x="150" y="0" width="25" height="9" fill="#2fa067"/><circle cx="162.5" cy="9" r="5" fill="#2fa067"/>
+                <rect x="175" y="0" width="25" height="9" fill="#d9d2c0"/><circle cx="187.5" cy="9" r="5" fill="#d9d2c0"/>
+                <rect x="200" y="0" width="25" height="9" fill="#2fa067"/><circle cx="212.5" cy="9" r="5" fill="#2fa067"/>
+                <rect x="225" y="0" width="25" height="9" fill="#d9d2c0"/><circle cx="237.5" cy="9" r="5" fill="#d9d2c0"/>
+                <rect x="250" y="0" width="25" height="9" fill="#2fa067"/><circle cx="262.5" cy="9" r="5" fill="#2fa067"/>
+                <rect x="275" y="0" width="25" height="9" fill="#d9d2c0"/><circle cx="287.5" cy="9" r="5" fill="#d9d2c0"/>
+              </svg>
+              <div class="w-awning-body">
+                <div class="w-row">
+                  <span style="font-size:13px;font-weight:800;" class="cash-amt">₱1,450 <span class="w-sub">cash</span></span>
+                  <span style="font-size:13px;font-weight:800;" class="utang-amt">₱382 <span class="w-sub">utang</span></span>
+                  <div class="eye-btn" style="width:24px;height:24px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c8d4cd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </div>
+                </div>
+                <div class="seg-bar" style="height:8px;">
+                  <div class="seg-cash" style="width:79%"></div>
+                  <div class="seg-utang" style="width:21%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. QUICK-SELL FAVORITES (LATER) -->
+  <section style="margin-bottom:0">
+    <div class="sec-head">
+      <h2>3. Quick-Sell Favorites (4×2)</h2>
+      <span class="tag tag-later">Later · Needs WAL + busy_timeout + Undo first</span>
+      <span class="sec-note">1-tap selling of 4 pinned favorites right from the home screen</span>
+    </div>
+    <div class="pair">
+      <!-- 3A -->
+      <div class="dir-box pick">
+        <div class="dir-head">
+          <h3>Direction A — 2×2 Counter Grid</h3>
+          <span class="pick-badge">Recommended</span>
+        </div>
+        <p class="dir-desc">Big thumb-friendly 2×2 product pills with explicit +1 buttons and an Undo pill in the header. Hard to mis-tap during a rush, and room for readable product names.</p>
+        <div class="stage">
+          <div class="stage-col">
+            <span class="mode-lbl">Light</span>
+            <div class="w w-4x2">
+              <div class="w-row">
+                <span class="w-title">Quick sell · ₱1,450 today</span>
+                <span class="undo-pill">Undo</span>
+              </div>
+              <div class="qs-grid">
+                <div class="qs-tile">
+                  <svg width="22" height="22" viewBox="0 0 24 24"><rect x="7" y="5" width="10" height="15" rx="3" fill="#d93829"/><rect x="9" y="2" width="6" height="3.5" rx="1" fill="#f6b93b"/><rect x="7" y="10" width="10" height="4" fill="#fff"/></svg>
+                  <div class="qs-info"><div class="qs-name">Coke Mismo</div><div class="qs-price">₱20</div></div>
+                  <div class="qs-plus">+</div>
+                </div>
+                <div class="qs-tile">
+                  <svg width="22" height="22" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="#3a8ee6"/><rect x="8" y="8" width="8" height="8" rx="2" fill="#e6f2ff"/></svg>
+                  <div class="qs-info"><div class="qs-name">Ice tube</div><div class="qs-price">₱5</div></div>
+                  <div class="qs-plus">+</div>
+                </div>
+                <div class="qs-tile">
+                  <svg width="22" height="22" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="#f6b93b"/><rect x="8" y="8" width="8" height="8" rx="2" fill="#e8710a"/></svg>
+                  <div class="qs-info"><div class="qs-name">Lucky Me</div><div class="qs-price">₱15</div></div>
+                  <div class="qs-plus">+</div>
+                </div>
+                <div class="qs-tile">
+                  <svg width="22" height="22" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="3" fill="#2b7de9"/><rect x="8" y="8" width="8" height="6" rx="1.5" fill="#fff"/></svg>
+                  <div class="qs-info"><div class="qs-name">Bear Brand</div><div class="qs-price">₱14</div></div>
+                  <div class="qs-plus">+</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stage-col dark-bg">
+            <span class="mode-lbl">Dark</span>
+            <div class="w w-4x2 dark">
+              <div class="w-row">
+                <span class="w-title">Quick sell · ₱1,450 today</span>
+                <span class="undo-pill">Undo</span>
+              </div>
+              <div class="qs-grid">
+                <div class="qs-tile">
+                  <svg width="22" height="22" viewBox="0 0 24 24"><rect x="7" y="5" width="10" height="15" rx="3" fill="#e65347"/><rect x="9" y="2" width="6" height="3.5" rx="1" fill="#f6b93b"/><rect x="7" y="10" width="10" height="4" fill="#fff"/></svg>
+                  <div class="qs-info"><div class="qs-name">Coke Mismo</div><div class="qs-price">₱20</div></div>
+                  <div class="qs-plus">+</div>
+                </div>
+                <div class="qs-tile">
+                  <svg width="22" height="22" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="#5aa2f0"/><rect x="8" y="8" width="8" height="8" rx="2" fill="#e6f2ff"/></svg>
+                  <div class="qs-info"><div class="qs-name">Ice tube</div><div class="qs-price">₱5</div></div>
+                  <div class="qs-plus">+</div>
+                </div>
+                <div class="qs-tile">
+                  <svg width="22" height="22" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="#f6b93b"/><rect x="8" y="8" width="8" height="8" rx="2" fill="#e8710a"/></svg>
+                  <div class="qs-info"><div class="qs-name">Lucky Me</div><div class="qs-price">₱15</div></div>
+                  <div class="qs-plus">+</div>
+                </div>
+                <div class="qs-tile">
+                  <svg width="22" height="22" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="3" fill="#4f96f2"/><rect x="8" y="8" width="8" height="6" rx="1.5" fill="#fff"/></svg>
+                  <div class="qs-info"><div class="qs-name">Bear Brand</div><div class="qs-price">₱14</div></div>
+                  <div class="qs-plus">+</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3B -->
+      <div class="dir-box">
+        <div class="dir-head">
+          <h3>Direction B — 4-Column Shelf + Last Sale Strip</h3>
+        </div>
+        <p class="dir-desc">Four vertical product tiles lined up like a sari-sari shelf, with a green confirmation footer showing the last tapped sale and an inline Undo button.</p>
+        <div class="stage">
+          <div class="stage-col">
+            <span class="mode-lbl">Light</span>
+            <div class="w w-4x2">
+              <div class="shelf-row">
+                <div class="shelf-item">
+                  <svg width="26" height="26" viewBox="0 0 24 24"><rect x="7" y="5" width="10" height="15" rx="3" fill="#d93829"/><rect x="9" y="2" width="6" height="3.5" rx="1" fill="#f6b93b"/><rect x="7" y="10" width="10" height="4" fill="#fff"/></svg>
+                  <div class="qs-name">Coke</div>
+                  <div class="qs-price">₱20</div>
+                </div>
+                <div class="shelf-item">
+                  <svg width="26" height="26" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="#3a8ee6"/><rect x="8" y="8" width="8" height="8" rx="2" fill="#e6f2ff"/></svg>
+                  <div class="qs-name">Ice</div>
+                  <div class="qs-price">₱5</div>
+                </div>
+                <div class="shelf-item">
+                  <svg width="26" height="26" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="#f6b93b"/><rect x="8" y="8" width="8" height="8" rx="2" fill="#e8710a"/></svg>
+                  <div class="qs-name">Lucky</div>
+                  <div class="qs-price">₱15</div>
+                </div>
+                <div class="shelf-item">
+                  <svg width="26" height="26" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="3" fill="#2b7de9"/><rect x="8" y="8" width="8" height="6" rx="1.5" fill="#fff"/></svg>
+                  <div class="qs-name">Milk</div>
+                  <div class="qs-price">₱14</div>
+                </div>
+              </div>
+              <div class="shelf-foot">
+                <span>Sold 1 × Coke Mismo</span>
+                <span style="text-decoration:underline;">Undo</span>
+              </div>
+            </div>
+          </div>
+          <div class="stage-col dark-bg">
+            <span class="mode-lbl">Dark</span>
+            <div class="w w-4x2 dark">
+              <div class="shelf-row">
+                <div class="shelf-item">
+                  <svg width="26" height="26" viewBox="0 0 24 24"><rect x="7" y="5" width="10" height="15" rx="3" fill="#e65347"/><rect x="9" y="2" width="6" height="3.5" rx="1" fill="#f6b93b"/><rect x="7" y="10" width="10" height="4" fill="#fff"/></svg>
+                  <div class="qs-name">Coke</div>
+                  <div class="qs-price">₱20</div>
+                </div>
+                <div class="shelf-item">
+                  <svg width="26" height="26" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="#5aa2f0"/><rect x="8" y="8" width="8" height="8" rx="2" fill="#e6f2ff"/></svg>
+                  <div class="qs-name">Ice</div>
+                  <div class="qs-price">₱5</div>
+                </div>
+                <div class="shelf-item">
+                  <svg width="26" height="26" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="#f6b93b"/><rect x="8" y="8" width="8" height="8" rx="2" fill="#e8710a"/></svg>
+                  <div class="qs-name">Lucky</div>
+                  <div class="qs-price">₱15</div>
+                </div>
+                <div class="shelf-item">
+                  <svg width="26" height="26" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="3" fill="#4f96f2"/><rect x="8" y="8" width="8" height="6" rx="1.5" fill="#fff"/></svg>
+                  <div class="qs-name">Milk</div>
+                  <div class="qs-price">₱14</div>
+                </div>
+              </div>
+              <div class="shelf-foot">
+                <span>Sold 1 × Coke Mismo</span>
+                <span style="text-decoration:underline;">Undo</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sarry Android Widget Previews</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #141916;
+      font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+      color: #1c2420;
+      width: 1400px;
+      height: 1200px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Each widget frame sits at exact coordinates for lossless PIL slicing */
+    .slot {
+      position: absolute;
+      border-radius: 36px;
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 1. SarryToday (4x2 -> 640x320) at (20, 20) */
+    #w-today {
+      left: 20px; top: 20px; width: 640px; height: 320px;
+      background: #f2f9f5;
+      padding: 24px 26px;
+      justify-content: space-between;
+    }
+    .today-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+    .today-left { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .today-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .moment-lbl { font-size: 20px; font-weight: 700; color: #3b4c42; }
+    .low-pill {
+      background: #fdf0cf; color: #7d4200; font-size: 18px; font-weight: 700;
+      padding: 5px 14px; border-radius: 999px; white-space: nowrap;
+    }
+    .money-row { display: flex; align-items: baseline; gap: 12px; }
+    .money-big { font-size: 54px; font-weight: 800; color: #16221b; letter-spacing: -0.02em; line-height: 1.05; }
+    .sold-sub { font-size: 20px; font-weight: 600; color: #3f5047; }
+    .ring-wrap {
+      width: 112px; height: 112px; position: relative;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .ring-wrap img { width: 80px; height: 80px; object-fit: contain; position: relative; z-index: 2; }
+    .ring-wrap svg { position: absolute; inset: 0; width: 112px; height: 112px; }
+    .week-strip { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 8px; }
+    .wday { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .wbar-box { height: 30px; display: flex; align-items: flex-end; }
+    .wbar { width: 20px; border-radius: 5px; background: #8fd0ab; }
+    .wbar.zero { height: 6px; background: #dde5e0; }
+    .wbar.today { background: #1b7f4b; }
+    .wlbl { font-size: 16px; font-weight: 600; color: #4a5951; }
+    .wlbl.today { color: #16221b; font-weight: 800; }
+    .btn-row { display: flex; gap: 14px; }
+    .btn-green {
+      flex: 1; height: 74px; border-radius: 22px; background: #1b7f4b; color: #fff;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      font-size: 22px; font-weight: 700;
+    }
+    .btn-purple {
+      flex: 1; height: 74px; border-radius: 22px; background: #efe9fa; color: #5c33a8;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      font-size: 22px; font-weight: 700;
+    }
+    .disc-white {
+      width: 44px; height: 44px; border-radius: 22px; background: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* 2. SarryStreak (4x2 -> 640x320) at (680, 20) */
+    #w-streak {
+      left: 680px; top: 20px; width: 640px; height: 320px;
+      background: #ffffff;
+      padding: 22px 24px;
+      flex-direction: row;
+      gap: 18px;
+    }
+    .cal-col { flex: 11; display: flex; flex-direction: column; justify-content: space-between; }
+    .cal-head { display: flex; align-items: center; gap: 10px; }
+    .cal-head img { width: 32px; height: 32px; object-fit: contain; }
+    .cal-month { font-size: 24px; font-weight: 800; color: #16221b; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px 4px; text-align: center; align-items: center; }
+    .cal-wd { font-size: 15px; font-weight: 600; color: #4a5951; }
+    .cal-d {
+      width: 34px; height: 34px; border-radius: 17px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 600; color: #243029;
+    }
+    .cal-d.l1 { background: #d5eedf; color: #145a37; font-weight: 700; }
+    .cal-d.l2 { background: #8fd0ab; color: #0f3d24; font-weight: 700; }
+    .cal-d.l3 { background: #1b7f4b; color: #ffffff; font-weight: 700; }
+    .cal-d.today { box-shadow: inset 0 0 0 2.5px #16221b; }
+    .cal-d.future { color: #5c6a62; }
+    .stats-col {
+      flex: 9; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 4px 0 4px 10px; border-left: 1.5px solid #eef0ec;
+    }
+    .stat-val { font-size: 31px; font-weight: 800; color: #16221b; line-height: 1.1; }
+    .stat-lbl { font-size: 18px; font-weight: 600; color: #4a5951; margin-top: 2px; }
+
+    /* 3. SarryLowStock (3x2 -> 480x320) at (20, 360) */
+    #w-lowstock {
+      left: 20px; top: 360px; width: 480px; height: 320px;
+      background: #ffffff;
+      padding: 22px 24px;
+      justify-content: space-between;
+    }
+    .w-header { display: flex; align-items: center; gap: 12px; }
+    .hdr-disc {
+      width: 38px; height: 38px; border-radius: 19px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .w-htitle { font-size: 21px; font-weight: 700; color: #526158; }
+    .low-tiles { display: flex; gap: 16px; }
+    .low-tile { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .low-thumb {
+      width: 100%; aspect-ratio: 1; border-radius: 18px; background: #f2f4f1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .low-name { font-size: 17px; font-weight: 600; color: #1c2420; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .low-left { font-size: 18px; font-weight: 800; color: #9a5200; }
+    .low-left.out { color: #c9302c; }
+    .low-foot { display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: 700; }
+
+    /* 4. SarryTodaySmall (2x2 -> 320x320) at (520, 360) */
+    #w-todaysmall {
+      left: 520px; top: 360px; width: 320px; height: 320px;
+      background: #f4faf6;
+    }
+    .awning { width: 100%; height: 28px; display: block; flex-shrink: 0; }
+    .small-body { flex: 1; padding: 12px 22px 20px; display: flex; flex-direction: column; justify-content: space-between; }
+
+    /* 5. SarryQuickScan (2x1 -> 320x160) at (860, 360) */
+    #w-quickscan {
+      left: 860px; top: 360px; width: 320px; height: 160px;
+      background: #1b7f4b;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      color: #fff;
+      font-size: 25px;
+      font-weight: 800;
+    }
+
+    /* 6. SarryUtang (4x1 -> 640x160) at (20, 700) */
+    #w-utang {
+      left: 20px; top: 700px; width: 640px; height: 160px;
+      background: #ffffff;
+    }
+    .line-body {
+      flex: 1; padding: 10px 24px 16px;
+      display: flex; flex-direction: row; align-items: center; gap: 16px;
+    }
+    .line-mid { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .line-sub { font-size: 19px; font-weight: 600; color: #47554d; }
+    .line-val { font-size: 32px; font-weight: 800; color: #5c33a8; line-height: 1.1; }
+    .line-right { text-align: right; display: flex; flex-direction: column; gap: 2px; }
+
+    /* 7. SarryCloseDay (4x1 -> 640x160) at (680, 700) */
+    #w-closeday {
+      left: 680px; top: 700px; width: 640px; height: 160px;
+      background: #fff6e8;
+    }
+    .close-pill {
+      background: #1b7f4b; color: #fff; font-size: 21px; font-weight: 700;
+      padding: 14px 28px; border-radius: 999px;
+    }
+
+    /* 8. SarryExpiring (4x1 -> 640x160) at (20, 880) */
+    #w-expiring {
+      left: 20px; top: 880px; width: 640px; height: 160px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. SarryToday (4x2) -->
+  <div id="w-today" class="slot">
+    <div class="today-top">
+      <div class="today-left">
+        <div class="today-head">
+          <span class="moment-lbl">Last sale 2:15 PM</span>
+          <span class="low-pill">2 low on stock</span>
+        </div>
+        <div class="money-row">
+          <span class="money-big">₱1,450</span>
+          <span class="sold-sub">24 sold · 72%</span>
+        </div>
+      </div>
+      <div class="ring-wrap">
+        <svg viewBox="0 0 112 112">
+          <circle cx="56" cy="56" r="49" fill="none" stroke="#1b7f4b" stroke-opacity="0.15" stroke-width="10"/>
+          <circle cx="56" cy="56" r="49" fill="none" stroke="#1b7f4b" stroke-width="10" stroke-linecap="round"
+                  stroke-dasharray="222 308" transform="rotate(-90 56 56)"/>
+        </svg>
+        <img src="../../mascot/sarry-hello.png" alt="Sarry" />
+      </div>
+    </div>
+
+    <div class="week-strip">
+      <div class="wday"><div class="wbar-box"><div class="wbar" style="height:14px"></div></div><span class="wlbl">W</span></div>
+      <div class="wday"><div class="wbar-box"><div class="wbar" style="height:22px"></div></div><span class="wlbl">T</span></div>
+      <div class="wday"><div class="wbar-box"><div class="wbar zero"></div></div><span class="wlbl">F</span></div>
+      <div class="wday"><div class="wbar-box"><div class="wbar" style="height:28px"></div></div><span class="wlbl">S</span></div>
+      <div class="wday"><div class="wbar-box"><div class="wbar" style="height:18px"></div></div><span class="wlbl">S</span></div>
+      <div class="wday"><div class="wbar-box"><div class="wbar" style="height:24px"></div></div><span class="wlbl">M</span></div>
+      <div class="wday"><div class="wbar-box"><div class="wbar today" style="height:30px"></div></div><span class="wlbl today">T</span></div>
+    </div>
+
+    <div class="btn-row">
+      <div class="btn-green">
+        <div class="disc-white">
+          <svg width="28" height="28" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="#e5f5ec"/><rect x="6" y="7" width="2" height="10" rx="1" fill="#145a37"/><rect x="10" y="7" width="1.5" height="10" rx="0.75" fill="#145a37"/><rect x="13" y="7" width="2.5" height="10" rx="1" fill="#145a37"/><rect x="17" y="7" width="1.5" height="10" rx="0.75" fill="#145a37"/><rect x="4" y="11" width="16" height="2.2" rx="1.1" fill="#e04338"/></svg>
+        </div>
+        Scan to sell
+      </div>
+      <div class="btn-purple">
+        <svg width="30" height="30" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" fill="#6b3fc7"/><rect x="7" y="6" width="10" height="12" rx="1.5" fill="#fff"/><text x="12" y="15.5" text-anchor="middle" font-size="10" font-weight="800" fill="#6b3fc7">₱</text></svg>
+        Utang
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. SarryStreak (4x2) -->
+  <div id="w-streak" class="slot">
+    <div class="cal-col">
+      <div class="cal-head">
+        <img src="../../mascot/sarry-head.png" alt="Sarry" />
+        <span class="cal-month">November</span>
+      </div>
+      <div class="cal-grid">
+        <span class="cal-wd">S</span><span class="cal-wd">M</span><span class="cal-wd">T</span><span class="cal-wd">W</span><span class="cal-wd">T</span><span class="cal-wd">F</span><span class="cal-wd">S</span>
+        <span class="cal-d l1">1</span><span class="cal-d l2">2</span><span class="cal-d l1">3</span><span class="cal-d l3">4</span><span class="cal-d l2">5</span><span class="cal-d l1">6</span><span class="cal-d l2">7</span>
+        <span class="cal-d">8</span><span class="cal-d l1">9</span><span class="cal-d l2">10</span><span class="cal-d l3">11</span><span class="cal-d l3">12</span><span class="cal-d l2">13</span><span class="cal-d l1">14</span>
+        <span class="cal-d l2">15</span><span class="cal-d l2">16</span><span class="cal-d l1">17</span><span class="cal-d l3">18</span><span class="cal-d l3 today">19</span><span class="cal-d future">20</span><span class="cal-d future">21</span>
+        <span class="cal-d future">22</span><span class="cal-d future">23</span><span class="cal-d future">24</span><span class="cal-d future">25</span><span class="cal-d future">26</span><span class="cal-d future">27</span><span class="cal-d future">28</span>
+        <span class="cal-d future">29</span><span class="cal-d future">30</span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="stats-col">
+      <div><div class="stat-val">11 days</div><div class="stat-lbl">Streak</div></div>
+      <div><div class="stat-val">₱1,450</div><div class="stat-lbl">Today</div></div>
+      <div><div class="stat-val">₱24,800</div><div class="stat-lbl">November</div></div>
+    </div>
+  </div>
+
+  <!-- 3. SarryLowStock (3x2) -->
+  <div id="w-lowstock" class="slot">
+    <div class="w-header">
+      <div class="hdr-disc" style="background:#fdf0cf">
+        <svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3" fill="#e8710a"/><rect x="2" y="4" width="20" height="4.5" rx="2" fill="#f6b93b"/><circle cx="18" cy="18" r="5" fill="#fff"/><circle cx="18" cy="18" r="4" fill="#d93829"/><rect x="17.2" y="15.5" width="1.6" height="3.2" rx="0.8" fill="#fff"/><circle cx="18" cy="20.1" r="0.9" fill="#fff"/></svg>
+      </div>
+      <span class="w-htitle">Low stock · 3</span>
+    </div>
+    <div class="low-tiles">
+      <div class="low-tile">
+        <div class="low-thumb">
+          <svg width="56" height="56" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="3" fill="#2b7de9"/><rect x="8" y="8" width="8" height="6" rx="1.5" fill="#fff"/><rect x="8" y="2" width="8" height="3" rx="1" fill="#1b5cb8"/></svg>
+        </div>
+        <span class="low-name">Bear Brand</span>
+        <span class="low-left">2 left</span>
+      </div>
+      <div class="low-tile">
+        <div class="low-thumb">
+          <svg width="56" height="56" viewBox="0 0 24 24"><rect x="7" y="5" width="10" height="15" rx="3" fill="#d93829"/><rect x="9" y="2" width="6" height="3.5" rx="1" fill="#f6b93b"/><rect x="7" y="10" width="10" height="4" fill="#fff"/></svg>
+        </div>
+        <span class="low-name">Coke Mismo</span>
+        <span class="low-left out">Sold out</span>
+      </div>
+      <div class="low-tile">
+        <div class="low-thumb">
+          <svg width="56" height="56" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="#f6b93b"/><rect x="8" y="8" width="8" height="8" rx="2" fill="#e8710a"/><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg>
+        </div>
+        <span class="low-name">Lucky Me</span>
+        <span class="low-left">3 left</span>
+      </div>
+    </div>
+    <div class="low-foot">
+      <span style="color:#67766e">+2 more</span>
+      <span style="color:#1b7f4b">See all ›</span>
+    </div>
+  </div>
+
+  <!-- 4. SarryTodaySmall (2x2) -->
+  <div id="w-todaysmall" class="slot">
+    <svg class="awning" viewBox="0 0 320 28" preserveAspectRatio="none">
+      <rect x="0" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="20" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="40" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="60" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="80" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="100" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="120" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="140" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="160" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="180" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="200" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="220" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="240" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="260" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="280" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="300" cy="18" r="10" fill="#fffdf7"/>
+    </svg>
+    <div class="small-body">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <img src="../../mascot/sarry-head.png" style="width:32px;height:32px" />
+          <span style="font-size:19px;font-weight:700;color:#4f6358;">Today</span>
+        </div>
+        <svg width="32" height="32" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="12" fill="none" stroke="#1b7f4b" stroke-opacity="0.16" stroke-width="5"/>
+          <circle cx="16" cy="16" r="12" fill="none" stroke="#1b7f4b" stroke-width="5" stroke-linecap="round" stroke-dasharray="55 76" transform="rotate(-90 16 16)"/>
+        </svg>
+      </div>
+      <div>
+        <div style="font-size:44px;font-weight:800;color:#16221b;line-height:1.05;">₱1,450</div>
+        <div style="font-size:19px;font-weight:600;color:#56685e;margin-top:2px;">24 sold</div>
+      </div>
+      <div class="week-strip" style="padding:0">
+        <div class="wday"><div class="wbar-box" style="height:24px"><div class="wbar" style="width:14px;height:12px"></div></div><span class="wlbl" style="font-size:14px">W</span></div>
+        <div class="wday"><div class="wbar-box" style="height:24px"><div class="wbar" style="width:14px;height:18px"></div></div><span class="wlbl" style="font-size:14px">T</span></div>
+        <div class="wday"><div class="wbar-box" style="height:24px"><div class="wbar zero" style="width:14px"></div></div><span class="wlbl" style="font-size:14px">F</span></div>
+        <div class="wday"><div class="wbar-box" style="height:24px"><div class="wbar" style="width:14px;height:22px"></div></div><span class="wlbl" style="font-size:14px">S</span></div>
+        <div class="wday"><div class="wbar-box" style="height:24px"><div class="wbar" style="width:14px;height:15px"></div></div><span class="wlbl" style="font-size:14px">S</span></div>
+        <div class="wday"><div class="wbar-box" style="height:24px"><div class="wbar" style="width:14px;height:20px"></div></div><span class="wlbl" style="font-size:14px">M</span></div>
+        <div class="wday"><div class="wbar-box" style="height:24px"><div class="wbar today" style="width:14px;height:24px"></div></div><span class="wlbl today" style="font-size:14px">T</span></div>
+      </div>
+      <div><span class="low-pill" style="font-size:16px">2 low on stock</span></div>
+    </div>
+  </div>
+
+  <!-- 5. SarryQuickScan (2x1) -->
+  <div id="w-quickscan" class="slot">
+    <div style="width:58px;height:58px;border-radius:29px;background:#fff;display:flex;align-items:center;justify-content:center;">
+      <svg width="36" height="36" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="#e5f5ec"/><rect x="6" y="7" width="2" height="10" rx="1" fill="#145a37"/><rect x="10" y="7" width="1.5" height="10" rx="0.75" fill="#145a37"/><rect x="13" y="7" width="2.5" height="10" rx="1" fill="#145a37"/><rect x="17" y="7" width="1.5" height="10" rx="0.75" fill="#145a37"/><rect x="4" y="11" width="16" height="2.2" rx="1.1" fill="#e04338"/></svg>
+    </div>
+    <span>Scan to sell</span>
+  </div>
+
+  <!-- 6. SarryUtang (4x1) -->
+  <div id="w-utang" class="slot">
+    <svg class="awning" viewBox="0 0 640 28" preserveAspectRatio="none">
+      <rect x="0" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="20" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="40" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="60" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="80" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="100" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="120" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="140" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="160" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="180" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="200" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="220" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="240" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="260" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="280" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="300" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="320" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="340" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="360" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="380" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="400" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="420" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="440" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="460" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="480" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="500" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="520" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="540" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="560" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="580" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="600" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="620" cy="18" r="10" fill="#fffdf7"/>
+    </svg>
+    <div class="line-body">
+      <div class="hdr-disc" style="width:58px;height:58px;border-radius:29px;background:#efe9fa;">
+        <svg width="34" height="34" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" fill="#6b3fc7"/><rect x="7" y="6" width="10" height="12" rx="1.5" fill="#fff"/><text x="12" y="15.5" text-anchor="middle" font-size="10" font-weight="800" fill="#6b3fc7">₱</text></svg>
+      </div>
+      <div class="line-mid">
+        <span class="line-sub">Utang owed · 3 customers</span>
+        <span class="line-val">₱382</span>
+      </div>
+      <div class="line-right">
+        <span class="line-sub">Aling Nena owes most</span>
+        <span style="font-size:24px;font-weight:800;color:#16221b;">₱210</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. SarryCloseDay (4x1) -->
+  <div id="w-closeday" class="slot">
+    <svg class="awning" viewBox="0 0 640 28" preserveAspectRatio="none">
+      <rect x="0" y="0" width="40" height="18" fill="#e8710a"/><circle cx="20" cy="18" r="10" fill="#e8710a"/>
+      <rect x="40" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="60" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="80" y="0" width="40" height="18" fill="#e8710a"/><circle cx="100" cy="18" r="10" fill="#e8710a"/>
+      <rect x="120" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="140" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="160" y="0" width="40" height="18" fill="#e8710a"/><circle cx="180" cy="18" r="10" fill="#e8710a"/>
+      <rect x="200" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="220" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="240" y="0" width="40" height="18" fill="#e8710a"/><circle cx="260" cy="18" r="10" fill="#e8710a"/>
+      <rect x="280" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="300" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="320" y="0" width="40" height="18" fill="#e8710a"/><circle cx="340" cy="18" r="10" fill="#e8710a"/>
+      <rect x="360" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="380" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="400" y="0" width="40" height="18" fill="#e8710a"/><circle cx="420" cy="18" r="10" fill="#e8710a"/>
+      <rect x="440" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="460" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="480" y="0" width="40" height="18" fill="#e8710a"/><circle cx="500" cy="18" r="10" fill="#e8710a"/>
+      <rect x="520" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="540" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="560" y="0" width="40" height="18" fill="#e8710a"/><circle cx="580" cy="18" r="10" fill="#e8710a"/>
+      <rect x="600" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="620" cy="18" r="10" fill="#fffdf7"/>
+    </svg>
+    <div class="line-body">
+      <div class="hdr-disc" style="width:58px;height:58px;border-radius:29px;background:#fdf0cf;">
+        <svg width="34" height="34" viewBox="0 0 24 24"><path d="M16.5 14.5A6.5 6.5 0 0 1 9.5 7.5a6.5 6.5 0 0 1 .4-2.2A7 7 0 1 0 18.7 14.1a6.5 6.5 0 0 1-2.2.4z" fill="#e8710a"/><circle cx="17" cy="7" r="1.5" fill="#f6b93b"/></svg>
+      </div>
+      <div class="line-mid">
+        <span class="line-sub">Close the day</span>
+        <span style="font-size:25px;font-weight:800;color:#16221b;">Time to count the drawer</span>
+      </div>
+      <div class="close-pill">Close</div>
+    </div>
+  </div>
+
+  <!-- 8. SarryExpiring (4x1) -->
+  <div id="w-expiring" class="slot">
+    <svg class="awning" viewBox="0 0 640 28" preserveAspectRatio="none">
+      <rect x="0" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="20" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="40" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="60" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="80" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="100" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="120" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="140" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="160" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="180" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="200" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="220" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="240" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="260" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="280" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="300" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="320" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="340" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="360" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="380" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="400" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="420" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="440" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="460" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="480" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="500" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="520" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="540" cy="18" r="10" fill="#fffdf7"/>
+      <rect x="560" y="0" width="40" height="18" fill="#1b7f4b"/><circle cx="580" cy="18" r="10" fill="#1b7f4b"/>
+      <rect x="600" y="0" width="40" height="18" fill="#fffdf7"/><circle cx="620" cy="18" r="10" fill="#fffdf7"/>
+    </svg>
+    <div class="line-body">
+      <div class="hdr-disc" style="width:58px;height:58px;border-radius:29px;background:#fdf0cf;">
+        <svg width="34" height="34" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3" fill="#1b7f4b"/><rect x="5" y="9" width="14" height="9" rx="1.5" fill="#fff"/><circle cx="18" cy="18" r="5" fill="#fff"/><circle cx="18" cy="18" r="4" fill="#d93829"/><rect x="17.2" y="15.5" width="1.6" height="3.2" rx="0.8" fill="#fff"/><circle cx="18" cy="20.1" r="0.9" fill="#fff"/></svg>
+      </div>
+      <div class="line-mid">
+        <span class="line-sub">Expiring soon · 2</span>
+        <span style="font-size:26px;font-weight:800;color:#16221b;">4 Yakult</span>
+      </div>
+      <div class="line-right">
+        <span style="font-size:22px;font-weight:800;color:#9a5200;">Fri, Nov 20</span>
+        <span class="line-sub">+1 more</span>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

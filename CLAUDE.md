@@ -83,5 +83,9 @@ Push at the end of a session (`/wrap`). Never force-push. Never commit secrets.
   Never all of `src/` or whole large files unless needed.
 - Use a subagent for big read-only research or exploring many files.
 - Anything worth remembering goes in the vault before `/clear`, not only in chat.
-- Phone safety: Sarry's store data lives on the phone. `adb devices` / `adb logcat` (read-only) only
-  when asked; never uninstall, clear app data, or run `adb`/`scrcpy` commands that change the phone.
+- Phone safety: Sarry's store data lives on the phone. Use `adb` / `scrcpy` only when asked.
+  Read-only looks (`adb devices`, `adb logcat`, screenshots) are fine. Tapping, typing and display
+  tests (dark mode, text size, screen size: put them back after) are allowed **in Sarry Dev only**
+  (`com.mikkei.sarry.dev`): check it is the app in front before every tap, and on the home screen only
+  look. Never tap, type or change anything in the store app (`com.mikkei.sarry`), never uninstall,
+  clear app data or install over it, and never type the PIN.

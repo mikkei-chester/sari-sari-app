@@ -5,6 +5,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Image, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { peekCustomerScreen, rememberCustomerScreen } from "@/peek";
 import QRCode from "react-native-qrcode-svg";
 
 import {
@@ -95,9 +97,14 @@ export default function CustomerScreen() {
   const [utangError, setUtangError] = useState<string | null>(null);
   const [utangShake, setUtangShake] = useState(0);
 
-  const [customer, setCustomer] = useState<Customer | null>(null);
-  const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  // This screen's last full load of this customer (name + history), or null
+  // on a first visit. `useState(() => ...)`: the function runs only once.
+  const [peeked] = useState(() => peekCustomerScreen(id));
+  // Start from it, so the screen slides in already drawn; the real read
+  // below replaces it a moment later
+  const [customer, setCustomer] = useState<Customer | null>(peeked !== null ? peeked.customer : null);
+  const [history, setHistory] = useState<HistoryItem[]>(peeked !== null ? peeked.history : []);
+  const [loaded, setLoaded] = useState(peeked !== null);
 
   // Which sheet is open: "bayad", "utang" or none (null)
   const [sheet, setSheet] = useState<"bayad" | "utang" | "online" | "details" | "promise" | null>(null);
@@ -143,6 +150,10 @@ export default function CustomerScreen() {
       setCustomer(found);
       const list = await getUtangHistory(db, id);
       setHistory(list);
+      // Next time this screen opens, it can draw at once
+      if (found !== null) {
+        rememberCustomerScreen(found, list);
+      }
     } catch (error) {
       console.log("Couldn't load customer:", error);
     }
@@ -372,15 +383,13 @@ export default function CustomerScreen() {
     savingRef.current = true;
     try {
       const reference = referenceText.trim() === "" ? null : referenceText.trim();
-      await addPayment(db, id, amount, payMethod, reference);
-      setSheet(null);
       // The receipt, worked out from the numbers BEFORE this payment
       // (balance / totalTaken / totalPaid are from the last redraw)
       const after = Math.max(0, Math.round((balance - amount) * 100) / 100);
-      // All paid: the promise is kept, so it's cleared
-      if (after < 0.005 && customer !== null && customer.promiseDate !== null) {
-        await setCustomerPromise(db, id, null, null);
-      }
+      // All paid: the promise is kept, so it's cleared (in the same save)
+      const clearPromise = after < 0.005 && customer !== null && customer.promiseDate !== null;
+      await addPayment(db, id, amount, payMethod, reference, clearPromise);
+      setSheet(null);
       setBayadInfo({
         paymentId: null, // brand new: delete it from the history if needed
         time: whenText(new Date()),
@@ -457,7 +466,9 @@ export default function CustomerScreen() {
         ? t("bayadReceipt.shareFullyPaid")
         : t("bayadReceipt.shareLeft", { left: formatPeso(info.after) })) +
       "\n" +
-      t("bayadReceipt.shareThanks");
+      t("bayadReceipt.shareThanks") +
+      "\n" +
+      t("disclaimer.utangRecord");
     try {
       if (customer.phone !== null && customer.phone !== "") {
         await Linking.openURL(smsLink(customer.phone, message));
@@ -583,6 +594,14 @@ export default function CustomerScreen() {
     }
   }
 
+  // My QR, big. It shows payMethod's wallet and the Bayad amount, so both are
+  // set first (the small QR and the Show big button both come here)
+  function showBigQr() {
+    setPayMethod(onlineWallet);
+    setPaymentText(onlineAmount.toFixed(2));
+    setQrFile(onlineQrFile);
+  }
+
   // They paid: open Bayad already filled in (wallet + amount); they only
   // type the reference number from their receipt
   function recordOnline() {
@@ -652,11 +671,13 @@ export default function CustomerScreen() {
     });
 
     // "\n" = a new line inside the text
+    // Ends with the "not an official receipt" line (Sarry isn't a BIR POS)
     const message =
-      `Hi ${customer.name}! Your utang at the store:\n` +
-      `Still owes: ${formatPeso(balance)}\n\n` +
-      `Recent:\n${recent.join("\n")}\n\n` +
-      `Salamat po!`;
+      `${t("customer.summaryHello", { name: customer.name })}\n` +
+      `${t("customer.summaryOwes", { amount: formatPeso(balance) })}\n\n` +
+      `${t("customer.summaryRecent")}\n${recent.join("\n")}\n\n` +
+      `Salamat po!\n` +
+      t("disclaimer.utangRecord");
 
     try {
       // With a saved number: straight to the SMS app. Without: the share menu.
@@ -750,7 +771,9 @@ export default function CustomerScreen() {
   const qrAmount = paymentText.trim() !== "" && !isNaN(typedAmount) ? typedAmount : balance;
 
   return (
-    <View style={styles.screen}>
+    // First visit (nothing peeked): the whole screen fades in once, instead
+    // of popping in after an empty slide. Later visits draw at once.
+    <Animated.View entering={peeked === null ? FadeIn.duration(200) : undefined} style={styles.screen}>
       <Stack.Screen options={{ title: customer.name }} />
 
       <FlatList
@@ -767,7 +790,7 @@ export default function CustomerScreen() {
               <Text style={styles.balanceLabel}>
                 {balance > 0 ? t("customer.stillOwes") : balance < 0 ? t("utang.credit") : t("customer.allPaid")}
               </Text>
-              <Money value={Math.abs(balance)} size={30} color={colors.white} countUp smallCents />
+              <Money value={Math.abs(balance)} size={30} color={colors.white} countUp smallCents rememberAs={"customer-" + id} />
               {balance < 0 ? <Text style={styles.balanceSub}>{t("utang.creditHint")}</Text> : null}
               {/* Nothing taken yet: "took ₱0 · paid ₱0" says nothing, so it's left out */}
               {totalTaken > 0 ? (
@@ -881,22 +904,30 @@ export default function CustomerScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("customer.details")}
             >
-              <Icon name="phone" size={font(16)} color={colors.textSoft} />
-              <Text style={styles.detailsText} numberOfLines={1}>
-                {customer.phone !== null ? customer.phone : t("customer.addPhone")}
-              </Text>
-              <Icon name="shield" size={font(16)} color={colors.textSoft} />
-              <Text
-                style={[
-                  styles.detailsText,
-                  isOverLimit(balance, 0, customer.utangLimit) ? { color: colors.red } : null,
-                ]}
-                numberOfLines={1}
-              >
-                {customer.utangLimit !== null
-                  ? t("customer.limitShort", { limit: formatPeso(customer.utangLimit) })
-                  : t("customer.noLimit")}
-              </Text>
+              {/* Side by side; the limit goes to a second line when the text
+                  is too big for both (flexWrap) */}
+              <View style={styles.detailsItems}>
+                <View style={styles.detailsItem}>
+                  <Icon name="phone" size={font(16)} color={colors.textSoft} />
+                  <Text style={styles.detailsText} numberOfLines={1}>
+                    {customer.phone !== null ? customer.phone : t("customer.addPhone")}
+                  </Text>
+                </View>
+                <View style={styles.detailsItem}>
+                  <Icon name="shield" size={font(16)} color={colors.textSoft} />
+                  <Text
+                    style={[
+                      styles.detailsText,
+                      isOverLimit(balance, 0, customer.utangLimit) ? { color: colors.red } : null,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {customer.utangLimit !== null
+                      ? t("customer.limitShort", { limit: formatPeso(customer.utangLimit) })
+                      : t("customer.noLimit")}
+                  </Text>
+                </View>
+              </View>
               <Text style={styles.detailsEdit}>{t("customer.edit")} ›</Text>
             </Pressable>
 
@@ -977,7 +1008,7 @@ export default function CustomerScreen() {
       />
 
       {/* Bayad: how much and how */}
-      <Sheet visible={sheet === "bayad"} title={t("customer.bayadButton")} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "bayad"} title={t("customer.bayadButton")} onClose={() => setSheet(null)} scroll>
         <Text style={styles.sheetOwes}>{t("customer.owes", { amount: formatPeso(balance) })}</Text>
         {/* How are they paying? */}
         <View style={styles.methodRow}>
@@ -1053,7 +1084,7 @@ export default function CustomerScreen() {
       </Sheet>
 
       {/* Pay online: my GCash / Maya QR, show it or send it in chat */}
-      <Sheet visible={sheet === "online"} title={t("customer.payOnlineTitle")} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "online"} title={t("customer.payOnlineTitle")} onClose={() => setSheet(null)} scroll>
         {/* Hidden: the QR with the amount, big and with a white border, only
             to be saved as a picture for Send QR in chat */}
         {onlineQrText !== null ? (
@@ -1111,7 +1142,7 @@ export default function CustomerScreen() {
             </View>
             <View style={styles.onlineRow}>
               {onlineQrFile !== null ? (
-                <Pressable onPress={() => setQrFile(onlineQrFile)} accessibilityRole="button" accessibilityLabel={t("customer.showBig")}>
+                <Pressable onPress={showBigQr} accessibilityRole="button" accessibilityLabel={t("customer.showBig")}>
                   <Image source={{ uri: photoUri(onlineQrFile) }} style={styles.onlineQr} resizeMode="contain" />
                 </Pressable>
               ) : null}
@@ -1130,11 +1161,7 @@ export default function CustomerScreen() {
                   outline
                   size="small"
                   style={styles.gapTop}
-                  onPress={() => {
-                    setPayMethod(onlineWallet);
-                    setPaymentText(onlineAmount.toFixed(2));
-                    setQrFile(onlineQrFile);
-                  }}
+                  onPress={showBigQr}
                 />
               </View>
             </View>
@@ -1189,7 +1216,7 @@ export default function CustomerScreen() {
         ) : null}
       </Sheet>
 
-      <Sheet visible={sheet === "details"} title={t("customer.details")} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "details"} title={t("customer.details")} onClose={() => setSheet(null)} scroll>
         <Input label={t("customer.nameLabel")} value={nameText} onChangeText={setNameText} autoCapitalize="words" />
         <Input
           label={t("customer.phone")}
@@ -1211,7 +1238,7 @@ export default function CustomerScreen() {
         <Button title={t("customer.saveDetails")} color="green" size="big" onPress={saveDetails} />
       </Sheet>
 
-      <Sheet visible={sheet === "utang"} title={t("customer.addUtang")} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "utang"} title={t("customer.addUtang")} onClose={() => setSheet(null)} scroll>
         <Button
           title={t("customer.chooseProducts")}
           cartoon="catalogue"
@@ -1283,7 +1310,7 @@ export default function CustomerScreen() {
         onConfirm={handlePicked}
       />
       {pinModal}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -1345,6 +1372,20 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 12,
       borderRadius: radius.medium,
       backgroundColor: colors.card,
+    },
+    detailsItems: {
+      flex: 1,
+      flexDirection: "row",
+      flexWrap: "wrap",
+      columnGap: 6,
+      rowGap: 8,
+    },
+    // One icon + its text: they stay together
+    detailsItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      maxWidth: "100%",
     },
     detailsPressed: {
       opacity: 0.7,

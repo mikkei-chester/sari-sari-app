@@ -42,6 +42,9 @@ type ChangeCalculatorProps = {
   // Optional: an amount to start with (the calculator is closed and opened again,
   // or the receipt shows what was entered before). Only read when it first appears.
   initialGiven?: number | null;
+  // Optional: true = "To pay ₱168.00" at the top. For sheets where the total
+  // isn't on screen anywhere else (Home's Sukli). Left out = not shown.
+  showTotal?: boolean;
 };
 
 export default function ChangeCalculator(props: ChangeCalculatorProps) {
@@ -96,6 +99,12 @@ export default function ChangeCalculator(props: ChangeCalculatorProps) {
 
   return (
     <View style={styles.box}>
+      {props.showTotal === true ? (
+        <View style={styles.totalBlock}>
+          <Text style={styles.label}>{t("sukli.toPay")}</Text>
+          <Text style={styles.totalAmount}>{formatPeso(props.total)}</Text>
+        </View>
+      ) : null}
       <Text style={styles.label}>{t("sukli.gave")}</Text>
       <View style={styles.chipRow}>
         <Chip label={t("sukli.exact")} on={given === props.total && !typing} onPress={() => pick(props.total)} />
@@ -202,6 +211,16 @@ function makeStyles({ colors, font }: Theme) {
   return StyleSheet.create({
     box: {
       marginTop: 14,
+    },
+    // "To pay ₱168.00" (only with showTotal)
+    totalBlock: {
+      alignItems: "center",
+      marginBottom: 12,
+    },
+    totalAmount: {
+      fontSize: font(28),
+      fontFamily: fonts.money,
+      color: colors.text,
     },
     label: {
       fontSize: font(13),

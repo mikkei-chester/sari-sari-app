@@ -60,8 +60,12 @@ function makeStyles({ colors, font }: Theme) {
     // The bubble is as wide as its words (a short line = a small bubble, not
     // one stretched across the screen); flexShrink lets long lines wrap
     // The bubble takes the rest of the row next to Sarry
+    // minWidth 0: never wider than the room that's left, even if the words
+    // are measured as one long line first (it spilled past the screen's
+    // right edge in the "Puhunan went up" sheet, 2026-12-13)
     bubble: {
       flex: 1,
+      minWidth: 0,
     },
     inside: {
       flexDirection: "row",
@@ -71,6 +75,7 @@ function makeStyles({ colors, font }: Theme) {
     // The words fill the bubble, so an × button sits at the right edge
     words: {
       flex: 1,
+      minWidth: 0,
     },
     title: {
       fontSize: font(14),

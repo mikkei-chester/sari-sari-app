@@ -1,7 +1,5 @@
 import { Tabs } from "expo-router/js-tabs";
 import { useTranslation } from "react-i18next";
-import { Easing } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
 
 import HeaderGlow from "@/components/HeaderGlow";
 import SarryTabBar from "@/components/SarryTabBar";
@@ -19,7 +17,6 @@ import { useTheme } from "@/useTheme";
 export default function TabsLayout() {
   const { colors, font, simpleMode } = useTheme();
   const { t } = useTranslation();
-  const reduceMotion = useReducedMotion();
 
   return (
     <Tabs
@@ -32,15 +29,10 @@ export default function TabsLayout() {
         headerShadowVisible: false,
         headerTitleStyle: { fontFamily: fonts.title, color: colors.text, fontSize: font(18) },
         sceneStyle: { backgroundColor: colors.background },
-        // Switching tabs: the new page slides in a little from the side you
-        // moved toward (Home → More: from the right) while it fades in.
-        // 220 ms with a strong ease-out, so it starts at once and never
-        // slows the switch. Off when the phone asks for less motion.
-        animation: reduceMotion ? "none" : "shift",
-        transitionSpec: {
-          animation: "timing",
-          config: { duration: 220, easing: Easing.bezier(0.23, 1, 0.32, 1) },
-        },
+        // Switching tabs: at once. A fade showed both pages on top of each
+        // other, or a faded empty page while a big one was still being made.
+        // The tab bar's own color sweep is the movement.
+        animation: "none",
       }}
     >
       <Tabs.Screen

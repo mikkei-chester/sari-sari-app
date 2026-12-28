@@ -32,14 +32,19 @@ export default function SnapResults(props: SnapResultsProps) {
   const result = props.result;
   // Sure: "Looks like Salt". Not sure: "Is this Salt?"
   let title = "";
-  if (result !== null && result.choices.length > 0) {
+  // Snap saw no item (a person, a chair, the empty counter): say so, no guesses
+  const nothing = result !== null && result.nothing;
+  if (nothing) {
+    title = t("snapResults.nothingTitle");
+  } else if (result !== null && result.choices.length > 0) {
     const name = result.choices[0].product.name;
     title = result.sure ? t("snapResults.looksLike", { name: name }) : t("snapResults.isThis", { name: name });
   }
 
   return (
     <Sheet visible={result !== null} title={title} onClose={props.onClose}>
-      {result !== null
+      {nothing ? <Text style={styles.nothingHint}>{t("snapResults.nothingHint")}</Text> : null}
+      {result !== null && !nothing
         ? result.choices.map((choice, index) => (
             <View key={choice.product.id}>
               {index === 1 ? <Text style={styles.notIt}>{t("snapResults.notIt")}</Text> : null}
@@ -70,7 +75,13 @@ export default function SnapResults(props: SnapResultsProps) {
             </View>
           ))
         : null}
-      <Button title={t("snapResults.none")} color="grey" outline style={styles.none} onPress={props.onClose} />
+      <Button
+        title={nothing ? t("snapResults.tryAgain") : t("snapResults.none")}
+        color="grey"
+        outline
+        style={styles.none}
+        onPress={props.onClose}
+      />
     </Sheet>
   );
 }
@@ -120,6 +131,11 @@ function makeStyles({ colors, font }: Theme) {
     },
     none: {
       marginTop: 12,
+    },
+    nothingHint: {
+      fontSize: font(14),
+      fontFamily: fonts.body,
+      color: colors.textMuted,
     },
   });
 }

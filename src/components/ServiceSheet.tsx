@@ -319,7 +319,7 @@ export default function ServiceSheet(props: ServiceSheetProps) {
   ];
 
   return (
-    <Sheet visible={open} title={t("services.title")} onClose={() => setOpen(false)}>
+    <Sheet visible={open} title={t("services.title")} onClose={() => setOpen(false)} scroll>
       {/* Cash-in · Cash-out · Load */}
       {/* The white pill slides to the kind you tap */}
       <View style={styles.segmentWrap}>

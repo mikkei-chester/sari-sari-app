@@ -20,7 +20,9 @@ import { useIsFocused } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { Camera, Frame, useCameraPermission, useFrameOutput } from "react-native-vision-camera";
 import { Barcode, TargetBarcodeFormat, useBarcodeScannerOutput } from "react-native-vision-camera-barcode-scanner";
 import { useResizer } from "react-native-vision-camera-resizer";
@@ -51,6 +53,23 @@ type LiveScannerProps = {
   overlay?: ReactNode;
   // The pill's word (default "Snap"; the guided Snap photos say "Take it now")
   pillLabel?: string;
+  // true = the pill turns green: the screen is pointing at it ("Already in
+  // the box? Tap Take it now"). No animation, just the color.
+  pillLit?: boolean;
+  // Snap's answer, shown right in the box: the picture it looked at stays
+  // there with a name tag, and the corners close around it in green when Snap
+  // knows the item. null / not given = the normal live box.
+  snapped?: Snapped | null;
+};
+
+export type Snapped = {
+  uri: string; // the picture Snap looked at (exactly what was in the box)
+  label: string; // the words on the tag
+  known: boolean; // true = green corners and a ✓
+  // The line around the item itself (src/outline.ts), in a 100 × 100 drawing.
+  // It comes a moment after the answer; null = not there (yet): a ring
+  // around the whole picture instead
+  outline: string | null;
 };
 
 // The barcode kinds on store products (and QR codes). Outside the component
@@ -354,6 +373,7 @@ export default function LiveScanner(props: LiveScannerProps) {
   // (Counter Mode) doesn't have it, and there the message under the camera says it
   const spaceBelowBox = (area.height - boxSide) / 2;
   const roomForHint = spaceBelowBox >= (pillBelow ? 84 : 24);
+  const snapped = props.snapped ?? null;
 
   return (
     <View
@@ -372,12 +392,41 @@ export default function LiveScanner(props: LiveScannerProps) {
 
       {/* The "hold it here" box (corners only): Snap looks only inside it,
           barcodes are read anywhere. Taps go through it. */}
-      <View style={styles.overlay} pointerEvents="none">
-        <ScanCorners width={boxSide} height={boxSide} cornerSize={CORNER_SIZE} found={found} />
+      <View style={[styles.overlay, snapped !== null ? styles.overlayDim : null]} pointerEvents="none">
+        <ScanCorners
+          width={boxSide}
+          height={boxSide}
+          cornerSize={CORNER_SIZE}
+          found={found || (snapped !== null && snapped.known)}
+        >
+          {snapped !== null ? (
+            <>
+              <Image source={{ uri: snapped.uri }} style={styles.snappedPicture} accessibilityLabel={t("snapResults.whatSnapSaw")} />
+              {/* Known: a green line around the item, or (no outline) the
+                  corners join into one ring around the picture */}
+              {snapped.known && snapped.outline !== null ? (
+                <Animated.View entering={FadeIn.duration(200)} style={StyleSheet.absoluteFill}>
+                  <Svg width="100%" height="100%" viewBox="0 0 100 100">
+                    {/* White under green, so the line is clear on any picture */}
+                    <Path d={snapped.outline} fill="none" stroke={colors.white} strokeWidth={3} strokeLinejoin="round" />
+                    <Path d={snapped.outline} fill="none" stroke={colors.green} strokeWidth={2} strokeLinejoin="round" />
+                  </Svg>
+                </Animated.View>
+              ) : snapped.known ? (
+                <View style={styles.knownRing} />
+              ) : null}
+              <View style={styles.tagRow}>
+                <Text style={[styles.tag, snapped.known ? styles.tagKnown : null]} numberOfLines={1}>
+                  {snapped.known ? "✓ " + snapped.label : snapped.label}
+                </Text>
+              </View>
+            </>
+          ) : null}
+        </ScanCorners>
       </View>
 
       {/* The hint, centered under the box */}
-      {roomForHint ? (
+      {roomForHint && snapped === null ? (
         <Text
           style={[styles.aimText, { top: (area.height + boxSide) / 2 + 4 }]}
           numberOfLines={1}
@@ -389,17 +438,21 @@ export default function LiveScanner(props: LiveScannerProps) {
       ) : null}
 
       {/* Snap: the next frame goes to Snap at once (no photo is taken) */}
-      {pillBelow ? (
+      {snapped !== null ? null : pillBelow ? (
         <View style={styles.pillRow} pointerEvents="box-none">
           <Pressable
-            style={({ pressed }) => [styles.snapPill, pressed ? styles.pressed : null]}
+            style={({ pressed }) => [
+              styles.snapPill,
+              props.pillLit ? styles.snapPillLit : null,
+              pressed ? styles.pressed : null,
+            ]}
             onPress={() => shared.snapWanted.setBlocking(true)}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={props.pillLabel}
           >
             <SarryIcon name="camera" size={font(18)} />
-            <Text style={styles.snapText}>{props.pillLabel}</Text>
+            <Text style={[styles.snapText, props.pillLit ? styles.snapTextLit : null]}>{props.pillLabel}</Text>
           </Pressable>
         </View>
       ) : props.paused ? null : (
@@ -420,32 +473,35 @@ export default function LiveScanner(props: LiveScannerProps) {
         </View>
       )}
 
-      {/* Zoom, flashlight, front / back: a column on the right */}
-      <View style={styles.controls} pointerEvents="box-none">
-        <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("scanner.zoom")}>
-          <Text style={styles.controlText}>{zoomed ? "2×" : "1×"}</Text>
-        </Pressable>
-        {facing === "back" ? (
+      {/* Zoom, flashlight, front / back: a column on the right (not while
+          Snap's answer is in the box: there's nothing to aim at then) */}
+      {snapped !== null ? null : (
+        <View style={styles.controls} pointerEvents="box-none">
+          <Pressable style={styles.control} onPress={() => setZoomed(!zoomed)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("scanner.zoom")}>
+            <Text style={styles.controlText}>{zoomed ? "2×" : "1×"}</Text>
+          </Pressable>
+          {facing === "back" ? (
+            <Pressable
+              style={styles.control}
+              hitSlop={6}
+              onPress={() => setTorchOn(!torchOn)}
+              accessibilityRole="button"
+              accessibilityLabel={t("scanner.flashlight")}
+            >
+              <Icon name={torchOn ? "flashlight-on" : "flashlight-off"} size={20} color={colors.white} />
+            </Pressable>
+          ) : null}
           <Pressable
             style={styles.control}
             hitSlop={6}
-            onPress={() => setTorchOn(!torchOn)}
+            onPress={flipCamera}
             accessibilityRole="button"
-            accessibilityLabel={t("scanner.flashlight")}
+            accessibilityLabel={facing === "back" ? t("scanner.useFront") : t("scanner.useBack")}
           >
-            <Icon name={torchOn ? "flashlight-on" : "flashlight-off"} size={20} color={colors.white} />
+            <Icon name="cameraswitch" size={20} color={colors.white} />
           </Pressable>
-        ) : null}
-        <Pressable
-          style={styles.control}
-          hitSlop={6}
-          onPress={flipCamera}
-          accessibilityRole="button"
-          accessibilityLabel={facing === "back" ? t("scanner.useFront") : t("scanner.useBack")}
-        >
-          <Icon name="cameraswitch" size={20} color={colors.white} />
-        </Pressable>
-      </View>
+        </View>
+      )}
 
       {/* The screen's own layer on top (e.g. the ✓ while resting) */}
       {props.overlay !== undefined ? <View style={StyleSheet.absoluteFill}>{props.overlay}</View> : null}
@@ -469,6 +525,46 @@ function makeStyles({ colors, font }: Theme) {
       bottom: 0,
       alignItems: "center",
       justifyContent: "center",
+    },
+    // The live camera steps back, so the picture in the box stands out
+    overlayDim: {
+      backgroundColor: "rgba(0, 0, 0, 0.6)",
+    },
+    snappedPicture: {
+      width: "100%",
+      height: "100%",
+      borderRadius: 12,
+    },
+    // The white line outside keeps the green clear on a dark picture
+    knownRing: {
+      ...StyleSheet.absoluteFill,
+      borderWidth: 4,
+      borderColor: colors.green,
+      borderRadius: 12,
+      outlineWidth: 2,
+      outlineColor: colors.white,
+      outlineStyle: "solid",
+    },
+    tagRow: {
+      position: "absolute",
+      left: 10,
+      right: 10,
+      bottom: 14,
+      alignItems: "center",
+    },
+    tag: {
+      maxWidth: "100%",
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: 999,
+      overflow: "hidden",
+      backgroundColor: "rgba(0, 0, 0, 0.7)",
+      color: colors.white,
+      fontSize: font(14),
+      fontFamily: fonts.bodySemibold,
+    },
+    tagKnown: {
+      backgroundColor: colors.green,
     },
     aimText: {
       position: "absolute",
@@ -496,6 +592,12 @@ function makeStyles({ colors, font }: Theme) {
       paddingHorizontal: 12,
       borderRadius: 999,
       backgroundColor: colors.white,
+    },
+    snapPillLit: {
+      backgroundColor: colors.green,
+    },
+    snapTextLit: {
+      color: colors.white,
     },
     // Snap's column on the left, the same height as the controls on the right
     snapColumn: {

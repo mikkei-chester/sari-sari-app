@@ -5,5 +5,6 @@
     "source.sortMembers": "explicit"
   },
   "java.compile.nullAnalysis.mode": "automatic",
+  "java.import.gradle.enabled": false,
   "liveServer.settings.port": 5501
 }

@@ -18,6 +18,8 @@ Mikkei asked for a walkthrough of a new install and what to simplify. Traced in 
 - The first tour (`tour_done` never set) waits for 1 product and has 4 stops: products, scan, tiles, done. Settings → Take the tour (`tour_done` = "0") still shows all 7.
 - About 8 taps to the first sale instead of about 18.
 
+- **Changed 2026-11-15:** the setup's Later / Skip (no first item yet) saves `tour_offer_pending` = "1", so Home offers the tour once right away even with an empty store (Mikkei: why no Sarry after Later?). The offer is still a question, and its Later sets `tour_done`. Scan first / Common items still wait for the first product.
+
 Not done yet (polish, later): one name for scanning ("Fast Sell" tile vs Scan tab vs the find-by-barcode button by search), the setup checklist down to 4 core steps, hiding the chip row on an empty Home.
 
 ## Why
