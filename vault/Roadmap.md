@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-28
-last_commit: 761a5e2 Utang privacy, branch feature/1.11
+last_commit: iPhone settings, branch feature/1.11
 ---
 # Roadmap & Checkpoint
 
@@ -40,6 +40,7 @@ last_commit: 761a5e2 Utang privacy, branch feature/1.11
 **2026-11-12 evening: Expiry phone test started; after Mikkei's first try, step 5 (a product screen's Restock = that product only, date card under it) and step 6 (Add Item asks the starting stock's expiry), step 7 (the date = one line → sheet with a scroll wheel) built, NOT tested. Next: finish the [[Expiry dates]] phone test (Done when, steps 1-6), then [[Price change history]] (spec first).**
 **2026-11-13: widgets clean pass built (one header, same sizes, no empty spaces, Close the day useful before 5 PM, redraw 3 s after a sale), NOT tested on the phone. Later the same day: week strip, Sarry streak calendar widget, Sarry's fonts, Sarry's moment line, Low stock photo tiles, Expiring soon widget, all built, NOT tested, NOT committed. Next for widgets: the "Widgets phone test" conversation (9b in [[Conversations]]). See [[Widget clean pass]].**
 **2026-11-14 (Website launch row): website sentences checked against 1.8.0 + privacy page updated (committed on the local `website` branch in the worktree `D:\Projects\sari-sari-website`, NOT pushed or deployed: Mikkei reads them first); Facebook cover + profile picture picked ([[Facebook page look - same as the website]]); domain paused. See [[2026-11-14]].**
+**2026-12-28: [[Version 1.11]] built on `feature/1.11`, with the missed 12-23 feedback (starting cash, fee ranges, remove a wallet, black camera) and tablet layout. NOT tested on the phone yet. Next: phone test, then the build. iPhone waits for an Apple account: [[iPhone support - what it needs]].**
 **Remind Mikkei: limited tester group, then the APK on the website, after the test pass and build:** [[APK download for limited testers]].
 **2026-11-13: Mikkei's feedback built: Home's one-item restock = the product screen's sheet with the date (step 8), Snap photos fixed (3, not 2: [[Snap photos All set after 2 of 3]]), "Take it now" nudge. NOT tested on the phone.**
 **2026-11-15: setup's Later / Skip now leads to the Sarry tour offer on an empty Home (`tour_offer_pending`), see [[First run - do first, read less]]. NOT tested on the phone yet.**

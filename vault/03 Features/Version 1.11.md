@@ -18,6 +18,11 @@ Everything below is built and passes the PC checks (`npm test`, `npx tsc --noEmi
 | Report a problem / Suggest a feature | More → Help & fixes | "Report a problem" |
 | Utang privacy | first new customer, customer → Phone & utang limit | "Utang privacy" |
 | GCash record details + share a sale as a picture | built 2026-12-23 / 12-25, merged in | "Merge GCash record details" |
+| Starting cash (feedback 12-23) | Home's money card, Report, Close the day | "Starting cash" |
+| GCash fee by amount range + remove a wallet (feedback 12-23) | GCash & load: "Change" under the fee; a wallet's sheet | "GCash fee by amount range" |
+| Black camera: Try again, a switch, error log (feedback 12-23) | Scan to sell, Counter Mode | "Black camera" |
+| Tablets, unfolded and very small phones | the whole app | "Tablets and unfolded phones" |
+| iPhone settings only, no build | `app.json`, `app.config.js` | "iPhone settings" |
 
 To undo one part: `git revert <its commit>`. The tables and rules are in one commit before the screens; they can stay.
 
@@ -33,6 +38,12 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [ ] Utang privacy: the note shows on the first new customer only (also from Scan to sell); Delete is refused with a balance; a paid customer can be deleted (PIN asked if set) and is gone from the list; that day's old totals are the same
 - [ ] GCash & load: name, number and reference saved on a record; Share a sale: Picture and Text
 - [ ] The "tie" pack price
+- [ ] Starting cash: open Home's money card, add ₱500: the drawer goes up by 500, Sales don't. Same number in Report and More. Close the day starts with 500 in the box. Next day it's asked again
+- [ ] Cash-out bigger than today's cash, no starting cash: the folded card says "Below ₱0? Add this morning's cash"
+- [ ] Fee ranges: up to 250 = 5, up to 500 = 10. Then 250 → 5, 251 → 10, 501 → the ₱500 rule. Remove the ranges = as before
+- [ ] Remove a wallet you named: gone from Home and the Wallets total; its old records still show its name
+- [ ] Camera: works as before in Scan to sell, Counter Mode, Scan and Train Snap. Tap the green line under the camera → "Camera is black?" on and off: the picture stays, barcodes and Snap still work. No "camera isn't showing" message on a working camera
+- [ ] A tablet or unfolded phone, if someone has one: the app sits in the middle, popups too
 - [ ] Extra large text + dark mode on: the receipt, Payments to check, the Kuha sheet
 - [ ] Widgets, camera, notifications and backup still work (their packages were updated)
 
@@ -52,6 +63,11 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - **GCash records can hold more:** the name, number and reference number.
 - **Share a sale as a picture** or as text.
 - **Report a problem** in More → Help & fixes. It opens Messenger; nothing is sent until you press Send.
+- **Starting cash.** Type this morning's cash on Home, so the drawer is right even after a big cash-out.
+- **Your own GCash fees.** For example ₱5 up to ₱250 and ₱10 up to ₱500.
+- **Remove a wallet** you don't use.
+- **Camera is black?** There's a switch for it: tap the green line under the camera.
+- Looks better on tablets.
 - Security updates inside the app.
 
 ## Tester message (draft, NOT sent; Mikkei checks the words)
