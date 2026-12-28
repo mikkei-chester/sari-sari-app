@@ -16,6 +16,7 @@ import PressableScale from "@/components/PressableScale";
 import SarryIcon from "@/components/SarryIcon";
 import Sheet from "@/components/Sheet";
 import { getSetting, setSetting } from "@/db";
+import { sarryAlert } from "@/dialog";
 import { CartoonIconName } from "@/icons/cartoonIcons";
 import { easeOut, MOVE_MS, popInAfter, stackIn } from "@/motion";
 import { fonts, radius } from "@/theme";
@@ -115,8 +116,19 @@ export default function WelcomeScreen() {
         await setSetting(db, "tour_offer_pending", "1");
       }
     } catch (error) {
-      console.log("Couldn't save the setup:", error);
+      // Say it, and stay on this page. "Go on anyway" lets them out, so nobody
+      // gets stuck in the setup.
+      console.error("Couldn't save the setup:", error);
+      sarryAlert(t("welcome.saveFailedTitle"), t("welcome.saveFailedText"), [
+        { text: t("welcome.goOnAnyway"), onPress: () => leave(next) },
+        { text: t("welcome.tryAgain"), onPress: () => finish(next) },
+      ]);
+      return; // stop here: don't leave yet
     }
+    leave(next);
+  }
+
+  function leave(next?: Href) {
     if (next !== undefined) {
       router.replace(next);
     } else {
@@ -124,7 +136,7 @@ export default function WelcomeScreen() {
     }
   }
 
-  // "What do you need?": Just selling = Simple mode on (hides reports,
+  // "What do you need?": Simple = Simple mode on (hides reports,
   // puhunan, tubo), Everything = off. Changes at once, like in Settings.
   const needs = [
     { simple: true, title: t("welcome.simpleTitle"), text: t("welcome.simpleText") },
@@ -514,7 +526,7 @@ function makeStyles({ colors, font }: Theme) {
     packRow: { position: "absolute", right: -6, bottom: 6 },
     packRowBehind: { position: "absolute", right: 56, bottom: 6 },
     data: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4 },
-    dataText: { fontSize: font(14), lineHeight: font(20), fontFamily: fonts.body, color: colors.textSoft },
+    dataText: { fontSize: font(15), lineHeight: font(21), fontFamily: fonts.body, color: colors.textSoft },
     how: {
       flexDirection: "row",
       alignItems: "center",

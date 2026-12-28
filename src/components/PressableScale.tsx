@@ -85,7 +85,12 @@ export default function PressableScale(props: PressableScaleProps) {
       }}
       accessibilityRole={props.accessibilityRole ?? "button"}
       accessibilityLabel={props.accessibilityLabel}
-      accessibilityState={{ disabled: props.disabled === true, selected: props.selected }}
+      accessibilityState={{
+        disabled: props.disabled === true,
+        selected: props.selected,
+        // One choice out of a few (radio): screen readers say "checked" / "not checked"
+        checked: props.accessibilityRole === "radio" ? props.selected === true : undefined,
+      }}
     >
       {props.children}
     </AnimatedPressable>
