@@ -64,13 +64,19 @@ type LineProps = {
 
 function Line(props: LineProps) {
   const styles = useStyles(makeStyles);
-  const sign = props.sign !== undefined ? props.sign + " " : "";
+  // Below ₱0 (a big cash-out) turns the sign around: "− ₱1,240.00", not "+ −₱1,240.00"
+  let sign = props.sign;
+  let amount = props.amount;
+  if (sign !== undefined && amount < 0) {
+    sign = sign === "+" ? "−" : "+";
+    amount = -amount;
+  }
   return (
     <View style={props.total ? styles.totalLine : styles.line}>
       <Text style={props.total ? styles.lineLabelTotal : styles.lineLabel}>{props.label}</Text>
       <Text style={props.total ? styles.lineAmountTotal : styles.lineAmount}>
-        {sign}
-        {formatPeso(props.amount)}
+        {sign !== undefined ? sign + " " : ""}
+        {formatPeso(amount)}
       </Text>
     </View>
   );

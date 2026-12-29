@@ -35,7 +35,13 @@ export default function DrawerStartSheet(props: DrawerStartSheetProps) {
     }
     async function fill() {
       try {
-        const amount = (await getDrawerStart(db)) ?? (await getLastStartingChange(db));
+        let amount = await getDrawerStart(db);
+        if (amount === null) {
+          // A 0 from the last closing isn't filled in: typing 500 after it
+          // gave "0500". The box already shows a grey 0.
+          const last = await getLastStartingChange(db);
+          amount = last === 0 ? null : last;
+        }
         if (!typedRef.current) {
           setText(amount !== null ? String(amount) : "");
         }
