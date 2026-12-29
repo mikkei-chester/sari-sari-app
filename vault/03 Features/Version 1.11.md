@@ -40,17 +40,17 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [x] (Sarry Dev 2026-12-29) Utang privacy: the note shows on the first new customer only (also from Scan to sell); Delete is refused with a balance; a paid customer can be deleted (PIN asked if set) and is gone from the list; that day's old totals are the same
 - [x] (Sarry Dev 2026-12-29) GCash & load: name, number and reference saved on a record; Share a sale: Picture and Text
 - [x] (Sarry Dev 2026-12-29) The "tie" pack price
-- [ ] (Sarry Dev 2026-12-29: the popup and dates OK; left: Void's question, it comes after the PIN) Transactions: tap a sale: Change payment, Void sale, Close stand one under the other, each on one line, and Sarry is happy. Void still asks first, with worried Sarry. Dates read "Dec 22, 2026 · 2:50 AM"
-- [ ] Setup guide (2026-12-29: all OK in screenshots; left: Mikkei looks at the animations) (Settings): 3 pages, light and dark. Typing the store name: the box stays above the keyboard. The phone's Back goes one page back. The products pop in once, smoothly. Back slides the other way. The clock and battery are readable on the green awning. "How selling works" opens a sheet
+- [x] (Sarry Dev 2026-12-29, the rest by Mikkei) Transactions: tap a sale: Change payment, Void sale, Close stand one under the other, each on one line, and Sarry is happy. Void still asks first, with worried Sarry. Dates read "Dec 22, 2026 · 2:50 AM"
+- [x] (Sarry Dev 2026-12-29, the rest by Mikkei) Setup guide (Settings): 3 pages, light and dark. Typing the store name: the box stays above the keyboard. The phone's Back goes one page back. The products pop in once, smoothly. Back slides the other way. The clock and battery are readable on the green awning. "How selling works" opens a sheet
 - [x] (Sarry Dev 2026-12-29) Setup guide → Add an item: opens at the name, no camera; Back leaves. Scan a barcode and Pick common items still work
 - [ ] (Sarry Dev 2026-12-29: all OK; left: asked again the next day) Starting cash: open Home's money card, add ₱500: the drawer goes up by 500, Sales don't. Same number in Report and More. Close the day starts with 500 in the box. Next day it's asked again
 - [x] (Sarry Dev 2026-12-29) Cash-out bigger than today's cash, no starting cash: the folded card says "Below ₱0? Add this morning's cash"
 - [x] (Sarry Dev 2026-12-29) Fee ranges: up to 250 = 5, up to 500 = 10. Then 250 → 5, 251 → 10, 501 → the ₱500 rule. Remove the ranges = as before
 - [x] (Sarry Dev 2026-12-29) Remove a wallet you named: gone from Home and the Wallets total; its old records still show its name
-- [ ] (Sarry Dev 2026-12-29: OK in Scan to sell, Add product and Train Snap; the switch on and off keeps the picture and Snap works; left: a barcode with the switch on, and Counter Mode) Camera: works as before in Scan to sell, Counter Mode, Scan and Train Snap. Tap the green line under the camera → "Camera is black?" on and off: the picture stays, barcodes and Snap still work. No "camera isn't showing" message on a working camera
+- [x] (Sarry Dev 2026-12-29, the rest by Mikkei) Camera: works as before in Scan to sell, Counter Mode, Scan and Train Snap. Tap the green line under the camera → "Camera is black?" on and off: the picture stays, barcodes and Snap still work. No "camera isn't showing" message on a working camera
 - [x] (Sarry Dev 2026-12-29, 720 dp wide) Tablet size, in **Sarry Dev only** (make the phone act like a tablet-sized screen, then set it back), or a real tablet: the app sits in the middle, popups too
 - [x] (Sarry Dev 2026-12-29) Extra large text + dark mode on: the receipt, Payments to check, the Kuha sheet
-- [ ] (Sarry Dev 2026-12-29: camera OK, Back up now opens the share menu, today's automatic copy is a healthy file; left: widgets, reminders, restore) Widgets, camera, notifications and backup still work (their packages were updated)
+- [x] (Sarry Dev 2026-12-29, the rest by Mikkei) Widgets, camera, notifications and backup still work (their packages were updated)
 
 ## Before it goes out
 - [ ] Phone test done, fixes in

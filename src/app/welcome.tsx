@@ -61,8 +61,9 @@ export default function WelcomeScreen() {
   const [goingBack, setGoingBack] = useState(false);
   const [howOpen, setHowOpen] = useState(false); // the "How selling works" sheet
   const [storeName, setStoreName] = useState("");
-  // Typing the name: Sarry gets small, so the box stays above the keyboard
+  // Typing the name: the store gets smaller, so the box stays above the keyboard
   const [typing, setTyping] = useState(false);
+  const [pageRoom, setPageRoom] = useState(0); // how tall the part between the awning and the button is
 
   // Fill in the store name if there already is one (opened from Settings)
   useEffect(() => {
@@ -158,10 +159,13 @@ export default function WelcomeScreen() {
   // Sarry's store on page 0 gets the room the words and buttons leave (they grow
   // with the text size), but never tiny or huge
   const room = height - insets.top - insets.bottom - 200 - font(180);
-  const sceneHeight = typing ? 130 : Math.max(170, Math.min(410, Math.round(room)));
+  // While typing, the title and the small note wait, and Sarry gets all the room
+  // the question and the box leave (it was a fixed 130, and she became tiny)
+  const typingRoom = pageRoom - font(26) - 94;
+  const sceneHeight = Math.round(typing ? Math.max(110, Math.min(300, typingRoom)) : Math.max(170, Math.min(410, room)));
   // "Welcome to Sarry!" stays on one line: its letters are about 9 sizes wide
   const helloSize = Math.min(font(34), Math.floor((width - 40) / 9));
-  const titleHeight = Math.round(helloSize * 1.24) + 28;
+  const titleHeight = typing ? 22 : Math.round(helloSize * 1.24) + 28; // 22 = clear of the awning
   const wall = sceneHeight - titleHeight - COUNTER; // from under the title to the counter
   const shelfTop = titleHeight + Math.round(wall * 0.42);
   // A short phone has no room for a shelf: only the 2 packs on the counter, bigger
@@ -208,6 +212,7 @@ export default function WelcomeScreen() {
         <ScrollView
           key={page}
           style={styles.flex1}
+          onLayout={(event) => setPageRoom(event.nativeEvent.layout.height)}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -215,9 +220,11 @@ export default function WelcomeScreen() {
           {page === 0 ? (
             <View>
               <View style={[styles.scene, { height: sceneHeight }]}>
-                <Text style={[styles.hello, { fontSize: helloSize, lineHeight: Math.round(helloSize * 1.24) }]} numberOfLines={1} adjustsFontSizeToFit>
-                  {t("welcome.helloTitle")}
-                </Text>
+                {!typing ? (
+                  <Text style={[styles.hello, { fontSize: helloSize, lineHeight: Math.round(helloSize * 1.24) }]} numberOfLines={1} adjustsFontSizeToFit>
+                    {t("welcome.helloTitle")}
+                  </Text>
+                ) : null}
                 {!typing && hasShelf ? (
                   <>
                     <View style={[styles.shelf, { top: shelfTop }]} />
@@ -234,7 +241,8 @@ export default function WelcomeScreen() {
                   entering={FadeInDown.duration(MOVE_MS).easing(easeOut)}
                   style={[styles.keeper, { top: titleHeight }]}
                 >
-                  <Mascot pose="hello" size={Math.round(wall * 1.36)} talk={!typing} />
+                  {/* While typing she comes closer: the counter hides more of her, but her face stays big */}
+                  <Mascot pose="hello" size={Math.round(wall * (typing ? 2.1 : 1.36))} talk={!typing} />
                 </Animated.View>
                 <View style={styles.counter} />
                 {!typing ? (
@@ -259,7 +267,7 @@ export default function WelcomeScreen() {
                   returnKeyType="done"
                 />
                 {/* One plain line: Sarry is a list, not a BIR receipt machine */}
-                <Text style={styles.note}>{t("disclaimer.firstRun")}</Text>
+                {!typing ? <Text style={styles.note}>{t("disclaimer.firstRun")}</Text> : null}
               </View>
             </View>
           ) : null}
