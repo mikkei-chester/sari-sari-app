@@ -1361,12 +1361,14 @@ export default function SellScreen() {
         <Animated.View entering={FadeIn.duration(120)} style={styles.flex1}>
         <KeyboardSafe style={[styles.picker, { paddingBottom: 16 + insets.bottom }]}>
           <Text style={styles.pickerTitle}>{t("scanSell.whoseUtang", { total: formatPeso(total) })}</Text>
-          <Input
-            label={t("scanSell.customerName")}
-            placeholder={t("scanSell.customerNameHint")}
-            value={customerSearch}
-            onChangeText={setCustomerSearch}
-          />
+          <View style={styles.pickerSearch}>
+            <Input
+              label={t("scanSell.customerName")}
+              placeholder={t("scanSell.customerNameHint")}
+              value={customerSearch}
+              onChangeText={setCustomerSearch}
+            />
+          </View>
           {nameIsNew ? (
             <Button
               title={t("scanSell.addAndPutOnUtang", { name: typedName })}
@@ -1638,6 +1640,10 @@ function makeStyles({ colors, font }: Theme) {
       fontSize: font(20),
       fontFamily: fonts.title,
       color: colors.text,
+      marginBottom: 12,
+    },
+    // The gap between the name box and the list (or the Add button)
+    pickerSearch: {
       marginBottom: 12,
     },
     pickerRow: {

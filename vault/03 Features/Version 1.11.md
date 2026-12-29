@@ -37,7 +37,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [x] (Sarry Dev 2026-12-29) GCash check: sell with GCash: "Did you see it?" starts at Not yet; Done → Home shows "1 GCash / Maya payment to check"; I saw it → Undo → I saw it; close = the row is gone. Yes on the receipt = no row. Cash = no question
 - [ ] (Sarry Dev 2026-12-29: OK with Messenger; left: a phone without Messenger) Report a problem: Messenger opens to Sarry's page with the message filled in. Close it without sending: nothing was sent. Also try with Messenger not installed
 - [x] (Sarry Dev 2026-12-29) Share the error log: opens the share menu, only after the tap
-- [ ] (Sarry Dev 2026-12-29: the note and the refused delete OK; left: the delete itself, after the PIN) Utang privacy: the note shows on the first new customer only (also from Scan to sell); Delete is refused with a balance; a paid customer can be deleted (PIN asked if set) and is gone from the list; that day's old totals are the same
+- [x] (Sarry Dev 2026-12-29) Utang privacy: the note shows on the first new customer only (also from Scan to sell); Delete is refused with a balance; a paid customer can be deleted (PIN asked if set) and is gone from the list; that day's old totals are the same
 - [ ] GCash & load: name, number and reference saved on a record; Share a sale: Picture and Text
 - [ ] The "tie" pack price
 - [ ] Transactions: tap a sale: Change payment, Void sale, Close stand one under the other, each on one line, and Sarry is happy. Void still asks first, with worried Sarry. Dates read "Dec 22, 2026 · 2:50 AM"
