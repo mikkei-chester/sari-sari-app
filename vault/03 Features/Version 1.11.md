@@ -38,7 +38,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [ ] (Sarry Dev 2026-12-29: OK with Messenger; left: a phone without Messenger) Report a problem: Messenger opens to Sarry's page with the message filled in. Close it without sending: nothing was sent. Also try with Messenger not installed
 - [x] (Sarry Dev 2026-12-29) Share the error log: opens the share menu, only after the tap
 - [x] (Sarry Dev 2026-12-29) Utang privacy: the note shows on the first new customer only (also from Scan to sell); Delete is refused with a balance; a paid customer can be deleted (PIN asked if set) and is gone from the list; that day's old totals are the same
-- [ ] (Sarry Dev 2026-12-29: the record OK; left: Share a sale as Picture and Text) GCash & load: name, number and reference saved on a record; Share a sale: Picture and Text
+- [x] (Sarry Dev 2026-12-29) GCash & load: name, number and reference saved on a record; Share a sale: Picture and Text
 - [ ] The "tie" pack price
 - [ ] Transactions: tap a sale: Change payment, Void sale, Close stand one under the other, each on one line, and Sarry is happy. Void still asks first, with worried Sarry. Dates read "Dec 22, 2026 · 2:50 AM"
 - [ ] Setup guide (2026-12-29: all OK in screenshots; left: Mikkei looks at the animations) (Settings): 3 pages, light and dark. Typing the store name: the box stays above the keyboard. The phone's Back goes one page back. The products pop in once, smoothly. Back slides the other way. The clock and battery are readable on the green awning. "How selling works" opens a sheet
@@ -46,7 +46,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [ ] (Sarry Dev 2026-12-29: all OK; left: asked again the next day) Starting cash: open Home's money card, add ₱500: the drawer goes up by 500, Sales don't. Same number in Report and More. Close the day starts with 500 in the box. Next day it's asked again
 - [x] (Sarry Dev 2026-12-29) Cash-out bigger than today's cash, no starting cash: the folded card says "Below ₱0? Add this morning's cash"
 - [x] (Sarry Dev 2026-12-29) Fee ranges: up to 250 = 5, up to 500 = 10. Then 250 → 5, 251 → 10, 501 → the ₱500 rule. Remove the ranges = as before
-- [ ] Remove a wallet you named: gone from Home and the Wallets total; its old records still show its name
+- [x] (Sarry Dev 2026-12-29) Remove a wallet you named: gone from Home and the Wallets total; its old records still show its name
 - [ ] (2026-12-29: the false "camera isn't showing" message fixed, OK in Scan to sell; the rest not tested) Camera: works as before in Scan to sell, Counter Mode, Scan and Train Snap. Tap the green line under the camera → "Camera is black?" on and off: the picture stays, barcodes and Snap still work. No "camera isn't showing" message on a working camera
 - [ ] Tablet size, in **Sarry Dev only** (make the phone act like a tablet-sized screen, then set it back), or a real tablet: the app sits in the middle, popups too
 - [ ] Extra large text + dark mode on: the receipt, Payments to check, the Kuha sheet
