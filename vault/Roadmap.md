@@ -1,6 +1,6 @@
 ---
 updated: 2026-12-29
-last_commit: 0ceabb7 Three-page setup, branch feature/1.11
+last_commit: Home gap under the payments row, 1.11 phone test Kuha + GCash check OK
 ---
 # Roadmap & Checkpoint
 
@@ -10,7 +10,7 @@ last_commit: 0ceabb7 Three-page setup, branch feature/1.11
 
 ## Where we are
 - [x] 2026-12-28 · [[First-time setup]] wording updated on 1.11. Phone check pending.
-- [x] 2026-12-29 · 1.11 phone test part 1 (upgrade + setup) OK on Sarry Dev, see [[2026-12-29]]. The store app is on 1.10.0. Next: part 2 (Snap, GCash check, Kuha) in [[Version 1.11]].
+- [x] 2026-12-29 · 1.11 phone test part 1 (upgrade + setup) OK on Sarry Dev, see [[2026-12-29]]. The store app is on 1.10.0. Part 2: Kuha and GCash check OK on Sarry Dev too. Next: Snap (Mikkei allows the camera first) and the Kuha lines in the shared PDF, in [[Version 1.11]].
 **Version:** 1.8.0 / versionCode 12 (2026-11-08). Play Protect blocked the last APK, so the GCash notification helper is switched off for now ([[Play Protect blocks APK with notification listener]]); next: build a new APK and check it installs. Branch `feature/1.8`. Last shipped: 1.5.0.
 **2026-11-09: 1.8.0 APK built, Snap model works on it (bug fixed); Play Protect blocked the first build, a second one was made (install result not noted yet). Audits by 4 agents (security, speed, size, utang) and the safe fixes built (transaction queue, indexes, recovery-code throttle, allowBackup off, backup privacy, error log scrub, Home loads less) plus streak badges simplified to 5: see [[2026-11-09]]. NOT tested on the phone yet. Batch B built too (date filters use the index via `src/dateBounds.ts`, wallet balances in 4 queries, automatic backup photo limit). Recents cover built too (`expo-screen-capture`, Security switch, needs the new build). Next: phone test, then one new APK. 32-bit (armeabi-v7a) dropped 2026-11-17.**
 **2026-11-02: Mikkei's test feedback (6 points), all built, Add Item in 3 steps too (with a draft; restock has a draft too): Loose tag fix, Snap count, page slides + background saving (`src/pendingSave.ts`), streak week row, calmer product screen. NONE tested on the phone yet. See [[iOS principles, not the iOS look]].**

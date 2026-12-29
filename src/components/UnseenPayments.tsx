@@ -114,7 +114,7 @@ function makeStyles({ colors, font }: Theme) {
       alignItems: "center",
       gap: 10,
       minHeight: 48,
-      marginTop: 10,
+      marginBottom: 12, // the gap to the tiles (the money card above has its own)
       paddingHorizontal: 12,
       borderRadius: radius.medium,
       backgroundColor: colors.card,
