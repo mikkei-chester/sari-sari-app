@@ -31,7 +31,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 ## Phone test (Sarry Dev first, then the APK over 1.10)
 **Before installing 1.11 over the store app: make a backup and save it to Drive.** The new Sarry changes the database (v24).
 - [ ] Upgrade: old products, utang, sales and wallet balances are all still there (Sarry Dev 2026-12-29: OK, but no wallets were set there; again on the store app)
-- [ ] (2026-12-29: not started, needs the camera permission and real items) Snap: an item Snap knows, hands-free and with the Snap button, in Scan to sell AND Counter Mode: it only shows choices, nothing is sold until a tap. A barcode still sells at once
+- [ ] (Sarry Dev 2026-12-29: the Snap button in Scan to sell only shows choices, OK; left: hands-free with a real item, Counter Mode, a barcode) Snap: an item Snap knows, hands-free and with the Snap button, in Scan to sell AND Counter Mode: it only shows choices, nothing is sold until a tap. A barcode still sells at once
 - [x] (Sarry Dev 2026-12-29) Kuha: take 2 of a product: stock −2, Sales and the drawer on Home don't change, Undo puts them back; more than the stock left = the box says so; the row is grey at 0 stock
 - [ ] (Sarry Dev 2026-12-29: OK on the screen; left: the shared PDF) Kuha in the Monthly report: pieces and amount at puhunan, net tubo unchanged, also in the shared PDF
 - [x] (Sarry Dev 2026-12-29) GCash check: sell with GCash: "Did you see it?" starts at Not yet; Done → Home shows "1 GCash / Maya payment to check"; I saw it → Undo → I saw it; close = the row is gone. Yes on the receipt = no row. Cash = no question
@@ -47,7 +47,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [ ] Cash-out bigger than today's cash, no starting cash: the folded card says "Below ₱0? Add this morning's cash"
 - [ ] Fee ranges: up to 250 = 5, up to 500 = 10. Then 250 → 5, 251 → 10, 501 → the ₱500 rule. Remove the ranges = as before
 - [ ] Remove a wallet you named: gone from Home and the Wallets total; its old records still show its name
-- [ ] Camera: works as before in Scan to sell, Counter Mode, Scan and Train Snap. Tap the green line under the camera → "Camera is black?" on and off: the picture stays, barcodes and Snap still work. No "camera isn't showing" message on a working camera
+- [ ] (2026-12-29: the false "camera isn't showing" message fixed, OK in Scan to sell; the rest not tested) Camera: works as before in Scan to sell, Counter Mode, Scan and Train Snap. Tap the green line under the camera → "Camera is black?" on and off: the picture stays, barcodes and Snap still work. No "camera isn't showing" message on a working camera
 - [ ] Tablet size, in **Sarry Dev only** (make the phone act like a tablet-sized screen, then set it back), or a real tablet: the app sits in the middle, popups too
 - [ ] Extra large text + dark mode on: the receipt, Payments to check, the Kuha sheet
 - [ ] Widgets, camera, notifications and backup still work (their packages were updated)

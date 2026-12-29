@@ -139,6 +139,10 @@ export default function LiveScanner(props: LiveScannerProps) {
       return;
     }
     const timer = setTimeout(() => {
+      // The picture came while the clock was running: the camera is fine
+      if (pictureCameRef.current) {
+        return;
+      }
       setNoPicture(true);
       console.log(`Couldn't show the camera picture (${view}, ${facing})`); // into the Error log
     }, NO_PICTURE_MS);
@@ -550,7 +554,7 @@ export default function LiveScanner(props: LiveScannerProps) {
 
       {noPicture ? (
         <View style={styles.noPicture}>
-          <Text style={styles.message}>{t("scanner.noPicture")}</Text>
+          <Text style={[styles.message, styles.noPictureText]}>{t("scanner.noPicture")}</Text>
           <Button title={t("scanner.tryAgain")} cartoon="camera" color="blue" onPress={tryAgain} />
         </View>
       ) : null}
@@ -585,6 +589,10 @@ function makeStyles({ colors, font }: Theme) {
       gap: 10,
       padding: 16,
       backgroundColor: colors.black,
+    },
+    // White: this message sits on black, in light mode too
+    noPictureText: {
+      color: colors.white,
     },
     // The live camera steps back, so the picture in the box stands out
     overlayDim: {

@@ -11,7 +11,7 @@ None, it only looked wrong: on Home the "1 GCash / Maya payment to check" row sa
 The row had `marginTop: 10`, but the money card above already has `marginBottom: 12`. So 22 above and 0 below.
 
 ## Fix
-`src/components/UnseenPayments.tsx`: `marginBottom: 12` instead of `marginTop: 10`. Not seen on the phone yet.
+`src/components/UnseenPayments.tsx`: `marginBottom: 12` instead of `marginTop: 10`. Seen on the Infinix: the same gap above and below.
 
 ## Lesson
 On Home each block keeps the gap BELOW itself. A new block there gets a `marginBottom`, no `marginTop`.
