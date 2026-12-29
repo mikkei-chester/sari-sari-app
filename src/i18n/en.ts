@@ -1828,7 +1828,7 @@ export const en = {
     lastAutoBackup: "Last automatic backup: {{when}}",
     noAutoBackup: "No automatic backup yet: open Backup",
     setupGuide: "Setup guide",
-    setupGuideHint: "Store name, language, PIN and how to sell",
+    setupGuideHint: "Store name, what Sarry shows, and your first item",
     dailyGoal: "Daily sales goal",
     dailyGoalHint: "Shown on Home as a progress bar. Leave empty for no goal.",
     translationNote: "Tagalog and Bisaya aren't translated yet, so most words stay in English for now.",

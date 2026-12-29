@@ -115,6 +115,7 @@ function makeStyles({ colors, font }: Theme) {
       gap: 10,
       minHeight: 48,
       marginBottom: 12, // the gap to the tiles (the money card above has its own)
+      paddingVertical: 8, // Extra large text wraps to 2 lines
       paddingHorizontal: 12,
       borderRadius: radius.medium,
       backgroundColor: colors.card,

@@ -408,7 +408,7 @@ export default function BackupScreen() {
           </View>
         </View>
         <Text style={styles.explain}>{t("backupScreen.nowExplain")}</Text>
-        <Text style={styles.hint}>{t("backupScreen.privacyLine")}</Text>
+        <Text style={[styles.hint, styles.privacy]}>{t("backupScreen.privacyLine")}</Text>
         <Button title={t("backupScreen.now")} cartoon="backup" color="green" size="big" onPress={handleBackup} />
       </Card>
 
@@ -632,6 +632,10 @@ function makeStyles({ colors, font }: Theme) {
     hint: {
       fontSize: font(13),
       color: colors.textMuted,
+    },
+    // The gap to the Back up now button
+    privacy: {
+      marginBottom: 12,
     },
     explain: {
       fontSize: font(15),
