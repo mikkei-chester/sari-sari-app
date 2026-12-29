@@ -17,7 +17,7 @@ Release item 7 ([[Release 1.2.0 - Ready for the store]]). `src/app/welcome.tsx`:
 ## 2026-12-28 · Three pages on 1.11
 - [x] Clarify the store description, Simple mode, weekly backup. ("Type it in" went back to "Add an item", Mikkei's wording.) Keep [[Onboarding look - color blocks in the store]].
 - [x] A failed save says so and stays on the page; the chosen answer is read out as checked.
-- [ ] Check wrapping in Sarry Dev in both themes with normal and extra-large text.
+- [x] Check wrapping in Sarry Dev in both themes with normal and extra-large text. (2026-12-29, Infinix)
 
 ## Done when
 - [x] 4 steps, skippable, reopenable from Settings

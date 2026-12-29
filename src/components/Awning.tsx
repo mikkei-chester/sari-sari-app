@@ -1,3 +1,5 @@
+import { useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -16,12 +18,17 @@ const STRIPE_WIDTH = 45; // about this wide; they stretch to fill the screen
 export default function Awning(props: AwningProps) {
   const styles = useStyles(makeStyles);
   const { width } = useWindowDimensions();
+  const focused = useIsFocused(); // false while another screen is on top of this one
   const count = Math.max(6, Math.round(width / STRIPE_WIDTH));
   // Array.from({ length: 8 }, ...) = make a list of 8 things, one per number
   const stripes = Array.from({ length: count }, (_, index) => index);
 
   return (
     <View style={styles.awning}>
+      {/* White clock and battery while an awning is on screen: the app's usual
+          dark ones are hard to read on green. Only while this screen is the one
+          showing: Backup can open on top of it, and that page is light. */}
+      {focused ? <StatusBar style="light" /> : null}
       <View style={[styles.roof, { height: props.statusBar }]} />
       <View style={styles.stripes} pointerEvents="none">
         {stripes.map((index) => (

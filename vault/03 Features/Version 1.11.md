@@ -30,7 +30,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 
 ## Phone test (Sarry Dev first, then the APK over 1.10)
 **Before installing 1.11 over the store app: make a backup and save it to Drive.** The new Sarry changes the database (v24).
-- [ ] Upgrade: old products, utang, sales and wallet balances are all still there
+- [ ] Upgrade: old products, utang, sales and wallet balances are all still there (Sarry Dev 2026-12-29: OK, but no wallets were set there; again on the store app)
 - [ ] Snap: an item Snap knows, hands-free and with the Snap button, in Scan to sell AND Counter Mode: it only shows choices, nothing is sold until a tap. A barcode still sells at once
 - [ ] Kuha: take 2 of a product: stock −2, Sales and the drawer on Home don't change, Undo puts them back; more than the stock left = the box says so; the row is grey at 0 stock
 - [ ] Kuha in the Monthly report: pieces and amount at puhunan, net tubo unchanged, also in the shared PDF
@@ -41,7 +41,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [ ] GCash & load: name, number and reference saved on a record; Share a sale: Picture and Text
 - [ ] The "tie" pack price
 - [ ] Transactions: tap a sale: Change payment, Void sale, Close stand one under the other, each on one line, and Sarry is happy. Void still asks first, with worried Sarry. Dates read "Dec 22, 2026 · 2:50 AM"
-- [ ] Setup guide (Settings): 3 pages, light and dark. Typing the store name: the box stays above the keyboard. The phone's Back goes one page back. The products pop in once, smoothly. Back slides the other way. The clock and battery are readable on the green awning. "How selling works" opens a sheet
+- [ ] Setup guide (2026-12-29: all OK in screenshots; left: Mikkei looks at the animations) (Settings): 3 pages, light and dark. Typing the store name: the box stays above the keyboard. The phone's Back goes one page back. The products pop in once, smoothly. Back slides the other way. The clock and battery are readable on the green awning. "How selling works" opens a sheet
 - [ ] Setup guide → Add an item: opens at the name, no camera; Back leaves. Scan a barcode and Pick common items still work
 - [ ] Starting cash: open Home's money card, add ₱500: the drawer goes up by 500, Sales don't. Same number in Report and More. Close the day starts with 500 in the box. Next day it's asked again
 - [ ] Cash-out bigger than today's cash, no starting cash: the folded card says "Below ₱0? Add this morning's cash"
