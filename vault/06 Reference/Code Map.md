@@ -67,7 +67,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `sell.tsx`: Scan to sell (camera, basket, receipt, put on utang)
 - `scan.tsx`: Find by barcode (look up a product, add if new)
 - `product/[id].tsx`: one product: photo beside name, price, stock, then a Details card (2026-12-20); sell, action tiles (restock with an expiry date, count shelf, Snap photos, label); starts from `peekProduct` (else fades in once), photo `fadeDuration={0}`
-- `add.tsx`, `edit/[id].tsx`: add / edit a product (both use ProductForm)
+- `add.tsx`, `edit/[id].tsx`: add / edit a product (both use ProductForm); Add has "Save and add next"
 - `askPrice.ts`, `components/PriceAskHost.tsx`: "What's the price?" for products saved with Price later (price 0); asked before every sell; `runSetPrices(products)` = the Set prices round ("2 of 5", Save and next, Skip for now), started from the Catalogue's no-price line
 - `catalogue.tsx`, `low-stock.tsx`, `removed.tsx`, `essentials.tsx`: all products; running low; removed ones; add common products
 - `shopping-list.tsx`, `shopping-trips.tsx`: what to buy (by piece or case), past trips; a double tap saves once (2026-12-19)
@@ -81,7 +81,7 @@ After a change that adds or changes a file, update its Index line AND its Detail
 - `train-snap.tsx`: Train Snap, the shelf + the game (Settings → Snap → Play, 2026-12-19); the outline around the item: `src/outline.ts`, `src/outlineShape.ts`
 
 **Shared components (`src/components/`)**
-- Building blocks: `Button`, `Card`, `Input`, `Badge`, `ListRow`, `Sheet`, `Header`, `EmptyState`, `Toast`, `PressableScale`, `Gradient`, `Money`, `ProgressBar`, `Icon`, `SarryIcon`, `Logo`, `KeyboardSafe`
+- Building blocks: `Button`, `Card`, `Input`, `Badge`, `ListRow`, `Sheet`, `Header`, `EmptyState`, `Toast`, `PressableScale`, `Gradient`, `Money`, `ProgressBar`, `Icon`, `SarryIcon`, `Logo`, `KeyboardSafe`, `AddChoiceSheet` (Home's "Add item": how to add), `StreakBadge`
 - Selling: `WalletBadge` (a wallet's cartoon in a tinted circle), `WalletInbox` (GCash helper card on Home), `WalletTiles` (the Report: one tile per wallet, amber + "low" when low), `WalletLine` ("GCash ₱1,500 · Load SIM ₱80" on the Report; `compact` = "Wallets ₱920 ›" + low dot on the Home money card), `ProductForm`, `ProductPicker` (`oneProduct` = a product screen's restock), `ExpiryChooser` (the "Expires  No date ›" line → sheet with chips + `DateWheel`), `DateWheel` (Day | Month | Year snapping wheels), `ReceiptModal` (paper `ReceiptEdge` + `Stamp`, 2026-12-08; `onAddQr` = the "Add my QR" button when no QR is saved, never in Counter Mode, 2026-12-19), `ChangeCalculator`, `SoldMark`, `LastSaleBar`, `CounterMode`, `ServiceSheet`, `PaymentQr`, `BayadReceipt`
 - Cameras: `SnapModeSheet` (the camera's Snap chips → what Snap does + switches), `LiveScanner` (VisionCamera + Snap), `BarcodeScanner` (Expo Go), `ScanCorners`, `SnapResults`, `SnapChoices` (both: `result.nothing` → "No item seen" + Try again, no guesses, 2026-12-08), `SnapPhotosCard`, `NothingPhotosCard`, `SnapCheckupCard` (Settings → Snap: photo coach on every item, problems first, tap → product; 2026-12-08; "Guided check-up" button + last score, 2026-12-10), `SnapCapture` (goal fixed at open = `firstCount`; after 3 s on "empty" the nudge + green pill, `LiveScanner pillLit`)
 - `Awning`: the striped awning on top of the first-time setup; makes the clock white while its screen is in front (2026-12-29)
