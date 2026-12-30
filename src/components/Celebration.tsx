@@ -12,14 +12,17 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Mascot from "@/components/Mascot";
+import StreakBadge from "@/components/StreakBadge";
 import { popIn } from "@/motion";
 import { Celebration as CelebrationData, onCelebrate } from "@/celebrate";
 import { saleDone } from "@/feedback";
+import { STREAK_BADGE_IMAGES } from "@/streakBadges";
 import { fonts, radius } from "@/theme";
 import { useTheme } from "@/useTheme";
 
 // Sarry's celebration (D): a card with celebrating Sarry slides in at the top
-// with confetti, for 2.6 s. It never blocks taps (pointerEvents none), so
+// with confetti, for 2.6 s (a streak milestone shows its new badge instead).
+// It never blocks taps (pointerEvents none), so
 // selling goes on. Off when Sarry's tips and reactions are off.
 const SHOW_MS = 2600;
 const CONFETTI_COLORS = ["#1b7f4b", "#f6b93b", "#7b3fb8", "#1e6fd9", "#e8710a", "#2fa067"];
@@ -87,6 +90,9 @@ export default function Celebration() {
     return null;
   }
 
+  // A streak milestone shows the badge just earned instead of the usual Sarry
+  const badge = now.kind === "streak" ? Number(now.params.count) : null;
+
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 900 }]}>
       {pieces.map((piece, i) => (
@@ -114,7 +120,11 @@ export default function Celebration() {
           shadowOffset: { width: 0, height: 4 },
         }}
       >
-        <Mascot pose="celebrate" size={64} />
+        {badge !== null && STREAK_BADGE_IMAGES[badge] ? (
+          <StreakBadge milestone={badge} earned size={112} />
+        ) : (
+          <Mascot pose="celebrate" size={64} />
+        )}
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: font(16), fontFamily: fonts.title, color: colors.green }}>
             {t(`celebrate.${now.kind}Title`, now.params)}

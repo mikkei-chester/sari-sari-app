@@ -2,21 +2,26 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useReducedMotion, ZoomIn } from "react-native-reanimated";
 
+import Button from "@/components/Button";
 import Card from "@/components/Card";
 import Icon from "@/components/Icon";
 import ProgressBar from "@/components/ProgressBar";
 import SarryIcon from "@/components/SarryIcon";
 import SarrySays from "@/components/SarrySays";
+import StreakBadge from "@/components/StreakBadge";
+import { previewStreakCelebration } from "@/celebrate";
 import { setDayClosed } from "@/closed";
 import { localDateText } from "@/dates";
 import { sarryError } from "@/dialog";
 import { getStreakDetails, nextMilestone, STREAK_MILESTONES, StreakDetails } from "@/streak";
-import { isGoldBadge, LOCKED_BADGE_IMAGE, STREAK_BADGE_IMAGES } from "@/streakBadges";
 import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
+
+// Three on top, two below: five in one row were too small to make out
+const BADGES_PER_ROW = 3;
 
 // The streak number rolls up from 0 when the page opens (like Money's
 // countUp). With the phone's "Remove animations" on, it shows at once.
@@ -63,6 +68,8 @@ export default function StreakScreen() {
   const db = useSQLiteContext();
   const [details, setDetails] = useState<StreakDetails | null>(null);
   const [badgeSize, setBadgeSize] = useState(56);
+  // Sarry Dev: which badge the preview button plays next (a place in the list)
+  const [previewIndex, setPreviewIndex] = useState(0);
   // Hooks must run on every draw, even while loading, so this sits up here
   const shownStreak = useCountUp(details !== null ? details.current : 0);
   // The month on show: any day in it (the 1st)
@@ -98,6 +105,13 @@ export default function StreakScreen() {
     }
   }
 
+  // Each tap plays the next badge: 3, 7, 30, 100, 365, then 3 again.
+  // `%` is the remainder, so the place goes back to 0 after the last one.
+  function playPreview() {
+    previewStreakCelebration(STREAK_MILESTONES[previewIndex]);
+    setPreviewIndex((previewIndex + 1) % STREAK_MILESTONES.length);
+  }
+
   // Move by whole months. Not past this month, nor before the first sale.
   function moveMonth(by: number) {
     setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
@@ -119,6 +133,9 @@ export default function StreakScreen() {
   }
 
   const next = nextMilestone(details.current);
+  // The first badge not earned yet (badges come from the best streak, so this
+  // can be further on than "next"). undefined = all earned.
+  const nextBadge = STREAK_MILESTONES.find((milestone) => milestone > details.best);
   const weekdays = t("streakPage.weekdays").split(",");
 
   // The last 7 days, oldest first, ending today (the row in the top card)
@@ -265,42 +282,29 @@ export default function StreakScreen() {
         <View
           style={styles.badges}
           onLayout={(event) => {
-            const columnWidth = event.nativeEvent.layout.width / STREAK_MILESTONES.length;
+            const columnWidth = event.nativeEvent.layout.width / BADGES_PER_ROW;
             setBadgeSize(Math.min(columnWidth, 96));
           }}
         >
           {STREAK_MILESTONES.map((milestone) => {
             const earned = details.best >= milestone;
-            const picture = earned ? STREAK_BADGE_IMAGES[milestone] : LOCKED_BADGE_IMAGE;
-            const greenPlate = earned && !isGoldBadge(milestone);
+            const isNext = milestone === nextBadge;
+            // What to say under the next one: how many more store days
+            const daysLeft = t("streakPage.moreDays", { count: milestone - details.current });
+            let state = earned ? t("streakPage.earned") : t("streakPage.notYet");
+            if (isNext) {
+              state = `${state}, ${daysLeft}`;
+            }
             return (
               <View
                 key={milestone}
                 style={styles.badge}
                 accessible
-                accessibilityLabel={`${t("streakPage.days", { count: milestone })}: ${
-                  earned ? t("streakPage.earned") : t("streakPage.notYet")
-                }`}
+                accessibilityLabel={`${t("streakPage.days", { count: milestone })}: ${state}`}
               >
-                <View style={[styles.badgeWrap, { width: badgeSize }]}>
-                  <Image source={picture} style={styles.badgePicture} resizeMode="contain" />
-                  {/* Scale the digits with the painted plate. The full label is read aloud above. */}
-                  <View style={[styles.badgePlate, greenPlate && styles.greenPlate]}>
-                    <Text
-                      allowFontScaling={false}
-                      numberOfLines={1}
-                      style={[
-                        styles.badgeNumber,
-                        greenPlate && styles.greenPlateNumber,
-                        { fontSize: badgeSize * 0.23 },
-                      ]}
-                    >
-                      {milestone}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={[styles.badgeText, earned ? null : styles.badgeTextOff]} numberOfLines={1}>
-                  {t("streakPage.daysWord")}
+                <StreakBadge milestone={milestone} earned={earned} size={badgeSize} />
+                <Text style={[styles.badgeText, !earned && styles.badgeTextOff, isNext && styles.badgeTextNext]}>
+                  {isNext ? daysLeft : t("streakPage.daysWord")}
                 </Text>
               </View>
             );
@@ -309,6 +313,16 @@ export default function StreakScreen() {
       </Card>
 
       <Text style={styles.about}>{t("streakPage.about")}</Text>
+
+      {/* __DEV__ is true in Sarry Dev and Expo Go, false in the real app */}
+      {__DEV__ ? (
+        <Button
+          title={t("streakPage.devPlay", { days: STREAK_MILESTONES[previewIndex] })}
+          onPress={playPreview}
+          color="grey"
+          outline
+        />
+      ) : null}
     </ScrollView>
   );
 }
@@ -472,48 +486,27 @@ function makeStyles({ colors, font }: Theme) {
       color: colors.text,
     },
     badges: {
-      flexDirection: "row", // five badges in one row
+      flexDirection: "row",
+      flexWrap: "wrap", // a new row when one is full
+      justifyContent: "center", // the two on the second row sit in the middle
+      rowGap: 12,
     },
     badge: {
-      flex: 1,
+      width: `${100 / BADGES_PER_ROW}%`,
       alignItems: "center",
-    },
-    badgeWrap: {
-      aspectRatio: 1,
-    },
-    badgePicture: {
-      width: "100%",
-      height: "100%",
-    },
-    badgePlate: {
-      position: "absolute",
-      width: "100%",
-      // Center the text box at 84% of the painting: clear of her fingers, above the darker bottom lip.
-      top: "69%",
-      height: "30%",
-      justifyContent: "center",
-    },
-    greenPlate: {
-      top: "70%",
-    },
-    badgeNumber: {
-      textAlign: "center",
-      textAlignVertical: "center",
-      includeFontPadding: false,
-      fontFamily: fonts.title,
-      color: "#2B1F1A",
-    },
-    greenPlateNumber: {
-      color: "#FFFFFF",
     },
     badgeText: {
       marginTop: 4,
+      textAlign: "center",
       fontSize: font(12),
       fontFamily: fonts.label,
       color: colors.text,
     },
     badgeTextOff: {
       color: colors.textMuted,
+    },
+    badgeTextNext: {
+      color: colors.green,
     },
     about: {
       paddingHorizontal: 4,

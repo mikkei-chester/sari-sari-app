@@ -13,6 +13,9 @@ export const en = {
   streakPage: {
     days: "{{count}} days",
     daysWord: "days",
+    moreDays: "{{count}} more days",
+    moreDays_one: "{{count}} more day",
+    devPlay: "Sarry Dev: play the {{days}}-day badge",
     days_one: "1 day",
     best: "Best: {{count}} days",
     best_one: "Best: 1 day",

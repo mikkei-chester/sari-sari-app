@@ -76,6 +76,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - **Your own GCash fees.** For example ₱5 up to ₱250 and ₱10 up to ₱500.
 - **Remove a wallet** you don't use.
 - **Camera is black?** There's a switch for it: tap the green line under the camera.
+- **New streak badges.** Sarry has her own picture for 3, 7, 30, 100 and 365 days, and the next one shows how many days are left.
 - Looks better on tablets.
 - Security updates inside the app.
 

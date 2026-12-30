@@ -33,6 +33,14 @@ export function onCelebrate(callback: (celebration: Celebration) => void): () =>
 
 const MILESTONES = [10, 25, 50, 100];
 
+// Sarry Dev only (the button on the streak page): play a streak celebration
+// without waiting for the days. It saves nothing, so the real one still comes.
+export function previewStreakCelebration(count: number) {
+  if (listener !== null) {
+    listener({ kind: "streak", params: { count } });
+  }
+}
+
 // Call after a sale (no await needed: it never blocks selling)
 export async function afterSale(db: SQLiteDatabase) {
   // The home screen widgets show the new total a few seconds later

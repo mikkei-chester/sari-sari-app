@@ -27,6 +27,9 @@ Mikkei ([[Feedback 2026-10-24]] idea 5): something rewarding so the family keeps
 - Later: habit streaks, monthly family card, Sarry outfits (new art).
 
 ## Done when
+- [x] Integrated painted Sarry badges with centered day numbers and a shared locked painting. Earlier options are in [[Ribbon shields for streak badges]].
+- [x] Badge upgrade (2026-12-30): own grey picture per locked badge, 3 + 2 rows, days left on the next one, new badge in the celebration. A button under the page (`__DEV__` only) plays each badge's celebration. Seen on Sarry Dev 2026-12-30 (light, Normal text).
+- [ ] Check the painted badges on the phone with both earned and locked milestones.
 - [x] Built (⚠ NOT TESTED)
 - [ ] Page: everything in the Streak box of [[Release 1.7.0]]
 - [x] Phone: sell on two days → flame "2"; tap it; close the store a day, sell again → streak continues (tested 2026-11-12)
