@@ -618,10 +618,11 @@ const ProductCard = memo(function ProductCard(props: ProductCardProps) {
   return (
     // Only the first 12 cards fade in (the first screen), and only the first
     // time. Cards that appear while scrolling or after a chip just show.
+    // Fade only, no sliding: a slide that gets cut off leaves a card too low.
     <Animated.View
       ref={props.cardRef}
       collapsable={false}
-      entering={props.fadeIn && props.index < 12 ? FadeInDown.delay(props.index * 25).duration(260) : undefined}
+      entering={props.fadeIn && props.index < 12 ? FadeIn.delay(props.index * 25).duration(260) : undefined}
       style={[styles.gridCard, props.wide ? styles.gridCardWide : null]}
     >
       {/* Tap = sell 1. Hold = the small menu by the finger (Sell 5 / 10,

@@ -18,5 +18,8 @@ Home's tiles are `still` now (no slide-in), like the More sheet's tiles. Product
 ## Lesson
 An entering animation that moves a view can leave it in the wrong place if it's cut off. On things seen many times a day, skip it.
 
+## Again on 2026-12-30: a product card
+The first inventory card (GameBoy) sat 25 px low and the next row covered its stock line. Cause: product cards still used `FadeInDown`. Fix: `FadeIn` (no movement). Seen fixed on Sarry Dev.
+
 ## Not this bug
 The grey gear on the money card in the same screenshot isn't in Sarry's code: it's Expo Go's own floating button (not in the APK).
