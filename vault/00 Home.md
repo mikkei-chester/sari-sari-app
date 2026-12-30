@@ -5,6 +5,7 @@
 
 ## Where we are
 → [[Roadmap]] (checkpoint + next steps)
+→ [[Sarry Features]] (everything Sarry can do today)
 → [[Week 1 Plan]]
 → [[Week 2 Plan]] (the Sarry upgrade, v9) · [[Design Brief]]
 → [[Sarry Going Public Plan 2026-11-17]] (BIR-safe wording, privacy, Play Store readiness, public roadmap; draft)

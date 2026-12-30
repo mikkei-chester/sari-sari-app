@@ -4,6 +4,9 @@ version: 1.7
 ---
 # Snap to identify
 
+> **2026-12-28: built and shipped.** Snap works in the installed app (1.8 to 1.10); 1.11 makes it
+> always ask before selling. The plan below is how it started. Current behaviour: [[Sarry Features]].
+
 ## What it does (one sentence)
 Point the camera at an item that has no barcode (pandesal, loose candy, a homemade item) and Sarry shows the **3 closest products** from its own photos; the owner taps the right one. It **never sells by itself**.
 

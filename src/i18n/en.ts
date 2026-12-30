@@ -1097,7 +1097,7 @@ export const en = {
     qSnapTitle: "Snap picks the wrong item",
     qSnapText: "Add more Snap photos of it from different sides, and choose the right item when Snap asks. It learns from your sales.",
     qGcashTitle: "Can Sarry record GCash by itself?",
-    qGcashText: "Almost. Turn on Settings → GCash helper. When GCash (or Maya) on THIS phone says you received or sent money, Home shows it with one button: A sale, Cash-out, Cash-in or Load. Sarry reads only GCash and Maya notifications, and nothing leaves the phone.",
+    qGcashText: "No. Type each cash-in, cash-out or load in GCash & load, and Sarry keeps the balances. Sarry isn't connected to GCash or Maya.",
     qUndoTitle: "Can I take back a sale?",
     qUndoText: "Yes. Tap Undo on the Last sale bar at the bottom of Home. For older sales: More → Sales records → Void (needs the PIN).",
   },

@@ -46,4 +46,5 @@ No tester feedback yet: getting it is still the open step ([[APK download for li
 - [[Separate scanner phone]]: One phone scans at the counter while another shows the total.
 
 ## Not planned
-- E-load, online ordering, AI features.
+- Online ordering, cloud AI features.
+- (Changed since: GCash and load records and on-phone Snap are built, see [[Sarry Features]].)
