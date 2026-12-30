@@ -42,6 +42,7 @@ updated: 2026-12-28
 | 29 | **1.11 phone test and release** (planned Mon 2027-01-04) | [x] All five features built (2026-12-28); [x] tested on Sarry Dev (2026-12-29, 3 lines left); [ ] every box of the phone test ticked or fixed; [ ] built (1.11.0 / 16), installed, tester message sent | [[Version 1.11]], [[GitHub repo is public]] |
 
 ## Parked (not a conversation yet)
+- Achievement badges besides the streak: Bayad na, Goal reached, Day closed, Benta. After 1.11, see [[Achievement badge prompt for ChatGPT]] (2026-12-30)
 - The widget's top line cuts long names short ("Test Dustbin is sold ...") (2026-12-21)
 - Receipt and Add Product stay lifted ~1 s after the keyboard closes (`keyboardDidHide` late) (2026-12-21)
 - Product picker: + at the stock limit looks tappable and says nothing (2026-12-21)

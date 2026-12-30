@@ -7,7 +7,7 @@ For [[Conversations]] row 21 (chunky badge frames). ChatGPT draws **only the fra
 
 **Attach:** the 5 files in `assets/streak-badges/`.
 
-**Status:** prompt written, not run yet. Mikkei picks a direction from step 1.
+**Status:** replaced. Mikkei picked painted badges instead (in the app since 2026-12-30), so this flat frame prompt is kept only for history. See [[Achievement badge prompt for ChatGPT]] for new badges.
 
 ## Prompt
 
