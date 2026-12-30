@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import ProductForm from "@/components/ProductForm";
 import { addProduct, addSnapPhoto, addStartingBatch, checkBarcodeIsFree, getProductById, linkShoppingToProduct, NewProduct, Product, runInTransaction } from "@/db";
-import { saveInBackground } from "@/pendingSave";
+import { saveInBackground, waitForSaves } from "@/pendingSave";
 import { saveSnapEmbedding, snapNeedsDevBuild } from "@/snap";
 
 // This file is the route "/add" (Expo Router: file name = screen address).
@@ -52,9 +52,27 @@ export default function AddProductScreen() {
     loadCopy();
   }, []);
 
+  // Adding many in a row ("Save and add next"): how many so far, and the last one
+  const [addedCount, setAddedCount] = useState(0);
+  const [lastName, setLastName] = useState("");
+  // Only when Add was opened on its own. From a scan, the shopping list, common
+  // items or "another flavor" you came to add ONE item, then go back there.
+  const canAddNext =
+    params.barcode === undefined &&
+    params.name === undefined &&
+    params.shoppingId === undefined &&
+    params.copyId === undefined;
+
+  function startNext(savedName: string) {
+    setLastName(savedName);
+    setAddedCount(addedCount + 1);
+  }
+
   // The form calls this only after all its checks pass.
   // expiresOn = the starting stock's expiry date, or null (No date)
   async function handleSave(product: NewProduct, snapFiles: string[], expiresOn: string | null) {
+    // The item before this one may still be saving: wait, so its barcode counts
+    await waitForSaves();
     // If another product has this barcode, this throws and the form shows the message
     await checkBarcodeIsFree(db, product.barcode, null);
 
@@ -99,7 +117,12 @@ export default function AddProductScreen() {
   }
 
   return (
+    // A new `key` makes React throw the old form away and build an empty one
     <ProductForm
+      key={addedCount}
+      onAddNext={canAddNext ? startNext : undefined}
+      addedCount={addedCount}
+      lastName={lastName}
       steps={true}
       showStock={true}
       saveLabel={t("form.saveProduct")}

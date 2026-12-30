@@ -66,6 +66,7 @@ import UnseenPayments from "@/components/UnseenPayments";
 import WalletInbox from "@/components/WalletInbox";
 import WalletLine from "@/components/WalletLine";
 import { TINY_WIDTH, useContentWidth } from "@/screenSize";
+import AddChoiceSheet from "@/components/AddChoiceSheet";
 import DrawerStartSheet from "@/components/DrawerStartSheet";
 import RollText from "@/components/RollText";
 import {
@@ -978,6 +979,7 @@ export default function Index() {
   // Opens the More sheet. The sheet keeps its own open / closed state (see
   // MoreOpsSheet), so opening or closing it doesn't redraw all of Home.
   const openMoreRef = useRef<(() => void) | null>(null);
+  const openAddChoiceRef = useRef<(() => void) | null>(null);
   // Opens the GCash & load sheet (ServiceSheet sets it)
   const openServicesRef = useRef<((prefill?: ServicePrefill) => void) | null>(null);
   // The header: the store's name (Settings) and how many alerts (🔔)
@@ -2072,7 +2074,7 @@ export default function Index() {
     title: t("home.addItem"),
     subtitle: t("home.addItemSub"),
     tone: "blue",
-    onPress: () => router.push("/add"),
+    onPress: () => openAddChoiceRef.current?.(), // asks how first
   };
   const newStore = loaded && products.length < NEW_STORE_PRODUCTS;
   let fastOps: FastOp[];
@@ -3156,6 +3158,7 @@ export default function Index() {
       {/* The feature tour ("Ipakita ni Sarry") */}
 
       {/* The More tile: every fast operation, same big tiles */}
+      <AddChoiceSheet openRef={openAddChoiceRef} />
       <MoreOpsSheet
         ops={shownOps}
         homeIds={homeOps.map((op) => op.id)}

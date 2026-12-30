@@ -236,6 +236,11 @@ export const CARTOON_ICONS = {
     `<circle cx="16.9" cy="16.9" r="1.5" fill="{W}"/>`,
 
   // Open product reference book (Essentials)
+  "type-item":
+    `<rect x="2" y="5.5" width="20" height="13" rx="2.5" fill="{G}"/>` +
+    `<path d="M6 9.5H6.1M10 9.5H10.1M14 9.5H14.1M18 9.5H18.1M6 12.5H6.1M10 12.5H10.1M14 12.5H14.1M18 12.5H18.1" fill="none" stroke="{W}" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M8 15.8H16" fill="none" stroke="{Y}" stroke-width="2" stroke-linecap="round"/>`,
+
   essentials:
     `<path d="M12 6.2C9.5 4.4 6.5 4 3 4.6V18.6C6.5 18 9.5 18.4 12 20.2V6.2Z" fill="{G}"/>` +
     `<path d="M12 6.2C14.5 4.4 17.5 4 21 4.6V18.6C17.5 18 14.5 18.4 12 20.2V6.2Z" fill="{GD}"/>` +

@@ -169,6 +169,7 @@ All in `src/components/`. Styles via `useStyles(makeStyles)` with `makeStyles({ 
 | `Badge` | Small pill: green / blue / red / purple / orange / grey tones | "12 left", "out", "loose" |
 | `ListRow` | Icon circle + title + subtitle + › or a right value | For settings-like lists |
 | `Sheet` | Bottom sheet with a handle, title and Close | For quick tasks (quantity, Bayad, details) |
+| `AddChoiceSheet` | "Add an item": 3 `ListRow`s with a cartoon each (`scan`, `type-item`, `essentials`) | Adding many: "Save and add next" filled above "Save and done" outline |
 | `Header` | Section title | — |
 | `Button` press effects (2026-11-03) | Android ripple from the finger (`PressableScale` `ripple`, foreground): see-through white on filled, the button color at ~20% on outline; buttons are always clipped (`overflow: hidden`) so it keeps the corners. `done` + `doneTitle`: the success morph (✓ + "Saved", ZoomIn 150 ms) for ~0.45 s after a save. ListRow: faint green ripple | Only on clipped / square shapes: not on product cards or tiles (unclipped rounded corners, the count bubble sticks out) |
 | `SlidingSegment` / `CheckDraw` (2026-11-03) | `SlidingSegment`: equal choices on a track, the "on" pill slides (200 ms, ease-out) to the tapped one; thumb / text colors and radius given by the screen (Report: green pill; GCash & load: white pill on grey). `CheckDraw`: a circled ✓ whose line draws itself in 300 ms (Button `done`). PIN keys: borderless round ripple | Segmented choices; success moments only |

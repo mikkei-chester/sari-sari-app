@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getAllProducts, Product } from "@/db";
 import { allIdeas, findIdeas, NameIdea, simple } from "@/nameIdeas";
+import { waitForSaves } from "@/pendingSave";
 import { fonts } from "@/theme";
 import { Theme, useStyles } from "@/useTheme";
 
@@ -18,7 +19,9 @@ export default function NameIdeas({ name, onPick }: { name: string; onPick: (ide
 
   // Read the store's items once, when the page opens
   useEffect(() => {
-    getAllProducts(db)
+    // After "Save and add next" the last item may still be saving: wait for it
+    waitForSaves()
+      .then(() => getAllProducts(db))
       .then(setProducts)
       .catch((error) => console.log("Couldn't load the name suggestions:", error));
   }, []);

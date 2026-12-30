@@ -25,6 +25,7 @@ Everything below is built and passes the PC checks (`npm test`, `npx tsc --noEmi
 | iPhone settings only, no build | `app.json`, `app.config.js` | "iPhone settings" |
 | Readable dates, tidier Transactions popup | Transactions, Sales records, GCash & load, Shopping trips, customer, product | "Dates people can read" |
 | New first-time setup (3 pages) + Add an item by typing | first open; Settings → Setup guide | "New first-time setup" |
+| Add item asks how + Save and add next (added 2026-12-30) | Home → Add item, the form's last step | "Add item asks how" |
 
 To undo one part: `git revert <its commit>`. The tables and rules are in one commit before the screens; they can stay.
 
@@ -51,6 +52,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - [x] (Sarry Dev 2026-12-29, 720 dp wide) Tablet size, in **Sarry Dev only** (make the phone act like a tablet-sized screen, then set it back), or a real tablet: the app sits in the middle, popups too
 - [x] (Sarry Dev 2026-12-29) Extra large text + dark mode on: the receipt, Payments to check, the Kuha sheet
 - [x] (Sarry Dev 2026-12-29, the rest by Mikkei) Widgets, camera, notifications and backup still work (their packages were updated)
+- [ ] (Sarry Dev 2026-12-30: all OK in light, Normal text; left: Mikkei, dark, Extra large, a real barcode) Add item: the three choices; Save and add next comes back empty with "1 added"; Done leaves; Save and done saves once. From a scan of an unknown barcode there is only the one Save button
 
 ## Before it goes out
 - [ ] Phone test done, fixes in
@@ -69,6 +71,7 @@ To undo one part: `git revert <its commit>`. The tables and rules are in one com
 - **Share a sale as a picture** or as text.
 - **Report a problem** in More → Help & fixes. It opens Messenger; nothing is sent until you press Send.
 - **A friendlier first setup**, one question at a time.
+- **Easier adding.** Add item asks how: scan, type, or pick from common items. Save and add next lets you add one after another.
 - **Starting cash.** Type this morning's cash on Home, so the drawer is right even after a big cash-out.
 - **Your own GCash fees.** For example ₱5 up to ₱250 and ₱10 up to ₱500.
 - **Remove a wallet** you don't use.

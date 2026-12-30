@@ -39,6 +39,7 @@ import { copyPhotoFile, deletePhotoFile, photoUri, takeProductPhoto } from "@/ph
 import { cardShadow, fonts, formatPeso, parseCount, parsePeso, radius } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 import { sarryAlert } from "@/dialog";
+import { waitForSaves } from "@/pendingSave";
 
 // Props = the settings a screen passes in, like attributes on an HTML tag:
 // <ProductForm saveLabel="Save Product" showStock={true} onSave={...} />
@@ -64,6 +65,12 @@ type ProductFormProps = {
   // Edit hides stock: stock only changes through Sell and Restock, so history stays right
   showStock: boolean;
   saveLabel: string;
+  // Add Product: given = the last page also has "Save and add next", which
+  // calls this instead of going back. The screen then shows a fresh form.
+  onAddNext?: (savedName: string) => void;
+  // "3 added. Last: ..." with a Done button, on the first page of the next one
+  addedCount?: number;
+  lastName?: string;
   // Edit passes the product's id, so Snap photos are saved right away
   productId?: number;
   // Add Product only: the form in 3 pages (1 find it: barcode and / or Snap
@@ -191,6 +198,7 @@ export default function ProductForm(props: ProductFormProps) {
   useEffect(() => {
     async function loadCategories() {
       try {
+        await waitForSaves(); // a new category from the item just before
         const used = await getUsedCategories(db);
         // Ready-made first, then the own ones that aren't in that list yet
         const extra = used.filter((name) => !DEFAULT_CATEGORIES.includes(name));
@@ -438,7 +446,8 @@ export default function ProductForm(props: ProductFormProps) {
   // [[ScreenStackFragment crash after Save]].)
   const [saved, setSaved] = useState(false);
   // The Save button shows "✓ Saved" (the success morph) just before going back
-  const [showSaved, setShowSaved] = useState(false);
+  // "done" or "next" = which button shows it (null = not saved yet)
+  const [showSaved, setShowSaved] = useState<"done" | "next" | null>(null);
   // true from the moment saving starts (a ref: a quick double tap sees it at once)
   const saveOnceRef = useRef(false);
   // Where the user was going, after choosing Discard
@@ -667,7 +676,7 @@ export default function ProductForm(props: ProductFormProps) {
     return () => clearTimeout(timer);
   }, [formNow, step, findMode, saving]);
 
-  async function handleSave() {
+  async function handleSave(addNext: boolean) {
     // A second tap while saving (or during "✓ Saved") saves nothing more:
     // without this, a double tap could add the product twice
     if (saveOnceRef.current) {
@@ -759,8 +768,14 @@ export default function ProductForm(props: ProductFormProps) {
       }
       // The success morph: "✓ Saved" on the button for a moment, then go back
       // (the effect above, after the redraw)
-      setShowSaved(true);
-      setTimeout(() => setSaved(true), 450);
+      setShowSaved(addNext ? "next" : "done");
+      setTimeout(() => {
+        if (addNext) {
+          props.onAddNext?.(cleanName);
+        } else {
+          setSaved(true);
+        }
+      }, 450);
     } catch (error) {
       setSaving(false); // not saved: leaving asks again
       saveOnceRef.current = false;
@@ -814,6 +829,16 @@ export default function ProductForm(props: ProductFormProps) {
   return (
     <KeyboardSafe>
       <ScrollView ref={scrollRef} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        {/* Adding many: what was just saved, and the way out */}
+        {props.addedCount !== undefined && props.addedCount > 0 && step === firstStep ? (
+          <View style={styles.addedRow}>
+            <Text style={styles.addedText} numberOfLines={2}>
+              {t("form.addedSoFar", { count: props.addedCount, name: props.lastName })}
+            </Text>
+            <Button title={t("form.doneAdding")} color="green" outline size="small" onPress={() => router.back()} />
+          </View>
+        ) : null}
+
         {/* Pages: "Step 1 of 3 · Find it" and three dots */}
         {steps ? (
           <View style={styles.stepHeader}>
@@ -1369,6 +1394,19 @@ export default function ProductForm(props: ProductFormProps) {
 
       {/* Save (or Back / Next) stays at the bottom of the screen, always in reach */}
       <View style={[styles.saveBar, { paddingBottom: 10 + insets.bottom }]}>
+        {/* Adding many: the last page can save and start the next one */}
+        {steps && step === 3 && props.onAddNext !== undefined ? (
+          <Button
+            title={t("form.saveAndNext")}
+            mIcon="add-circle"
+            color="green"
+            size="big"
+            done={showSaved === "next"}
+            doneTitle={t("form.saved")}
+            style={styles.saveNext}
+            onPress={() => handleSave(true)}
+          />
+        ) : null}
         {steps ? (
           <View style={styles.stepButtons}>
             {step > firstStep ? (
@@ -1383,14 +1421,15 @@ export default function ProductForm(props: ProductFormProps) {
               />
             ) : null}
             <Button
-              title={step < 3 ? t("form.next") : props.saveLabel}
+              title={step < 3 ? t("form.next") : props.onAddNext ? t("form.saveAndDone") : props.saveLabel}
+              outline={step === 3 && props.onAddNext !== undefined}
               mIcon={step < 3 ? "arrow-forward" : "check-circle"}
               color="green"
               size="big"
-              done={showSaved}
+              done={showSaved === "done"}
               doneTitle={t("form.saved")}
               style={styles.flex1}
-              onPress={step < 3 ? goNext : handleSave}
+              onPress={step < 3 ? goNext : () => handleSave(false)}
             />
           </View>
         ) : (
@@ -1399,9 +1438,9 @@ export default function ProductForm(props: ProductFormProps) {
             mIcon="check-circle"
             color="green"
             size="big"
-            done={showSaved}
+            done={showSaved === "done"}
             doneTitle={t("form.saved")}
-            onPress={handleSave}
+            onPress={() => handleSave(false)}
           />
         )}
       </View>
@@ -1611,6 +1650,24 @@ function makeStyles({ colors, font }: Theme) {
     stepButtons: {
       flexDirection: "row",
       gap: 10,
+    },
+    saveNext: {
+      marginBottom: 8,
+    },
+    addedRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 10,
+      marginBottom: 8,
+      borderRadius: radius.medium,
+      backgroundColor: colors.greenBg,
+    },
+    addedText: {
+      flex: 1,
+      fontSize: font(13),
+      fontFamily: fonts.label,
+      color: colors.text,
     },
     backButton: {
       paddingHorizontal: 18,

@@ -61,6 +61,16 @@ export const en = {
     close: "Close",
   },
 
+  addChoice: {
+    title: "Add an item",
+    scan: "Scan the barcode",
+    scanSub: "The pack has bars",
+    type: "Type it",
+    typeSub: "No barcode: ice, eggs, candy",
+    common: "Pick from common items",
+    commonSub: "Choose from a list",
+  },
+
   essentials: {
     intro: "Common sari-sari products. Tap one to add it: the name and category are filled in, you type your own price and stock. (No prices here: they differ per store.)",
     addOwn: "Add my own product",
@@ -137,6 +147,10 @@ export const en = {
   },
 
   form: {
+    saveAndNext: "Save and add next",
+    saveAndDone: "Save and done",
+    addedSoFar: "{{count}} added. Last: {{name}}",
+    doneAdding: "Done",
     leaveTitle: "Leave without saving?",
     leaveMessage: "What you typed here will be lost.",
     keepEditing: "Keep editing",
