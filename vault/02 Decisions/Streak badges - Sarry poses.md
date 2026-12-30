@@ -26,3 +26,6 @@ Mikkei showed 6 reference badge sets (guruPAUL, flame tiers, Duolingo...). Chose
 - **The number is the hero:** a ribbon pill over the bottom of the tile, "days" small underneath.
 - Why: 8 different scenes read like a sticker sheet; the references use one shape and let color and number say the tier.
 - Left: the picture is still a full head-and-prop crop; a tighter head-only crop could come later if it looks small on the phone.
+
+## Round 3 (2026-12-30): painted badges
+Mikkei picked painted Sarry in scalloped frames (made with ChatGPT): frame, pose and blank plate are one picture, green / gold / one gray locked picture. The app writes the number on the plate. Replaces the rounded tile and ribbon. Pictures: `assets/streak-badges/sarry-*.webp`.

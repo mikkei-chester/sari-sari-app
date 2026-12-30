@@ -14,8 +14,8 @@ import { setDayClosed } from "@/closed";
 import { localDateText } from "@/dates";
 import { sarryError } from "@/dialog";
 import { getStreakDetails, nextMilestone, STREAK_MILESTONES, StreakDetails } from "@/streak";
-import { isGoldBadge, STREAK_BADGE_IMAGES } from "@/streakBadges";
-import { fonts, radius } from "@/theme";
+import { isGoldBadge, LOCKED_BADGE_IMAGE, STREAK_BADGE_IMAGES } from "@/streakBadges";
+import { fonts } from "@/theme";
 import { Theme, useStyles, useTheme } from "@/useTheme";
 
 // The streak number rolls up from 0 when the page opens (like Money's
@@ -62,6 +62,7 @@ export default function StreakScreen() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const [details, setDetails] = useState<StreakDetails | null>(null);
+  const [badgeSize, setBadgeSize] = useState(56);
   // Hooks must run on every draw, even while loading, so this sits up here
   const shownStreak = useCountUp(details !== null ? details.current : 0);
   // The month on show: any day in it (the 1st)
@@ -261,12 +262,17 @@ export default function StreakScreen() {
       {/* The badges: earned for good, even if a streak ends later */}
       <Card>
         <Text style={styles.cardTitle}>{t("streakPage.badges")}</Text>
-        <View style={styles.badges}>
+        <View
+          style={styles.badges}
+          onLayout={(event) => {
+            const columnWidth = event.nativeEvent.layout.width / STREAK_MILESTONES.length;
+            setBadgeSize(Math.min(columnWidth, 96));
+          }}
+        >
           {STREAK_MILESTONES.map((milestone) => {
             const earned = details.best >= milestone;
-            // Same tile for every badge; only the color changes (green, gold, or gray if not earned)
-            const tierColor = !earned ? colors.border : isGoldBadge(milestone) ? colors.yellow : colors.green;
-            const tierBg = !earned ? colors.greyBg : isGoldBadge(milestone) ? colors.yellowBg : colors.greenBg;
+            const picture = earned ? STREAK_BADGE_IMAGES[milestone] : LOCKED_BADGE_IMAGE;
+            const greenPlate = earned && !isGoldBadge(milestone);
             return (
               <View
                 key={milestone}
@@ -276,18 +282,21 @@ export default function StreakScreen() {
                   earned ? t("streakPage.earned") : t("streakPage.notYet")
                 }`}
               >
-                <View style={styles.badgeWrap}>
-                  <View style={[styles.badgeIcon, { backgroundColor: tierBg, borderColor: tierColor }]}>
-                    <Image
-                      source={STREAK_BADGE_IMAGES[milestone]}
-                      style={[styles.badgePicture, earned ? null : styles.badgePictureOff]}
-                      resizeMode="contain"
-                    />
-                  </View>
-                  {/* The number is the hero: a ribbon over the bottom of the tile */}
-                  <View style={[styles.badgeRibbon, { backgroundColor: tierColor }]}>
-                    {earned ? null : <Icon name="lock" size={font(10)} color={colors.textMuted} />}
-                    <Text style={[styles.badgeNumber, earned ? null : styles.badgeNumberOff]}>{milestone}</Text>
+                <View style={[styles.badgeWrap, { width: badgeSize }]}>
+                  <Image source={picture} style={styles.badgePicture} resizeMode="contain" />
+                  {/* Scale the digits with the painted plate. The full label is read aloud above. */}
+                  <View style={[styles.badgePlate, greenPlate && styles.greenPlate]}>
+                    <Text
+                      allowFontScaling={false}
+                      numberOfLines={1}
+                      style={[
+                        styles.badgeNumber,
+                        greenPlate && styles.greenPlateNumber,
+                        { fontSize: badgeSize * 0.23 },
+                      ]}
+                    >
+                      {milestone}
+                    </Text>
                   </View>
                 </View>
                 <Text style={[styles.badgeText, earned ? null : styles.badgeTextOff]} numberOfLines={1}>
@@ -468,43 +477,34 @@ function makeStyles({ colors, font }: Theme) {
     badge: {
       flex: 1,
       alignItems: "center",
-      paddingHorizontal: 2,
     },
     badgeWrap: {
-      alignItems: "center",
-    },
-    badgeIcon: {
-      width: font(56),
-      height: font(56),
-      borderRadius: radius.medium,
-      borderWidth: 2,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden", // Sarry's picture stays inside the rounded square
-    },
-    badgeRibbon: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 2,
-      marginTop: -10, // overlaps the bottom of the tile
-      paddingHorizontal: 8,
-      paddingVertical: 1,
-      borderRadius: 999,
-    },
-    badgeNumber: {
-      fontSize: font(13),
-      fontFamily: fonts.label,
-      color: "#fff",
-    },
-    badgeNumberOff: {
-      color: colors.textMuted,
+      aspectRatio: 1,
     },
     badgePicture: {
       width: "100%",
       height: "100%",
     },
-    badgePictureOff: {
-      opacity: 0.3, // not earned yet: faded, with the lock on top
+    badgePlate: {
+      position: "absolute",
+      width: "100%",
+      // Center the text box at 84% of the painting: clear of her fingers, above the darker bottom lip.
+      top: "69%",
+      height: "30%",
+      justifyContent: "center",
+    },
+    greenPlate: {
+      top: "70%",
+    },
+    badgeNumber: {
+      textAlign: "center",
+      textAlignVertical: "center",
+      includeFontPadding: false,
+      fontFamily: fonts.title,
+      color: "#2B1F1A",
+    },
+    greenPlateNumber: {
+      color: "#FFFFFF",
     },
     badgeText: {
       marginTop: 4,
